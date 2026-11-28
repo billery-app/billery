@@ -76,7 +76,8 @@ cargo check          # must pass after a change to src/lib.rs
 
 `.github/workflows/desktop-release.yml` builds the installers with `build-desktop.sh` on Linux
 (`ubuntu-22.04`: deb, rpm, AppImage), Windows (NSIS) and macOS (Apple silicon, dmg), the version
-from the tag written into `tauri.conf.json`. It runs only
+from the tag written into `tauri.conf.json`. A pre-release (`0.3.0-rc1`) gets no `.rpm`: RPM refuses `-` in
+a version. It runs only
 
 - from `release.yml` for a release tag, whose job `desktop-publish` attaches the installers and
   `SHA256SUMS-desktop.txt` to the GitHub release, or
@@ -89,14 +90,13 @@ twofold, so try it by hand only when the build itself changed. The installers ar
 How the window, the backend process, shutdown, backups and restore work together:
 `AGENTS.md` (desktop shell) and [`docs/architecture/overview.md`](../architecture/overview.md).
 
-The Java runtime: on Linux and macOS the script makes it with `jlink` from your JDK (with
-`jdk.localedata`, German and English only, so amounts print as `1.234,56 €`); on Windows
-`build-desktop.ps1` downloads the current Temurin 25 JRE from Adoptium (the release workflow uses
-`build-desktop.sh` with the JDK of `setup-java` on every system instead).
+The Java runtime: both scripts make it with `jlink` from the JDK 25 that builds the JAR
+(`JAVA_HOME`; the same modules, `jdk.localedata` with German and English only, so amounts print as
+`1.234,56 €`); nothing is downloaded. A JDK without `jmods` (JEP 493) links from its own runtime
+image. The release workflow uses `build-desktop.sh` with the JDK of `setup-java` on every system.
 
 The version in `tauri.conf.json`, `package.json` and `Cargo.toml` is the last release; the release
 workflow writes the tag's version into `tauri.conf.json`, so a local build carries the version it
 was built from, and an installer of a newer release replaces it.
 
-Open problems of the desktop app (signing, the unpinned Java runtime download on Windows,
-updates) are tracked in #22 and #54.
+Open problems of the desktop app (signing, updates) are tracked in #22 and #54.
