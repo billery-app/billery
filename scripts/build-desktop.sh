@@ -91,14 +91,19 @@ if [ ! -d "$JMODS_PATH" ]; then
 fi
 
 rm -rf "$JLINK_OUTPUT"
-jlink --module-path "$JMODS_PATH" \
+# A JDK without jmods (JEP 493) links from its own runtime image.
+MODULE_PATH_ARGS=()
+if [ -d "$JMODS_PATH" ]; then
+    MODULE_PATH_ARGS=(--module-path "$JMODS_PATH")
+fi
+jlink ${MODULE_PATH_ARGS[@]+"${MODULE_PATH_ARGS[@]}"} \
       --add-modules "$MODULES" \
       --include-locales=de,en \
       --output "$JLINK_OUTPUT" \
       --strip-debug \
       --no-header-files \
       --no-man-pages \
-      --compress=2
+      --compress=zip-6
 
 echo "  JRE created at: $JLINK_OUTPUT ($(du -sh "$JLINK_OUTPUT" | cut -f1))"
 

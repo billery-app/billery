@@ -91,43 +91,39 @@ try {
         }
     }
 
-    # Step 3: Bundle portable JRE (download Adoptium Temurin if not cached)
-    Step 3 "Preparing portable JRE"
-    $JreOutput = $JlinkOutput  # reuse same output variable
-
-    if (-not (Test-Path $JreOutput)) {
-        $JreZip = Join-Path (Join-Path $BackendDir "target") "jre-download.zip"
-        $JreUrl = "https://api.adoptium.net/v3/binary/latest/25/ga/windows/x64/jre/hotspot/normal/eclipse"
-
-        Write-Log "  Downloading portable JRE from Adoptium..."
-        try {
-            Invoke-WebRequest -Uri $JreUrl -OutFile $JreZip -UseBasicParsing -TimeoutSec 120
-        } catch {
-            throw "Failed to download JRE from $JreUrl : $_"
-        }
-        $zipSize = (Get-Item $JreZip).Length
-        Write-Log "  Downloaded JRE ZIP ($([math]::Round($zipSize / 1MB, 1)) MB)"
-
-        # Extract to temp location
-        $tempExtract = Join-Path (Join-Path $BackendDir "target") "jre-extract"
-        if (Test-Path $tempExtract) { Remove-Item -Recurse -Force $tempExtract }
-        New-Item -ItemType Directory -Path $tempExtract -Force | Out-Null
-
-        Write-Log "  Extracting JRE..."
-        Expand-Archive -Path $JreZip -DestinationPath $tempExtract -Force
-        Remove-Item $JreZip -Force
-
-        # Flatten: ZIP has a top-level folder like "jdk-25+36-jre/"
-        $innerDir = Get-ChildItem $tempExtract -Directory | Select-Object -First 1
-        if (-not $innerDir) { throw "JRE ZIP extraction failed - no directory found" }
-
-        Move-Item $innerDir.FullName $JreOutput
-        Remove-Item -Recurse -Force $tempExtract
-
-        Write-Log "  JRE extracted to $JreOutput"
-    } else {
-        Write-Log "  JRE already exists at $JreOutput, skipping download"
+    # Step 3: Make the Java runtime with jlink from the JDK that built the JAR, like
+    # build-desktop.sh: the same modules, German and English locale data (amounts as 1.234,56 €),
+    # nothing downloaded (#22). The JAR is compiled for Java 25, so the JDK must be 25.
+    Step 3 "Creating minimal JRE via jlink"
+    $JreOutput = $JlinkOutput
+    $JavaHome = $env:JAVA_HOME
+    if (-not $JavaHome) {
+        $javaCmd = Get-Command java -ErrorAction SilentlyContinue
+        if (-not $javaCmd) { throw "No JDK found: set JAVA_HOME to a JDK 25." }
+        $JavaHome = Split-Path -Parent (Split-Path -Parent $javaCmd.Source)
     }
+    $JavaExe = Join-Path $JavaHome "bin\java.exe"
+    $JlinkExe = Join-Path $JavaHome "bin\jlink.exe"
+    $JdepsExe = Join-Path $JavaHome "bin\jdeps.exe"
+    if (-not (Test-Path $JlinkExe)) { throw "jlink not found in ${JavaHome}: JAVA_HOME must point to a JDK 25, not a JRE." }
+    $versionLine = (& $JavaExe -version 2>&1 | Select-Object -First 1).ToString()
+    if ($versionLine -notmatch 'version "25') {
+        throw "Building the desktop runtime needs JDK 25 (found: $versionLine). Set JAVA_HOME."
+    }
+
+    $Modules = (& $JdepsExe --ignore-missing-deps --print-module-deps $JarFile 2>$null | Select-Object -Last 1)
+    $Extra = "java.desktop,java.naming,java.management,java.instrument,jdk.unsupported,java.scripting,java.security.jgss,java.security.sasl,jdk.localedata"
+    $Modules = if ($Modules) { "$Modules,$Extra" } else { $Extra }
+    Write-Log "  Modules: $Modules"
+
+    if (Test-Path $JreOutput) { Remove-Item -Recurse -Force $JreOutput }
+    $JlinkArgs = @("--add-modules", $Modules, "--include-locales=de,en", "--output", $JreOutput,
+                   "--strip-debug", "--no-header-files", "--no-man-pages", "--compress=zip-6")
+    # A JDK without jmods (JEP 493) links from its own runtime image.
+    $Jmods = Join-Path $JavaHome "jmods"
+    if (Test-Path $Jmods) { $JlinkArgs = @("--module-path", $Jmods) + $JlinkArgs }
+    Invoke-Native "jlink" { & $JlinkExe @JlinkArgs }
+    Write-Log "  JRE created at $JreOutput"
 
     $jreSize = (Get-ChildItem -Recurse $JreOutput | Measure-Object -Property Length -Sum).Sum
     Write-Log "  JRE size: $([math]::Round($jreSize / 1MB, 1)) MB"

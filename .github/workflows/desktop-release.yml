@@ -113,9 +113,18 @@ jobs:
           '
 
       - name: Build the installer
-        # One argument per bundle type.
+        # One argument per bundle type. RPM refuses "-" in a version, so a pre-release
+        # (0.3.0-rc1) gets no .rpm; deb and AppImage accept it.
         run: |
           read -ra bundles <<< "$BUNDLE_TYPES"
+          if [[ "$VERSION" == *-* ]]; then
+            kept=()
+            for bundle in "${bundles[@]}"; do
+              [[ "$bundle" == rpm ]] && { echo "::notice::no .rpm for the pre-release $VERSION"; continue; }
+              kept+=("$bundle")
+            done
+            bundles=("${kept[@]}")
+          fi
           scripts/build-desktop.sh "${bundles[@]}"
 
       - name: Collect the installers
