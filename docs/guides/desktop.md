@@ -94,5 +94,9 @@ The Java runtime: on Linux and macOS the script makes it with `jlink` from your 
 `build-desktop.ps1` downloads the current Temurin 25 JRE from Adoptium (the release workflow uses
 `build-desktop.sh` with the JDK of `setup-java` on every system instead).
 
-Open problems of the desktop app (version number, signing, the unpinned Java runtime download on Windows,
+The version in `tauri.conf.json`, `package.json` and `Cargo.toml` is the last release; the release
+workflow writes the tag's version into `tauri.conf.json`, so a local build carries the version it
+was built from, and an installer of a newer release replaces it.
+
+Open problems of the desktop app (signing, the unpinned Java runtime download on Windows,
 updates) are tracked in #22 and #54.
