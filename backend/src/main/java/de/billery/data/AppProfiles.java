@@ -16,6 +16,9 @@ public final class AppProfiles {
   /** The profile of the multi-tenant SaaS deployment. */
   public static final String SAAS = "saas";
 
+  /** The profile of the desktop app: no sign-in, endpoints that write into local folders. */
+  public static final String DESKTOP = "desktop";
+
   /** A classpath folder that only the SaaS build contains: its Flyway migrations. */
   private static final String SAAS_BUILD_MARKER = "/db/migration-saas";
 
@@ -65,9 +68,22 @@ public final class AppProfiles {
    * same JAR would run like the self-host application, that is without any sign-in. A default in a
    * container image is not enough, an environment setting can replace it.
    *
-   * @throws IllegalStateException if the SaaS build is started without the profile
+   * <p>Also refuses the profiles {@code saas} and {@code desktop} together, in any build: the
+   * desktop beans (backups, restore, the GoBD export into a folder, shutdown) are made for one user
+   * on their own computer, act on the server's file system and know no tenant, so none of them may
+   * exist in a multi-tenant deployment ({@code SaasIsolationTest} sees only the endpoints of the
+   * profiles it runs with).
+   *
+   * @throws IllegalStateException if the SaaS build is started without the profile, or the profiles
+   *     {@code saas} and {@code desktop} are active together
    */
   public static void requireProfileForBuild() {
+    if (isSaas() && isActive(DESKTOP)) {
+      throw new IllegalStateException(
+          "The Spring profiles 'saas' and 'desktop' are active together. The desktop profile is"
+              + " for the single-user desktop app and must never run in the SaaS deployment, so"
+              + " the application does not start.");
+    }
     if (isSaasBuild() && !isSaas()) {
       throw new IllegalStateException(
           "This is the SaaS build, but the Spring profile 'saas' is not active"
