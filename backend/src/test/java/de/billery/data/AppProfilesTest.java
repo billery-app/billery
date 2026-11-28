@@ -48,7 +48,25 @@ class AppProfilesTest {
     assumeTrue(AppProfiles.isSaasBuild(), "only the SaaS build (mvn -Psaas) contains the marker");
     System.setProperty("spring.profiles.active", "saas");
     assertDoesNotThrow(AppProfiles::requireProfileForBuild);
-    System.setProperty("spring.profiles.active", "desktop,saas");
+    System.setProperty("spring.profiles.active", "prod,saas");
+    assertDoesNotThrow(AppProfiles::requireProfileForBuild);
+  }
+
+  /** The desktop beans (folders on the server, no tenant) must never exist next to SaaS. */
+  @Test
+  void saasAndDesktopTogetherRefuseToStartInEveryBuild() {
+    for (String profiles : new String[] {"desktop,saas", "SaaS, Desktop", "saas,prod,desktop"}) {
+      System.setProperty("spring.profiles.active", profiles);
+      IllegalStateException refused =
+          assertThrows(IllegalStateException.class, AppProfiles::requireProfileForBuild, profiles);
+      assertTrue(refused.getMessage().contains("'saas' and 'desktop'"), refused.getMessage());
+    }
+  }
+
+  @Test
+  void theDesktopProfileAloneStartsInTheSelfHostBuild() {
+    assumeFalse(AppProfiles.isSaasBuild(), "the SaaS build refuses to start without 'saas'");
+    System.setProperty("spring.profiles.active", "desktop");
     assertDoesNotThrow(AppProfiles::requireProfileForBuild);
   }
 
