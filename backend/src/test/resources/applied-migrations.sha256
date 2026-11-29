@@ -14,3 +14,4 @@ ba95a74743cb283774f855edd6ecee3402e2de60743a6aa9d5c10e233f77068c  src/saas/resou
 1b232bca4445791f53534a6228143be7d53d0862a7ab3732b790514ad7431614  src/saas/resources/db/migration-saas/V8__sign_in_log.sql
 1cdfc72ad8bf6d44459acee38553268a7d1361eb4899cb86f7a1af9f0d097259  src/saas/resources/db/migration-saas/V9__mail.sql
 7837f84e37094ad021456a4eb3f0934eba4897940c8d04942a0a0056dfca56e5  src/saas/resources/db/migration-saas/V10__rls_not_forced.sql
+3dd7fa37ee3d7963b9114fd499476b8b233a39000bd1b38c2865cb28e38da567  src/saas/resources/db/migration-saas/V11__user_language.sql

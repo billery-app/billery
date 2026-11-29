@@ -6,8 +6,15 @@ runtime) on `127.0.0.1:8080` and shows it; nothing is reachable from the network
 
 Installing needs nothing besides the installer: it brings its own Java runtime, and the Linux
 packages (`.deb`, `.rpm`) declare the libraries they need, so the package manager installs them;
-the AppImage carries them itself. The installers are attached to the GitHub releases (from the
-first release after #22; `SHA256SUMS-desktop.txt` holds their checksums). To build one yourself,
+the AppImage carries them itself. The installers for Windows and Linux are attached to the GitHub
+releases (from the first release after #22; `SHA256SUMS-desktop.txt` holds their checksums); for
+macOS there is no ready-made installer for now, build it yourself. The newest version is always
+at these addresses:
+
+- Windows: <https://github.com/billery-app/billery/releases/latest/download/Billery-Windows-x64-Setup.exe>
+- Linux AppImage: <https://github.com/billery-app/billery/releases/latest/download/Billery-Linux-x86_64.AppImage>
+- Linux `.deb`: <https://github.com/billery-app/billery/releases/latest/download/Billery-Linux-amd64.deb>
+- Linux `.rpm`: <https://github.com/billery-app/billery/releases/latest/download/Billery-Linux-x86_64.rpm> To build one yourself,
 see [`docs/guides/desktop.md`](../docs/guides/desktop.md), which also covers developing the app.
 
 ## Install and start

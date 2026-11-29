@@ -10,6 +10,8 @@ name: Desktop installers
 #
 # Never on pull requests or pushes: one run costs about 20 minutes per runner, and the macOS
 # runner is billed tenfold, the Windows runner twofold (docs/guides/desktop.md > Release).
+# macOS is built only with the input `macos` (off by default, release.yml does not set it):
+# nobody can test the macOS installer at the moment.
 # The installers are not signed (Windows SmartScreen and macOS Gatekeeper warn, see
 # app-desktop/README.md).
 
@@ -20,12 +22,22 @@ on:
         description: Version of the app (the release tag; a leading "v" is dropped)
         required: true
         type: string
+      macos:
+        description: Also build the macOS installer
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       version:
         description: Version written into the installers (e.g. 0.3.0-test)
         required: true
         default: 0.0.0-dev
+      macos:
+        description: Also build the macOS installer (runner billed tenfold)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,21 +49,18 @@ jobs:
       # One system failing does not stop the others; release.yml publishes only when all passed.
       fail-fast: false
       matrix:
-        include:
-          # 22.04: the AppImage and the packages link against the glibc of the build system, so
-          # the older one keeps them running on older distributions (Debian 12, Ubuntu 22.04).
-          - system: linux
-            runner: ubuntu-22.04
-            bundles: deb rpm appimage
-          # NSIS only: the MSI bundler refuses pre-release versions (1.2.3-rc1).
-          - system: windows
-            runner: windows-latest
-            bundles: nsis
-          # Apple silicon (the runner's architecture); Intel Macs are not built.
-          - system: macos
-            runner: macos-latest
-            bundles: dmg
-    runs-on: ${{ matrix.runner }}
+        system: [linux, windows, macos]
+        # macOS only when asked (input `macos`): nobody can test the installer at the moment, and
+        # its runner costs ten times the minutes. The exclusion names no system when it is wanted.
+        # Runner and bundle types follow from the system below, not from `include`: an `include`
+        # entry that matches no remaining combination would add the excluded job back.
+        exclude:
+          - system: ${{ inputs.macos && 'none' || 'macos' }}
+    # linux: 22.04, because the AppImage and the packages link against the glibc of the build
+    # system, so the older one keeps them running on older distributions (Debian 12, Ubuntu 22.04).
+    # windows: NSIS only, the MSI bundler refuses pre-release versions (1.2.3-rc1).
+    # macos: Apple silicon (the runner's architecture); Intel Macs are not built.
+    runs-on: ${{ matrix.system == 'linux' && 'ubuntu-22.04' || matrix.system == 'windows' && 'windows-latest' || 'macos-latest' }}
     timeout-minutes: 75
     defaults:
       run:
@@ -60,7 +69,7 @@ jobs:
     env:
       # Via env, never interpolated into a script.
       VERSION: ${{ inputs.version }}
-      BUNDLE_TYPES: ${{ matrix.bundles }}
+      BUNDLE_TYPES: ${{ matrix.system == 'linux' && 'deb rpm appimage' || matrix.system == 'windows' && 'nsis' || 'dmg' }}
     steps:
       # A leading "v" (the release tag) is dropped.
       - name: Check the version
@@ -100,7 +109,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev \
-            libssl-dev patchelf file
+            libssl-dev patchelf file libfuse2
 
       - name: Version into tauri.conf.json
         working-directory: app-desktop
@@ -113,6 +122,11 @@ jobs:
           '
 
       - name: Build the installer
+        env:
+          # linuxdeploy (AppImage) is an AppImage itself: run it unpacked, without FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          # Tauri prints what its bundlers (linuxdeploy, NSIS) say when they fail.
+          TAURI_VERBOSE: '1'
         # One argument per bundle type. RPM refuses "-" in a version, so a pre-release
         # (0.3.0-rc1) gets no .rpm; deb and AppImage accept it.
         run: |

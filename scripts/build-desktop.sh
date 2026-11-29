@@ -138,10 +138,22 @@ echo ""
 echo "--- Step 5: Building Tauri app ---"
 cd "$TAURI_DIR"
 # Arguments are bundle types (deb rpm appimage nsis dmg …); none = every type of this system.
+# AppImage: linuxdeploy resolves the libraries of every bundled file, the Java runtime's too, and
+# their libjvm.so lives in runtime/lib/server, where only the java launcher looks. Without this
+# the AppImage fails with "Could not find dependency: libjvm.so".
+if [ "$(uname -s)" = "Linux" ]; then
+  export LD_LIBRARY_PATH="$RESOURCES_DIR/runtime/lib/server${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+# TAURI_VERBOSE=1 (the release workflow) shows the bundlers' own output when they fail.
+VERBOSE_ARGS=()
+if [ "${TAURI_VERBOSE:-}" = "1" ]; then
+  VERBOSE_ARGS=(--verbose)
+fi
 if [ "$#" -gt 0 ]; then
-  npx tauri build --bundles "$@"
+  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"} --bundles "$@"
 else
-  npx tauri build
+  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"}
 fi
 
 echo ""

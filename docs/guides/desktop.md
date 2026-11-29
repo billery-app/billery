@@ -75,17 +75,23 @@ cargo check          # must pass after a change to src/lib.rs
 ## Release
 
 `.github/workflows/desktop-release.yml` builds the installers with `build-desktop.sh` on Linux
-(`ubuntu-22.04`: deb, rpm, AppImage), Windows (NSIS) and macOS (Apple silicon, dmg), the version
-from the tag written into `tauri.conf.json`. A pre-release (`0.3.0-rc1`) gets no `.rpm`: RPM refuses `-` in
+(`ubuntu-22.04`: deb, rpm, AppImage) and Windows (NSIS), the version from the tag written into
+`tauri.conf.json`. macOS (Apple silicon, dmg) is built only with the input `macos` (off by default,
+also for releases): nobody can test the macOS installer at the moment; switch it on in
+`release.yml` (`macos: true`) once someone can. A pre-release (`0.3.0-rc1`) gets no `.rpm`: RPM refuses `-` in
 a version. It runs only
 
 - from `release.yml` for a release tag, whose job `desktop-publish` attaches the installers and
-  `SHA256SUMS-desktop.txt` to the GitHub release, or
+  `SHA256SUMS-desktop.txt` to the GitHub release, each installer also under a name without the
+  version (`Billery-Windows-x64-Setup.exe`, `Billery-Linux-x86_64.AppImage`,
+  `Billery-Linux-amd64.deb`, `Billery-Linux-x86_64.rpm`, `Billery-macOS-arm64.dmg` when built), so
+  `https://github.com/billery-app/billery/releases/latest/download/<name>` always serves the newest
+  release (a website links it once; GitHub's "latest" skips pre-releases), or
 - by hand (Actions → Desktop installers → Run workflow, with a version): the installers are
   workflow artifacts for 7 days, nothing is published.
 
-One run takes about 20 minutes per runner; the macOS runner is billed tenfold and Windows
-twofold, so try it by hand only when the build itself changed. The installers are not signed.
+One run takes about 20 minutes per runner; Windows is billed twofold, macOS (when switched on)
+tenfold, so try it by hand only when the build itself changed. The installers are not signed.
 
 How the window, the backend process, shutdown, backups and restore work together:
 `AGENTS.md` (desktop shell) and [`docs/architecture/overview.md`](../architecture/overview.md).
