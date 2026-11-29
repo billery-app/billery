@@ -165,6 +165,23 @@ class UpdateCheckTest {
   }
 
   @Test
+  void nobodyMakesItAskGitHubMoreThanOnceAMinute() {
+    status.set(503);
+    UpdateCheck updates = check("0.3.0", false, true);
+    UpdateController controller = new UpdateController(updates);
+    for (int i = 0; i < 20; i++) {
+      controller.updateState(true);
+      controller.switchUpdateCheck(Map.of("enabled", false));
+      controller.switchUpdateCheck(Map.of("enabled", true));
+    }
+    assertEquals(1, requests.get(), "a failure, 'Jetzt prüfen' and the switch ask once");
+    assertEquals(true, controller.updateState(true).get("failed"));
+    now.set(now.get().plus(UpdateCheck.MIN_INTERVAL));
+    controller.updateState(true);
+    assertEquals(2, requests.get(), "after a minute 'Jetzt prüfen' asks again");
+  }
+
+  @Test
   void anAnswerThatIsNoReleaseIsAFailure() {
     answer.set("{\"tag_name\":\"nightly\",\"html_url\":\"https://github.com/x\"}");
     assertEquals(true, check("0.3.0", false, true).state(false).get("failed"));

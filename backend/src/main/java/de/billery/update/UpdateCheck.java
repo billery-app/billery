@@ -60,6 +60,13 @@ public class UpdateCheck {
   /** How long after a failed request the next one is made. */
   static final Duration RETRY_AFTER = Duration.ofHours(1);
 
+  /**
+   * The shortest time between two requests, whatever their result and whatever "Jetzt prüfen" or
+   * the switch ask for: the endpoint has no login in self-host, so nobody may make the server
+   * hammer GitHub through it.
+   */
+  static final Duration MIN_INTERVAL = Duration.ofMinutes(1);
+
   private static final Duration TIMEOUT = Duration.ofSeconds(5);
   private static final Logger LOGGER = Logger.getLogger(UpdateCheck.class.getName());
   private static final ObjectMapper JSON = new ObjectMapper();
@@ -76,6 +83,9 @@ public class UpdateCheck {
   private Optional<Latest> latest = Optional.empty();
 
   private Instant nextCheck = Instant.EPOCH;
+
+  /** When GitHub was last asked, successfully or not ({@link #MIN_INTERVAL}). */
+  private Instant lastAttempt = Instant.EPOCH;
 
   /**
    * @param version this build's version
@@ -154,7 +164,8 @@ public class UpdateCheck {
   /**
    * The state for the SPA, asking GitHub first if the last answer is too old.
    *
-   * @param refresh ask GitHub now ("Jetzt prüfen"), unless it was asked less than a minute ago
+   * @param refresh ask GitHub now ("Jetzt prüfen"), unless it was asked less than {@link
+   *     #MIN_INTERVAL} ago (then the last answer or failure is returned)
    * @return {@code current}, {@code enabled}, {@code configurable}, and while enabled {@code
    *     latest}, {@code available}, {@code releaseUrl}, {@code checkedAt}, {@code failed}
    */
@@ -168,9 +179,8 @@ public class UpdateCheck {
       return body;
     }
     Instant now = clock.instant();
-    boolean recentlyAsked =
-        latest.map(known -> known.checkedAt().plusSeconds(60).isAfter(now)).orElse(false);
-    if (now.isAfter(nextCheck) || refresh && !recentlyAsked) {
+    boolean mayAsk = !now.isBefore(lastAttempt.plus(MIN_INTERVAL));
+    if (mayAsk && (refresh || now.isAfter(nextCheck))) {
       ask(now);
     }
     body.put("failed", latest.isEmpty());
@@ -185,6 +195,7 @@ public class UpdateCheck {
   }
 
   private void ask(Instant now) {
+    lastAttempt = now;
     try {
       HttpRequest request =
           HttpRequest.newBuilder(url)
