@@ -77,6 +77,17 @@
     "hintSaas": "Applies to your account, in every company. Invoices, offers and mails to your customers stay in German.",
     "saveFailed": "The language could not be saved."
   },
+  "welcome": {
+    "title": "Welcome to Billery",
+    "text": "Which language would you like to use Billery in?",
+    "later": "You can change it at any time under Settings → Language. Invoices, offers and mails to your customers stay in German.",
+    "continue": "Continue"
+  },
+  "onboarding": {
+    "ownerTitle": "Your company details",
+    "ownerIntro": "These details appear as the sender on your invoices and offers. Your name and company name are enough to begin with (without a company: your own name); you can add everything else at any time under Settings → Company.",
+    "later": "Later"
+  },
   "help": {
     "introHeading": "Introductory tour",
     "introText": "Five short stops: the catalog, an invoice, from an offer to the invoice and the amortisation of your equipment. You can skip the tour at any time.",

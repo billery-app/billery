@@ -377,6 +377,47 @@ describe('from the introductory tour to the templates tour', () => {
   })
 })
 
+describe('when the tour is over (the first start then offers the company data)', () => {
+  it('calls onFinished once when the introductory tour ends, skipped or finished', async () => {
+    const fake = fakeDriver()
+    const onFinished = vi.fn()
+    runTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    await flush()
+    expect(onFinished).not.toHaveBeenCalled()
+    fake.instance.destroy()
+    expect(onFinished).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the templates tour when the user went on to it', async () => {
+    const fake = fakeDriver()
+    const onFinished = vi.fn()
+    runTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    await flush()
+    for (let i = 0; i < TOUR_STEPS.length - 1; i++) {
+      fake.config.onNextClick()
+      await flush()
+    }
+    const footer = document.createElement('div')
+    const footerButtons = document.createElement('div')
+    footer.appendChild(footerButtons)
+    fake.config.onPopoverRender({ footer, footerButtons })
+    footerButtons.querySelector('.billery-tour-follow-up').click()
+    await flush()
+    expect(onFinished).not.toHaveBeenCalled() // the templates tour runs now
+    fake.instance.destroy()
+    expect(onFinished).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes onFinished on when the tour starts by itself', async () => {
+    const fake = fakeDriver()
+    const onFinished = vi.fn()
+    const started = await maybeStartTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    expect(started).toBe(true)
+    fake.instance.destroy()
+    expect(onFinished).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('the templates tour', () => {
   it('has five stations on the templates page, the last three in the editor', () => {
     expect(TEMPLATE_TOUR_STEPS).toHaveLength(5)

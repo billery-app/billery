@@ -181,8 +181,9 @@ function isCurrent(router, target) {
  * @param {Function} [options.onEnd] - called once the tour is finished or skipped
  * @param {Function} [options.createDriver] - driver.js's factory (tests replace it)
  * @param {object[]} [options.steps] - the stations ({@link TOUR_STEPS} or {@link TEMPLATE_TOUR_STEPS})
- * @param {{label: string, run: Function}} [options.followUp] - a button in the last station that
- *   ends this tour and starts the next one (the introductory tour leads to the templates tour)
+ * @param {{label: string, run: Function, taken?: boolean}} [options.followUp] - a button in the
+ *   last station that ends this tour and starts the next one (the introductory tour leads to the
+ *   templates tour); `taken` is set when it was used
  * @returns {object} the driver.js instance
  */
 export function startTour({ router, onEnd = () => {}, createDriver = driver, steps = TOUR_STEPS, followUp = null }) {
@@ -204,6 +205,7 @@ export function startTour({ router, onEnd = () => {}, createDriver = driver, ste
       addSkipButton(popover, () => tour.destroy())
       if (followUp && tour.getActiveIndex() === steps.length - 1) {
         addFollowUpButton(popover, followUp.label, () => {
+          followUp.taken = true
           tour.destroy() // ends this tour first (records it), so the next one may start
           followUp.run()
         })
@@ -345,16 +347,27 @@ export async function recordTourSeen({ localStore, api }) {
 /**
  * Starts the tour (by hand: Einstellungen → Hilfe, the demo banner) and records the end.
  * @param {import('vue-router').Router} router
- * @param {object} [deps] - storages, API and driver factory (tests replace them)
+ * @param {object} [deps] - storages, API and driver factory (tests replace them), and
+ *   `onFinished`: called once the tour is over, finished or skipped, or, when the user went on to
+ *   the templates tour, once that one is over (the first start then offers the company data)
  */
 export function runTour(router, deps = {}) {
-  const { sessionStore = browserStorage('sessionStorage'), localStore = browserStorage('localStorage'), api = tourService, createDriver } = deps
+  const { sessionStore = browserStorage('sessionStorage'), localStore = browserStorage('localStorage'), api = tourService, createDriver, onFinished = () => {} } = deps
   writeMarker(sessionStore, SESSION_MARKER)
+  // Taking the follow-up ends this tour too (`taken`); then onFinished waits for the templates tour.
+  const followUp = {
+    label: t('tour.toTemplates'),
+    taken: false,
+    run: () => runTemplateTour(router, { createDriver, onEnd: onFinished })
+  }
   return startTour({
     router,
     createDriver,
-    onEnd: () => recordTourSeen({ localStore, api }),
-    followUp: { label: t('tour.toTemplates'), run: () => runTemplateTour(router, { createDriver }) }
+    onEnd: () => {
+      recordTourSeen({ localStore, api })
+      if (!followUp.taken) onFinished()
+    },
+    followUp
   })
 }
 
@@ -362,10 +375,10 @@ export function runTour(router, deps = {}) {
  * Starts the templates tour (Einstellungen → Hilfe, the templates page). It stores nothing: it
  * never starts by itself.
  * @param {import('vue-router').Router} router
- * @param {object} [deps] - the driver factory (tests replace it)
+ * @param {object} [deps] - the driver factory (tests replace it) and `onEnd`, called when it is over
  */
 export function runTemplateTour(router, deps = {}) {
-  return startTour({ router, createDriver: deps.createDriver, steps: TEMPLATE_TOUR_STEPS })
+  return startTour({ router, createDriver: deps.createDriver, steps: TEMPLATE_TOUR_STEPS, onEnd: deps.onEnd })
 }
 
 /**

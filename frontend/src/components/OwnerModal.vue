@@ -1,7 +1,8 @@
 <template>
   <div v-if="visible" class="modal-backdrop" @click.self="cancel">
     <div class="modal-panel modal-panel-lg">
-      <h2>{{ isEditMode ? $t('ownerForm.edit') : $t('owners.new') }}</h2>
+      <h2>{{ title || (isEditMode ? $t('ownerForm.edit') : $t('owners.new')) }}</h2>
+      <p v-if="intro" class="owner-intro" data-testid="owner-intro">{{ intro }}</p>
       <form @submit.prevent="submit">
         <div class="form-row">
           <div class="form-group">
@@ -16,7 +17,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="owner-companyName">{{ $t('ownerForm.companyName') }}</label>
-            <input id="owner-companyName" v-model="form.companyName" name="companyName" autocomplete="organization" />
+            <input id="owner-companyName" v-model="form.companyName" name="companyName" autocomplete="organization" required />
           </div>
           <div class="form-group">
             <label for="owner-companyType">{{ $t('ownerForm.companyType') }}</label>
@@ -77,7 +78,7 @@
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
           <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', owner.id)">{{ $t('common.delete') }}</button>
-          <button type="button" class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>
+          <button type="button" class="btn btn-secondary" data-testid="owner-cancel" @click="cancel">{{ cancelLabel || $t('common.cancel') }}</button>
         </div>
       </form>
     </div>
@@ -98,7 +99,13 @@ const props = defineProps({
     type: Object,
     default: null
   },
-  showDeleteAction: { type: Boolean, default: false }
+  showDeleteAction: { type: Boolean, default: false },
+  /** Replaces the heading (the first start: "Ihre Firmendaten"). */
+  title: { type: String, default: '' },
+  /** A short explanation above the form (the first start says what the data is for). */
+  intro: { type: String, default: '' },
+  /** Replaces "Abbrechen" (the first start: "Später"). */
+  cancelLabel: { type: String, default: '' }
 })
 
 const emit = defineEmits(['update:visible', 'created', 'updated', 'delete'])
@@ -172,6 +179,11 @@ async function submit() {
 </script>
 
 <style scoped>
+.owner-intro {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
 .form-row {
   display: flex;
   gap: 15px;
