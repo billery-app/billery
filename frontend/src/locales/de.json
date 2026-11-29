@@ -64,6 +64,10 @@
         "title": "Benutzer & Profil",
         "description": "Persönliche Einstellungen und Profil"
       },
+      "updates": {
+        "title": "Updates",
+        "description": "Installierte Version und neue Versionen"
+      },
       "help": {
         "title": "Hilfe",
         "description": "Einführungstour starten und wiederholen"
@@ -87,6 +91,36 @@
     "ownerTitle": "Ihre Firmendaten",
     "ownerIntro": "Diese Angaben stehen als Absender auf Ihren Rechnungen und Angeboten. Name und Firmenname genügen für den Anfang (ohne Firma: Ihr eigener Name); alles Weitere können Sie jederzeit unter Einstellungen → Inhaber ergänzen.",
     "later": "Später"
+  },
+  "updates": {
+    "installed": "Installierte Version:",
+    "readFailed": "Der Update-Status konnte nicht gelesen werden.",
+    "devBuild": "Dies ist eine Entwicklungsversion; nach Updates wird nicht gesucht.",
+    "offByOperator": "Die Suche nach Updates ist für diese Installation abgeschaltet (BILLERY_UPDATE_CHECK=false).",
+    "failed": "GitHub war gerade nicht erreichbar. Billery versucht es in einer Stunde wieder.",
+    "available": "Version {version} ist verfügbar.",
+    "releaseNotes": "Was ist neu?",
+    "desktopHint": "Vor der Installation wird eine Datensicherung angelegt. Unter Windows startet Billery danach in der neuen Version, unter Linux beim nächsten Start.",
+    "install": "Jetzt aktualisieren",
+    "desktopManual": "Laden Sie den Installer von der Release-Seite und installieren Sie ihn über die bisherige Version; Ihre Daten bleiben erhalten.",
+    "selfhostHint": "Aktualisieren Sie mit Datensicherung, „docker compose pull“ und „docker compose up -d“.",
+    "selfhostGuide": "Anleitung",
+    "upToDate": "Billery ist auf dem neuesten Stand.",
+    "checkedAt": "Zuletzt geprüft: {time}",
+    "checkNow": "Jetzt prüfen",
+    "toggle": "Automatisch nach neuen Versionen suchen",
+    "privacy": "Dazu fragt Billery höchstens alle 12 Stunden bei GitHub nach der neuesten Version. GitHub sieht dabei die Internetadresse dieser Installation, sonst werden keine Daten übertragen.",
+    "stepBackup": "Sichere Ihre Daten …",
+    "stepDownload": "Lade das Update …",
+    "stepDownloadShare": "Lade das Update … {percent} %",
+    "stepDone": "Update installiert. Falls Billery nicht von selbst neu startet, schließen Sie es bitte und starten Sie es neu.",
+    "stepNothing": "Es gibt kein Update für diese Installation.",
+    "backupFailed": "Die Datensicherung ist fehlgeschlagen; das Update wurde nicht installiert. Prüfen Sie Einstellungen → Datensicherung.",
+    "notForThisInstallation": "Für diese Art der Installation gibt es kein automatisches Update. Laden Sie den Installer bitte von der Release-Seite.",
+    "installFailed": "Das Update konnte nicht installiert werden: {reason}",
+    "banner": "Billery {version} ist verfügbar.",
+    "bannerDetails": "Details",
+    "bannerDismiss": "Ausblenden"
   },
   "help": {
     "introHeading": "Einführungstour",

@@ -105,4 +105,37 @@ The version in `tauri.conf.json`, `package.json` and `Cargo.toml` is the last re
 workflow writes the tag's version into `tauri.conf.json`, so a local build carries the version it
 was built from, and an installer of a newer release replaces it.
 
-Open problems of the desktop app (signing, updates) are tracked in #22 and #54.
+Open problems of the desktop app (code signing of the installers) are tracked in #22.
+
+## Updates
+
+The app updates itself with `tauri-plugin-updater` (#54); the user's side is in
+[`docs/operations/updating.md`](../operations/updating.md).
+
+- **Notice:** the backend (`update/UpdateCheck`, `GET`/`PUT /api/updates`) asks GitHub for the
+  newest release and compares it with `BILLERY_APP_VERSION`, which the shell passes from
+  `tauri.conf.json` (`src/lib.rs`). The same check serves self-host.
+- **Install:** Einstellungen → Updates → "Jetzt aktualisieren" (`components/UpdateSettings.vue`):
+  "Jetzt sichern" first, then `installUpdate` in `services/desktopApp.ts`. That reads
+  `https://github.com/billery-app/billery/releases/latest/download/latest.json`
+  (`plugins.updater.endpoints`), downloads the installer and checks its signature against
+  `plugins.updater.pubkey`. The app pages may do that (`updater:default` in
+  `capabilities/app-pages.json`), nothing else of the updater. On Windows the plugin calls
+  `cleanup_before_exit` and ends the process before the installer runs; the shell's
+  `BackendStopper` (a resource that table frees) stops the JVM first, so the installer can replace
+  `app.jar` and the runtime.
+- **Signing:** the updater's key pair is not the code signing of the installers. The private key
+  and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. `release.yml` passes them to `desktop-release.yml`, where
+  `build-desktop.sh` then adds `createUpdaterArtifacts` and Tauri writes a `.sig` next to every
+  installer. `desktop-publish` builds `latest.json` from them: one entry per installer kind
+  (`windows-x86_64-nsis`, `linux-x86_64-appimage`, `-deb`, `-rpm`, and `darwin-aarch64-app` when
+  macOS is built), no plain `{os}-{arch}` entry. An installation of another kind finds nothing and
+  keeps the manual download. Without the secrets the release still works, but without
+  `latest.json`: the apps then only see the notice.
+- **The key must never be lost:** installed apps accept only installers signed with it. A new key
+  pair means a new public key in `tauri.conf.json`, and installations from before can then not
+  update themselves any more (they need one manual install). Keep the private key and its password
+  outside the repository, in a password manager, as well as in the secrets.
+- Local builds without the key work as before; their installers just cannot be offered as an
+  update.

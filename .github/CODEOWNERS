@@ -19,6 +19,7 @@
 /backend/src/main/java/de/billery/storage/                              @AnthBrun
 /backend/src/main/java/de/billery/pdf/                                  @AnthBrun
 /backend/src/main/java/de/billery/desktop/                              @AnthBrun
+/backend/src/main/java/de/billery/update/                               @AnthBrun
 /backend/src/main/java/de/billery/api/ApiExceptionHandler.java          @AnthBrun
 /backend/src/main/java/de/billery/api/controller/FileUploadController.java  @AnthBrun
 /backend/src/main/java/de/billery/service/DocumentConversionService.java    @AnthBrun

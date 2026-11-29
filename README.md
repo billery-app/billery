@@ -82,6 +82,8 @@ docker compose up -d
 - Pin a version for a real install: `BILLERY_VERSION=0.3.0` in `.env`.
 - **Update:** change `BILLERY_VERSION`, then `docker compose pull && docker compose up -d`. The
   backend migrates the database on start; back up first ([`backup-restore.md`](./docs/operations/backup-restore.md)).
+  Einstellungen → Updates tells you when a new version exists (it asks GitHub at most every 12 hours;
+  `BILLERY_UPDATE_CHECK=false` switches that off). The whole procedure: [`updating.md`](./docs/operations/updating.md).
 - Only the image, without Compose: `docker pull ghcr.io/billery-app/billery:latest` (it needs a
   PostgreSQL 17 database, see [`deployment.md`](./docs/operations/deployment.md)).
 - Keep `BILLERY_SECRETS_KEY` with your other secrets: a new key makes the stored mail passwords

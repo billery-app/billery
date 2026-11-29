@@ -146,14 +146,22 @@ if [ "$(uname -s)" = "Linux" ]; then
 fi
 
 # TAURI_VERBOSE=1 (the release workflow) shows the bundlers' own output when they fail.
-VERBOSE_ARGS=()
+EXTRA_ARGS=()
 if [ "${TAURI_VERBOSE:-}" = "1" ]; then
-  VERBOSE_ARGS=(--verbose)
+  EXTRA_ARGS+=(--verbose)
+fi
+# Updates (#54): with the updater's private key (TAURI_SIGNING_PRIVATE_KEY and
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD, set by the release workflow) every installer gets a .sig
+# file, from which the release builds latest.json. Without the key (a local build) nothing is
+# signed and the installer cannot be offered as an update, which is fine for a build by hand.
+if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+  EXTRA_ARGS+=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
+  echo "  Signing the installers for the updater"
 fi
 if [ "$#" -gt 0 ]; then
-  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"} --bundles "$@"
+  npx tauri build ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} --bundles "$@"
 else
-  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"}
+  npx tauri build ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 fi
 
 echo ""

@@ -18,6 +18,7 @@ import HelpSettings from '../components/HelpSettings.vue'
 import LanguageSettings from '../components/LanguageSettings.vue'
 import MailSettings from '../components/MailSettings.vue'
 import TeamSettings from '../components/TeamSettings.vue'
+import UpdateSettings from '../components/UpdateSettings.vue'
 
 /** Which component an area's sub-page shows (`/settings/<id>`). */
 const COMPONENTS = {
@@ -27,6 +28,7 @@ const COMPONENTS = {
   backup: BackupSettings,
   mail: MailSettings,
   language: LanguageSettings,
+  updates: UpdateSettings,
   help: HelpSettings
 }
 

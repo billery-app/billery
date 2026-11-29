@@ -7,7 +7,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
@@ -21,6 +21,21 @@ const BACKEND_URL: &str = "http://127.0.0.1:8080";
 struct Backend {
     child: Mutex<Option<Child>>,
     shutdown_token: String,
+}
+
+/// Stops the backend when Tauri frees the app's resources (`cleanup_before_exit`). The updater
+/// (#54) calls that on Windows right before it starts the installer and ends the process with
+/// `std::process::exit`, so `RunEvent::Exit` below never runs then; without this the JVM would
+/// keep `app.jar` and the runtime open and the installer could not replace them. On a normal exit
+/// both run; `stop_backend` acts only once (it takes the child).
+struct BackendStopper(Arc<Backend>);
+
+impl tauri::Resource for BackendStopper {}
+
+impl Drop for BackendStopper {
+    fn drop(&mut self) {
+        stop_backend(&self.0);
+    }
 }
 
 fn strip_extended_prefix(path: &Path) -> PathBuf {
@@ -143,6 +158,9 @@ fn start_backend(
         .env("DESKTOP_SHUTDOWN_TOKEN", shutdown_token)
         // The window's secret for the desktop-only endpoints (backups); see the window URL below.
         .env("DESKTOP_UI_TOKEN", ui_token)
+        // The app's version (tauri.conf.json, set from the release tag): the backend shows it and
+        // compares it with the newest release (Einstellungen → Updates, #54).
+        .env("BILLERY_APP_VERSION", app.package_info().version.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::from(stderr))
         .spawn()
@@ -195,10 +213,13 @@ fn show_error_now(app: &tauri::AppHandle, message: &str) {
 
 pub fn run() {
     let app = tauri::Builder::default()
-        // The app pages (http://127.0.0.1:8080) may pick a folder and show a file in the file
-        // manager, nothing else (capabilities/app-pages.json).
+        // The app pages (http://127.0.0.1:8080) may pick a folder, show a file in the file
+        // manager, and install a signed update (capabilities/app-pages.json).
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Updates (#54): the manifest latest.json of the newest GitHub release, every installer
+        // verified against the public key in tauri.conf.json before it runs.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let handle = app.handle().clone();
             let app_data_dir = app.path().app_data_dir()?;
@@ -234,10 +255,12 @@ pub fn run() {
                 }
             };
             log_to_file(&log_file, &format!("backend pid {}", child.id()));
-            app.manage(Backend {
+            let backend = Arc::new(Backend {
                 child: Mutex::new(Some(child)),
                 shutdown_token,
             });
+            app.resources_table().add(BackendStopper(backend.clone()));
+            app.manage(backend);
 
             std::thread::spawn(move || {
                 let started = wait_for_backend(&instance_id, Duration::from_secs(60));
@@ -263,7 +286,7 @@ pub fn run() {
 
     app.run(|handle, event| {
         if let tauri::RunEvent::Exit = event {
-            if let Some(backend) = handle.try_state::<Backend>() {
+            if let Some(backend) = handle.try_state::<Arc<Backend>>() {
                 stop_backend(&backend);
             }
         }

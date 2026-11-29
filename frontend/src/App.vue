@@ -47,6 +47,7 @@
       <span><strong>{{ $t('demo.label') }}</strong> – {{ $t('demo.notice') }}</span>
       <button type="button" class="btn btn-secondary btn-small" data-testid="demo-tour" @click="startTour">{{ $t('demo.restartTour') }}</button>
     </div>
+    <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
     <main>
       <NoTenantNotice v-if="session.status === 'no-tenant'" />
       <router-view v-else />
@@ -69,13 +70,14 @@ import AccountMenu from './components/AccountMenu.vue'
 import NoTenantNotice from './components/NoTenantNotice.vue'
 import { session } from './services/session.js'
 import WelcomeLanguageDialog from './components/WelcomeLanguageDialog.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 import OwnerModal from './components/OwnerModal.vue'
 import { maybeStartTour, runTour } from './utils/tour.js'
 import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner },
   data() {
     return {
       showSearch: false,

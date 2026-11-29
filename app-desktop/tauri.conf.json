@@ -55,5 +55,15 @@
       "resources/": ""
     }
   },
-  "plugins": {}
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYwQzdDNDI1OTMyNEVGNUQKUldSZDd5U1RKY1RIWUR6TXdVRzRFOTA3RjE4enFOZ2dCWnA3Uy81dkthTWpkNm1jTGM5UnJhSTEK",
+      "endpoints": [
+        "https://github.com/billery-app/billery/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
 }

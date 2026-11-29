@@ -85,6 +85,9 @@ services:
       # Encrypts the passwords of the mail accounts (openssl rand -base64 32). Empty: no mail
       # password can be stored. Keep it: a new key makes the stored passwords unreadable.
       BILLERY_SECRETS_KEY: ${BILLERY_SECRETS_KEY:-}
+      # Asks GitHub at most every 12 hours whether a newer Billery exists (Einstellungen →
+      # Updates; GitHub sees this server's address). false = never (offline, company rule).
+      BILLERY_UPDATE_CHECK: ${BILLERY_UPDATE_CHECK:-true}
       # Public demo only (docs/operations/demo.md): banner, tour every session, no mail.
       BILLERY_DEMO: ${BILLERY_DEMO:-false}
       # Demo data into an EMPTY database on start. Never for a real install.

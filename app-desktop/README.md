@@ -28,6 +28,14 @@ see [`docs/guides/desktop.md`](../docs/guides/desktop.md), which also covers dev
 A loading screen shows while the bundled server starts (a few seconds). Enter the company details (Einstellungen
 → Inhaber) before the first document; the introductory tour starts while there are no documents.
 
+## Updates
+
+Billery tells you when a new version exists (a notice under the navigation, Einstellungen →
+Updates). "Jetzt aktualisieren" there makes a backup, downloads the signed installer of the newest
+release and installs it: on Windows Billery starts again in the new version, on Linux the new
+version is used from the next start. Your data stays. Details, switching the check off and updating
+by hand: [`docs/operations/updating.md`](../docs/operations/updating.md).
+
 ## Where the data is
 
 Everything lives in the app's data folder (identifier `de.billery.desktop`):

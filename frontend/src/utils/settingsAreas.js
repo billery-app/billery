@@ -144,6 +144,19 @@ export const SETTINGS_GROUPS = [
         }
       },
       {
+        id: 'updates',
+        to: '/settings/updates',
+        icon: '🔄',
+        get title() {
+          return t('settings.areas.updates.title')
+        },
+        get description() {
+          return t('settings.areas.updates.description')
+        },
+        // SaaS: the operator updates the server; the demo checks nothing (#54)
+        available: () => !isSaas() && !session.demo
+      },
+      {
         id: 'help',
         to: '/settings/help',
         icon: '❓',

@@ -74,6 +74,9 @@ services:
       # Encrypts the passwords of the mail accounts in Settings → Mail-Einstellungen
       # (openssl rand -base64 32). Empty: no mail password can be stored.
       BILLERY_SECRETS_KEY: ${BILLERY_SECRETS_KEY:-}
+      # Asks GitHub at most every 12 hours whether a newer Billery exists (Einstellungen →
+      # Updates; GitHub sees this server's address). false = never (offline, company rule).
+      BILLERY_UPDATE_CHECK: ${BILLERY_UPDATE_CHECK:-true}
     ports:
       # Loopback by default: the app has no login of its own, so it must only be reachable
       # through your proxy. A proxy on the same host connects to 127.0.0.1:APP_PORT; a proxy
