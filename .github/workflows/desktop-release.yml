@@ -109,7 +109,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev \
-            libssl-dev patchelf file
+            libssl-dev patchelf file libfuse2
 
       - name: Version into tauri.conf.json
         working-directory: app-desktop
@@ -122,6 +122,11 @@ jobs:
           '
 
       - name: Build the installer
+        env:
+          # linuxdeploy (AppImage) is an AppImage itself: run it unpacked, without FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          # Tauri prints what its bundlers (linuxdeploy, NSIS) say when they fail.
+          TAURI_VERBOSE: '1'
         # One argument per bundle type. RPM refuses "-" in a version, so a pre-release
         # (0.3.0-rc1) gets no .rpm; deb and AppImage accept it.
         run: |

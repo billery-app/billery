@@ -138,10 +138,15 @@ echo ""
 echo "--- Step 5: Building Tauri app ---"
 cd "$TAURI_DIR"
 # Arguments are bundle types (deb rpm appimage nsis dmg …); none = every type of this system.
+# TAURI_VERBOSE=1 (the release workflow) shows the bundlers' own output when they fail.
+VERBOSE_ARGS=()
+if [ "${TAURI_VERBOSE:-}" = "1" ]; then
+  VERBOSE_ARGS=(--verbose)
+fi
 if [ "$#" -gt 0 ]; then
-  npx tauri build --bundles "$@"
+  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"} --bundles "$@"
 else
-  npx tauri build
+  npx tauri build ${VERBOSE_ARGS[@]+"${VERBOSE_ARGS[@]}"}
 fi
 
 echo ""
