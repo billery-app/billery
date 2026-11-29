@@ -79,7 +79,7 @@ docker compose up -d
 
 - App (SPA + API on one origin): `http://localhost:8080`. On the first start a short tour shows
   the main steps; Einstellungen → Hilfe starts it again.
-- Pin a version for a real install: `BILLERY_VERSION=0.2.0` in `.env`.
+- Pin a version for a real install: `BILLERY_VERSION=0.3.0` in `.env`.
 - **Update:** change `BILLERY_VERSION`, then `docker compose pull && docker compose up -d`. The
   backend migrates the database on start; back up first ([`backup-restore.md`](./docs/operations/backup-restore.md)).
 - Only the image, without Compose: `docker pull ghcr.io/billery-app/billery:latest` (it needs a
