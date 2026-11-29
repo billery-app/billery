@@ -49,6 +49,46 @@ Check after the start:
 curl -s https://demo.example.com/api/config   # … "demo":true …
 ```
 
+## Feedback from visitors
+
+Visitors can send the operator a short message (#60): a "Feedback" button at the bottom right
+(on a phone in the header) opens a mini form with idea / problem / question, the message, an
+optional address for a reply and a note on what is sent. The demo has no mail account and drops
+its volumes every night, so nothing is stored: the server (`feedback/DemoFeedback`,
+`POST /api/demo/feedback`) forwards each message at once to an [ntfy](https://ntfy.sh) topic, and
+you get it as a push notification in the ntfy app.
+
+It exists only in the demo: without `BILLERY_DEMO=true` there is no button and the endpoint answers
+404, whatever is configured. Switch it on in the override file of the demo host:
+
+```yaml
+services:
+  backend:
+    environment:
+      # a long random topic name; whoever knows it can read the messages, so treat it like a password
+      BILLERY_DEMO_FEEDBACK_NTFY: "https://ntfy.sh/<random topic>"
+      # only for a topic with access control (an ntfy account or your own ntfy server)
+      # BILLERY_DEMO_FEEDBACK_NTFY_TOKEN: "tk_…"
+```
+
+Make a topic name with `openssl rand -hex 16`. Subscribe to it in the ntfy app, then check with
+one message from the form. The URL must be `https`, or `http` to `127.0.0.1` / `localhost` (an
+ntfy next to the demo); the topic never reaches the browser.
+
+**Limits**, counted in memory (one instance, reset nightly anyway):
+
+- 5 messages per source address and hour, 20 per day, 30 from everybody per hour;
+- 2 000 characters per message;
+- a hidden field that bots fill: such a message looks sent but goes nowhere.
+
+The proxy must send the real client address (`X-Forwarded-For`), as for every installation behind
+a proxy.
+
+**Data protection:** the message, the optional e-mail address, the page, the interface language
+and the version go to the ntfy server; the form says so. ntfy.sh is a third party that keeps
+messages for a short time (see its terms). Name it in the demo's privacy notice, or run your own
+ntfy.
+
 ## Resetting it
 
 Visitors change and delete data, upload files and leave texts behind that the next visitor sees.
