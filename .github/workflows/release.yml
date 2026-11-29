@@ -462,6 +462,34 @@ jobs:
           path: desktop
           merge-multiple: true
 
+      # The same installers again under names without the version, so a website can link
+      # https://github.com/<repo>/releases/latest/download/<name> once and always get the newest
+      # release (GitHub's "latest" skips pre-releases). Missing types are skipped: no .rpm for a
+      # pre-release, no .dmg while macOS is not built.
+      - name: Fixed names for the latest release
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          fixed() {
+            local pattern="$1" name="$2"
+            local -a found=()
+            mapfile -t found < <(compgen -G "$pattern" || true)
+            if [ "${#found[@]}" -eq 0 ]; then
+              echo "::notice::no $pattern in this release, so no $name"
+              return
+            fi
+            if [ "${#found[@]}" -gt 1 ]; then
+              echo "::error::more than one $pattern: ${found[*]}"
+              exit 1
+            fi
+            cp -- "${found[0]}" "$name"
+          }
+          fixed '*_x64-setup.exe' Billery-Windows-x64-Setup.exe
+          fixed '*_amd64.AppImage' Billery-Linux-x86_64.AppImage
+          fixed '*_amd64.deb' Billery-Linux-amd64.deb
+          fixed '*.x86_64.rpm' Billery-Linux-x86_64.rpm
+          fixed '*_aarch64.dmg' Billery-macOS-arm64.dmg
+
       - name: Checksums
         working-directory: desktop
         run: |

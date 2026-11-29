@@ -82,7 +82,11 @@ also for releases): nobody can test the macOS installer at the moment; switch it
 a version. It runs only
 
 - from `release.yml` for a release tag, whose job `desktop-publish` attaches the installers and
-  `SHA256SUMS-desktop.txt` to the GitHub release, or
+  `SHA256SUMS-desktop.txt` to the GitHub release, each installer also under a name without the
+  version (`Billery-Windows-x64-Setup.exe`, `Billery-Linux-x86_64.AppImage`,
+  `Billery-Linux-amd64.deb`, `Billery-Linux-x86_64.rpm`, `Billery-macOS-arm64.dmg` when built), so
+  `https://github.com/billery-app/billery/releases/latest/download/<name>` always serves the newest
+  release (a website links it once; GitHub's "latest" skips pre-releases), or
 - by hand (Actions → Desktop installers → Run workflow, with a version): the installers are
   workflow artifacts for 7 days, nothing is published.
 
