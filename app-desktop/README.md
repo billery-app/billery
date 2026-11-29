@@ -6,8 +6,9 @@ runtime) on `127.0.0.1:8080` and shows it; nothing is reachable from the network
 
 Installing needs nothing besides the installer: it brings its own Java runtime, and the Linux
 packages (`.deb`, `.rpm`) declare the libraries they need, so the package manager installs them;
-the AppImage carries them itself. The installers are attached to the GitHub releases (from the
-first release after #22; `SHA256SUMS-desktop.txt` holds their checksums). To build one yourself,
+the AppImage carries them itself. The installers for Windows and Linux are attached to the GitHub
+releases (from the first release after #22; `SHA256SUMS-desktop.txt` holds their checksums); for
+macOS there is no ready-made installer for now, build it yourself. To build one yourself,
 see [`docs/guides/desktop.md`](../docs/guides/desktop.md), which also covers developing the app.
 
 ## Install and start
