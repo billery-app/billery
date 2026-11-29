@@ -52,23 +52,15 @@ jobs:
         system: [linux, windows, macos]
         # macOS only when asked (input `macos`): nobody can test the installer at the moment, and
         # its runner costs ten times the minutes. The exclusion names no system when it is wanted.
+        # Runner and bundle types follow from the system below, not from `include`: an `include`
+        # entry that matches no remaining combination would add the excluded job back.
         exclude:
           - system: ${{ inputs.macos && 'none' || 'macos' }}
-        include:
-          # 22.04: the AppImage and the packages link against the glibc of the build system, so
-          # the older one keeps them running on older distributions (Debian 12, Ubuntu 22.04).
-          - system: linux
-            runner: ubuntu-22.04
-            bundles: deb rpm appimage
-          # NSIS only: the MSI bundler refuses pre-release versions (1.2.3-rc1).
-          - system: windows
-            runner: windows-latest
-            bundles: nsis
-          # Apple silicon (the runner's architecture); Intel Macs are not built.
-          - system: macos
-            runner: macos-latest
-            bundles: dmg
-    runs-on: ${{ matrix.runner }}
+    # linux: 22.04, because the AppImage and the packages link against the glibc of the build
+    # system, so the older one keeps them running on older distributions (Debian 12, Ubuntu 22.04).
+    # windows: NSIS only, the MSI bundler refuses pre-release versions (1.2.3-rc1).
+    # macos: Apple silicon (the runner's architecture); Intel Macs are not built.
+    runs-on: ${{ matrix.system == 'linux' && 'ubuntu-22.04' || matrix.system == 'windows' && 'windows-latest' || 'macos-latest' }}
     timeout-minutes: 75
     defaults:
       run:
@@ -77,7 +69,7 @@ jobs:
     env:
       # Via env, never interpolated into a script.
       VERSION: ${{ inputs.version }}
-      BUNDLE_TYPES: ${{ matrix.bundles }}
+      BUNDLE_TYPES: ${{ matrix.system == 'linux' && 'deb rpm appimage' || matrix.system == 'windows' && 'nsis' || 'dmg' }}
     steps:
       # A leading "v" (the release tag) is dropped.
       - name: Check the version
