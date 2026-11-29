@@ -77,6 +77,17 @@
     "hintSaas": "Gilt für Ihr Konto, in allen Unternehmen. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "saveFailed": "Die Sprache konnte nicht gespeichert werden."
   },
+  "welcome": {
+    "title": "Willkommen bei Billery",
+    "text": "In welcher Sprache möchten Sie Billery verwenden?",
+    "later": "Sie können die Sprache jederzeit unter Einstellungen → Sprache ändern. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
+    "continue": "Weiter"
+  },
+  "onboarding": {
+    "ownerTitle": "Ihre Firmendaten",
+    "ownerIntro": "Diese Angaben stehen als Absender auf Ihren Rechnungen und Angeboten. Name und Firmenname genügen für den Anfang (ohne Firma: Ihr eigener Name); alles Weitere können Sie jederzeit unter Einstellungen → Inhaber ergänzen.",
+    "later": "Später"
+  },
   "help": {
     "introHeading": "Einführungstour",
     "introText": "Fünf kurze Stationen: Katalog, eine Rechnung, vom Angebot zur Rechnung und die Amortisation Ihrer Ausstattung. Sie können die Tour jederzeit überspringen.",

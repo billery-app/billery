@@ -1,9 +1,12 @@
 import { request } from '@playwright/test'
 
 /**
- * Before every run: marks the introductory tour as seen (`PUT /api/tour`), so it does not start
- * by itself on the empty CI database and lie over the screens the specs click through.
- * `tour.spec.js` starts it by hand. A SaaS backend has no such endpoint (404): nothing to do there.
+ * Before every run: marks the introductory tour as seen (`PUT /api/tour`) and stores German as
+ * the interface language (`PUT /api/preferences`), so neither the tour nor the welcome dialog of
+ * the first start (`utils/firstRun.ts`) lies over the screens the specs click through on the empty
+ * CI database; the owner form of the first start only follows the tour that started by itself.
+ * `tour.spec.js` starts the tour by hand. A SaaS backend has no tour endpoint (404) and needs a
+ * sign-in for the preferences (401): nothing to do there.
  * @param {import('@playwright/test').FullConfig} config
  */
 export default async function globalSetup(config) {
@@ -16,6 +19,13 @@ export default async function globalSetup(config) {
     })
     if (!response.ok() && response.status() !== 404) {
       throw new Error(`marking the tour as seen failed: ${response.status()}`)
+    }
+    const language = await context.put('/api/preferences', {
+      headers: { Origin: new URL(baseURL).origin },
+      data: { language: 'de' }
+    })
+    if (!language.ok() && language.status() !== 401) {
+      throw new Error(`storing the interface language failed: ${language.status()}`)
     }
   } finally {
     await context.dispose()

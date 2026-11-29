@@ -61,4 +61,21 @@ describe('OwnerModal autofill', () => {
     expect(street.element.value).toBe('Musterstraße')
     expect(wrapper.find('#owner-houseNumber').element.value).toBe('12')
   })
+
+  it('takes heading, explanation and the cancel label from the first start', async () => {
+    const wrapper = mount(OwnerModal, {
+      props: { visible: true, owner: null, title: 'Ihre Firmendaten', intro: 'Stehen auf jeder Rechnung.', cancelLabel: 'Später' }
+    })
+    expect(wrapper.find('h2').text()).toBe('Ihre Firmendaten')
+    expect(wrapper.find('[data-testid="owner-intro"]').text()).toBe('Stehen auf jeder Rechnung.')
+    expect(wrapper.find('[data-testid="owner-cancel"]').text()).toBe('Später')
+    await wrapper.find('[data-testid="owner-cancel"]').trigger('click')
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+  })
+
+  it('keeps its own heading and "Abbrechen" without them', () => {
+    const wrapper = mount(OwnerModal, { props: { visible: true, owner: null } })
+    expect(wrapper.find('[data-testid="owner-intro"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="owner-cancel"]').text()).toBe('Abbrechen')
+  })
 })

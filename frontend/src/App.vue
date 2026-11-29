@@ -52,6 +52,14 @@
       <router-view v-else />
     </main>
     <SpotlightSearch :is-open="showSearch" @close="showSearch = false" />
+    <!-- the first start (utils/firstRun.ts): language, then the tour, then the company data -->
+    <WelcomeLanguageDialog v-if="askLanguage" @done="languageChosen" />
+    <OwnerModal
+      v-model:visible="offerOwner"
+      :title="$t('onboarding.ownerTitle')"
+      :intro="$t('onboarding.ownerIntro')"
+      :cancel-label="$t('onboarding.later')"
+    />
   </div>
 </template>
 
@@ -60,29 +68,56 @@ import SpotlightSearch from './components/SpotlightSearch.vue'
 import AccountMenu from './components/AccountMenu.vue'
 import NoTenantNotice from './components/NoTenantNotice.vue'
 import { session } from './services/session.js'
+import WelcomeLanguageDialog from './components/WelcomeLanguageDialog.vue'
+import OwnerModal from './components/OwnerModal.vue'
 import { maybeStartTour, runTour } from './utils/tour.js'
+import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal },
   data() {
     return {
       showSearch: false,
-      session
+      session,
+      askLanguage: false,
+      offerOwner: false,
+      /** Resolves the wait for the language dialog. */
+      onLanguageChosen: null
     }
   },
   mounted() {
     window.addEventListener('keydown', this.handleKeydown)
-    // the introductory tour starts by itself on the first visit (rules in utils/tour.js)
-    this.$router
-      .isReady()
-      .then(() => maybeStartTour(this.$router))
-      .catch(error => console.warn('Tour not started', error))
+    this.firstRun().catch(error => console.warn('First start not completed', error))
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.handleKeydown)
   },
   methods: {
+    /**
+     * The first start (utils/firstRun.ts): asks for the language while none is stored, then the
+     * introductory tour starts by itself (rules in utils/tour.js), and when it is over the company
+     * data are offered if there are none.
+     */
+    async firstRun() {
+      await this.$router.isReady()
+      if (shouldAskLanguage()) {
+        await new Promise(resolve => {
+          this.onLanguageChosen = resolve
+          this.askLanguage = true
+        })
+      }
+      await maybeStartTour(this.$router, { onFinished: () => this.offerOwnerIfMissing() })
+    },
+    /** The welcome dialog is done: the tour may start. */
+    languageChosen() {
+      this.askLanguage = false
+      if (this.onLanguageChosen) this.onLanguageChosen()
+      this.onLanguageChosen = null
+    },
+    async offerOwnerIfMissing() {
+      this.offerOwner = await shouldOfferOwner()
+    },
     /** "Tour erneut starten" in the demo banner. */
     startTour() {
       runTour(this.$router)

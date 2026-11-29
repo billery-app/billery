@@ -136,7 +136,26 @@ before discarding changes); the tools station points to the "Werkzeuge" button w
 is collapsed. The texts are constants:
 driver.js renders them as HTML. In the demo the "Per E-Mail" action and the account form of the
 mail settings are hidden (the server refuses them anyway). The e2e suite marks the tour as seen
-in `e2e/global-setup.js` and tests it in `e2e/tour.spec.js`.
+and stores German as the language in `e2e/global-setup.js` and tests the tour in
+`e2e/tour.spec.js`.
+
+**First start.** `App.vue` runs `firstRun()` once the router is ready, in this order
+(`utils/firstRun.ts`):
+
+1. **Language:** while `GET /api/preferences` answers `language: null` (`hasChosenLanguage()`,
+   set by `loadLanguage` in `main.js`; an unreadable answer never asks), `WelcomeLanguageDialog`
+   asks for it, preselected from the browser (`browserLanguage`: the first browser language the
+   app offers, English otherwise). Picking switches the dialog at once; "Weiter" stores it. If
+   storing fails, the dialog says so and a second "Weiter" goes on (asked again next start).
+2. **Tour:** `maybeStartTour` as above, with `onFinished`: called when the tour ends (finished or
+   skipped), or after the templates tour when the user followed "Vorlagen-Tour starten".
+3. **Company data:** then, if `GET /api/owners` is empty (`shouldOfferOwner`), `OwnerModal` opens
+   with the first-start heading, an explanation and "Später" (`title`, `intro`, `cancelLabel`).
+   Only in this chain after the tour that started by itself, never on every start: afterwards
+   Einstellungen → Inhaber is the way. The company name is required (the column is `NOT NULL`).
+
+Not in the demo (its language is shared by every visitor and it has its data); in SaaS the
+language is asked per account and the company data are not offered to a reader.
 
 `App.vue` is the shell:
 
