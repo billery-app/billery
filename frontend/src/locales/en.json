@@ -64,6 +64,10 @@
         "title": "User & profile",
         "description": "Personal settings and profile"
       },
+      "updates": {
+        "title": "Updates",
+        "description": "Installed version and new versions"
+      },
       "help": {
         "title": "Help",
         "description": "Start and repeat the introductory tour"
@@ -87,6 +91,36 @@
     "ownerTitle": "Your company details",
     "ownerIntro": "These details appear as the sender on your invoices and offers. Your name and company name are enough to begin with (without a company: your own name); you can add everything else at any time under Settings → Company.",
     "later": "Later"
+  },
+  "updates": {
+    "installed": "Installed version:",
+    "readFailed": "The update status could not be read.",
+    "devBuild": "This is a development build; no updates are looked for.",
+    "offByOperator": "Looking for updates is switched off for this installation (BILLERY_UPDATE_CHECK=false).",
+    "failed": "GitHub could not be reached just now. Billery tries again in an hour.",
+    "available": "Version {version} is available.",
+    "releaseNotes": "What's new?",
+    "desktopHint": "A backup is made before the update is installed. On Windows, Billery then starts in the new version; on Linux, at the next start.",
+    "install": "Update now",
+    "desktopManual": "Download the installer from the release page and install it over the current version; your data is kept.",
+    "selfhostHint": "Update with a backup, “docker compose pull” and “docker compose up -d”.",
+    "selfhostGuide": "Guide",
+    "upToDate": "Billery is up to date.",
+    "checkedAt": "Last checked: {time}",
+    "checkNow": "Check now",
+    "toggle": "Look for new versions automatically",
+    "privacy": "For this, Billery asks GitHub for the newest version at most every 12 hours. GitHub sees the internet address of this installation; no other data is sent.",
+    "stepBackup": "Backing up your data …",
+    "stepDownload": "Downloading the update …",
+    "stepDownloadShare": "Downloading the update … {percent} %",
+    "stepDone": "Update installed. If Billery does not restart by itself, please close it and start it again.",
+    "stepNothing": "There is no update for this installation.",
+    "backupFailed": "The backup failed; the update was not installed. Check Settings → Backup.",
+    "notForThisInstallation": "There is no automatic update for this kind of installation. Please download the installer from the release page.",
+    "installFailed": "The update could not be installed: {reason}",
+    "banner": "Billery {version} is available.",
+    "bannerDetails": "Details",
+    "bannerDismiss": "Dismiss"
   },
   "help": {
     "introHeading": "Introductory tour",

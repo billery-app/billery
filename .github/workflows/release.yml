@@ -444,6 +444,10 @@ jobs:
     uses: ./.github/workflows/desktop-release.yml
     with:
       version: ${{ github.ref_name }}
+    # Only the updater's key, nothing else (#54).
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   # Attaches the installers and their checksums to the release `publish` created.
   desktop-publish:
@@ -461,6 +465,53 @@ jobs:
           pattern: desktop-*
           path: desktop
           merge-multiple: true
+
+      # The updater's manifest (#54): for every installer with a signature (.sig, made by the
+      # build when the updater's key is set) an entry {os}-{arch}-{installer}, which the app looks
+      # up for the way it was installed (a .deb install is never offered the AppImage). There is
+      # deliberately no plain {os}-{arch} entry: an installation of another kind (a self-built MSI)
+      # finds nothing and keeps the download link. The URLs name the versioned files of this
+      # release; latest.json itself is reached through releases/latest/download/latest.json.
+      # Before the fixed names below, whose copies would match the patterns a second time.
+      - name: Updater manifest
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          platforms='{}'
+          entry() {
+            local key="$1" pattern="$2"
+            local -a found=()
+            mapfile -t found < <(compgen -G "$pattern" || true)
+            if [ "${#found[@]}" -gt 1 ]; then
+              echo "::error::more than one $pattern"
+              exit 1
+            fi
+            if [ "${#found[@]}" -eq 0 ]; then
+              return 0
+            fi
+            if [ ! -f "${found[0]}.sig" ]; then
+              echo "::warning::${found[0]} has no signature, so no updater entry $key"
+              return 0
+            fi
+            platforms=$(jq --arg key "$key" --arg url "$base/${found[0]}" \
+              --arg sig "$(cat "${found[0]}.sig")" \
+              '. + {($key): {url: $url, signature: $sig}}' <<< "$platforms")
+          }
+          entry windows-x86_64-nsis '*_x64-setup.exe'
+          entry linux-x86_64-appimage '*_amd64.AppImage'
+          entry linux-x86_64-deb '*_amd64.deb'
+          entry linux-x86_64-rpm '*.x86_64.rpm'
+          entry darwin-aarch64-app '*.app.tar.gz'
+          if [ "$platforms" = '{}' ]; then
+            echo "::warning::no signed installer (TAURI_SIGNING_PRIVATE_KEY not set?): no latest.json, installed apps can only link to the release"
+            exit 0
+          fi
+          jq -n --arg version "$version" --arg notes "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson platforms "$platforms" \
+            '{version: $version, notes: $notes, pub_date: $date, platforms: $platforms}' > latest.json
+          cat latest.json
 
       # The same installers again under names without the version, so a website can link
       # https://github.com/<repo>/releases/latest/download/<name> once and always get the newest

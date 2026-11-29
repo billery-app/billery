@@ -141,6 +141,7 @@ Status: ✅ in place · ⚠️ partial · ❌ gap.
 | T31 | **Agent-written change that satisfies the checklist but breaks the product** | `AGENTS.md` verification rules | CI job `e2e-smoke` (`frontend/e2e/`) uses the packaged app in Chromium and fails on console errors, CSP violations and `/api` errors; it covers the main screens, the PDF preview, and the core write flows through the forms (customer, invoice, issue, partial and full payment, send by mail through Mailpit, cancel, GoBD export as a complete ZIP; an offer accepted, `flows.spec.js`); not the SaaS build or the DOCX/ODT exchange (G11) | 🟡 |
 | T32 | **Malicious dependency or workflow** | Dependabot (configured, weekly, grouped), Trivy dependency and image scan that fails on HIGH/CRITICAL with a fix (`security.yml`), the same gate before a release, SBOMs per release, the pushed image is the scanned one (build job read-only, `publish` the only write token), SAST | The new third-party action is pinned to a commit; the existing actions are still pinned by tag (accepted exclusion in semgrep). No signing or provenance of releases | ⚠️ |
 | T33 | **Prompt injection through PR/issue text** into the LLM review | Review is advisory, runs only for the maintainer's verified commits, model has no tools | Workflow conditions | ✅ |
+| T35 | **A forged update reaches desktop apps** (T/E): whoever can publish a `latest.json` and an installer the apps accept runs code on every desktop that updates (#54) | The updater accepts only an installer whose minisign signature matches the public key built into the app (`plugins.updater.pubkey` in `app-desktop/tauri.conf.json`, a code-owner path); the private key is only in the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (+ password) and offline with the maintainer, and only the tag-triggered `release.yml` passes it on (to `desktop-release.yml`); `latest.json` names the versioned files of that release; the backup runs before an install | The build jobs that hold the key also run third-party code (Tauri CLI, npm and cargo dependencies), which could read it; no hardware or separate signing step. Losing the key strands installed apps (one manual install each) | 🟡 |
 | T34 | **Issue text trusted as requirements** | Several issues were audit output ("I found no...") with P0/P1 labels and checklist criteria | Process only | ⚠️ G12 |
 
 ## Gaps and open questions
@@ -169,10 +170,14 @@ Removing parts of the SaaS model changes which threats remain.
 | Multi-tenant abuse (T21) | Core threat | Reduced to "a user DoSes their own box" | Not relevant |
 | Parsers and renderer (T17 to T20) | Hostile tenants | A trusted user importing a hostile file from outside (e.g. an e-mailed DOCX) | Same, local only |
 | Data at rest (T27) | Operator | The owner of the installation | Local disk; no encryption by the app (the OS disk encryption is the control) |
-| Supply chain (T30 to T33) | Production risk | Every installation pulls the same image or JAR | Installers are built by Tauri; a bad release reaches desktop users offline-update-free |
+| Supply chain (T30 to T33, T35) | Production risk | Every installation pulls the same image or JAR; the update notice only links to a release | Installers are built by Tauri in CI and offered through the signed updater (T35); a bad release reaches every desktop that updates |
 
-Desktop is "completely offline" today. The residual risks are the local port 8080
-(another local process answering first, handled by `DESKTOP_INSTANCE_ID`), a
+Desktop and self-host make one outbound request of their own: the update check asks GitHub for
+the newest release at most every 12 hours (no data of the installation, GitHub sees the address;
+switched off with `BILLERY_UPDATE_CHECK=false` or in Einstellungen → Updates, see
+`docs/operations/updating.md`). Its answer is only shown (a version tag and a `github.com` link);
+installing goes through the signed updater (T35). The other residual risks of the desktop are the
+local port 8080 (another local process answering first, handled by `DESKTOP_INSTANCE_ID`), a
 hostile document being imported, and the integrity of the installer.
 
 ## What this model suggests we test, check or require

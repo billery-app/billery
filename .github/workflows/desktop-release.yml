@@ -27,6 +27,13 @@ on:
         required: false
         type: boolean
         default: false
+    # The updater's key (#54): without it the installers are built unsigned and the release gets no
+    # latest.json, so installed apps are told about the update but cannot install it themselves.
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
   workflow_dispatch:
     inputs:
       version:
@@ -127,6 +134,9 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           # Tauri prints what its bundlers (linuxdeploy, NSIS) say when they fail.
           TAURI_VERBOSE: '1'
+          # Signs every installer for the updater (.sig next to it), see build-desktop.sh.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         # One argument per bundle type. RPM refuses "-" in a version, so a pre-release
         # (0.3.0-rc1) gets no .rpm; deb and AppImage accept it.
         run: |
@@ -147,7 +157,8 @@ jobs:
           mkdir -p dist-desktop
           bundle=app-desktop/target/release/bundle
           find "$bundle" -maxdepth 2 -type f \
-            \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) \
+            \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \
+               -o -name '*.app.tar.gz' -o -name '*.sig' \) \
             -exec cp {} dist-desktop/ \;
           ls -la dist-desktop
           test -n "$(ls -A dist-desktop)" || { echo "::error::no installer was built"; exit 1; }
