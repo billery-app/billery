@@ -246,6 +246,20 @@ class DemoFeedbackTest {
   }
 
   @Test
+  void tooLargeAndUnreadableBodiesCountAgainstTheLimitToo() throws Exception {
+    DemoFeedbackController controller = new DemoFeedbackController(feedback(true, topic(), ""));
+    byte[] huge = new byte[DemoFeedback.MAX_BODY_BYTES + 1];
+    for (int i = 0; i < DemoFeedback.PER_ADDRESS_PER_HOUR; i++) {
+      MockHttpServletRequest request =
+          i % 2 == 0 ? post(huge) : post("{not json".getBytes(StandardCharsets.UTF_8));
+      assertTrue(controller.sendFeedback(request).getStatusCode().is4xxClientError());
+    }
+    var answer = controller.sendFeedback(post("Jetzt eine echte"));
+    assertEquals(HttpStatus.TOO_MANY_REQUESTS, answer.getStatusCode());
+    assertTrue(bodies.isEmpty());
+  }
+
+  @Test
   void invalidAttemptsCountAgainstTheLimitToo() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     for (int i = 0; i < DemoFeedback.PER_ADDRESS_PER_HOUR; i++) {

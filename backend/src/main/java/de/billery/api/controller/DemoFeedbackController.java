@@ -46,9 +46,10 @@ public class DemoFeedbackController {
   }
 
   /**
-   * Sends a message to the operator. The body is read here, at most {@link
+   * Sends a message to the operator. The attempt is counted against the limits first ({@link
+   * DemoFeedback#admit(String)}), then the body is read here, at most {@link
    * DemoFeedback#MAX_BODY_BYTES}, instead of being bound by Spring: the endpoint is open to anyone,
-   * so a large body must be refused before it is parsed.
+   * so a large body must be refused before it is parsed, and no refusal may be free.
    *
    * @param request the JSON body ({@link DemoFeedback.Message}) and the source address (the limits)
    * @return 204 when delivered; 400 unreadable, empty or too long, 413 a body above the limit, 429
@@ -60,6 +61,11 @@ public class DemoFeedbackController {
       throws IOException {
     if (!feedback.enabled()) {
       return ResponseEntity.notFound().build();
+    }
+    // the limits first, before a byte is read: a too large or unreadable body counts as well
+    if (!feedback.admit(request.getRemoteAddr())) {
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+          .body(ErrorBody.from(ErrorCode.FEEDBACK_LIMIT.with()));
     }
     Map<String, Object> tooLong =
         ErrorBody.from(ErrorCode.FEEDBACK_INVALID.with("max", DemoFeedback.MAX_LENGTH));
@@ -79,7 +85,7 @@ public class DemoFeedbackController {
     } catch (IOException e) {
       return ResponseEntity.badRequest().body(tooLong);
     }
-    return switch (feedback.send(message, request.getRemoteAddr())) {
+    return switch (feedback.deliver(message)) {
       case SENT -> ResponseEntity.noContent().build();
       case INVALID -> ResponseEntity.badRequest().body(tooLong);
       case LIMITED ->

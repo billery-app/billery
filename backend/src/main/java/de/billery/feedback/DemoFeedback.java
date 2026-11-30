@@ -177,7 +177,7 @@ public class DemoFeedback {
   }
 
   /**
-   * Checks, counts and delivers a message.
+   * Counts and delivers a message (for callers that have the message already).
    *
    * @param message the form
    * @param address the source address of the request (for the limits)
@@ -187,9 +187,33 @@ public class DemoFeedback {
     if (!enabled()) {
       return Outcome.FAILED;
     }
-    // every attempt counts, a rejected one too: nobody can flood the server with invalid ones
-    if (!take(address == null ? "?" : address)) {
+    if (!admit(address)) {
       return Outcome.LIMITED;
+    }
+    return deliver(message);
+  }
+
+  /**
+   * Counts one attempt against the limits. Every attempt counts, a rejected one too (too large,
+   * unreadable, empty), so nobody can send without limit; the endpoint calls it before it reads the
+   * body, once per request.
+   *
+   * @param address the source address of the request
+   * @return false when a limit is reached (nothing counted then)
+   */
+  public boolean admit(String address) {
+    return enabled() && take(address == null ? "?" : address);
+  }
+
+  /**
+   * Checks and delivers a message that was admitted ({@link #admit(String)}).
+   *
+   * @param message the form
+   * @return what happened
+   */
+  public Outcome deliver(Message message) {
+    if (!enabled()) {
+      return Outcome.FAILED;
     }
     String text = message.message() == null ? "" : message.message().strip();
     if (text.isEmpty() || text.length() > MAX_LENGTH) {
