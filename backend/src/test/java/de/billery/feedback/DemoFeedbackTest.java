@@ -93,12 +93,29 @@ class DemoFeedbackTest {
         demo, topic, token, new AppVersion("0.4.0"), HttpClient.newHttpClient(), clock);
   }
 
+  /** A POST of the SPA's JSON with the given message text. */
+  private static MockHttpServletRequest post(String text) {
+    return post(
+        ("{\"message\":\""
+                + text
+                + "\",\"category\":null,\"email\":\"\",\"page\":\"/\","
+                + "\"language\":\"de\",\"website\":\"\"}")
+            .getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static MockHttpServletRequest post(byte[] body) {
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/demo/feedback");
+    request.setContentType("application/json");
+    request.setContent(body);
+    return request;
+  }
+
   private static Message message(String text) {
     return new Message(text, null, null, null, "de", null);
   }
 
   @Test
-  void onlyTheDemoWithATopicOffersIt() {
+  void onlyTheDemoWithATopicOffersIt() throws Exception {
     assertTrue(feedback(true, topic(), "").enabled());
     assertFalse(feedback(false, topic(), "").enabled(), "a normal installation never");
     assertFalse(feedback(true, "", "").enabled(), "the demo without a topic");
@@ -109,14 +126,12 @@ class DemoFeedbackTest {
 
     DemoFeedbackController controller = new DemoFeedbackController(feedback(false, topic(), ""));
     assertEquals(false, controller.feedbackState().get("enabled"));
-    assertEquals(
-        HttpStatus.NOT_FOUND,
-        controller.sendFeedback(message("Hallo"), new MockHttpServletRequest()).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, controller.sendFeedback(post("Hallo")).getStatusCode());
     assertTrue(bodies.isEmpty());
   }
 
   @Test
-  void deliversTheMessageWithWhatTheFormSaysIsSent() {
+  void deliversTheMessageWithWhatTheFormSaysIsSent() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "tk_secret");
     Outcome outcome =
         demo.send(
@@ -141,7 +156,7 @@ class DemoFeedbackTest {
   }
 
   @Test
-  void leavesOutWhatIsNotValid() {
+  void leavesOutWhatIsNotValid() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     demo.send(
         new Message("Frage", "<script>", "keine-adresse", "https://evil.example", "xx", null),
@@ -151,19 +166,18 @@ class DemoFeedbackTest {
   }
 
   @Test
-  void refusesAnEmptyOrTooLongMessage() {
+  void refusesAnEmptyOrTooLongMessage() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     assertEquals(Outcome.INVALID, demo.send(message("   "), "a"));
     assertEquals(Outcome.INVALID, demo.send(message("x".repeat(DemoFeedback.MAX_LENGTH + 1)), "a"));
     assertEquals(Outcome.SENT, demo.send(message("x".repeat(DemoFeedback.MAX_LENGTH)), "a"));
-    var answer =
-        new DemoFeedbackController(demo).sendFeedback(message(""), new MockHttpServletRequest());
+    var answer = new DemoFeedbackController(demo).sendFeedback(post(""));
     assertEquals(HttpStatus.BAD_REQUEST, answer.getStatusCode());
     assertEquals("feedback.invalid", answer.getBody().get("code"));
   }
 
   @Test
-  void limitsEachAddressAndEverybody() {
+  void limitsEachAddressAndEverybody() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     for (int i = 0; i < DemoFeedback.PER_ADDRESS_PER_HOUR; i++) {
       assertEquals(Outcome.SENT, demo.send(message("n" + i), "198.51.100.1"));
@@ -186,15 +200,14 @@ class DemoFeedbackTest {
     assertEquals(DemoFeedback.ALL_PER_HOUR, inThisHour);
     int delivered = bodies.size();
 
-    var answer =
-        new DemoFeedbackController(demo).sendFeedback(message("x"), new MockHttpServletRequest());
+    var answer = new DemoFeedbackController(demo).sendFeedback(post("x"));
     assertEquals(HttpStatus.TOO_MANY_REQUESTS, answer.getStatusCode());
     assertEquals("feedback.limit", answer.getBody().get("code"));
     assertEquals(delivered, bodies.size());
   }
 
   @Test
-  void aDayLimitHoldsAcrossHours() {
+  void aDayLimitHoldsAcrossHours() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     int sent = 0;
     for (int hour = 0; hour < 24; hour++) {
@@ -209,7 +222,41 @@ class DemoFeedbackTest {
   }
 
   @Test
-  void aBotThatFillsTheHiddenFieldSeesSuccessButNothingIsSent() {
+  void aBodyAboveTheLimitIsRefusedBeforeItIsParsed() throws Exception {
+    DemoFeedbackController controller = new DemoFeedbackController(feedback(true, topic(), ""));
+    byte[] huge = new byte[DemoFeedback.MAX_BODY_BYTES + 1];
+    java.util.Arrays.fill(huge, (byte) 'x');
+    var answer = controller.sendFeedback(post(huge));
+    assertEquals(HttpStatus.CONTENT_TOO_LARGE, answer.getStatusCode());
+    assertEquals("feedback.invalid", answer.getBody().get("code"));
+
+    // without a Content-Length (chunked): read up to the limit only
+    MockHttpServletRequest chunked = post(huge);
+    chunked.removeHeader("Content-Length");
+    chunked.setContent(huge);
+    assertEquals(HttpStatus.CONTENT_TOO_LARGE, controller.sendFeedback(chunked).getStatusCode());
+
+    assertEquals(
+        HttpStatus.BAD_REQUEST,
+        controller
+            .sendFeedback(post("{not json".getBytes(StandardCharsets.UTF_8)))
+            .getStatusCode());
+    assertEquals(HttpStatus.NO_CONTENT, controller.sendFeedback(post("Hallo")).getStatusCode());
+    assertEquals(1, bodies.size(), "only the valid one was delivered");
+  }
+
+  @Test
+  void invalidAttemptsCountAgainstTheLimitToo() throws Exception {
+    DemoFeedback demo = feedback(true, topic(), "");
+    for (int i = 0; i < DemoFeedback.PER_ADDRESS_PER_HOUR; i++) {
+      assertEquals(Outcome.INVALID, demo.send(message(""), "198.51.100.5"));
+    }
+    assertEquals(Outcome.LIMITED, demo.send(message("now a real one"), "198.51.100.5"));
+    assertTrue(bodies.isEmpty());
+  }
+
+  @Test
+  void aBotThatFillsTheHiddenFieldSeesSuccessButNothingIsSent() throws Exception {
     DemoFeedback demo = feedback(true, topic(), "");
     assertEquals(
         Outcome.SENT,
@@ -218,11 +265,10 @@ class DemoFeedbackTest {
   }
 
   @Test
-  void saysSoWhenTheTopicRefuses() {
+  void saysSoWhenTheTopicRefuses() throws Exception {
     status.set(500);
     DemoFeedback demo = feedback(true, topic(), "");
-    var answer =
-        new DemoFeedbackController(demo).sendFeedback(message("x"), new MockHttpServletRequest());
+    var answer = new DemoFeedbackController(demo).sendFeedback(post("x"));
     assertEquals(HttpStatus.BAD_GATEWAY, answer.getStatusCode());
     assertEquals("feedback.failed", answer.getBody().get("code"));
   }

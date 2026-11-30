@@ -78,11 +78,21 @@ ntfy next to the demo); the topic never reaches the browser.
 **Limits**, counted in memory (one instance, reset nightly anyway):
 
 - 5 messages per source address and hour, 20 per day, 30 from everybody per hour;
-- 2 000 characters per message;
+- every attempt counts, a rejected one (empty, too long) too;
+- 2 000 characters per message, and at most 16 KiB of request body, refused before it is parsed;
 - a hidden field that bots fill: such a message looks sent but goes nowhere.
 
 The proxy must send the real client address (`X-Forwarded-For`), as for every installation behind
-a proxy.
+a proxy. Since every endpoint of the demo is open to anyone, also let the proxy limit the size of
+requests for the whole site, for example in Caddy:
+
+```
+request_body {
+	max_size 5MB
+}
+```
+
+Uploads are at most 2 MB; no other request of the app comes near that.
 
 **Data protection:** the message, the optional e-mail address, the page, the interface language
 and the version go to the ntfy server; the form says so. ntfy.sh is a third party that keeps

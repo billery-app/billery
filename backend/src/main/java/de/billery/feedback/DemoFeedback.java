@@ -38,9 +38,10 @@ import org.springframework.stereotype.Service;
  * <p>The topic URL comes only from the configuration and never reaches the browser. The form is
  * open to anyone, so the server limits it: {@link #PER_ADDRESS_PER_HOUR} and {@link
  * #PER_ADDRESS_PER_DAY} per source address, {@link #ALL_PER_HOUR} in total (so nobody floods the
- * operator's phone), {@link #MAX_LENGTH} characters, and a hidden field that people leave empty and
- * bots fill (such a message is dropped silently). Counted in memory: the demo is one instance and
- * is reset nightly anyway.
+ * operator's phone), every attempt counted (an invalid one too), {@link #MAX_BODY_BYTES} of request
+ * body and {@link #MAX_LENGTH} characters, and a hidden field that people leave empty and bots fill
+ * (such a message is dropped silently). Counted in memory: the demo is one instance and is reset
+ * nightly anyway.
  */
 @Service
 @Profile("!saas")
@@ -48,6 +49,12 @@ public class DemoFeedback {
 
   /** The longest message. */
   public static final int MAX_LENGTH = 2000;
+
+  /**
+   * The largest request body the endpoint reads (JSON of the longest message, an address, a page
+   * and some escaping); anything larger is refused before it is parsed.
+   */
+  public static final int MAX_BODY_BYTES = 16 * 1024;
 
   /** Messages per source address and hour. */
   static final int PER_ADDRESS_PER_HOUR = 5;
@@ -180,12 +187,13 @@ public class DemoFeedback {
     if (!enabled()) {
       return Outcome.FAILED;
     }
+    // every attempt counts, a rejected one too: nobody can flood the server with invalid ones
+    if (!take(address == null ? "?" : address)) {
+      return Outcome.LIMITED;
+    }
     String text = message.message() == null ? "" : message.message().strip();
     if (text.isEmpty() || text.length() > MAX_LENGTH) {
       return Outcome.INVALID;
-    }
-    if (!take(address == null ? "?" : address)) {
-      return Outcome.LIMITED;
     }
     if (message.website() != null && !message.website().isBlank()) {
       return Outcome.SENT; // a bot: looks delivered, goes nowhere

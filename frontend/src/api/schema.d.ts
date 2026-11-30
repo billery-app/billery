@@ -1328,14 +1328,6 @@ export interface components {
             password?: string;
             confirmLoss?: boolean;
         };
-        Message: {
-            message?: string;
-            category?: string;
-            email?: string;
-            page?: string;
-            language?: string;
-            website?: string;
-        };
         StatusChangeRequest: {
             /** Format: int32 */
             documentStatusId?: number;
@@ -3039,11 +3031,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Message"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

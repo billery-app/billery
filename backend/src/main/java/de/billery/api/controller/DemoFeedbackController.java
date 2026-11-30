@@ -1,16 +1,18 @@
 package de.billery.api.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
 import de.billery.feedback.DemoFeedback;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/demo/feedback")
 @Profile("!saas")
 public class DemoFeedbackController {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
 
   private final DemoFeedback feedback;
 
@@ -42,25 +46,42 @@ public class DemoFeedbackController {
   }
 
   /**
-   * Sends a message to the operator.
+   * Sends a message to the operator. The body is read here, at most {@link
+   * DemoFeedback#MAX_BODY_BYTES}, instead of being bound by Spring: the endpoint is open to anyone,
+   * so a large body must be refused before it is parsed.
    *
-   * @param message the form
-   * @param request for the source address (the limits)
-   * @return 204 when delivered; 400 empty or too long, 429 over a limit, 502 not delivered, 404
-   *     when there is no feedback here
+   * @param request the JSON body ({@link DemoFeedback.Message}) and the source address (the limits)
+   * @return 204 when delivered; 400 unreadable, empty or too long, 413 a body above the limit, 429
+   *     over a limit, 502 not delivered, 404 when there is no feedback here
+   * @throws IOException if the body cannot be read
    */
   @PostMapping
-  public ResponseEntity<Map<String, Object>> sendFeedback(
-      @RequestBody DemoFeedback.Message message, HttpServletRequest request) {
+  public ResponseEntity<Map<String, Object>> sendFeedback(HttpServletRequest request)
+      throws IOException {
     if (!feedback.enabled()) {
       return ResponseEntity.notFound().build();
     }
+    Map<String, Object> tooLong =
+        ErrorBody.from(ErrorCode.FEEDBACK_INVALID.with("max", DemoFeedback.MAX_LENGTH));
+    if (request.getContentLengthLong() > DemoFeedback.MAX_BODY_BYTES) {
+      return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(tooLong);
+    }
+    byte[] body;
+    try (InputStream in = request.getInputStream()) {
+      body = in.readNBytes(DemoFeedback.MAX_BODY_BYTES + 1);
+    }
+    if (body.length > DemoFeedback.MAX_BODY_BYTES) {
+      return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(tooLong);
+    }
+    DemoFeedback.Message message;
+    try {
+      message = JSON.readValue(body, DemoFeedback.Message.class);
+    } catch (IOException e) {
+      return ResponseEntity.badRequest().body(tooLong);
+    }
     return switch (feedback.send(message, request.getRemoteAddr())) {
       case SENT -> ResponseEntity.noContent().build();
-      case INVALID ->
-          ResponseEntity.badRequest()
-              .body(
-                  ErrorBody.from(ErrorCode.FEEDBACK_INVALID.with("max", DemoFeedback.MAX_LENGTH)));
+      case INVALID -> ResponseEntity.badRequest().body(tooLong);
       case LIMITED ->
           ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
               .body(ErrorBody.from(ErrorCode.FEEDBACK_LIMIT.with()));
