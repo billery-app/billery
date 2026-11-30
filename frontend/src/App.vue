@@ -20,6 +20,8 @@
         <router-link to="/settings">{{ $t('nav.settings') }}</router-link>
       </div>
       <AccountMenu v-if="session.mode === 'saas' && session.status === 'ready'" />
+      <!-- the demo's feedback form (#60): floats at the bottom right, in the header on a phone -->
+      <DemoFeedback v-if="session.demo" />
     </nav>
     <nav class="mobile-bottom-nav" data-tour="nav-mobile" :aria-label="$t('nav.mainMobile')">
       <router-link to="/" exact-active-class="router-link-exact-active" class="mobile-nav-link" :aria-label="$t('nav.dashboard')">
@@ -71,13 +73,14 @@ import NoTenantNotice from './components/NoTenantNotice.vue'
 import { session } from './services/session.js'
 import WelcomeLanguageDialog from './components/WelcomeLanguageDialog.vue'
 import UpdateBanner from './components/UpdateBanner.vue'
+import DemoFeedback from './components/DemoFeedback.vue'
 import OwnerModal from './components/OwnerModal.vue'
 import { maybeStartTour, runTour } from './utils/tour.js'
 import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback },
   data() {
     return {
       showSearch: false,

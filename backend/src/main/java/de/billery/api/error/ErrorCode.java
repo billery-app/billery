@@ -105,6 +105,14 @@ public enum ErrorCode implements MessageCode {
   EXPORT_TOO_SLOW(
       "export.tooSlow",
       "Der Export hat zu lange gedauert und wurde abgebrochen. Bitte den Zeitraum verkleinern oder ohne Belegdateien exportieren."),
+  FEEDBACK_FAILED(
+      "feedback.failed",
+      "Die Nachricht konnte gerade nicht zugestellt werden. Bitte versuchen Sie es später noch einmal."),
+  FEEDBACK_INVALID(
+      "feedback.invalid", "Bitte schreiben Sie eine Nachricht (höchstens {max} Zeichen)."),
+  FEEDBACK_LIMIT(
+      "feedback.limit",
+      "Gerade sind zu viele Nachrichten eingegangen. Bitte versuchen Sie es später noch einmal."),
   INVOICE_ALREADY_ISSUED("invoice.alreadyIssued", "Die Rechnung wurde bereits ausgestellt."),
   INVOICE_DATE_MISSING("invoice.dateMissing", "Bitte ein Rechnungsdatum angeben."),
   INVOICE_EXEMPTION_REASON_MISSING(

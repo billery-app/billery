@@ -122,6 +122,27 @@
     "bannerDetails": "Details",
     "bannerDismiss": "Ausblenden"
   },
+  "feedback": {
+    "label": "Feedback",
+    "open": "Feedback geben",
+    "title": "Feedback an Billery",
+    "close": "Schließen",
+    "category": "Art der Nachricht",
+    "categories": {
+      "idea": "Idee",
+      "problem": "Problem",
+      "question": "Frage"
+    },
+    "message": "Ihre Nachricht",
+    "placeholder": "Was gefällt Ihnen, was fehlt, was hakt?",
+    "email": "E-Mail für eine Antwort (optional)",
+    "note": "Gesendet werden Ihre Nachricht, die optionale E-Mail-Adresse, die aktuelle Seite, die Sprache und die Version, per ntfy an den Betreiber dieser Demo. Nichts davon wird hier gespeichert.",
+    "send": "Senden",
+    "sending": "Wird gesendet …",
+    "thanks": "Danke! Ihre Nachricht ist angekommen.",
+    "another": "Noch eine Nachricht",
+    "failed": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es später noch einmal."
+  },
   "help": {
     "introHeading": "Einführungstour",
     "introText": "Fünf kurze Stationen: Katalog, eine Rechnung, vom Angebot zur Rechnung und die Amortisation Ihrer Ausstattung. Sie können die Tour jederzeit überspringen.",
@@ -1464,6 +1485,11 @@
       "tooManyDocuments": "Zu viele Belege für einen Export ({count}, höchstens {max}). Bitte den Zeitraum verkleinern.",
       "tooManyWithFiles": "Zu viele Belege für einen Export mit PDF und XRechnung ({count}, höchstens {max}). Bitte den Zeitraum verkleinern oder ohne Belegdateien exportieren.",
       "tooSlow": "Der Export hat zu lange gedauert und wurde abgebrochen. Bitte den Zeitraum verkleinern oder ohne Belegdateien exportieren."
+    },
+    "feedback": {
+      "failed": "Die Nachricht konnte gerade nicht zugestellt werden. Bitte versuchen Sie es später noch einmal.",
+      "invalid": "Bitte schreiben Sie eine Nachricht (höchstens {max} Zeichen).",
+      "limit": "Gerade sind zu viele Nachrichten eingegangen. Bitte versuchen Sie es später noch einmal."
     },
     "invoice": {
       "alreadyIssued": "Die Rechnung wurde bereits ausgestellt.",

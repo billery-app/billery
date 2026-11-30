@@ -122,6 +122,27 @@
     "bannerDetails": "Details",
     "bannerDismiss": "Dismiss"
   },
+  "feedback": {
+    "label": "Feedback",
+    "open": "Give feedback",
+    "title": "Feedback to Billery",
+    "close": "Close",
+    "category": "Kind of message",
+    "categories": {
+      "idea": "Idea",
+      "problem": "Problem",
+      "question": "Question"
+    },
+    "message": "Your message",
+    "placeholder": "What do you like, what is missing, what does not work?",
+    "email": "E-mail for a reply (optional)",
+    "note": "Your message, the optional e-mail address, the current page, the language and the version are sent to the operator of this demo through ntfy. None of it is stored here.",
+    "send": "Send",
+    "sending": "Sending …",
+    "thanks": "Thank you! Your message has arrived.",
+    "another": "Another message",
+    "failed": "The message could not be sent. Please try again later."
+  },
   "help": {
     "introHeading": "Introductory tour",
     "introText": "Five short stops: the catalog, an invoice, from an offer to the invoice and the amortisation of your equipment. You can skip the tour at any time.",
@@ -1464,6 +1485,11 @@
       "tooManyDocuments": "Too many documents for one export ({count}, at most {max}). Please choose a shorter period.",
       "tooManyWithFiles": "Too many documents for an export with PDF and XRechnung ({count}, at most {max}). Please choose a shorter period or export without document files.",
       "tooSlow": "The export took too long and was stopped. Please choose a shorter period or export without document files."
+    },
+    "feedback": {
+      "failed": "The message could not be delivered just now. Please try again later.",
+      "invalid": "Please write a message (at most {max} characters).",
+      "limit": "Too many messages have come in just now. Please try again later."
     },
     "invoice": {
       "alreadyIssued": "The invoice has already been issued.",
