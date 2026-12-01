@@ -167,7 +167,7 @@ export const SETTINGS_GROUPS = [
           return t('settings.areas.legal.description')
         },
         // SaaS only, and only when the operator configured at least one page
-        available: () => isSaas() && !!(session.legal.imprintUrl || session.legal.privacyUrl)
+        available: () => isSaas() && !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
       },
       {
         id: 'help',

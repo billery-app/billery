@@ -46,7 +46,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * TEAM         (members,        yes    yes     no          no   (MemberService, InvitationService,
  *               invitations,                                      SaasManagerAccess)
  *               mail accounts)
- * OWNER_ONLY   (close tenant)   yes    no      no          no   (TenantProvisioningService)
+ * OWNER_ONLY   (close tenant,   yes    no      no          no   (TenantProvisioningService,
+ *               accept new                                        LegalAcceptance)
+ *               terms)
  * </pre>
  *
  * Removing oneself ({@code DELETE /api/tenant/members/<own id>}) is open to every role and is
@@ -75,6 +77,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
   /** Endpoints that read tenant data: every role. */
   private static final Set<String> READ =
       Set.of(
+          "GET /api/tenant/legal",
           "GET /api/articles",
           "GET /api/articles/{id}",
           "GET /api/customers/page",
@@ -171,7 +174,8 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "PUT /api/tenant/members/{userId}");
 
   /** Closing the tenant: the owner. */
-  private static final Set<String> OWNER_ONLY = Set.of("POST /api/tenant/close");
+  private static final Set<String> OWNER_ONLY =
+      Set.of("POST /api/tenant/close", "POST /api/tenant/legal/accept");
 
   /** Endpoints that act for the signed-in user alone: no tenant, so no role. */
   private static final Set<String> NO_ROLE =

@@ -89,7 +89,14 @@ describe('the legal pages from the configuration', () => {
     await initAuth({
       http: fakeHttp({ config: { data: { mode: 'selfhost', legal: { imprintUrl: 'https://x.example/i', privacyUrl: 'javascript:alert(1)' } } } })
     })
-    expect(session.legal).toEqual({ imprintUrl: 'https://x.example/i', privacyUrl: '' })
+    expect(session.legal).toEqual({ imprintUrl: 'https://x.example/i', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' })
+  })
+
+  it('keeps a version only with its link', async () => {
+    await initAuth({
+      http: fakeHttp({ config: { data: { mode: 'selfhost', legal: { termsUrl: 'https://x.example/agb', termsVersion: '2027-01', dpaUrl: 'http://x.example/avv', dpaVersion: '1.1' } } } })
+    })
+    expect(session.legal).toMatchObject({ termsUrl: 'https://x.example/agb', termsVersion: '2027-01', dpaUrl: '', dpaVersion: '' })
   })
 })
 

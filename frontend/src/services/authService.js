@@ -114,6 +114,25 @@ export function httpsOrEmpty(value) {
 }
 
 /**
+ * The operator's legal documents from `GET /api/config`: links only as `https`, a version only
+ * with its link.
+ * @param {any} legal
+ * @returns {typeof session.legal}
+ */
+function legalFrom(legal) {
+  const termsUrl = httpsOrEmpty(legal?.termsUrl)
+  const dpaUrl = httpsOrEmpty(legal?.dpaUrl)
+  return {
+    imprintUrl: httpsOrEmpty(legal?.imprintUrl),
+    privacyUrl: httpsOrEmpty(legal?.privacyUrl),
+    termsUrl,
+    termsVersion: termsUrl && typeof legal?.termsVersion === 'string' ? legal.termsVersion : '',
+    dpaUrl,
+    dpaVersion: dpaUrl && typeof legal?.dpaVersion === 'string' ? legal.dpaVersion : ''
+  }
+}
+
+/**
  * Starts the app: asks the backend how it is operated; in SaaS mode completes a sign-in redirect
  * or starts one, then loads the user's tenants and picks the active one.
  * Resolves when the app may be mounted. In SaaS mode without a session it navigates to the
@@ -127,7 +146,7 @@ export async function initAuth({ http = axios } = {}) {
   session.desktop = config.desktop === true
   session.demo = config.demo === true
   session.version = typeof config.version === 'string' ? config.version : ''
-  session.legal = { imprintUrl: httpsOrEmpty(config.legal?.imprintUrl), privacyUrl: httpsOrEmpty(config.legal?.privacyUrl) }
+  session.legal = legalFrom(config.legal)
   if (!isSaas()) {
     session.status = 'ready'
     return session

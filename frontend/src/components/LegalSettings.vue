@@ -9,6 +9,14 @@
         <li v-if="legal.privacyUrl">
           <a :href="legal.privacyUrl" target="_blank" rel="noopener noreferrer" data-testid="legal-privacy">{{ $t('legal.privacy') }}</a>
         </li>
+        <li v-if="legal.termsUrl">
+          <a :href="legal.termsUrl" target="_blank" rel="noopener noreferrer" data-testid="legal-terms">{{ $t('legal.terms') }}</a>
+          <span class="muted"> · {{ $t('legal.version', { version: legal.termsVersion }) }}</span>
+        </li>
+        <li v-if="legal.dpaUrl">
+          <a :href="legal.dpaUrl" target="_blank" rel="noopener noreferrer" data-testid="legal-dpa">{{ $t('legal.dpa') }}</a>
+          <span class="muted"> · {{ $t('legal.version', { version: legal.dpaVersion }) }}</span>
+        </li>
       </ul>
     </div>
   </section>
@@ -18,11 +26,11 @@
 import { session } from '../services/session.js'
 
 /**
- * Einstellungen → Impressum & Datenschutz (SaaS): the operator's imprint and privacy policy, as
- * configured with `BILLERY_LEGAL_IMPRINT_URL` / `BILLERY_LEGAL_PRIVACY_URL` (only `https`
- * addresses reach the app, `services/authService.js`). The pages themselves live on the operator's
- * website and open in a new tab. In the settings rather than in the navigation, so the phone
- * layout stays free; the area is shown only when at least one page is configured.
+ * Einstellungen → Impressum & Datenschutz (SaaS): the operator's imprint, privacy policy, terms and
+ * AV-Vertrag (with their current versions), as configured with `BILLERY_LEGAL_*` (only `https`
+ * addresses reach the app, `services/authService.js`). The pages live on the operator's website
+ * and open in a new tab. In the settings rather than in the navigation, so the phone layout stays
+ * free; the area is shown only when at least one document is configured.
  */
 export default {
   name: 'LegalSettings',

@@ -657,6 +657,8 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/upload",
           "POST /api/tenant/invitations",
           "POST /api/tenant/close",
+          "GET /api/tenant/legal",
+          "POST /api/tenant/legal/accept",
           "POST /api/mail/accounts",
           "PUT /api/mail/templates");
 

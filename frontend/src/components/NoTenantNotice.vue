@@ -24,11 +24,30 @@
         <label for="tenant-name">{{ $t('noTenant.name') }}</label>
         <input id="tenant-name" v-model="name" class="form-control" type="text" maxlength="255" autocomplete="organization" />
       </div>
-      <button type="submit" class="btn btn-primary" :disabled="busy || !name.trim()">{{ $t('noTenant.createButton') }}</button>
+      <!-- the operator's contract documents, accepted with the company (#36) -->
+      <label v-if="session.legal.termsUrl" class="consent">
+        <input v-model="acceptTerms" type="checkbox" data-testid="accept-terms" />
+        <i18n-t keypath="noTenant.acceptTerms" tag="span" scope="global">
+          <template #terms><a :href="session.legal.termsUrl" target="_blank" rel="noopener noreferrer">{{ $t('legal.terms') }}</a></template>
+          <template #version>{{ session.legal.termsVersion }}</template>
+        </i18n-t>
+      </label>
+      <label v-if="session.legal.dpaUrl" class="consent">
+        <input v-model="acceptDpa" type="checkbox" data-testid="accept-dpa" />
+        <i18n-t keypath="noTenant.acceptDpa" tag="span" scope="global">
+          <template #dpa><a :href="session.legal.dpaUrl" target="_blank" rel="noopener noreferrer">{{ $t('legal.dpa') }}</a></template>
+          <template #version>{{ session.legal.dpaVersion }}</template>
+        </i18n-t>
+      </label>
+      <button type="submit" class="btn btn-primary" :disabled="busy || !canCreate" data-testid="create-tenant-submit">{{ $t('noTenant.createButton') }}</button>
     </form>
 
     <p v-if="error" class="notice-error" role="alert">{{ error }}</p>
     <button type="button" class="btn btn-secondary link" @click="signOut">{{ $t('account.signOut') }}</button>
+    <p v-if="session.legal.imprintUrl || session.legal.privacyUrl" class="legal-footer" data-testid="no-tenant-legal">
+      <a v-if="session.legal.imprintUrl" :href="session.legal.imprintUrl" target="_blank" rel="noopener noreferrer">{{ $t('legal.imprint') }}</a>
+      <a v-if="session.legal.privacyUrl" :href="session.legal.privacyUrl" target="_blank" rel="noopener noreferrer">{{ $t('legal.privacy') }}</a>
+    </p>
   </section>
 </template>
 
@@ -41,12 +60,25 @@ import { roleLabel } from '../utils/roles.js'
 export default {
   name: 'NoTenantNotice',
   data() {
-    return { session, name: '', busy: false, error: null }
+    return { session, name: '', acceptTerms: false, acceptDpa: false, busy: false, error: null }
+  },
+  computed: {
+    /** A name, and every contract document of the operator accepted. */
+    canCreate() {
+      return !!this.name.trim()
+        && (!session.legal.termsUrl || this.acceptTerms)
+        && (!session.legal.dpaUrl || this.acceptDpa)
+    }
   },
   methods: {
     roleLabel,
     async create() {
-      await this.run(async () => openTenant((await teamService.createTenant(this.name.trim())).tenantId))
+      if (!this.canCreate) return
+      const accepted = {
+        termsVersion: session.legal.termsUrl ? session.legal.termsVersion : undefined,
+        dpaVersion: session.legal.dpaUrl ? session.legal.dpaVersion : undefined
+      }
+      await this.run(async () => openTenant((await teamService.createTenant(this.name.trim(), accepted)).tenantId))
     },
     async accept(invitation) {
       await this.run(async () => openTenant((await teamService.acceptInvitation(invitation.id)).tenantId))
@@ -78,6 +110,9 @@ export default {
 .panel li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
 .panel li:first-child { border-top: none; }
 .form-group { display: flex; flex-direction: column; gap: var(--space-1); }
+.consent { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
+.consent input { margin-top: 0.25em; }
+.legal-footer { margin: 0; display: flex; gap: var(--space-4); font-size: 0.9em; }
 .form-group label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .panel > .btn { align-self: flex-start; }
 .notice-error { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-danger-soft); color: var(--color-danger-hover); }

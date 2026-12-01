@@ -42,6 +42,15 @@ public class TenantAuditLog {
   /** A member left the company. */
   public static final String MEMBER_LEFT = "MEMBER_LEFT";
 
+  /**
+   * The company accepted the terms and the AV-Vertrag ({@code terms=<version>;dpa=<version>}), at
+   * sign-up or later when a new version came out (#36).
+   */
+  public static final String LEGAL_ACCEPTED = "LEGAL_ACCEPTED";
+
+  /** The owners were told by mail about a new version of the terms or the AV-Vertrag (#36). */
+  public static final String LEGAL_NOTIFIED = "LEGAL_NOTIFIED";
+
   /** A GoBD export was requested (written before any data goes out). */
   public static final String GOBD_EXPORT_REQUESTED = "GOBD_EXPORT_REQUESTED";
 

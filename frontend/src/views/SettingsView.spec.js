@@ -33,7 +33,7 @@ afterEach(() => {
   session.memberships = []
   session.activeTenantId = null
   session.desktop = false
-  session.legal = { imprintUrl: '', privacyUrl: '' }
+  session.legal = { imprintUrl: '', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
 })
 
 describe('SettingsView', () => {
@@ -143,7 +143,7 @@ describe('SettingsView in SaaS mode', () => {
   it('shows Impressum & Datenschutz to every role once the operator configured a page, never in self-host', () => {
     saasAs('READER')
     expect(cardIds(mountWithRouter())).not.toContain('legal')
-    session.legal = { imprintUrl: 'https://billery.example.com/impressum', privacyUrl: '' }
+    session.legal = { imprintUrl: 'https://billery.example.com/impressum', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
     expect(cardIds(mountWithRouter())).toContain('legal')
     session.mode = 'selfhost'
     expect(cardIds(mountWithRouter())).not.toContain('legal')

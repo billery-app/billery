@@ -6,12 +6,31 @@ import { apiClient } from './baseService.js'
  */
 export default {
   /**
-   * Creates a tenant with the signed-in user as its owner.
+   * Creates a tenant with the signed-in user as its owner. When the operator has terms or an
+   * AV-Vertrag, the versions the user accepted go along (#36); the server refuses old ones.
    * @param {string} name - The company's name
+   * @param {{termsVersion?: string, dpaVersion?: string}} [accepted] - The accepted versions
    * @returns {Promise<{tenantId: number}>}
    */
-  async createTenant(name) {
-    return (await apiClient.post('/tenants', { name })).data
+  async createTenant(name, accepted = {}) {
+    return (await apiClient.post('/tenants', { name, termsVersion: accepted.termsVersion || null, dpaVersion: accepted.dpaVersion || null })).data
+  },
+
+  /**
+   * Whether the active company has accepted the current terms and AV-Vertrag (#36).
+   * @returns {Promise<{required: boolean, pending: boolean, mayAccept: boolean, termsUrl: string, termsVersion: string, dpaUrl: string, dpaVersion: string}>}
+   */
+  async legalState() {
+    return (await apiClient.get('/tenant/legal')).data
+  },
+
+  /**
+   * The owner accepts the current versions for the active company.
+   * @param {{termsVersion: string, dpaVersion: string}} versions
+   * @returns {Promise<{pending: boolean}>}
+   */
+  async acceptLegal(versions) {
+    return (await apiClient.post('/tenant/legal/accept', versions)).data
   },
 
   /**
