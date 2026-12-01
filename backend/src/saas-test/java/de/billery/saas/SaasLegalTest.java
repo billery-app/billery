@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.mail.FakeSmtpServer;
+import de.billery.mail.MailProvider;
+import de.billery.saas.legal.LegalDocuments;
 import de.billery.saas.provisioning.LegalNoticeMailer;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -28,7 +31,8 @@ class SaasLegalTest extends SaasApiTestBase {
   private static final String CURRENT =
       "{\"name\":\"%s\",\"termsVersion\":\"2027-01\",\"dpaVersion\":\"1.1\"}";
 
-  @Autowired LegalNoticeMailer notices;
+  @Autowired LegalDocuments documents;
+  @Autowired MailProvider systemMail;
 
   @DynamicPropertySource
   static void legal(DynamicPropertyRegistry registry) {
@@ -111,10 +115,26 @@ class SaasLegalTest extends SaasApiTestBase {
   }
 
   @Test
+  void withoutAnOwnerConnectionNobodyIsTold() throws Exception {
+    String owner = token(idpA, "legal-none", "keiner@example.com");
+    member(userId(owner), 3, "OWNER");
+    int before = smtp.received().size();
+    assertEquals(0, new LegalNoticeMailer(documents, systemMail, null, "").notifyOwners());
+    assertEquals(before, smtp.received().size());
+  }
+
+  @Test
   void theOwnersAreToldByMailOncePerVersion() throws Exception {
     String owner = token(idpA, "legal-three", "drei@example.com");
     member(userId(owner), 3, "OWNER");
 
+    // in production the owner of the tables (DB_MIGRATION_USER); here the admin account
+    LegalNoticeMailer notices =
+        new LegalNoticeMailer(
+            documents,
+            systemMail,
+            new DriverManagerDataSource(ADMIN_URL),
+            "https://app.example.com");
     notices.notifyOwners();
     List<FakeSmtpServer.Received> toThree = mailsTo("drei@example.com");
     assertEquals(1, toThree.size());

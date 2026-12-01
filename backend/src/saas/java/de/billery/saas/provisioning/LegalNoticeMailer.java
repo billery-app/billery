@@ -1,5 +1,6 @@
 package de.billery.saas.provisioning;
 
+import de.billery.data.Database;
 import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
@@ -8,11 +9,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,14 +26,16 @@ import org.springframework.transaction.support.TransactionTemplate;
  * terms or the AV-Vertrag (#36), once per company and version. In the app the owner is then asked
  * to accept ({@link LegalAcceptance}); the mail is the notice, the acceptance the proof.
  *
- * <p>Runs two minutes after the start and then every hour. Who is still to be told comes from the
- * database function {@code legal_notice_recipients} (V12; row-level security would show only one
- * tenant). Per company, in one transaction acting as that company: a transaction-scoped advisory
- * lock (several instances never send twice at the same time), a fresh check, the mails to its
- * owners through the operator's system account ({@code MAIL_*}), then {@link
- * TenantAuditLog#LEGAL_NOTIFIED} with the versions. A failed mail rolls the record back, so the
- * company is tried again an hour later. Nothing happens without configured documents or without a
- * system mail account.
+ * <p>Runs two minutes after the start and then every hour. It has to see every company, which
+ * row-level security never lets the application's login do, so it connects as the owner of the
+ * tables ({@code DB_MIGRATION_USER}, {@link Database#migrationDataSource()}; row-level security is
+ * not forced, so the owner sees every row). The application's role gets no access across tenants
+ * for it; without a migration user of its own the job does not run. Per company, in one
+ * transaction: a transaction-scoped advisory lock (several instances never send twice at the same
+ * time), a fresh check, the mails to its owners through the operator's system account ({@code
+ * MAIL_*}), then {@link TenantAuditLog#LEGAL_NOTIFIED} with the versions for that company. A failed
+ * mail rolls the record back, so the company is tried again an hour later. Nothing happens without
+ * configured documents or without a system mail account.
  */
 @Component
 @Profile("saas")
@@ -40,10 +46,18 @@ public class LegalNoticeMailer {
   /** The advisory lock space of these notices ("LEGL"), the company is the second key. */
   private static final int LOCK_SPACE = 0x4C45474C;
 
+  private static final String RECIPIENTS =
+      "SELECT t.id AS tenant_id, t.name AS tenant_name, u.email FROM tenant t"
+          + " JOIN tenant_member m ON m.tenant_id = t.id AND m.role = 'OWNER'"
+          + " JOIN app_user u ON u.id = m.user_id"
+          + " WHERE t.status = 'ACTIVE' AND u.email <> ''"
+          + " AND NOT EXISTS (SELECT 1 FROM tenant_audit a WHERE a.tenant_id = t.id"
+          + " AND a.action IN (:accepted, :notified) AND a.details = :versions)"
+          + " ORDER BY t.id, u.email";
+
   private final LegalDocuments documents;
   private final MailProvider mail;
-  private final JdbcClient jdbc;
-  private final TransactionTemplate transactions;
+  private final DataSource owner;
   private final String publicUrl;
 
   /** An owner to tell. */
@@ -52,20 +66,33 @@ public class LegalNoticeMailer {
   /**
    * @param documents the current versions
    * @param mail the operator's system mail account
-   * @param jdbc reads the recipients, records the notice
-   * @param transactions one transaction per company
    * @param publicUrl where the app is reached ({@code BILLERY_PUBLIC_URL}), linked in the mail
    */
+  @Autowired
   public LegalNoticeMailer(
       LegalDocuments documents,
       MailProvider mail,
-      JdbcClient jdbc,
-      TransactionTemplate transactions,
       @Value("${billery.public-url:}") String publicUrl) {
+    this(
+        documents,
+        mail,
+        Database.hasMigrationUser() ? Database.migrationDataSource() : null,
+        publicUrl);
+  }
+
+  /**
+   * With an explicit owner connection (tests, which have no {@code DB_MIGRATION_USER}).
+   *
+   * @param documents the current versions
+   * @param mail the operator's system mail account
+   * @param owner a connection as the owner of the tables, or {@code null}: then nothing is sent
+   * @param publicUrl where the app is reached
+   */
+  public LegalNoticeMailer(
+      LegalDocuments documents, MailProvider mail, DataSource owner, String publicUrl) {
     this.documents = documents;
     this.mail = mail;
-    this.jdbc = jdbc;
-    this.transactions = transactions;
+    this.owner = owner;
     this.publicUrl = InvitationMailer.normalizeUrl(publicUrl);
   }
 
@@ -83,7 +110,7 @@ public class LegalNoticeMailer {
   }
 
   /**
-   * Tells every company that has neither accepted nor been told about the current versions.
+   * Tells every active company that has neither accepted nor been told about the current versions.
    *
    * @return how many companies were told in this run
    */
@@ -91,10 +118,20 @@ public class LegalNoticeMailer {
     if (!documents.acceptanceRequired() || !mail.configured()) {
       return 0;
     }
+    if (owner == null) {
+      LOG.warn(
+          "Notices about new terms need DB_MIGRATION_USER (the owner of the tables); not sent");
+      return 0;
+    }
+    JdbcClient jdbc = JdbcClient.create(owner);
+    TransactionTemplate transactions =
+        new TransactionTemplate(new DataSourceTransactionManager(owner));
     String versions = documents.versionsKey();
     Map<Integer, List<Recipient>> byCompany = new LinkedHashMap<>();
     for (Recipient recipient :
-        jdbc.sql("SELECT tenant_id, tenant_name, email FROM legal_notice_recipients(:versions)")
+        jdbc.sql(RECIPIENTS)
+            .param("accepted", TenantAuditLog.LEGAL_ACCEPTED)
+            .param("notified", TenantAuditLog.LEGAL_NOTIFIED)
             .param("versions", versions)
             .query(
                 (rs, row) ->
@@ -106,7 +143,7 @@ public class LegalNoticeMailer {
     int told = 0;
     for (List<Recipient> owners : byCompany.values()) {
       try {
-        if (Boolean.TRUE.equals(transactions.execute(status -> tell(owners, versions)))) {
+        if (Boolean.TRUE.equals(transactions.execute(status -> tell(jdbc, owners, versions)))) {
           told++;
         }
       } catch (MailDeliveryFailed e) {
@@ -120,36 +157,35 @@ public class LegalNoticeMailer {
   }
 
   /** One company, inside its transaction: lock, check again, send, record. */
-  private boolean tell(List<Recipient> owners, String versions) {
+  private boolean tell(JdbcClient jdbc, List<Recipient> owners, String versions) {
     int tenant = owners.get(0).tenantId();
-    jdbc.sql("SELECT set_config('app.tenant_id', :id, true)")
-        .param("id", Integer.toString(tenant))
-        .query(String.class)
-        .single();
     boolean locked =
         jdbc.sql("SELECT pg_try_advisory_xact_lock(:space, :tenant)")
             .param("space", LOCK_SPACE)
             .param("tenant", tenant)
             .query(Boolean.class)
             .single();
-    if (!locked || alreadyDone(tenant, versions)) {
+    if (!locked || alreadyDone(jdbc, tenant, versions)) {
       return false;
     }
-    for (Recipient owner : owners) {
+    for (Recipient recipient : owners) {
       try {
-        mail.send(compose(owner, documents, publicUrl));
+        mail.send(compose(recipient, documents, publicUrl));
       } catch (MailException e) {
         throw new MailDeliveryFailed(e);
       }
     }
-    jdbc.sql("INSERT INTO tenant_audit (action, details) VALUES (:action, :details)")
+    jdbc.sql(
+            "INSERT INTO tenant_audit (tenant_id, action, details)"
+                + " VALUES (:tenant, :action, :details)")
+        .param("tenant", tenant)
         .param("action", TenantAuditLog.LEGAL_NOTIFIED)
         .param("details", versions)
         .update();
     return true;
   }
 
-  private boolean alreadyDone(int tenant, String versions) {
+  private static boolean alreadyDone(JdbcClient jdbc, int tenant, String versions) {
     return jdbc.sql(
                 "SELECT count(*) FROM tenant_audit WHERE tenant_id = :tenant"
                     + " AND action IN (:accepted, :notified) AND details = :versions")

@@ -117,20 +117,23 @@ public class LegalDocuments {
     if (trimmed.isEmpty()) {
       return "";
     }
-    URI uri;
-    try {
-      uri = new URI(trimmed);
-    } catch (URISyntaxException e) {
-      uri = null;
-    }
-    if (uri != null && "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null) {
-      return uri.toString();
+    if (isHttpsWithHost(trimmed)) {
+      return URI.create(trimmed).toString();
     }
     LOGGER.log(
         Level.WARNING,
         "{0} is not an https address and is not linked: {1}",
         new Object[] {name, trimmed});
     return "";
+  }
+
+  private static boolean isHttpsWithHost(String value) {
+    try {
+      URI uri = new URI(value);
+      return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
+    } catch (URISyntaxException e) {
+      return false;
+    }
   }
 
   /**

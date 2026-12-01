@@ -102,10 +102,19 @@ public class Database {
    * Returns the DataSource schema migrations run with. By default the application's own; when
    * {@code DB_MIGRATION_USER} is set (the SaaS deployment, where the application connects as a role
    * that is neither owner nor superuser so that row-level security applies) a plain, unpooled
-   * DataSource for that user, which is only used while the application starts.
+   * DataSource for that user, used while the application starts and, in SaaS, by the hourly notice
+   * about new terms ({@code LegalNoticeMailer}), the one job that has to see every tenant.
    *
    * @return the DataSource for Flyway and the migration lock
    */
+  /**
+   * @return whether migrations use a user of their own ({@code DB_MIGRATION_USER}), so that {@link
+   *     #migrationDataSource()} is not the application's login
+   */
+  public static boolean hasMigrationUser() {
+    return migrationCredentials != null;
+  }
+
   public static DataSource migrationDataSource() {
     if (migrationCredentials == null) {
       return dataSource();

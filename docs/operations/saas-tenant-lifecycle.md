@@ -42,7 +42,9 @@ company accepted must stay readable), change the URL and version in `.env` and r
 - Within the hour, and then hourly until it succeeds, the owners of every active company that has
   neither accepted nor been told get one mail through the system account (`MAIL_*`), recorded as
   `LEGAL_NOTIFIED` (`LegalNoticeMailer`). Without a mail account nothing is sent, and the companies
-  are told once one is configured.
+  are told once one is configured. The job reads across all companies, so it connects as the owner
+  of the tables (`DB_MIGRATION_USER`, as the kit sets it), never as the application's login; without
+  that user it does not run.
 - Its owners see "Neue Vertragsunterlagen" in the app and accept with one click (`POST
   /api/tenant/legal/accept`, owners only, recorded as `LEGAL_ACCEPTED`). Nothing is blocked
   meanwhile: whether a company that does not accept may keep working is a question of the terms,
