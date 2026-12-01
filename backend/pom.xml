@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -29,7 +29,7 @@
         <dependency>
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
-            <version>1.86</version>
+            <version>1.87</version>
         </dependency>
 
         <!-- docx4j's JAXB implementation (reference implementation binding): without it DOCX export
@@ -137,7 +137,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.0</version>
+            <version>3.2.1</version>
         </dependency>
 
         <!-- Jackson for JSON processing -->
@@ -186,14 +186,14 @@
         <dependency>
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
-            <version>3.0.5</version>
+            <version>3.0.6</version>
         </dependency>
 
         <!-- Flying Saucer for HTML to PDF conversion -->
         <dependency>
             <groupId>org.xhtmlrenderer</groupId>
             <artifactId>flying-saucer-pdf</artifactId>
-            <version>10.7.0</version>
+            <version>10.8.0</version>
         </dependency>
         <!-- ZUGFeRD / Factur-X: attaches the e-invoice XML and its XMP metadata to the PDF/A-3
              (pdf.FacturXEmbedder). PDFBox only; no Mustang, which would bring Saxon, FOP etc. -->
@@ -251,7 +251,7 @@
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>3.11.0</version>
+                <version>3.12.0</version>
                 <executions>
                     <execution>
                         <goals>
@@ -293,7 +293,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>versions-maven-plugin</artifactId>
-                <version>2.24.0</version>
+                <version>2.25.3</version>
             </plugin>
 
             <plugin>
@@ -386,7 +386,7 @@
                     <dependency>
                         <groupId>software.amazon.awssdk</groupId>
                         <artifactId>bom</artifactId>
-                        <version>2.57.11</version>
+                        <version>2.59.11</version>
                         <type>pom</type>
                         <scope>import</scope>
                     </dependency>
@@ -458,7 +458,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>build-helper-maven-plugin</artifactId>
-                        <version>3.7.0</version>
+                        <version>3.8.0</version>
                         <executions>
                             <execution>
                                 <id>add-saas-sources</id>
