@@ -6,6 +6,8 @@ import { reactive } from 'vue'
  * - `mode`: `selfhost` (no sign-in, the default) or `saas` (OIDC sign-in, several tenants)
  * - `desktop`: the desktop app (Tauri, H2 file database): shows the backup settings
  * - `version`: the released version of the backend (`0.2.0`), `dev` for any other build
+ * - `legal`: the operator's imprint and privacy policy (SaaS, `https` addresses or empty), linked
+ *   under Einstellungen → Impressum & Datenschutz
  * - `demo`: a public demo (`BILLERY_DEMO=true`): shows the demo banner, starts the tour in every
  *   browser session and hides the mail dispatch, which the server refuses there
  * - `status`: `loading` while the sign-in runs, `ready` when the app may show its pages,
@@ -23,6 +25,7 @@ export const session = reactive({
   desktop: false,
   demo: false,
   version: '',
+  legal: { imprintUrl: '', privacyUrl: '' },
   status: 'loading',
   user: null,
   memberships: [],

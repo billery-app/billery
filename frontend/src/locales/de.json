@@ -68,6 +68,10 @@
         "title": "Updates",
         "description": "Installierte Version und neue Versionen"
       },
+      "legal": {
+        "title": "Impressum & Datenschutz",
+        "description": "Angaben zum Anbieter und zur Datenverarbeitung"
+      },
       "help": {
         "title": "Hilfe",
         "description": "Einführungstour starten und wiederholen"
@@ -80,6 +84,11 @@
     "hint": "Gilt für Menüs, Schaltflächen und Hinweise. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "hintSaas": "Gilt für Ihr Konto, in allen Unternehmen. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "saveFailed": "Die Sprache konnte nicht gespeichert werden."
+  },
+  "legal": {
+    "hint": "Die Seiten des Betreibers öffnen sich in einem neuen Tab.",
+    "imprint": "Impressum",
+    "privacy": "Datenschutzerklärung"
   },
   "welcome": {
     "title": "Willkommen bei Billery",

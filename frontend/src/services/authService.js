@@ -98,6 +98,22 @@ async function signIn() {
 }
 
 /**
+ * An `https` address from the configuration, or the empty string: the server checks this
+ * already, the app refuses anything else again before it becomes a link.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function httpsOrEmpty(value) {
+  if (typeof value !== 'string') return ''
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.host ? url.href : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
  * Starts the app: asks the backend how it is operated; in SaaS mode completes a sign-in redirect
  * or starts one, then loads the user's tenants and picks the active one.
  * Resolves when the app may be mounted. In SaaS mode without a session it navigates to the
@@ -111,6 +127,7 @@ export async function initAuth({ http = axios } = {}) {
   session.desktop = config.desktop === true
   session.demo = config.demo === true
   session.version = typeof config.version === 'string' ? config.version : ''
+  session.legal = { imprintUrl: httpsOrEmpty(config.legal?.imprintUrl), privacyUrl: httpsOrEmpty(config.legal?.privacyUrl) }
   if (!isSaas()) {
     session.status = 'ready'
     return session

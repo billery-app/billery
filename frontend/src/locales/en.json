@@ -68,6 +68,10 @@
         "title": "Updates",
         "description": "Installed version and new versions"
       },
+      "legal": {
+        "title": "Imprint & privacy",
+        "description": "About the provider and how data is processed"
+      },
       "help": {
         "title": "Help",
         "description": "Start and repeat the introductory tour"
@@ -80,6 +84,11 @@
     "hint": "Applies to menus, buttons and messages. Invoices, offers and mails to your customers stay in German.",
     "hintSaas": "Applies to your account, in every company. Invoices, offers and mails to your customers stay in German.",
     "saveFailed": "The language could not be saved."
+  },
+  "legal": {
+    "hint": "The operator's pages open in a new tab.",
+    "imprint": "Imprint",
+    "privacy": "Privacy policy"
   },
   "welcome": {
     "title": "Welcome to Billery",

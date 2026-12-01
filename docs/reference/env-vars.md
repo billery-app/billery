@@ -32,6 +32,7 @@ via `java-dotenv` (see `config/AppConfig.java`).
 | `BILLERY_OIDC_CLIENT_ID` | *(required with the `saas` profile)* | The single-page app's client id at the identity provider (a public client, authorization-code flow with PKCE, redirect URI `<origin>/auth/callback`). Served to the app at `GET /api/config`. |
 | `BILLERY_OIDC_ISSUER` | *(first of `BILLERY_SECURITY_ISSUERS`)* | The provider the app signs in at. |
 | `BILLERY_OIDC_SCOPE` | `openid profile email offline_access` | Requested scopes; `offline_access` lets the provider issue refresh tokens for the silent renewal. |
+| `BILLERY_LEGAL_IMPRINT_URL`, `BILLERY_LEGAL_PRIVACY_URL` | — (no links) | SaaS: the operator's imprint and privacy policy, linked in the app under Einstellungen → Impressum & Datenschutz (`SaasConfigController` passes them as `legal` in `GET /api/config`). Only `https` addresses with a host are used; anything else is dropped with a warning. The area is hidden while neither is set. |
 | `BILLERY_SECURITY_AUDIENCE` | *(required in the `saas` profile)* | The audience (`aud`) a token must carry; the start fails without it. |
 | `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD` | *(unset)* | Optional pair for SaaS: the schema owner Flyway runs as, when `DB_USER` is the restricted application role (see [`deployment.md`](../operations/deployment.md#saas-database-roles)). Unset = migrations use `DB_USER`, as in self-host. |
 

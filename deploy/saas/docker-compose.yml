@@ -88,6 +88,9 @@ services:
       BILLERY_OIDC_CLIENT_ID: ${BILLERY_OIDC_CLIENT_ID:?Set BILLERY_OIDC_CLIENT_ID (the public client of the app at the provider)}
       BILLERY_OIDC_ISSUER: ${BILLERY_OIDC_ISSUER:-}
       BILLERY_OIDC_SCOPE: ${BILLERY_OIDC_SCOPE:-openid profile email offline_access}
+      # Your imprint and privacy policy (https), linked under Einstellungen → Impressum & Datenschutz.
+      BILLERY_LEGAL_IMPRINT_URL: ${BILLERY_LEGAL_IMPRINT_URL:-}
+      BILLERY_LEGAL_PRIVACY_URL: ${BILLERY_LEGAL_PRIVACY_URL:-}
       # Signs the URLs of uploaded files. At least 32 characters; rotating it invalidates the
       # URLs stored in templates.
       BILLERY_FILES_SECRET: ${BILLERY_FILES_SECRET:?Set BILLERY_FILES_SECRET (./generate-secrets.sh does it)}
