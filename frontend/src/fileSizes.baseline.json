@@ -1,0 +1,19 @@
+{
+  "components/DocumentModal.vue": 1760,
+  "components/DocumentViewModal.vue": 1164,
+  "components/editor/BlockConfigPanel.vue": 674,
+  "components/editor/DesignPanel.vue": 387,
+  "components/editor/InvoiceItemRow.vue": 599,
+  "components/GuidedTourBar.vue": 586,
+  "components/MailSettings.vue": 334,
+  "components/SpotlightSearch.vue": 503,
+  "components/TemplateEditor.vue": 1468,
+  "utils/blockRegistry.ts": 641,
+  "utils/guidedTour.ts": 349,
+  "views/ArticlesServicesView.vue": 624,
+  "views/CustomerDetailView.vue": 531,
+  "views/DashboardView.vue": 766,
+  "views/InvoicesView.vue": 581,
+  "views/SearchView.vue": 354,
+  "views/TemplatesView.vue": 464
+}

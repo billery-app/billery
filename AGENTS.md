@@ -37,6 +37,8 @@ mvn clean install -DskipTests  # full build, skip tests
 
 PMD rules live in `backend/pmd-ruleset.xml`.
 
+**File sizes (#84):** a source file has at most 300 counted lines (blank and comment lines do not count, so documentation never does): `frontend/src/fileSizes.spec.js` and `backend/.../FileSizeTest`, each with a baseline of the larger files that may only shrink (`fileSizes.baseline.json`, `src/test/resources/file-sizes.baseline`). A file that shrank must lower its entry (`UPDATE_FILE_SIZE_BASELINE=1` with the test rewrites it). Cut a large file along its responsibilities (composable, util, presentational subcomponent; mapper, sub-service, one renderer per block type), never into `FooPart1` / `FooHelper`; CSS moved out of a component stays scoped (`<style scoped src>`) and checked (`colorLiterals.spec.js` covers every stylesheet but `tokens.css`).
+
 ### Frontend (`frontend/`)
 
 ```bash
@@ -144,7 +146,7 @@ Versions are in `backend/pom.xml` and `frontend/package.json`; don't copy them h
 - **Vue Router 5** is intentional; do **not** downgrade to 4.x.
 - **Tests:** JUnit Jupiter + H2 in `MODE=MariaDB` by default, the whole suite on a real PostgreSQL when `POSTGRES_TEST_URL` is set (CI job `postgres`); no Spring context in unit tests. Tests build repositories, services and controllers through `TestWiring` (test sources), which mirrors the production constructor injection; when a constructor changes, only `TestWiring` follows. `TestMoney` holds `bd(...)` / `assertAmount(...)` for `BigDecimal` amounts (never compare amounts with `BigDecimal.equals`: it also compares the scale).
 - **Path alias:** `@` → `./src` (tsconfig.json).
-- **Design system:** colours, spacing, radii, type and z-index are tokens in `frontend/src/styles/tokens.css`; shared classes (`.btn` + `.btn-primary` …, `.form-control`, `.data-table`, `.badge-*`, modal shell) are in `styles/components.css`. A `.vue` file uses `var(--color-…)`, never its own hex / rgb literal: `styles/colorLiterals.spec.js` fails on any hex / rgb / hsl literal in a style block (`colorLiterals.baseline.json` is empty after the migration; the template editor's document preview is exempt, its colours come from the template, and the preview sheet uses `--color-paper`). Do not define `.btn-primary` and friends in a component. Details: `docs/architecture/frontend.md > Design system`.
+- **Design system:** colours, spacing, radii, type and z-index are tokens in `frontend/src/styles/tokens.css`; shared classes (`.btn` + `.btn-primary` …, `.form-control`, `.data-table`, `.badge-*`, modal shell) are in `styles/components.css`. A `.vue` file uses `var(--color-…)`, never its own hex / rgb literal: `styles/colorLiterals.spec.js` fails on any hex / rgb / hsl literal in a style block or a stylesheet (all but `tokens.css`) (`colorLiterals.baseline.json` is empty after the migration; the template editor's document preview is exempt, its colours come from the template, and the preview sheet uses `--color-paper`). Do not define `.btn-primary` and friends in a component. Details: `docs/architecture/frontend.md > Design system`.
 - **No Bean Validation:** there is no `@Valid` and no validation starter; controllers check input by hand.
 - **OpenAPI spec:** the `openapi` Maven profile starts the app (in-memory H2, port 18080) with `spring-boot:start`, lets `springdoc-openapi-maven-plugin` fetch `/v3/api-docs`, then stops it. Needs `-Pdesktop` for H2.
 - **Desktop installers** are built by Tauri via `scripts/build-desktop.sh`; there is no jpackage path.
