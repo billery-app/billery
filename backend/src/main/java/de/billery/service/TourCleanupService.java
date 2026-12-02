@@ -115,7 +115,7 @@ public class TourCleanupService {
       }
       if (offerMayGo(offer, invoice)) {
         invoiceRepository.clearConvertedLink(offer.getId());
-        deleteDocumentAndClone(offer, false);
+        deleteDocumentAndClone(offer);
         records.forget(TourRecords.Kind.DOCUMENT, offer.getId());
         offerDeleted = true;
       }
@@ -124,7 +124,7 @@ public class TourCleanupService {
     boolean invoiceDeleted = false;
     if (invoice != null) {
       // atomic: refuses (and rolls the offer back) if the draft was issued in the meantime
-      deleteDocumentAndClone(invoice, true);
+      deleteDocumentAndClone(invoice);
       records.forget(TourRecords.Kind.DOCUMENT, invoice.getId());
       invoiceDeleted = true;
     }
@@ -191,14 +191,15 @@ public class TourCleanupService {
     return records.contains(TourRecords.Kind.DOCUMENT, id) ? invoiceRepository.findById(id) : null;
   }
 
-  private void deleteDocumentAndClone(Invoice document, boolean requireDraft) {
+  /**
+   * Deletes a document only while it still has the status the checks above saw (one conditional
+   * statement), so a concurrent send, acceptance or issue makes the whole cleanup refuse and roll
+   * back instead of deleting a document that has meanwhile become a business record.
+   */
+  private void deleteDocumentAndClone(Invoice document) {
     historyRepository.deleteDraftHistory(document.getId());
-    if (requireDraft) {
-      if (!invoiceRepository.deleteIfDraft(document.getId(), DocumentStatus.DRAFT)) {
-        throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
-      }
-    } else {
-      invoiceRepository.delete(document.getId());
+    if (!invoiceRepository.deleteIfStatus(document.getId(), document.getDocumentStatusId())) {
+      throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
     }
     Integer templateId = document.getTemplateId();
     if (templateId != null) {

@@ -408,4 +408,19 @@ class TourCleanupControllerTest {
         new TourCleanupRequest(null, null, null, article.getId(), null, null));
     assertFalse(records.contains(TourRecords.Kind.ARTICLE, article.getId()));
   }
+
+  /** The guard the cleanup deletes through: a status changed since the check keeps the row. */
+  @Test
+  void deletesADocumentOnlyWhileItKeepsTheCheckedStatus() {
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    InvoiceDto offer = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+    invoiceController.updateInvoiceStatus(
+        offer.id(), new StatusChangeRequest(DocumentStatus.SENT, null, null));
+
+    assertFalse(TestWiring.invoiceRepository().deleteIfStatus(offer.id(), DocumentStatus.DRAFT));
+    assertNotNull(TestWiring.invoiceRepository().findById(offer.id()));
+    TestWiring.historyRepository().deleteDraftHistory(offer.id());
+    assertTrue(TestWiring.invoiceRepository().deleteIfStatus(offer.id(), DocumentStatus.SENT));
+  }
 }

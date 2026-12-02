@@ -389,12 +389,24 @@ public class InvoiceRepository extends BaseRepository {
    * @return {@code true} if the draft row was deleted, {@code false} if its status changed
    */
   public boolean deleteIfDraft(int id, int draftStatusId) {
+    return deleteIfStatus(id, draftStatusId);
+  }
+
+  /**
+   * Atomically deletes a document only while it still has the given status (the tour cleanup: a
+   * draft, or an offer already converted).
+   *
+   * @param id the document id
+   * @param statusId the status the document must still have
+   * @return {@code true} if the row was deleted, {@code false} if its status changed
+   */
+  public boolean deleteIfStatus(int id, int statusId) {
     return run(
-        "deleteIfDraft",
+        "deleteIfStatus",
         () ->
-            jdbc.sql("DELETE FROM invoice WHERE id = :id AND document_status_id = :draft")
+            jdbc.sql("DELETE FROM invoice WHERE id = :id AND document_status_id = :status")
                     .param("id", id)
-                    .param("draft", draftStatusId)
+                    .param("status", statusId)
                     .update()
                 > 0);
   }
