@@ -379,13 +379,20 @@ describe('from the introductory tour to the templates tour', () => {
     fake.instance.destroy()
   })
 
-  it('also offers "Selbst ausprobieren" in the last station to launch the interactive first steps (#78)', async () => {
+  it('also offers "Interaktiv mitmachen" in the first and last station to launch the interactive first steps (#78)', async () => {
     const fake = fakeDriver()
     const server = api()
     const onFinished = vi.fn()
     const router = fakeRouter('/')
     runTour(router, { sessionStore: memoryStore(), localStore: memoryStore(), api: server, createDriver: fake.create, onFinished })
     await flush()
+
+    // Already offered directly on the welcome station (index 0)
+    const firstFooter = document.createElement('div')
+    const firstButtons = document.createElement('div')
+    firstFooter.appendChild(firstButtons)
+    fake.config.onPopoverRender({ footer: firstFooter, footerButtons: firstButtons })
+    expect(firstButtons.querySelector('.billery-tour-guided').textContent).toBe('Interaktiv mitmachen')
 
     for (let i = 0; i < TOUR_STEPS.length - 1; i++) {
       fake.config.onNextClick()
@@ -397,7 +404,7 @@ describe('from the introductory tour to the templates tour', () => {
     fake.config.onPopoverRender({ footer, footerButtons })
 
     const guidedBtn = footerButtons.querySelector('.billery-tour-guided')
-    expect(guidedBtn.textContent).toBe('Selbst ausprobieren')
+    expect(guidedBtn.textContent).toBe('Interaktiv mitmachen')
     guidedBtn.click()
     await flush()
 

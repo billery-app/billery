@@ -168,7 +168,7 @@
     "startIntro": "Start the tour",
     "everySession": "Show the tour on every start",
     "guidedHeading": "Interactive first steps",
-    "guidedText": "Try the workflow yourself in four short steps: create an article, link a service, build an offer with the automatic suggestion and convert it into an invoice draft – without issuing an invoice.",
+    "guidedText": "Walk through the whole workflow yourself – from company owner and first customer to article, linked service, offer and invoice draft. At the end you can permanently remove the practice data from the database.",
     "startGuided": "Start interactive steps",
     "templatesHeading": "Templates and editor",
     "templatesText": "Five stops through your document templates: a new template, the default per document type, design and blocks, the preview with placeholders, the PDF preview. The tour opens a template in the editor for this.",
@@ -188,7 +188,7 @@
     "intro": {
       "welcome": {
         "title": "Welcome to Billery",
-        "description": "In five short stops you see how your master data become offers, invoices and PDFs. This navigation leads to customers, documents, the catalog and the settings."
+        "description": "In five short stops you see how master data become offers, invoices and PDFs – or click “Try it interactively” right away to set up owner, customer, catalog and your first offer yourself."
       },
       "catalog": {
         "title": "Master data and catalog",
@@ -239,33 +239,65 @@
     "collapse": "Collapse guide",
     "close": "Close interactive steps",
     "skipStep": "Skip step",
-    "openOffer": "Open offer",
-    "openInvoice": "Open invoice draft",
+    "navHints": {
+      "openSettings": "Next click: open “Settings” in the navigation.",
+      "openOwnersCard": "Next click: open the “Owner” card.",
+      "openCustomers": "Next click: open “Customers” in the navigation.",
+      "openCatalog": "Next click: open “Catalog” in the navigation.",
+      "switchToArticlesTab": "Next click: switch to the “Articles” tab above.",
+      "switchToServicesTab": "Next click: switch to the “Services” tab above.",
+      "openDocuments": "Next click: open “Documents” in the navigation.",
+      "switchToOffersTab": "Next click: switch to the “Offers” tab above.",
+      "switchToInvoicesTab": "Next click: switch to the “Invoices” tab above."
+    },
     "steps": {
+      "setupOwner": {
+        "title": "Set up company owner",
+        "description": "Open Settings → Owner, click “+ New owner” and enter your company details (or sample data). These details appear as sender on your offers and invoices."
+      },
+      "createCustomer": {
+        "title": "Create your first customer",
+        "description": "Open “Customers”, click “+ New customer” and save a customer. The walkthrough will then move on to the catalog."
+      },
       "createArticle": {
         "title": "Create an article",
-        "description": "Click “+ New article”, enter a name and sales price, then save. The next step starts automatically."
+        "description": "Open “Catalog” → “Articles” tab, click “+ New article”, enter a name and sales price, then save."
       },
       "createService": {
         "title": "Create and link a service",
-        "description": "Click “+ New service” and select your matching article under “Linked article” before saving.",
-        "descriptionWithArticle": "Click “+ New service” and select “{article}” under “Linked article” before saving."
+        "description": "Switch to the “Services” tab yourself, click “+ New service” and select your matching article under “Linked article”.",
+        "descriptionWithArticle": "Switch to the “Services” tab yourself, click “+ New service” and select “{article}” under “Linked article”."
       },
       "createOffer": {
         "title": "Create an offer & adopt the suggestion",
-        "description": "Click “+ New offer”, choose a customer and add your article. Its linked service is suggested right below – add it in one click and save.",
-        "descriptionWithArticle": "Click “+ New offer”, choose a customer and add “{article}”. Its linked service is suggested right below – add it and save.",
-        "descriptionWithNames": "Click “+ New offer”, choose a customer and add “{article}”. “{service}” appears as a suggestion right away – add it in one click and save.",
+        "description": "Open “Documents” → “Offers” tab, click “+ New offer”, choose your customer and add your article. Its linked service is suggested right below – add it in one click and save.",
+        "descriptionWithArticle": "Open “Documents” → “Offers” tab, click “+ New offer”, choose your customer and add “{article}”. Its linked service is suggested right below – add it and save.",
+        "descriptionWithNames": "Open “Documents” → “Offers” tab, choose “{customer}” and add “{article}”. “{service}” appears as a suggestion right away – add it in one click and save.",
+        "anyCustomer": "your customer",
         "suggestionHit": "Suggestion ready: add the matching service with one click and save the offer."
       },
       "convertToInvoice": {
         "title": "Convert the offer into an invoice",
-        "description": "Open your offer, set its status to “Accepted” and then click “To invoice” to carry every line over into an invoice draft."
+        "description": "Open your offer by clicking its row, set its status to “Accepted” and then click “To invoice” to carry every line over into an invoice draft."
       },
       "done": {
         "title": "Invoice draft ready",
-        "description": "All lines were carried over. Open the draft to preview the PDF. As long as it stays a draft you can edit or delete it freely – only “Issue” assigns the sequential number."
+        "description": "Switch to the “Invoices” tab above, open your draft and preview the PDF. As long as the invoice has not been issued, you can permanently delete the practice data from the database below."
       }
+    },
+    "cleanup": {
+      "heading": "Remove practice data?",
+      "hint": "Permanently deletes the selected records from the database (not just cancelled). Issued invoices remain protected under GoBD.",
+      "offerAndInvoice": "Offer & invoice draft",
+      "invoiceOnly": "Invoice draft",
+      "offerOnly": "Offer",
+      "service": "Service “{name}”",
+      "article": "Article “{name}”",
+      "customer": "Customer “{name}”",
+      "owner": "Owner “{name}” (company details – usually keep)",
+      "deleteButton": "Delete selected data permanently",
+      "deleting": "Deleting data…",
+      "done": "The selected practice data were permanently removed from the database."
     }
   },
   "dashboard": {

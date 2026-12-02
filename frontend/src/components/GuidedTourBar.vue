@@ -46,6 +46,12 @@
         />
       </ol>
 
+      <p
+        v-if="navigationHint"
+        class="guided-nav-hint"
+        data-testid="guided-tour-nav-hint"
+      >{{ navigationHint }}</p>
+
       <p class="guided-description" data-testid="guided-tour-description">{{ stepDescription }}</p>
 
       <p
@@ -55,18 +61,62 @@
         data-testid="guided-tour-suggestion-callout"
       >{{ $t('guidedTour.steps.createOffer.suggestionHit') }}</p>
 
-      <div v-if="quickAction" class="guided-quick-action">
+      <div
+        v-if="isDone && hasRecordsToClean"
+        class="guided-cleanup"
+        data-testid="guided-tour-cleanup-panel"
+      >
+        <p class="guided-cleanup-heading">{{ $t('guidedTour.cleanup.heading') }}</p>
+        <p class="guided-cleanup-hint">{{ $t('guidedTour.cleanup.hint') }}</p>
+        <div class="guided-cleanup-list">
+          <label v-if="hasDocumentsToClean" class="guided-check">
+            <input v-model="cleanupSelection.documents" type="checkbox" data-testid="cleanup-documents" />
+            <span>{{ documentsLabel }}</span>
+          </label>
+          <label v-if="guidedTourState.createdService?.id" class="guided-check">
+            <input v-model="cleanupSelection.service" type="checkbox" data-testid="cleanup-service" />
+            <span>{{ $t('guidedTour.cleanup.service', { name: guidedTourState.createdService.name || $t('catalog.columns.service') }) }}</span>
+          </label>
+          <label v-if="guidedTourState.createdArticle?.id" class="guided-check">
+            <input v-model="cleanupSelection.article" type="checkbox" data-testid="cleanup-article" />
+            <span>{{ $t('guidedTour.cleanup.article', { name: guidedTourState.createdArticle.name || $t('itemForm.article') }) }}</span>
+          </label>
+          <label v-if="guidedTourState.createdCustomer?.id" class="guided-check" :class="{ 'is-disabled': customerBlockedByDocuments }">
+            <input
+              v-model="cleanupSelection.customer"
+              type="checkbox"
+              :disabled="customerBlockedByDocuments"
+              data-testid="cleanup-customer"
+            />
+            <span>{{ $t('guidedTour.cleanup.customer', { name: guidedTourState.createdCustomer.name || $t('dashboard.columns.customer') }) }}</span>
+          </label>
+          <label v-if="guidedTourState.createdOwner?.id" class="guided-check">
+            <input v-model="cleanupSelection.owner" type="checkbox" data-testid="cleanup-owner" />
+            <span>{{ $t('guidedTour.cleanup.owner', { name: guidedTourState.createdOwner.name || $t('settings.areas.owners.title') }) }}</span>
+          </label>
+        </div>
+        <p v-if="guidedTourState.cleanupError" class="guided-cleanup-error" role="alert" data-testid="guided-tour-cleanup-error">
+          {{ guidedTourState.cleanupError }}
+        </p>
         <button
           type="button"
-          class="btn btn-primary btn-small"
-          data-testid="guided-tour-quick-action"
-          @click="quickAction.run"
-        >{{ quickAction.label }}</button>
+          class="btn btn-danger btn-small"
+          :disabled="guidedTourState.cleaningUp || !anyCleanupSelected"
+          data-testid="guided-tour-cleanup"
+          @click="runCleanup"
+        >{{ guidedTourState.cleaningUp ? $t('guidedTour.cleanup.deleting') : $t('guidedTour.cleanup.deleteButton') }}</button>
       </div>
+
+      <p
+        v-if="isDone && guidedTourState.cleanedUp && !hasRecordsToClean"
+        class="guided-callout"
+        role="status"
+        data-testid="guided-tour-cleanup-done"
+      >{{ $t('guidedTour.cleanup.done') }}</p>
 
       <div class="guided-footer">
         <button
-          v-if="guidedTourState.stepIndex > 0 && !isDone"
+          v-if="canGoBack"
           type="button"
           class="btn btn-secondary btn-small"
           data-testid="guided-tour-prev"
@@ -92,27 +142,92 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, getCurrentInstance, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { routeLocationKey } from 'vue-router'
 import { firstVisible } from '../utils/tour.js'
 import {
   GUIDED_TASK_COUNT,
+  cleanupGuidedTourData,
   currentGuidedStep,
   guidedTourState,
+  hasGuidedRecordsToClean,
   nextGuidedStep,
-  openGuidedInvoice,
-  openGuidedOffer,
   prevGuidedStep,
+  resolveGuidedTargetSelectors,
   stopGuidedTour,
   toggleGuidedCollapsed
 } from '../utils/guidedTour.ts'
 
 const TARGET_CLASS = 'billery-guided-target'
 const { t } = useI18n()
+const instance = getCurrentInstance()
+const injectedRoute = inject(routeLocationKey, null)
 
 const step = computed(() => currentGuidedStep())
 const isDone = computed(() => step.value.id === 'done')
+const canGoBack = computed(() => {
+  if (isDone.value || guidedTourState.stepIndex <= 0) return false
+  return !(guidedTourState.stepIndex === 1 && guidedTourState.ownerExistedBefore)
+})
+
+const currentPath = computed(() => {
+  if (injectedRoute && typeof injectedRoute.path === 'string') return injectedRoute.path
+  const mocked = instance?.appContext?.config?.globalProperties?.$route
+  if (mocked && typeof mocked.path === 'string') return mocked.path
+  return typeof window !== 'undefined' ? window.location.pathname : '/'
+})
+
+const activeTab = ref(/** @type {string | null} */ (null))
 const suggestionVisible = ref(false)
+
+const cleanupSelection = reactive({
+  documents: true,
+  service: true,
+  article: true,
+  customer: true,
+  owner: false
+})
+
+const hasDocumentsToClean = computed(() =>
+  Boolean(guidedTourState.convertedInvoice?.id || guidedTourState.createdOffer?.id)
+)
+const hasRecordsToClean = computed(() => hasGuidedRecordsToClean())
+const customerBlockedByDocuments = computed(() => hasDocumentsToClean.value && !cleanupSelection.documents)
+
+watch(customerBlockedByDocuments, blocked => {
+  if (blocked) cleanupSelection.customer = false
+})
+
+watch(isDone, done => {
+  if (done) {
+    cleanupSelection.documents = hasDocumentsToClean.value
+    cleanupSelection.service = Boolean(guidedTourState.createdService?.id)
+    cleanupSelection.article = Boolean(guidedTourState.createdArticle?.id)
+    cleanupSelection.customer = Boolean(guidedTourState.createdCustomer?.id)
+    cleanupSelection.owner = false
+  }
+})
+
+const anyCleanupSelected = computed(() =>
+  Boolean(
+    (hasDocumentsToClean.value && cleanupSelection.documents) ||
+      (guidedTourState.createdService?.id && cleanupSelection.service) ||
+      (guidedTourState.createdArticle?.id && cleanupSelection.article) ||
+      (guidedTourState.createdCustomer?.id && cleanupSelection.customer) ||
+      (guidedTourState.createdOwner?.id && cleanupSelection.owner)
+  )
+)
+
+const documentsLabel = computed(() => {
+  if (guidedTourState.convertedInvoice?.id && guidedTourState.createdOffer?.id) {
+    return t('guidedTour.cleanup.offerAndInvoice')
+  }
+  if (guidedTourState.convertedInvoice?.id) {
+    return t('guidedTour.cleanup.invoiceOnly')
+  }
+  return t('guidedTour.cleanup.offerOnly')
+})
 
 const progressLabel = computed(() =>
   isDone.value
@@ -125,6 +240,10 @@ const progressLabel = computed(() =>
 
 const stepTitle = computed(() => {
   switch (step.value.id) {
+    case 'setup-owner':
+      return t('guidedTour.steps.setupOwner.title')
+    case 'create-customer':
+      return t('guidedTour.steps.createCustomer.title')
     case 'create-article':
       return t('guidedTour.steps.createArticle.title')
     case 'create-service':
@@ -138,10 +257,44 @@ const stepTitle = computed(() => {
   }
 })
 
+const navigationHint = computed(() => {
+  const path = currentPath.value
+  const tab = activeTab.value
+  switch (step.value.id) {
+    case 'setup-owner':
+      if (path === '/owners') return ''
+      if (path === '/settings') return t('guidedTour.navHints.openOwnersCard')
+      return t('guidedTour.navHints.openSettings')
+    case 'create-customer':
+      return path === '/customers' ? '' : t('guidedTour.navHints.openCustomers')
+    case 'create-article':
+      if (path !== '/articles-services') return t('guidedTour.navHints.openCatalog')
+      return tab === 'articles' ? '' : t('guidedTour.navHints.switchToArticlesTab')
+    case 'create-service':
+      if (path !== '/articles-services') return t('guidedTour.navHints.openCatalog')
+      return tab === 'services' ? '' : t('guidedTour.navHints.switchToServicesTab')
+    case 'create-offer':
+    case 'convert-to-invoice':
+      if (path !== '/invoices') return t('guidedTour.navHints.openDocuments')
+      return tab === 'offer' ? '' : t('guidedTour.navHints.switchToOffersTab')
+    case 'done':
+      if (!guidedTourState.convertedInvoice?.id) return ''
+      if (path !== '/invoices') return t('guidedTour.navHints.openDocuments')
+      return tab === 'invoice' ? '' : t('guidedTour.navHints.switchToInvoicesTab')
+    default:
+      return ''
+  }
+})
+
 const stepDescription = computed(() => {
+  const customerName = guidedTourState.createdCustomer?.name
   const articleName = guidedTourState.createdArticle?.name
   const serviceName = guidedTourState.createdService?.name
   switch (step.value.id) {
+    case 'setup-owner':
+      return t('guidedTour.steps.setupOwner.description')
+    case 'create-customer':
+      return t('guidedTour.steps.createCustomer.description')
     case 'create-article':
       return t('guidedTour.steps.createArticle.description')
     case 'create-service':
@@ -151,6 +304,7 @@ const stepDescription = computed(() => {
     case 'create-offer':
       if (articleName && serviceName) {
         return t('guidedTour.steps.createOffer.descriptionWithNames', {
+          customer: customerName || t('guidedTour.steps.createOffer.anyCustomer'),
           article: articleName,
           service: serviceName
         })
@@ -166,27 +320,26 @@ const stepDescription = computed(() => {
   }
 })
 
-const quickAction = computed(() => {
-  if (step.value.id === 'convert-to-invoice' && guidedTourState.createdOffer?.id) {
-    return {
-      label: t('guidedTour.openOffer'),
-      run: () => openGuidedOffer()
-    }
-  }
-  if (step.value.id === 'done' && guidedTourState.convertedInvoice?.id) {
-    return {
-      label: t('guidedTour.openInvoice'),
-      run: () => openGuidedInvoice()
-    }
-  }
-  return null
-})
+async function runCleanup() {
+  await cleanupGuidedTourData({
+    documents: cleanupSelection.documents,
+    service: cleanupSelection.service,
+    article: cleanupSelection.article,
+    customer: !customerBlockedByDocuments.value && cleanupSelection.customer,
+    owner: cleanupSelection.owner
+  })
+}
 
 /** @type {Element | null} */
 let highlightedElement = null
 /** @type {MutationObserver | null} */
 let domObserver = null
 let rafId = 0
+
+function readActiveTabFromDom() {
+  const container = document.querySelector('[data-tour-active-tab]')
+  return container ? container.getAttribute('data-tour-active-tab') : null
+}
 
 function clearHighlight() {
   if (highlightedElement) {
@@ -201,7 +354,9 @@ function refreshHighlight() {
     clearHighlight()
     return
   }
-  const nextTarget = firstVisible(...step.value.targets) || null
+  activeTab.value = readActiveTabFromDom()
+  const selectors = resolveGuidedTargetSelectors(step.value.id, currentPath.value, activeTab.value)
+  const nextTarget = firstVisible(...selectors) || null
   if (highlightedElement && highlightedElement !== nextTarget) {
     highlightedElement.classList.remove(TARGET_CLASS)
   }
@@ -224,7 +379,13 @@ function startObserving() {
   stopObserving()
   if (typeof MutationObserver === 'undefined' || !document.body) return
   domObserver = new MutationObserver(() => scheduleRefresh())
-  domObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] })
+  domObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'data-tour-active-tab']
+  })
+  refreshHighlight()
   nextTick(refreshHighlight)
 }
 
@@ -241,7 +402,7 @@ function stopObserving() {
 }
 
 watch(
-  () => [guidedTourState.active, guidedTourState.stepIndex],
+  () => [guidedTourState.active, guidedTourState.stepIndex, currentPath.value],
   ([active]) => {
     if (active) {
       startObserving()
@@ -261,7 +422,9 @@ onBeforeUnmount(stopObserving)
   right: var(--space-4);
   bottom: var(--space-4);
   z-index: calc(var(--z-modal-nested) + 20);
-  width: min(360px, calc(100vw - var(--space-8)));
+  width: min(380px, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
+  overflow-y: auto;
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-primary-border);
@@ -347,7 +510,7 @@ onBeforeUnmount(stopObserving)
 .guided-dots {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -367,6 +530,16 @@ onBeforeUnmount(stopObserving)
   background: var(--color-success);
 }
 
+.guided-nav-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
 .guided-description {
   margin: 0;
   font-size: var(--font-size-sm);
@@ -384,9 +557,57 @@ onBeforeUnmount(stopObserving)
   font-weight: var(--font-weight-medium);
 }
 
-.guided-quick-action {
+.guided-cleanup {
   display: flex;
-  justify-content: flex-start;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.guided-cleanup-heading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.guided-cleanup-hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.guided-cleanup-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.guided-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.guided-check.is-disabled {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.guided-cleanup-error {
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
 }
 
 .guided-footer {
@@ -421,6 +642,7 @@ onBeforeUnmount(stopObserving)
     right: var(--space-3);
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     width: auto;
+    max-height: 55dvh;
   }
 }
 </style>

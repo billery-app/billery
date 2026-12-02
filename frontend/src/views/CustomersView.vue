@@ -60,6 +60,7 @@
 import { numberParam } from '../utils/route.js'
 import customerAPI from '../services/customerService.js'
 import CustomerCreateModal from '../components/CustomerCreateModal.vue'
+import { TOUR_CLEANUP_EVENT, notifyCustomerCreated } from '../utils/guidedTour.ts'
 
 export default {
   name: 'CustomersView',
@@ -98,6 +99,7 @@ export default {
   },
   mounted() {
     this.loadCustomers()
+    window.addEventListener(TOUR_CLEANUP_EVENT, this.loadCustomers)
     if (this.$route.query.create === 'true') {
       this.openCreateModal()
     }
@@ -107,6 +109,7 @@ export default {
     }
   },
   beforeUnmount() {
+    window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadCustomers)
     clearTimeout(this.searchTimer)
   },
   methods: {
@@ -161,9 +164,10 @@ export default {
       this.editingCustomer = customer
       this.showModal = true
     },
-    onCustomerCreated() {
+    onCustomerCreated(customer) {
       this.showModal = false
       this.loadCustomers()
+      notifyCustomerCreated(customer)
     },
     onCustomerUpdated() {
       this.showModal = false

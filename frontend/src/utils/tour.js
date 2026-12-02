@@ -214,31 +214,32 @@ export function startTour({
     stageRadius: 8,
     onPopoverRender: popover => {
       addSkipButton(popover, () => tour.destroy())
-      if (tour.getActiveIndex() === steps.length - 1) {
-        if (secondaryFollowUp) {
-          addFollowUpButton(
-            popover,
-            secondaryFollowUp.label,
-            () => {
-              secondaryFollowUp.taken = true
-              tour.destroy()
-              secondaryFollowUp.run()
-            },
-            'billery-tour-guided'
-          )
-        }
-        if (followUp) {
-          addFollowUpButton(
-            popover,
-            followUp.label,
-            () => {
-              followUp.taken = true
-              tour.destroy() // ends this tour first (records it), so the next one may start
-              followUp.run()
-            },
-            'billery-tour-follow-up'
-          )
-        }
+      const activeIndex = tour.getActiveIndex()
+      const isFirst = activeIndex === 0
+      const isLast = activeIndex === steps.length - 1
+      if (secondaryFollowUp && (isFirst || isLast)) {
+        addFollowUpButton(
+          popover,
+          secondaryFollowUp.label,
+          () => {
+            secondaryFollowUp.taken = true
+            tour.destroy()
+            secondaryFollowUp.run()
+          },
+          'billery-tour-guided'
+        )
+      }
+      if (followUp && isLast) {
+        addFollowUpButton(
+          popover,
+          followUp.label,
+          () => {
+            followUp.taken = true
+            tour.destroy() // ends this tour first (records it), so the next one may start
+            followUp.run()
+          },
+          'billery-tour-follow-up'
+        )
       }
     },
     onNextClick: () => go(tour.getActiveIndex() + 1),

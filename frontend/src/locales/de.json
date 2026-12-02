@@ -168,7 +168,7 @@
     "startIntro": "Tour starten",
     "everySession": "Tour bei jedem Start zeigen",
     "guidedHeading": "Interaktive erste Schritte",
-    "guidedText": "Probieren Sie den Ablauf in vier kurzen Schritten selbst aus: Artikel anlegen, Leistung verknüpfen, Angebot mit automatischem Vorschlag erstellen und in einen Rechnungsentwurf umwandeln – ohne eine Rechnung verbindlich auszustellen.",
+    "guidedText": "Gehen Sie den gesamten Ablauf selbst durch – vom Inhaber und ersten Kunden über Artikel, verknüpfte Leistung und Angebot bis zum Rechnungsentwurf. Am Ende können Sie die angelegten Testdaten auf Wunsch vollständig aus der Datenbank entfernen.",
     "startGuided": "Interaktive Schritte starten",
     "templatesHeading": "Vorlagen und Editor",
     "templatesText": "Fünf Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
@@ -184,11 +184,11 @@
     "skip": "Überspringen",
     "progress": "{'{{current}}'} von {'{{total}}'}",
     "toTemplates": "Vorlagen-Tour starten",
-    "toGuided": "Selbst ausprobieren",
+    "toGuided": "Interaktiv mitmachen",
     "intro": {
       "welcome": {
         "title": "Willkommen bei Billery",
-        "description": "In fünf kurzen Stationen sehen Sie, wie aus Stammdaten Angebote, Rechnungen und PDFs werden. Über diese Navigation erreichen Sie Kunden, Dokumente, Katalog und Einstellungen."
+        "description": "In fünf kurzen Stationen sehen Sie, wie aus Stammdaten Angebote, Rechnungen und PDFs werden – oder klicken Sie direkt auf „Interaktiv mitmachen“, um Inhaber, Kunden, Katalog und Ihr erstes Angebot selbst auszuprobieren."
       },
       "catalog": {
         "title": "Stammdaten und Katalog",
@@ -239,33 +239,65 @@
     "collapse": "Anleitung einklappen",
     "close": "Interaktive Schritte beenden",
     "skipStep": "Schritt überspringen",
-    "openOffer": "Angebot öffnen",
-    "openInvoice": "Rechnungsentwurf öffnen",
+    "navHints": {
+      "openSettings": "Nächster Klick: in der Navigation „Einstellungen“ öffnen.",
+      "openOwnersCard": "Nächster Klick: die Karte „Inhaber“ öffnen.",
+      "openCustomers": "Nächster Klick: in der Navigation „Kunden“ öffnen.",
+      "openCatalog": "Nächster Klick: in der Navigation „Katalog“ öffnen.",
+      "switchToArticlesTab": "Nächster Klick: oben auf den Tab „Artikel“ wechseln.",
+      "switchToServicesTab": "Nächster Klick: oben auf den Tab „Leistungen“ wechseln.",
+      "openDocuments": "Nächster Klick: in der Navigation „Dokumente“ öffnen.",
+      "switchToOffersTab": "Nächster Klick: oben auf den Tab „Angebote“ wechseln.",
+      "switchToInvoicesTab": "Nächster Klick: oben auf den Tab „Rechnungen“ wechseln."
+    },
     "steps": {
+      "setupOwner": {
+        "title": "Inhaber einrichten",
+        "description": "Öffnen Sie Einstellungen → Inhaber, klicken Sie auf „+ Neuer Inhaber“ und hinterlegen Sie Ihre Firmendaten (oder Testdaten). Diese Angaben erscheinen als Absender auf Angeboten und Rechnungen."
+      },
+      "createCustomer": {
+        "title": "Ersten Kunden anlegen",
+        "description": "Öffnen Sie „Kunden“, klicken Sie auf „+ Neuer Kunde“ und legen Sie einen Kunden an. Danach geht es automatisch weiter in den Katalog."
+      },
       "createArticle": {
         "title": "Artikel anlegen",
-        "description": "Klicken Sie auf „+ Neuer Artikel“, vergeben Sie Bezeichnung und Verkaufspreis und speichern Sie. Der nächste Schritt startet automatisch."
+        "description": "Öffnen Sie „Katalog“ → Tab „Artikel“, klicken Sie auf „+ Neuer Artikel“, geben Sie Bezeichnung und Verkaufspreis ein und speichern Sie."
       },
       "createService": {
         "title": "Leistung anlegen und verknüpfen",
-        "description": "Klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ den passenden Artikel aus, bevor Sie speichern.",
-        "descriptionWithArticle": "Klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ Ihren Artikel „{article}“, bevor Sie speichern."
+        "description": "Wechseln Sie selbst auf den Tab „Leistungen“, klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ den passenden Artikel aus.",
+        "descriptionWithArticle": "Wechseln Sie selbst auf den Tab „Leistungen“, klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ Ihren Artikel „{article}“."
       },
       "createOffer": {
         "title": "Angebot erstellen & Vorschlag nutzen",
-        "description": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie Ihren Artikel hinzu. Die verknüpfte Leistung wird direkt darunter vorgeschlagen – mit einem Klick übernehmen und speichern.",
-        "descriptionWithArticle": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie „{article}“ hinzu. Die verknüpfte Leistung wird direkt darunter vorgeschlagen – übernehmen und speichern.",
-        "descriptionWithNames": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie „{article}“ hinzu. „{service}“ erscheint sofort als Vorschlag – mit einem Klick übernehmen und speichern.",
+        "description": "Öffnen Sie „Dokumente“ → Tab „Angebote“, klicken Sie auf „+ Neues Angebot“, wählen Sie Ihren Kunden und fügen Sie den Artikel hinzu. Die verknüpfte Leistung erscheint sofort als Vorschlag – mit einem Klick übernehmen und speichern.",
+        "descriptionWithArticle": "Öffnen Sie „Dokumente“ → Tab „Angebote“, klicken Sie auf „+ Neues Angebot“, wählen Sie Ihren Kunden und fügen Sie „{article}“ hinzu. Die verknüpfte Leistung wird direkt darunter vorgeschlagen – übernehmen und speichern.",
+        "descriptionWithNames": "Öffnen Sie „Dokumente“ → Tab „Angebote“, wählen Sie „{customer}“ und fügen Sie „{article}“ hinzu. „{service}“ erscheint sofort als Vorschlag – mit einem Klick übernehmen und speichern.",
+        "anyCustomer": "Ihren Kunden",
         "suggestionHit": "Vorschlag erkannt: Übernehmen Sie die passende Leistung mit einem Klick und speichern Sie das Angebot."
       },
       "convertToInvoice": {
         "title": "Angebot in Rechnung umwandeln",
-        "description": "Öffnen Sie Ihr Angebot, setzen Sie den Status auf „Angenommen“ und klicken Sie danach auf „In Rechnung“, um es ohne Neueingabe als Rechnungsentwurf zu übernehmen."
+        "description": "Öffnen Sie Ihr Angebot per Klick auf die Zeile, setzen Sie den Status auf „Angenommen“ und klicken Sie danach auf „In Rechnung“, um alle Positionen als Rechnungsentwurf zu übernehmen."
       },
       "done": {
         "title": "Rechnungsentwurf bereit",
-        "description": "Alle Positionen wurden übernommen. Öffnen Sie den Entwurf und prüfen Sie das fertige PDF. Solange die Rechnung ein Entwurf bleibt, können Sie sie frei ändern oder löschen – erst „Ausstellen“ vergibt die feste Nummer."
+        "description": "Wechseln Sie oben auf den Tab „Rechnungen“, öffnen Sie Ihren Entwurf und prüfen Sie das fertige PDF. Solange die Rechnung nicht ausgestellt wurde, können Sie die angelegten Testdaten unten wieder komplett aus der Datenbank entfernen."
       }
+    },
+    "cleanup": {
+      "heading": "Testdaten wieder entfernen?",
+      "hint": "Entfernt die ausgewählten Einträge dauerhaft aus der Datenbank (nicht nur stornieren). Bereits ausgestellte Rechnungen bleiben nach GoBD geschützt.",
+      "offerAndInvoice": "Angebot & Rechnungsentwurf",
+      "invoiceOnly": "Rechnungsentwurf",
+      "offerOnly": "Angebot",
+      "service": "Leistung „{name}“",
+      "article": "Artikel „{name}“",
+      "customer": "Kunde „{name}“",
+      "owner": "Inhaber „{name}“ (Firmendaten – meist behalten)",
+      "deleteButton": "Ausgewählte Daten endgültig löschen",
+      "deleting": "Lösche Daten…",
+      "done": "Die ausgewählten Testdaten wurden vollständig aus der Datenbank entfernt."
     }
   },
   "dashboard": {

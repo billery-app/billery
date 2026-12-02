@@ -143,6 +143,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "POST /api/templates/from-document/{documentId}",
           "POST /api/templates/preview",
           "POST /api/templates/{id}/set-default",
+          "POST /api/tour/cleanup",
           "POST /api/upload",
           "PUT /api/articles/{id}",
           "PUT /api/customers/{id}",

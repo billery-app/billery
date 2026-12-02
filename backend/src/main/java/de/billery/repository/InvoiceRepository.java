@@ -381,6 +381,37 @@ public class InvoiceRepository extends BaseRepository {
   }
 
   /**
+   * Atomically deletes a document only if it is still a draft, preventing a concurrent {@code
+   * issue} from leaving an issued invoice deleted (GoBD).
+   *
+   * @param id the document id
+   * @param draftStatusId {@link de.billery.document.DocumentStatus#DRAFT}
+   * @return {@code true} if the draft row was deleted, {@code false} if its status changed
+   */
+  public boolean deleteIfDraft(int id, int draftStatusId) {
+    return deleteIfStatus(id, draftStatusId);
+  }
+
+  /**
+   * Atomically deletes a document only while it still has the given status (the tour cleanup: a
+   * draft, or an offer already converted).
+   *
+   * @param id the document id
+   * @param statusId the status the document must still have
+   * @return {@code true} if the row was deleted, {@code false} if its status changed
+   */
+  public boolean deleteIfStatus(int id, int statusId) {
+    return run(
+        "deleteIfStatus",
+        () ->
+            jdbc.sql("DELETE FROM invoice WHERE id = :id AND document_status_id = :status")
+                    .param("id", id)
+                    .param("status", statusId)
+                    .update()
+                > 0);
+  }
+
+  /**
    * Nulls {@code invoice.template_id} on every row that references the given template. Used by
    * {@code DELETE /api/templates/{id}} so that a deleted template doesn't leave referencing
    * invoices with a dangling integer — the renderer falls back to the type default at PDF time.
@@ -473,6 +504,17 @@ public class InvoiceRepository extends BaseRepository {
                 .param("targetId", targetId)
                 .param("id", id)
                 .update());
+  }
+
+  /**
+   * Clears {@code converted_to_invoice_id} on the given source document itself before deleting it.
+   *
+   * @param id the source document
+   */
+  public void clearConvertedLink(int id) {
+    run(
+        "clearConvertedLink",
+        () -> update("UPDATE invoice SET converted_to_invoice_id = NULL WHERE id = :v", id));
   }
 
   /**

@@ -3,6 +3,7 @@ import { apiBaseUrl } from './apiBase.js'
 import { authHeaders, handleForbidden, renewAfterUnauthorized } from './authService.js'
 import { isSaas } from './session.js'
 import { errorText } from './apiErrors.ts'
+import { TOUR_HEADER, tourMarker } from './tourMarker.js'
 
 /**
  * Shared axios instance for all API services
@@ -15,6 +16,8 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(async config => {
   const headers = await authHeaders()
   Object.entries(headers).forEach(([name, value]) => config.headers.set(name, value))
+  // Records created during the interactive first steps may be deleted by its cleanup (tourMarker.js).
+  if (tourMarker.active && config.method === 'post') config.headers.set(TOUR_HEADER, '1')
   return config
 })
 

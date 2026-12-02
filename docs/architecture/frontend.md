@@ -145,12 +145,22 @@ services linked via `service.articleId` to articles in both directions while edi
 `InvoiceItemRow.vue` renders a quiet suggestion strip below a line (one click adds as a line or
 sub-item, or dismisses for the session; never auto-added), and `DocumentModal.vue` floats matching
 unadded entries to the top of the article/service pickers. Building on that, `utils/guidedTour.ts`
-and `components/GuidedTourBar.vue` (mounted in `App.vue`, started from Einstellungen → Hilfe, the
-demo banner or `"Selbst ausprobieren"` at the end of the introductory tour) provide a non-blocking
-four-step walkthrough: create an article, create a service linked to it, create an offer and adopt
-the suggested service, then accept and convert the offer into an invoice draft and preview its PDF
-(drafts only, GoBD-safe). Each step advances automatically when the matching action completes and
-highlights the current visible target with `.billery-guided-target`.
+and `components/GuidedTourBar.vue` (mounted in `App.vue`, started directly via `"Interaktiv mitmachen"`
+in the first or last station of the introductory tour, from Einstellungen → Hilfe, or the demo banner)
+provide a non-blocking six-step walkthrough: set up the company owner (auto-completed if an owner
+already exists), create a customer, create an article, create a service linked to it, create an offer
+and adopt the suggested service, then accept and convert the offer into an invoice draft and preview
+its PDF. Navigation and tab switches stay manual: the bar shows the next click and highlights the
+corresponding nav link, tab button or control with `.billery-guided-target`. On completion, the user
+can permanently remove any selected practice records from the database via `POST /api/tour/cleanup`
+(`TourCleanupController` / `TourCleanupService`, GoBD-safe: issued bookkeeping documents can never be
+deleted). **It deletes only what the walkthrough itself created:** while it runs, `services/tourMarker.js`
+makes `baseService` send `X-Billery-Tour: 1` with every `POST`; the backend's `tour/TourRecordAdvice`
+notes the id of the record such a create request answers with (`tour/TourRecords`, one
+`user_settings` row `tour_record:<kind>:<id>` each), and the cleanup ignores every other id it is sent,
+so it never deletes what the normal endpoints would refuse (an accepted offer, someone's customer). The
+walkthrough's offer goes only as a draft, or after its conversion together with its invoice draft in the
+same transaction (refused and rolled back if that invoice was issued meanwhile).
 
 **First start.** `App.vue` runs `firstRun()` once the router is ready, in this order
 (`utils/firstRun.ts`):

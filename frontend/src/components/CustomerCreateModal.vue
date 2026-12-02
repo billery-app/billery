@@ -55,7 +55,7 @@
           <textarea id="customer-note" v-model="form.note" name="note" autocomplete="off"></textarea>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
+          <button type="submit" class="btn btn-primary" data-tour="customer-form-save">{{ $t('common.save') }}</button>
           <button v-if="isEditMode && showDetailsAction" type="button" class="btn btn-secondary" @click="emit('details', customer.id)">{{ $t('customerDetail.title') }}</button>
           <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', customer.id)">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>

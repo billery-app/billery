@@ -619,6 +619,22 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "POST /api/templates/from-document/{documentId}",
         Attack.send("POST", f -> "/api/templates/from-document/" + f.draft(), f -> "{}"));
+    // interactive tour cleanup
+    a.put(
+        "POST /api/tour/cleanup",
+        Attack.send(
+            "POST",
+            f -> "/api/tour/cleanup",
+            f ->
+                "{\"invoiceId\":"
+                    + f.draft()
+                    + ",\"serviceId\":"
+                    + f.spareService()
+                    + ",\"articleId\":"
+                    + f.spareArticle()
+                    + ",\"customerId\":"
+                    + f.spareCustomer()
+                    + "}"));
     // search and export
     a.put("GET /api/search", Attack.get(Kind.LIST, f -> "/api/search?q=T"));
     a.put(
