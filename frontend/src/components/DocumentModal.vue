@@ -129,7 +129,7 @@
           </details>
         </div>
 
-        <div class="items-section">
+        <div class="items-section" data-tour="doc-item-selector">
           <div class="items-header">
             <h3>{{ $t('view.items') }}</h3>
             <div class="item-type-tabs">
@@ -140,29 +140,45 @@
 
           <div v-if="itemTypeTab === 'articles'" class="item-selector">
             <div class="selector-row">
-              <select v-model="selectedArticleId" @change="onArticleSelect">
+              <select v-model="selectedArticleId" data-testid="article-select" @change="onArticleSelect">
                 <option value="">{{ $t('items.chooseArticle') }}</option>
-                <option v-for="a in articles" :key="a.id" :value="a.id">{{ a.name }} ({{ formatCurrency(a.salesPrice) }})</option>
+                <optgroup v-if="articleSelectorGroups.suggested.length" :label="$t('items.suggestedGroup')">
+                  <option v-for="a in articleSelectorGroups.suggested" :key="`s-${a.id}`" :value="a.id">{{ a.name }} ({{ formatCurrency(a.salesPrice) }})</option>
+                </optgroup>
+                <optgroup v-if="articleSelectorGroups.suggested.length && articleSelectorGroups.other.length" :label="$t('items.otherArticlesGroup')">
+                  <option v-for="a in articleSelectorGroups.other" :key="a.id" :value="a.id">{{ a.name }} ({{ formatCurrency(a.salesPrice) }})</option>
+                </optgroup>
+                <template v-else-if="!articleSelectorGroups.suggested.length">
+                  <option v-for="a in articleSelectorGroups.other" :key="a.id" :value="a.id">{{ a.name }} ({{ formatCurrency(a.salesPrice) }})</option>
+                </template>
               </select>
               <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newArticle')" @click="showCreateArticle = true">+</button>
             </div>
             <div v-if="selectedArticle" class="selected-item-preview">
               <span>{{ selectedArticle.name }} - {{ selectedArticle.description }}</span>
-              <button type="button" class="btn btn-small btn-primary" @click="addSelectedArticle">{{ $t('items.add') }}</button>
+              <button type="button" class="btn btn-small btn-primary" data-testid="add-selected-article" @click="addSelectedArticle">{{ $t('items.add') }}</button>
             </div>
           </div>
 
           <div v-if="itemTypeTab === 'services'" class="item-selector">
             <div class="selector-row">
-              <select v-model="selectedServiceId" @change="onServiceSelect">
+              <select v-model="selectedServiceId" data-testid="service-select" @change="onServiceSelect">
                 <option value="">{{ $t('items.chooseService') }}</option>
-                <option v-for="s in services" :key="s.id" :value="s.id">{{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}</option>
+                <optgroup v-if="serviceSelectorGroups.suggested.length" :label="$t('items.suggestedGroup')">
+                  <option v-for="s in serviceSelectorGroups.suggested" :key="`s-${s.id}`" :value="s.id">{{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}</option>
+                </optgroup>
+                <optgroup v-if="serviceSelectorGroups.suggested.length && serviceSelectorGroups.other.length" :label="$t('items.otherServicesGroup')">
+                  <option v-for="s in serviceSelectorGroups.other" :key="s.id" :value="s.id">{{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}</option>
+                </optgroup>
+                <template v-else-if="!serviceSelectorGroups.suggested.length">
+                  <option v-for="s in serviceSelectorGroups.other" :key="s.id" :value="s.id">{{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}</option>
+                </template>
               </select>
               <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newService')" @click="showCreateService = true">+</button>
             </div>
             <div v-if="selectedService" class="selected-item-preview">
               <span>{{ selectedService.name }} - {{ selectedService.description }}</span>
-              <button type="button" class="btn btn-small btn-primary" @click="addSelectedService">{{ $t('items.add') }}</button>
+              <button type="button" class="btn btn-small btn-primary" data-testid="add-selected-service" @click="addSelectedService">{{ $t('items.add') }}</button>
             </div>
           </div>
         </div>
@@ -174,9 +190,12 @@
             :index="Number(index)"
             :articles="articles"
             :services="services"
+            :all-items="form.items"
+            :dismissed-suggestions="dismissedSuggestions"
             :depth="0"
             :max-depth="2"
             :show-tax-rate="showTaxRates"
+            @dismiss-suggestion="dismissSuggestion"
           />
         </div>
 
@@ -196,7 +215,7 @@
 
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
+          <button type="submit" class="btn btn-primary" data-tour="doc-save">{{ $t('common.save') }}</button>
           <button type="button" class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>
         </div>
       </form>
@@ -329,6 +348,7 @@ import { DRAFT, CANCELLED, CONVERTED, isCancelled, isDraft } from '../utils/docu
 import { INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../data/documentTypes.ts'
 import { buildPreviewVariables, buildLineItemsData } from '../utils/invoiceVariables.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../utils/vat.ts'
+import { linkedCatalogIds, partitionCatalogByIds } from '../utils/itemSuggestions.ts'
 import { captureKeyboardZoomSnapshot, createKeyboardZoomTelemetry } from '../utils/keyboardZoomTelemetry.js'
 
 const { t } = useI18n()
@@ -463,7 +483,28 @@ const selectedArticleId = ref(/** @type {number|''} */ (''))
 const selectedArticle = ref(null)
 const selectedServiceId = ref(/** @type {number|''} */ (''))
 const selectedService = ref(null)
+const dismissedSuggestions = ref(/** @type {string[]} */ ([]))
 const showWorkEndDate = ref(false)
+
+const articleSelectorGroups = computed(() =>
+  partitionCatalogByIds(
+    props.articles,
+    linkedCatalogIds(form.value.items, props.articles, props.services, 'article', dismissedSuggestions.value)
+  )
+)
+
+const serviceSelectorGroups = computed(() =>
+  partitionCatalogByIds(
+    props.services,
+    linkedCatalogIds(form.value.items, props.articles, props.services, 'service', dismissedSuggestions.value)
+  )
+)
+
+function dismissSuggestion(key) {
+  if (!dismissedSuggestions.value.includes(key)) {
+    dismissedSuggestions.value = [...dismissedSuggestions.value, key]
+  }
+}
 
 const equipmentList = ref([])
 
@@ -953,6 +994,7 @@ watch(() => props.visible, async (newVal) => {
     selectedArticle.value = null
     selectedServiceId.value = ''
     selectedService.value = null
+    dismissedSuggestions.value = []
 
     if (props.invoice) {
       const isConverting = props.convertFromOffer || props.convertFromCostCalc

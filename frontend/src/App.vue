@@ -47,6 +47,7 @@
     </nav>
     <div v-if="session.demo" class="demo-banner" role="note" data-testid="demo-banner">
       <span><strong>{{ $t('demo.label') }}</strong> – {{ $t('demo.notice') }}</span>
+      <button type="button" class="btn btn-primary btn-small" data-testid="demo-guided" @click="startGuidedTour">{{ $t('demo.startGuided') }}</button>
       <button type="button" class="btn btn-secondary btn-small" data-testid="demo-tour" @click="startTour">{{ $t('demo.restartTour') }}</button>
     </div>
     <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
@@ -57,6 +58,7 @@
       <router-view v-else />
     </main>
     <SpotlightSearch :is-open="showSearch" @close="showSearch = false" />
+    <GuidedTourBar />
     <!-- the first start (utils/firstRun.ts): language, then the tour, then the company data -->
     <WelcomeLanguageDialog v-if="askLanguage" @done="languageChosen" />
     <OwnerModal
@@ -78,12 +80,13 @@ import UpdateBanner from './components/UpdateBanner.vue'
 import DemoFeedback from './components/DemoFeedback.vue'
 import LegalNotice from './components/LegalNotice.vue'
 import OwnerModal from './components/OwnerModal.vue'
-import { maybeStartTour, runTour } from './utils/tour.js'
+import GuidedTourBar from './components/GuidedTourBar.vue'
+import { maybeStartTour, runGuidedTour, runTour } from './utils/tour.js'
 import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice, GuidedTourBar },
   data() {
     return {
       showSearch: false,
@@ -129,6 +132,10 @@ export default {
     /** "Tour erneut starten" in the demo banner. */
     startTour() {
       runTour(this.$router)
+    },
+    /** Interactive first steps from the demo banner (#78). */
+    startGuidedTour() {
+      runGuidedTour(this.$router)
     },
     handleKeydown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {

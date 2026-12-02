@@ -19,6 +19,13 @@
       <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
     </div>
     <div class="card help-card">
+      <h3 class="help-heading">{{ $t('help.guidedHeading') }}</h3>
+      <p class="muted">{{ $t('help.guidedText') }}</p>
+      <div>
+        <button type="button" class="btn btn-primary" data-testid="help-start-guided" @click="startGuided">{{ $t('help.startGuided') }}</button>
+      </div>
+    </div>
+    <div class="card help-card">
       <h3 class="help-heading">{{ $t('help.templatesHeading') }}</h3>
       <p class="muted">{{ $t('help.templatesText') }}</p>
       <div>
@@ -32,7 +39,7 @@
 import { inputChecked } from '../utils/dom.js'
 import tourService from '../services/tourService.js'
 import { isSaas, session } from '../services/session.js'
-import { runTemplateTour, runTour } from '../utils/tour.js'
+import { runGuidedTour, runTemplateTour, runTour } from '../utils/tour.js'
 
 /**
  * Einstellungen → Hilfe: starts the introductory tour or the templates tour and, in a self-hosted or desktop
@@ -68,6 +75,9 @@ export default {
     inputChecked,
     start() {
       runTour(this.$router)
+    },
+    startGuided() {
+      runGuidedTour(this.$router)
     },
     startTemplates() {
       runTemplateTour(this.$router)

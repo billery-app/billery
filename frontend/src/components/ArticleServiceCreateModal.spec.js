@@ -63,4 +63,12 @@ describe('ArticleServiceCreateModal – article note', () => {
     const wrapper = await open()
     expect(wrapper.find('[data-testid="article-note"]').element.value).toBe('')
   })
+
+  it('opens on the service tab when itemType is service', async () => {
+    const wrapper = await open({
+      itemType: 'service',
+      articles: [{ id: 1, name: 'Kabel' }]
+    })
+    expect(wrapper.find('[data-tour="service-linked-article"]').exists()).toBe(true)
+  })
 })

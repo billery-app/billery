@@ -228,6 +228,7 @@
               :key="action.key"
               type="button"
               :class="['btn', index === 0 ? 'btn-primary' : 'btn-secondary']"
+              :data-tour="`doc-action-${action.key}`"
               :disabled="statusUpdating"
               @click="action.run()"
             >{{ action.label }}</button>
@@ -240,6 +241,7 @@
               :disabled="pdfLoading"
               :title="$t('view.pdfTitle')"
               data-testid="pdf-download"
+              data-tour="doc-pdf"
               @click="downloadPdf"
             >{{ pdfLoading ? $t('common.loading') : 'PDF' }}</button>
             <button

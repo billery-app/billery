@@ -16,7 +16,8 @@
   "demo": {
     "label": "Demo",
     "notice": "die Daten werden regelmäßig zurückgesetzt. Bitte keine echten Daten eingeben.",
-    "restartTour": "Tour erneut starten"
+    "restartTour": "Tour erneut starten",
+    "startGuided": "Selbst ausprobieren"
   },
   "settings": {
     "title": "Einstellungen",
@@ -166,6 +167,9 @@
     "introText": "Fünf kurze Stationen: Katalog, eine Rechnung, vom Angebot zur Rechnung und die Amortisation Ihrer Ausstattung. Sie können die Tour jederzeit überspringen.",
     "startIntro": "Tour starten",
     "everySession": "Tour bei jedem Start zeigen",
+    "guidedHeading": "Interaktive erste Schritte",
+    "guidedText": "Probieren Sie den Ablauf in vier kurzen Schritten selbst aus: Artikel anlegen, Leistung verknüpfen, Angebot mit automatischem Vorschlag erstellen und in einen Rechnungsentwurf umwandeln – ohne eine Rechnung verbindlich auszustellen.",
+    "startGuided": "Interaktive Schritte starten",
     "templatesHeading": "Vorlagen und Editor",
     "templatesText": "Fünf Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
     "startTemplates": "Vorlagen-Tour starten",
@@ -180,6 +184,7 @@
     "skip": "Überspringen",
     "progress": "{'{{current}}'} von {'{{total}}'}",
     "toTemplates": "Vorlagen-Tour starten",
+    "toGuided": "Selbst ausprobieren",
     "intro": {
       "welcome": {
         "title": "Willkommen bei Billery",
@@ -222,6 +227,44 @@
       "actions": {
         "title": "PDF-Vorschau und Speichern",
         "description": "„PDF-Vorschau“ zeigt das fertige PDF genau so, wie Ihr Kunde es erhält. „Speichern“ übernimmt die Vorlage, „Abbrechen“ verwirft die Änderungen."
+      }
+    }
+  },
+  "guidedTour": {
+    "regionLabel": "Interaktive erste Schritte",
+    "stepsLabel": "Fortschritt der ersten Schritte",
+    "stepProgress": "Schritt {current} von {total}",
+    "completedBadge": "Geschafft",
+    "expand": "Anleitung ausklappen",
+    "collapse": "Anleitung einklappen",
+    "close": "Interaktive Schritte beenden",
+    "skipStep": "Schritt überspringen",
+    "openOffer": "Angebot öffnen",
+    "openInvoice": "Rechnungsentwurf öffnen",
+    "steps": {
+      "createArticle": {
+        "title": "Artikel anlegen",
+        "description": "Klicken Sie auf „+ Neuer Artikel“, vergeben Sie Bezeichnung und Verkaufspreis und speichern Sie. Der nächste Schritt startet automatisch."
+      },
+      "createService": {
+        "title": "Leistung anlegen und verknüpfen",
+        "description": "Klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ den passenden Artikel aus, bevor Sie speichern.",
+        "descriptionWithArticle": "Klicken Sie auf „+ Neue Leistung“ und wählen Sie unter „Verknüpfter Artikel“ Ihren Artikel „{article}“, bevor Sie speichern."
+      },
+      "createOffer": {
+        "title": "Angebot erstellen & Vorschlag nutzen",
+        "description": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie Ihren Artikel hinzu. Die verknüpfte Leistung wird direkt darunter vorgeschlagen – mit einem Klick übernehmen und speichern.",
+        "descriptionWithArticle": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie „{article}“ hinzu. Die verknüpfte Leistung wird direkt darunter vorgeschlagen – übernehmen und speichern.",
+        "descriptionWithNames": "Klicken Sie auf „+ Neues Angebot“, wählen Sie einen Kunden und fügen Sie „{article}“ hinzu. „{service}“ erscheint sofort als Vorschlag – mit einem Klick übernehmen und speichern.",
+        "suggestionHit": "Vorschlag erkannt: Übernehmen Sie die passende Leistung mit einem Klick und speichern Sie das Angebot."
+      },
+      "convertToInvoice": {
+        "title": "Angebot in Rechnung umwandeln",
+        "description": "Öffnen Sie Ihr Angebot, setzen Sie den Status auf „Angenommen“ und klicken Sie danach auf „In Rechnung“, um es ohne Neueingabe als Rechnungsentwurf zu übernehmen."
+      },
+      "done": {
+        "title": "Rechnungsentwurf bereit",
+        "description": "Alle Positionen wurden übernommen. Öffnen Sie den Entwurf und prüfen Sie das fertige PDF. Solange die Rechnung ein Entwurf bleibt, können Sie sie frei ändern oder löschen – erst „Ausstellen“ vergibt die feste Nummer."
       }
     }
   },
@@ -853,7 +896,14 @@
     "addFreeSub": "+ Freie Unterposition",
     "removeWithSubs": "Position inkl. Unterpositionen entfernen",
     "remove": "Position entfernen",
-    "perHour": "({rate}/h)"
+    "perHour": "({rate}/h)",
+    "suggestionRegion": "Passende Vorschläge",
+    "suggestionPrefix": "Dazu passend:",
+    "addAsSub": "Als Unterposition",
+    "dismissSuggestion": "Vorschlag ausblenden",
+    "suggestedGroup": "Passend zu Positionen im Dokument",
+    "otherArticlesGroup": "Weitere Artikel",
+    "otherServicesGroup": "Weitere Leistungen"
   },
   "view": {
     "customer": "Kunde:",
