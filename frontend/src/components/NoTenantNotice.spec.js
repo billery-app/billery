@@ -14,6 +14,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   session.user = { id: 'u', email: 'anna@example.com' }
   session.invitations = []
+  session.legal = { imprintUrl: '', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
 })
 
 describe('NoTenantNotice', () => {
@@ -38,7 +39,7 @@ describe('NoTenantNotice', () => {
     await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
     await flushPromises()
 
-    expect(teamService.createTenant).toHaveBeenCalledWith('Anna GmbH')
+    expect(teamService.createTenant).toHaveBeenCalledWith('Anna GmbH', { termsVersion: undefined, dpaVersion: undefined })
     expect(openTenant).toHaveBeenCalledWith(12)
   })
 
@@ -55,6 +56,44 @@ describe('NoTenantNotice', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe('Der Name ist ungültig')
     expect(openTenant).not.toHaveBeenCalled()
+  })
+
+  it('creates a company only with the terms and the AV-Vertrag accepted, and sends their versions (#36)', async () => {
+    session.legal = {
+      imprintUrl: 'https://billery.example.com/impressum',
+      privacyUrl: 'https://billery.example.com/datenschutz',
+      termsUrl: 'https://billery.example.com/agb',
+      termsVersion: '2027-01',
+      dpaUrl: 'https://billery.example.com/avv',
+      dpaVersion: '1.1'
+    }
+    teamService.createTenant.mockResolvedValue({ tenantId: 14 })
+    const wrapper = mount(NoTenantNotice)
+    const submit = wrapper.get('[data-testid="create-tenant-submit"]')
+    await wrapper.get('#tenant-name').setValue('Anna GmbH')
+    expect(submit.attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="create-tenant"]').text()).toContain('Ich akzeptiere die AGB (Fassung 2027-01).')
+    expect(wrapper.get('[data-testid="create-tenant"] a[href="https://billery.example.com/avv"]').text()).toBe('AV-Vertrag')
+
+    await wrapper.get('[data-testid="accept-terms"]').setValue(true)
+    expect(submit.attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="accept-dpa"]').setValue(true)
+    expect(submit.attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+
+    expect(teamService.createTenant).toHaveBeenCalledWith('Anna GmbH', { termsVersion: '2027-01', dpaVersion: '1.1' })
+    expect(openTenant).toHaveBeenCalledWith(14)
+    expect(wrapper.get('[data-testid="no-tenant-legal"]').text()).toContain('Impressum')
+  })
+
+  it('does not submit without the acceptance, even when the form is sent by Enter', async () => {
+    session.legal = { imprintUrl: '', privacyUrl: '', termsUrl: 'https://billery.example.com/agb', termsVersion: '1', dpaUrl: '', dpaVersion: '' }
+    const wrapper = mount(NoTenantNotice)
+    await wrapper.get('#tenant-name').setValue('Anna GmbH')
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+    expect(teamService.createTenant).not.toHaveBeenCalled()
   })
 
   it('signs out', async () => {

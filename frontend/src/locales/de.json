@@ -68,6 +68,10 @@
         "title": "Updates",
         "description": "Installierte Version und neue Versionen"
       },
+      "legal": {
+        "title": "Impressum & Datenschutz",
+        "description": "Angaben zum Anbieter und zur Datenverarbeitung"
+      },
       "help": {
         "title": "Hilfe",
         "description": "Einführungstour starten und wiederholen"
@@ -80,6 +84,20 @@
     "hint": "Gilt für Menüs, Schaltflächen und Hinweise. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "hintSaas": "Gilt für Ihr Konto, in allen Unternehmen. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "saveFailed": "Die Sprache konnte nicht gespeichert werden."
+  },
+  "legal": {
+    "hint": "Die Seiten des Betreibers öffnen sich in einem neuen Tab.",
+    "imprint": "Impressum",
+    "privacy": "Datenschutzerklärung",
+    "terms": "AGB",
+    "dpa": "AV-Vertrag",
+    "version": "Fassung {version}"
+  },
+  "legalNotice": {
+    "title": "Neue Vertragsunterlagen",
+    "text": "Für dieses Unternehmen gilt eine neue Fassung der Vertragsunterlagen. Bitte lesen Sie sie und stimmen Sie zu; bis dahin können Sie wie gewohnt weiterarbeiten.",
+    "accept": "Ich stimme zu",
+    "failed": "Die Zustimmung konnte nicht gespeichert werden. Bitte versuchen Sie es noch einmal."
   },
   "welcome": {
     "title": "Willkommen bei Billery",
@@ -490,7 +508,9 @@
     "noCompany": "Sie sind angemeldet, gehören aber noch zu keinem Unternehmen.",
     "create": "Unternehmen anlegen",
     "name": "Name des Unternehmens",
-    "createButton": "Anlegen"
+    "createButton": "Anlegen",
+    "acceptTerms": "Ich akzeptiere die {terms} (Fassung {version}).",
+    "acceptDpa": "Ich schließe den {dpa} (Fassung {version}) ab."
   },
   "gobd": {
     "description": "Alle ausgestellten Rechnungen und Stornorechnungen eines Zeitraums mit Positionen, Zahlungen und Änderungsprotokoll als ZIP – für die Betriebsprüfung (§ 147 Abs. 6 AO) oder die Steuerberatung. Enthält CSV-Dateien mit Beschreibung (index.xml).",
@@ -538,7 +558,9 @@
       "MEMBER_LEFT": "Unternehmen verlassen",
       "GOBD_EXPORT_REQUESTED": "GoBD-Export angefordert",
       "GOBD_EXPORT_REFUSED": "GoBD-Export abgelehnt",
-      "GOBD_EXPORTED": "GoBD-Export"
+      "GOBD_EXPORTED": "GoBD-Export",
+      "LEGAL_ACCEPTED": "AGB und AV-Vertrag akzeptiert",
+      "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1564,6 +1586,7 @@
       "inviteMailFailed": "Die E-Mail konnte nicht verschickt werden.",
       "inviteMailLimit": "Das Tageslimit für Einladungsmails ist erreicht.",
       "inviteMailNotSetUp": "Der Mailversand ist nicht eingerichtet.",
+      "legalAcceptanceRequired": "Bitte stimmen Sie den AGB und dem AV-Vertrag in der aktuellen Fassung zu.",
       "lastOwnerDemote": "Der letzte Inhaber kann seine Rolle nicht abgeben.",
       "lastOwnerRemove": "Der letzte Inhaber kann nicht entfernt werden.",
       "memberNotFound": "Dieses Mitglied gibt es nicht.",

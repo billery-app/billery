@@ -157,6 +157,19 @@ export const SETTINGS_GROUPS = [
         available: () => !isSaas() && !session.demo
       },
       {
+        id: 'legal',
+        to: '/settings/legal',
+        icon: '§',
+        get title() {
+          return t('settings.areas.legal.title')
+        },
+        get description() {
+          return t('settings.areas.legal.description')
+        },
+        // SaaS only, and only when the operator configured at least one page
+        available: () => isSaas() && !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
+      },
+      {
         id: 'help',
         to: '/settings/help',
         icon: '❓',

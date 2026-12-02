@@ -60,8 +60,14 @@ public class TeamController {
     return audit.list();
   }
 
-  /** Body of {@code POST /api/tenants}. */
-  public record CreateTenantRequest(String name) {}
+  /**
+   * Body of {@code POST /api/tenants}.
+   *
+   * @param name the company's name
+   * @param termsVersion the version of the terms the user accepted (when the operator has terms)
+   * @param dpaVersion the version of the AV-Vertrag the user accepted (when the operator has one)
+   */
+  public record CreateTenantRequest(String name, String termsVersion, String dpaVersion) {}
 
   /** Body of {@code POST /api/tenant/invitations}. */
   public record InviteRequest(String email, String role) {}
@@ -111,7 +117,10 @@ public class TeamController {
   @ResponseStatus(HttpStatus.CREATED)
   public Map<String, Integer> createTenant(
       @RequestBody CreateTenantRequest request, HttpServletRequest http) {
-    return Map.of("tenantId", provisioning.createTenant(request.name(), http.getRemoteAddr()));
+    return Map.of(
+        "tenantId",
+        provisioning.createTenant(
+            request.name(), http.getRemoteAddr(), request.termsVersion(), request.dpaVersion()));
   }
 
   /** Closes the active tenant: read-only from now on (owner only). */

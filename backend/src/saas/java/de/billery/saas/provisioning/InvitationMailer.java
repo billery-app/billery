@@ -6,6 +6,7 @@ import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
 import de.billery.saas.api.SaasErrorCode;
 import de.billery.saas.identity.Role;
+import de.billery.saas.legal.LegalDocuments;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.ZoneId;
@@ -56,6 +57,7 @@ public class InvitationMailer {
   private final JdbcClient jdbc;
   private final InvitationMailQuota quota;
   private final String publicUrl;
+  private final LegalDocuments legal;
 
   /**
    * What happened to the mail.
@@ -69,6 +71,7 @@ public class InvitationMailer {
    * @param mail the SMTP sender
    * @param jdbc reads the company name and the inviting user's name
    * @param quota the limits of invitation mails
+   * @param legal the operator's imprint and privacy policy, linked at the end of the mail (#36)
    * @param publicUrl where the app is reached ({@code BILLERY_PUBLIC_URL}); empty switches the
    *     invitation mail off
    * @throws IllegalStateException if the address is set but not a plain https URL (http only for
@@ -78,8 +81,10 @@ public class InvitationMailer {
       MailProvider mail,
       JdbcClient jdbc,
       InvitationMailQuota quota,
-      @Value("${billery.public-url:}") String publicUrl) {
+      @Value("${billery.public-url:}") String publicUrl,
+      LegalDocuments legal) {
     this.mail = mail;
+    this.legal = legal;
     this.jdbc = jdbc;
     this.quota = quota;
     this.publicUrl = normalizeUrl(publicUrl);
@@ -151,7 +156,9 @@ public class InvitationMailer {
             .query(String.class)
             .optional()
             .orElse("");
-    return deliver(compose(invitation, company, inviter, publicUrl));
+    MailMessage message = compose(invitation, company, inviter, publicUrl);
+    message.setText(message.getText() + legal.mailFooter());
+    return deliver(message);
   }
 
   /**

@@ -19,6 +19,9 @@ public enum SaasErrorCode implements MessageCode {
   INVITE_MAIL_FAILED("saas.inviteMailFailed", "Die E-Mail konnte nicht verschickt werden."),
   INVITE_MAIL_LIMIT("saas.inviteMailLimit", "Das Tageslimit für Einladungsmails ist erreicht."),
   INVITE_MAIL_NOT_SET_UP("saas.inviteMailNotSetUp", "Der Mailversand ist nicht eingerichtet."),
+  LEGAL_ACCEPTANCE_REQUIRED(
+      "saas.legalAcceptanceRequired",
+      "Bitte stimmen Sie den AGB und dem AV-Vertrag in der aktuellen Fassung zu."),
   LAST_OWNER_DEMOTE("saas.lastOwnerDemote", "Der letzte Inhaber kann seine Rolle nicht abgeben."),
   LAST_OWNER_REMOVE("saas.lastOwnerRemove", "Der letzte Inhaber kann nicht entfernt werden."),
   MEMBER_NOT_FOUND("saas.memberNotFound", "Dieses Mitglied gibt es nicht."),

@@ -5,6 +5,7 @@ import {
   chooseTenant,
   configureForTests,
   handleForbidden,
+  httpsOrEmpty,
   initAuth,
   openTenant,
   renewAfterUnauthorized,
@@ -73,6 +74,29 @@ describe('self-host mode', () => {
     expect(session.status).toBe('ready')
     expect(manager.getUser).not.toHaveBeenCalled()
     expect(await authHeaders()).toEqual({})
+  })
+})
+
+describe('the legal pages from the configuration', () => {
+  it('keeps https addresses and drops anything else', () => {
+    expect(httpsOrEmpty('https://billery.example.com/impressum')).toBe('https://billery.example.com/impressum')
+    for (const bad of ['javascript:alert(1)', 'http://billery.example.com/impressum', '/impressum', '', null, undefined, 42]) {
+      expect(httpsOrEmpty(bad)).toBe('')
+    }
+  })
+
+  it('takes them from GET /api/config', async () => {
+    await initAuth({
+      http: fakeHttp({ config: { data: { mode: 'selfhost', legal: { imprintUrl: 'https://x.example/i', privacyUrl: 'javascript:alert(1)' } } } })
+    })
+    expect(session.legal).toEqual({ imprintUrl: 'https://x.example/i', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' })
+  })
+
+  it('keeps a version only with its link', async () => {
+    await initAuth({
+      http: fakeHttp({ config: { data: { mode: 'selfhost', legal: { termsUrl: 'https://x.example/agb', termsVersion: '2027-01', dpaUrl: 'http://x.example/avv', dpaVersion: '1.1' } } } })
+    })
+    expect(session.legal).toMatchObject({ termsUrl: 'https://x.example/agb', termsVersion: '2027-01', dpaUrl: '', dpaVersion: '' })
   })
 })
 

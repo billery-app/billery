@@ -68,6 +68,10 @@
         "title": "Updates",
         "description": "Installed version and new versions"
       },
+      "legal": {
+        "title": "Imprint & privacy",
+        "description": "About the provider and how data is processed"
+      },
       "help": {
         "title": "Help",
         "description": "Start and repeat the introductory tour"
@@ -80,6 +84,20 @@
     "hint": "Applies to menus, buttons and messages. Invoices, offers and mails to your customers stay in German.",
     "hintSaas": "Applies to your account, in every company. Invoices, offers and mails to your customers stay in German.",
     "saveFailed": "The language could not be saved."
+  },
+  "legal": {
+    "hint": "The operator's pages open in a new tab.",
+    "imprint": "Imprint",
+    "privacy": "Privacy policy",
+    "terms": "terms of service",
+    "dpa": "data processing agreement",
+    "version": "version {version}"
+  },
+  "legalNotice": {
+    "title": "New contract documents",
+    "text": "A new version of the contract documents applies to this company. Please read it and accept; until then you can keep working as usual.",
+    "accept": "I accept",
+    "failed": "The acceptance could not be saved. Please try again."
   },
   "welcome": {
     "title": "Welcome to Billery",
@@ -490,7 +508,9 @@
     "noCompany": "You are signed in, but you do not belong to a company yet.",
     "create": "Create a company",
     "name": "Company name",
-    "createButton": "Create"
+    "createButton": "Create",
+    "acceptTerms": "I accept the {terms} (version {version}).",
+    "acceptDpa": "I enter into the {dpa} (version {version})."
   },
   "gobd": {
     "description": "All issued invoices and cancellation invoices of a period with their lines, payments and change log as a ZIP – for a German tax audit (§ 147 Abs. 6 AO) or your tax adviser. Contains CSV files with their description (index.xml).",
@@ -538,7 +558,9 @@
       "MEMBER_LEFT": "Left the company",
       "GOBD_EXPORT_REQUESTED": "GoBD export requested",
       "GOBD_EXPORT_REFUSED": "GoBD export refused",
-      "GOBD_EXPORTED": "GoBD export"
+      "GOBD_EXPORTED": "GoBD export",
+      "LEGAL_ACCEPTED": "Terms and data processing agreement accepted",
+      "LEGAL_NOTIFIED": "Told about new contract documents"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1564,6 +1586,7 @@
       "inviteMailFailed": "The email could not be sent.",
       "inviteMailLimit": "The daily limit for invitation mails is reached.",
       "inviteMailNotSetUp": "Sending mail is not set up.",
+      "legalAcceptanceRequired": "Please accept the current version of the terms and the data processing agreement.",
       "lastOwnerDemote": "The last owner cannot be given another role.",
       "lastOwnerRemove": "The last owner cannot be removed.",
       "memberNotFound": "There is no such member.",

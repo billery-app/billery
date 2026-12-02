@@ -18,10 +18,44 @@ there (`POST /api/tenants`). In one transaction the backend
 2. inserts the `tenant` row (status `ACTIVE`) and makes the user its `OWNER`,
 3. gives the tenant its own copy of the default templates (read from tenant 1, which owns the
    seed data of the core migrations).
+4. records the acceptance of the terms and the AV-Vertrag (`LEGAL_ACCEPTED` in `tenant_audit`,
+   with the versions and the user), when the operator configured them, see below.
 
 Nothing else needs rows: number series and prefixes are created and defaulted on first use, the
 company data (the "Inhaber") are entered by the owner in the app. **Tenant 1 is the seed tenant and
 must have no members**; never invite anyone to it.
+
+### Terms and AV-Vertrag
+
+With `BILLERY_LEGAL_TERMS_URL` / `_VERSION` and `BILLERY_LEGAL_DPA_URL` / `_VERSION` set
+(`deploy/saas/.env.example`), the page shows a required tick box for each, with a link to the
+document and its version. The server refuses a sign-up that does not name the current versions
+(400, `saas.legalAcceptanceRequired`) and records the acceptance in the same transaction as the
+company, so no company exists without one. A URL without a version, or the other way round, stops
+the start. Imprint and privacy policy (`BILLERY_LEGAL_IMPRINT_URL`, `_PRIVACY_URL`) are only
+linked: on that page, under Einstellungen → Impressum & Datenschutz (with terms and AV-Vertrag),
+and at the end of the invitation and notice mails.
+
+**Publishing a new version:** put the new text online under a new address (keep the old one: what a
+company accepted must stay readable), change the URL and version in `.env` and restart the backend.
+
+- Within the hour, and then hourly until it succeeds, the owners of every active company that has
+  neither accepted nor been told get one mail through the system account (`MAIL_*`), recorded as
+  `LEGAL_NOTIFIED` (`LegalNoticeMailer`). Without a mail account nothing is sent, and the companies
+  are told once one is configured. The job reads across all companies, so it connects as the owner
+  of the tables (`DB_MIGRATION_USER`, as the kit sets it), never as the application's login; without
+  that user it does not run.
+- Its owners see "Neue Vertragsunterlagen" in the app and accept with one click (`POST
+  /api/tenant/legal/accept`, owners only, recorded as `LEGAL_ACCEPTED`). Nothing is blocked
+  meanwhile: whether a company that does not accept may keep working is a question of the terms,
+  not of the application.
+- Who accepted which version: the administration log of the company (Einstellungen → Team &
+  Zugriff), or for all companies:
+
+```sql
+SELECT tenant_id, occurred_at, actor_id, details FROM tenant_audit
+WHERE action = 'LEGAL_ACCEPTED' ORDER BY tenant_id, occurred_at;
+```
 
 ### Limits against abuse
 
@@ -106,6 +140,7 @@ UPDATE tenant SET mail_daily_limit = NULL WHERE id = 42;   -- back to the defaul
 ## Administration log
 
 Every invitation, acceptance and withdrawal, role change, removal and departure, the sign-up, the
+acceptance of the terms and the AV-Vertrag and the notices about new versions, the
 closing and every GoBD export (the request before any data goes out, then its refusal or result) are written to `tenant_audit` with the time, the acting user and the address and role
 concerned, in the same transaction as the change (`TenantAuditLog`). Owners and administrators see
 the newest 200 entries in Einstellungen → Team & Zugriff (`GET /api/tenant/audit`). The application

@@ -40,6 +40,7 @@ public class TenantProvisioningService {
   private final TransactionTemplate transactions;
   private final InvoiceTemplateRepository templates;
   private final TenantAuditLog audit;
+  private final LegalAcceptance legal;
   private final DailyQuota quota;
   private final SignUpLimits limits;
 
@@ -72,6 +73,7 @@ public class TenantProvisioningService {
    * @param transactions runs the sign-up as one
    * @param templates copies the default templates into the new tenant
    * @param audit the administration log
+   * @param legal requires and records the acceptance of the terms and the AV-Vertrag
    * @param quota counts the sign-ups per user, source and day
    * @param maxCompaniesPerUser see {@link SignUpLimits}
    * @param perUserPerDay see {@link SignUpLimits}
@@ -83,6 +85,7 @@ public class TenantProvisioningService {
       TransactionTemplate transactions,
       InvoiceTemplateRepository templates,
       TenantAuditLog audit,
+      LegalAcceptance legal,
       DailyQuota quota,
       @Value("${billery.max-companies-per-user:5}") int maxCompaniesPerUser,
       @Value("${billery.signups-per-user-per-day:3}") int perUserPerDay,
@@ -92,6 +95,7 @@ public class TenantProvisioningService {
     this.transactions = transactions;
     this.templates = templates;
     this.audit = audit;
+    this.legal = legal;
     this.quota = quota;
     this.limits = new SignUpLimits(maxCompaniesPerUser, perUserPerDay, perSourcePerDay, perDay);
     quota.declare(SIGNUP_QUOTA, "user", "ip", DailyQuota.SYSTEM);
@@ -105,17 +109,25 @@ public class TenantProvisioningService {
    * hours. The limits are checked and counted in the transaction that creates the tenant: a refused
    * or failed sign-up counts nothing.
    *
+   * <p>When the operator configured terms or an AV-Vertrag ({@link LegalAcceptance}), the request
+   * must name their current versions, and the acceptance is recorded in the same transaction as the
+   * company: no company exists without it.
+   *
    * @param name the company's name
    * @param sourceIp the address the request came from
+   * @param termsVersion the version of the terms the user accepted, or {@code null}
+   * @param dpaVersion the version of the AV-Vertrag the user accepted, or {@code null}
    * @return the id of the new tenant
-   * @throws ApiError 400 if the name is empty or longer than 255 characters, 409 if the user owns
-   *     the most companies allowed, 429 if a sign-up limit of the day is reached
+   * @throws ApiError 400 if the name is empty or longer than 255 characters or the current terms
+   *     are not accepted, 409 if the user owns the most companies allowed, 429 if a sign-up limit
+   *     of the day is reached
    */
-  public int createTenant(String name, String sourceIp) {
+  public int createTenant(String name, String sourceIp, String termsVersion, String dpaVersion) {
     String clean = name == null ? "" : name.trim();
     if (clean.isEmpty() || clean.length() > 255) {
       throw new ApiError(HttpStatus.BAD_REQUEST, SaasErrorCode.TENANT_NAME_LENGTH.with());
     }
+    legal.requireAccepted(termsVersion, dpaVersion);
     UUID user = Permissions.user();
     List<InvoiceTemplate> defaults = seedTemplates();
     return transactions.execute(
@@ -144,6 +156,7 @@ public class TenantProvisioningService {
             templates.save(seed);
           }
           audit.record(TenantAuditLog.TENANT_CREATED, clean);
+          legal.record();
           return (int) id;
         });
   }

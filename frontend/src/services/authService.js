@@ -98,6 +98,41 @@ async function signIn() {
 }
 
 /**
+ * An `https` address from the configuration, or the empty string: the server checks this
+ * already, the app refuses anything else again before it becomes a link.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function httpsOrEmpty(value) {
+  if (typeof value !== 'string') return ''
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.host ? url.href : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * The operator's legal documents from `GET /api/config`: links only as `https`, a version only
+ * with its link.
+ * @param {any} legal
+ * @returns {typeof session.legal}
+ */
+function legalFrom(legal) {
+  const termsUrl = httpsOrEmpty(legal?.termsUrl)
+  const dpaUrl = httpsOrEmpty(legal?.dpaUrl)
+  return {
+    imprintUrl: httpsOrEmpty(legal?.imprintUrl),
+    privacyUrl: httpsOrEmpty(legal?.privacyUrl),
+    termsUrl,
+    termsVersion: termsUrl && typeof legal?.termsVersion === 'string' ? legal.termsVersion : '',
+    dpaUrl,
+    dpaVersion: dpaUrl && typeof legal?.dpaVersion === 'string' ? legal.dpaVersion : ''
+  }
+}
+
+/**
  * Starts the app: asks the backend how it is operated; in SaaS mode completes a sign-in redirect
  * or starts one, then loads the user's tenants and picks the active one.
  * Resolves when the app may be mounted. In SaaS mode without a session it navigates to the
@@ -111,6 +146,7 @@ export async function initAuth({ http = axios } = {}) {
   session.desktop = config.desktop === true
   session.demo = config.demo === true
   session.version = typeof config.version === 'string' ? config.version : ''
+  session.legal = legalFrom(config.legal)
   if (!isSaas()) {
     session.status = 'ready'
     return session

@@ -27,7 +27,7 @@
 |------|----------|-------|
 | Business data of a tenant | company master data (`owner`), customers, catalog (articles, services, equipment), documents with lines, periods, payments and history, templates, number series, settings | the PostgreSQL database, every row tagged with its `tenant_id` |
 | Uploaded files | logos used in templates | the upload directory of the backend, one directory per tenant: `<upload dir>/<tenant id>/` (the `uploads` volume in the kit), or with `BILLERY_FILES_STORE=s3` a private bucket, prefix `<tenant id>/` |
-| Team data of a tenant | members and roles (`tenant_member`), invitations with the invited address (`tenant_invitation`), the administration log with addresses and roles and the GoBD exports (each request before any data goes out, then its refusal or the sent export with period, number of documents, with or without files, complete or broken off; who) (`tenant_audit`) | the database |
+| Team data of a tenant | members and roles (`tenant_member`), invitations with the invited address (`tenant_invitation`), the administration log with addresses and roles and the GoBD exports (each request before any data goes out, then its refusal or the sent export with period, number of documents, with or without files, complete or broken off; who), the acceptance of the terms and the AV-Vertrag (which versions, who, when) and the notices about new versions (`tenant_audit`) | the database |
 | Sign-ins | per user, company and session at the identity provider: time, the company, the source IP address and a SHA-256 of issuer, subject and the session's `auth_time` / `sid` (never a token) (`sign_in_log`). **Only the operator reads them**; the application can only insert, and the companies' owners and administrators do not see them | the database, 90 days |
 | Accounts | e-mail address, display name, creation time, interface language (`app_user`); the provider's issuer and subject per sign-in identity (`user_identity`) | the database, not tenant-specific: one person can belong to several companies |
 | Credentials | passwords, second factors, social logins, sign-in times | **only at the identity provider.** The application stores no password and keeps the access token in the browser's memory only |
@@ -306,3 +306,6 @@ confirm for the markets served:
 5. The list of providers, their locations and the transfer basis for each.
 6. That access by support as an invited reader and the operator's own record of database access are
    an adequate control.
+7. The acceptance of the terms and the AV-Vertrag as a tick box at sign-up, recorded with version,
+   user and time, and new versions as a mail notice plus a request to accept in the app, without
+   blocking a company that does not accept (#36).

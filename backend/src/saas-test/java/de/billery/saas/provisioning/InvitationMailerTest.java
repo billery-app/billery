@@ -10,6 +10,7 @@ import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
 import de.billery.saas.identity.Role;
+import de.billery.saas.legal.LegalDocuments;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +79,7 @@ class InvitationMailerTest {
         };
 
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(unconfigured, null, null, "https://app.test")
+        new InvitationMailer(unconfigured, null, null, "https://app.test", LegalDocuments.none())
             .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
@@ -93,7 +94,7 @@ class InvitationMailerTest {
           throw new MailException("Mailversand fehlgeschlagen", new IllegalStateException("535"));
         };
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(failing, null, null, "https://app.test")
+        new InvitationMailer(failing, null, null, "https://app.test", LegalDocuments.none())
             .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test"));
 
     assertFalse(outcome.sent());
@@ -104,7 +105,7 @@ class InvitationMailerTest {
   void anAcceptedDeliveryIsReportedAsSent() {
     List<MailMessage> sent = new ArrayList<>();
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, "https://app.test")
+        new InvitationMailer(sent::add, null, null, "https://app.test", LegalDocuments.none())
             .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test"));
 
     assertTrue(outcome.sent());
@@ -117,7 +118,8 @@ class InvitationMailerTest {
     List<MailMessage> sent = new ArrayList<>();
 
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, " ").send(INVITATION, "127.0.0.1");
+        new InvitationMailer(sent::add, null, null, " ", LegalDocuments.none())
+            .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
     assertEquals("Der Mailversand ist nicht eingerichtet.", outcome.problem().text());

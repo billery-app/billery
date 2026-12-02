@@ -108,6 +108,14 @@ cp -r /opt/billery-src/deploy/saas /opt/billery-saas && cd /opt/billery-saas
 $EDITOR .env               # BILLERY_VERSION, BILLERY_DOMAIN and the three provider values
 ```
 
+Also set your **legal documents** (`https` only): imprint and privacy policy
+(`BILLERY_LEGAL_IMPRINT_URL`, `BILLERY_LEGAL_PRIVACY_URL`), linked under Einstellungen → Impressum &
+Datenschutz and in the system mails; terms and AV-Vertrag with their versions
+(`BILLERY_LEGAL_TERMS_URL` / `_VERSION`, `BILLERY_LEGAL_DPA_URL` / `_VERSION`), accepted when a
+company is created and again after a new version
+([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#terms-and-av-vertrag)). The pages themselves live on your website. Since the app is
+reached only after signing in, the website and the provider's sign-in page need these links as well.
+
 The generator refuses to overwrite an existing `.env`. **The database passwords are fixed when the database
 is first initialised** (the init script reads them once); changing them in `.env` afterwards does not change
 the roles, see [Operating](#operating).
