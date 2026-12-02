@@ -115,13 +115,13 @@ public class TourCleanupService {
     boolean offerDeleted = false;
     if (offer != null) {
       invoiceRepository.clearConvertedLink(offer.getId());
-      deleteDocumentAndClone(offer);
+      deleteDocumentAndClone(offer, false);
       offerDeleted = true;
     }
 
     boolean invoiceDeleted = false;
     if (invoice != null && (offer == null || invoice.getId() != offer.getId())) {
-      deleteDocumentAndClone(invoice);
+      deleteDocumentAndClone(invoice, true);
       invoiceDeleted = true;
     }
 
@@ -170,9 +170,15 @@ public class TourCleanupService {
     return id != null && id > 0;
   }
 
-  private void deleteDocumentAndClone(Invoice document) {
+  private void deleteDocumentAndClone(Invoice document, boolean requireDraft) {
     historyRepository.deleteDraftHistory(document.getId());
-    invoiceRepository.delete(document.getId());
+    if (requireDraft) {
+      if (!invoiceRepository.deleteIfDraft(document.getId(), DocumentStatus.DRAFT)) {
+        throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
+      }
+    } else {
+      invoiceRepository.delete(document.getId());
+    }
     Integer templateId = document.getTemplateId();
     if (templateId != null) {
       InvoiceTemplate template = templateRepository.findById(templateId);
