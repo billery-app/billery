@@ -97,6 +97,12 @@ public class TourCleanupService {
       if (DocumentType.isBookkeepingRecord(offer.getDocumentTypeId())) {
         throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
       }
+      boolean emailed =
+          historyRepository.findByInvoiceId(offer.getId()).stream()
+              .anyMatch(entry -> DocumentHistoryRepository.ACTION_MAIL_SENT.equals(entry.action()));
+      if (emailed) {
+        throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
+      }
       int targetId = offer.getConvertedToInvoiceId();
       if (targetId > 0) {
         Invoice target = invoiceRepository.findById(targetId);

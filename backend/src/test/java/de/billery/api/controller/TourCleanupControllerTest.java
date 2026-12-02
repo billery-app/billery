@@ -264,4 +264,42 @@ class TourCleanupControllerTest {
     assertNotNull(TestWiring.invoiceRepository().findById(offer.id()));
     assertNotNull(TestWiring.articleRepository().findById(article.getId()));
   }
+
+  @Test
+  void deletesNonConvertedOfferWithoutError() {
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    InvoiceDto offer = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+
+    TourCleanupResult result =
+        cleanupController.cleanup(
+            new TourCleanupRequest(
+                null, offer.id(), null, article.getId(), customer.getId(), null));
+
+    assertEquals(new TourCleanupResult(false, true, false, true, true, false), result);
+    assertNull(TestWiring.invoiceRepository().findById(offer.id()));
+    assertNull(TestWiring.customerRepository().findById(customer.getId()));
+  }
+
+  @Test
+  void refusesCleanupIfOfferWasAlreadyEmailed() {
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    InvoiceDto offer = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+    TestWiring.historyRepository()
+        .log(
+            offer.id(),
+            de.billery.repository.DocumentHistoryRepository.ACTION_MAIL_SENT,
+            "An e@k.test");
+
+    assertThrows(
+        DocumentStateException.class,
+        () ->
+            cleanupController.cleanup(
+                new TourCleanupRequest(
+                    null, offer.id(), null, article.getId(), customer.getId(), null)));
+
+    assertNotNull(TestWiring.invoiceRepository().findById(offer.id()));
+    assertNotNull(TestWiring.articleRepository().findById(article.getId()));
+  }
 }
