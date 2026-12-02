@@ -72,6 +72,51 @@
       <span v-else-if="!canHaveChildren" class="row-hint">{{ $t('items.maxDepth') }}</span>
     </div>
 
+    <div
+      v-if="rowSuggestions.length"
+      class="item-suggestions"
+      role="region"
+      :aria-label="$t('items.suggestionRegion')"
+      data-testid="item-suggestions"
+      data-tour="item-suggestions"
+    >
+      <span class="suggestion-prefix">{{ $t('items.suggestionPrefix') }}</span>
+      <div
+        v-for="suggestion in rowSuggestions"
+        :key="suggestion.key"
+        class="suggestion-chip"
+        data-testid="item-suggestion"
+      >
+        <span class="suggestion-label">
+          <strong class="suggestion-name">{{ suggestion.name }}</strong>
+          <span class="suggestion-price">{{ formatSuggestionPrice(suggestion) }}</span>
+        </span>
+        <div class="suggestion-actions">
+          <button
+            type="button"
+            class="btn btn-small btn-primary"
+            data-testid="suggestion-add"
+            @click="addSuggestedLine(suggestion)"
+          >{{ $t('items.add') }}</button>
+          <button
+            v-if="canHaveChildren"
+            type="button"
+            class="btn btn-small btn-secondary"
+            data-testid="suggestion-add-sub"
+            @click="addSuggestedSubItem(suggestion)"
+          >{{ $t('items.addAsSub') }}</button>
+          <button
+            type="button"
+            class="suggestion-dismiss"
+            :title="$t('items.dismissSuggestion')"
+            :aria-label="$t('items.dismissSuggestion')"
+            data-testid="suggestion-dismiss"
+            @click="emit('dismiss-suggestion', suggestion.key)"
+          >×</button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="showChildPicker" class="child-picker">
       <div class="child-picker-tabs">
         <button
@@ -94,9 +139,21 @@
       <div v-if="childTab === 'articles'" class="child-selector">
         <select v-model="childArticleId" @change="onChildArticleSelect">
           <option value="">{{ $t('items.chooseArticle') }}</option>
-          <option v-for="a in articles" :key="a.id" :value="a.id">
-            {{ a.name }} ({{ formatCurrency(a.salesPrice) }})
-          </option>
+          <optgroup v-if="childArticleGroups.suggested.length" :label="$t('items.suggestedGroup')">
+            <option v-for="a in childArticleGroups.suggested" :key="`s-${a.id}`" :value="a.id">
+              {{ a.name }} ({{ formatCurrency(a.salesPrice) }})
+            </option>
+          </optgroup>
+          <optgroup v-if="childArticleGroups.suggested.length && childArticleGroups.other.length" :label="$t('items.otherArticlesGroup')">
+            <option v-for="a in childArticleGroups.other" :key="a.id" :value="a.id">
+              {{ a.name }} ({{ formatCurrency(a.salesPrice) }})
+            </option>
+          </optgroup>
+          <template v-else-if="!childArticleGroups.suggested.length">
+            <option v-for="a in childArticleGroups.other" :key="a.id" :value="a.id">
+              {{ a.name }} ({{ formatCurrency(a.salesPrice) }})
+            </option>
+          </template>
         </select>
         <div v-if="childArticle" class="child-preview">
           <span>{{ childArticle.name }} — {{ childArticle.description }}</span>
@@ -107,9 +164,21 @@
       <div v-if="childTab === 'services'" class="child-selector">
         <select v-model="childServiceId" @change="onChildServiceSelect">
           <option value="">{{ $t('items.chooseService') }}</option>
-          <option v-for="s in services" :key="s.id" :value="s.id">
-            {{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}
-          </option>
+          <optgroup v-if="childServiceGroups.suggested.length" :label="$t('items.suggestedGroup')">
+            <option v-for="s in childServiceGroups.suggested" :key="`s-${s.id}`" :value="s.id">
+              {{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}
+            </option>
+          </optgroup>
+          <optgroup v-if="childServiceGroups.suggested.length && childServiceGroups.other.length" :label="$t('items.otherServicesGroup')">
+            <option v-for="s in childServiceGroups.other" :key="s.id" :value="s.id">
+              {{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}
+            </option>
+          </optgroup>
+          <template v-else-if="!childServiceGroups.suggested.length">
+            <option v-for="s in childServiceGroups.other" :key="s.id" :value="s.id">
+              {{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}
+            </option>
+          </template>
         </select>
         <div v-if="childService" class="child-preview">
           <span>{{ childService.name }} — {{ childService.description }}</span>
@@ -133,9 +202,12 @@
         :index="Number(cIdx)"
         :articles="articles"
         :services="services"
+        :all-items="effectiveAllItems"
+        :dismissed-suggestions="dismissedSuggestions"
         :depth="depth + 1"
         :max-depth="maxDepth"
         :show-tax-rate="showTaxRate"
+        @dismiss-suggestion="emit('dismiss-suggestion', $event)"
       />
     </div>
   </div>
@@ -145,6 +217,12 @@
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { VAT_RATES } from '../../utils/vat.ts'
+import {
+  buildLineItemFromSuggestion,
+  linkedCatalogIds,
+  partitionCatalogByIds,
+  suggestionsForItem
+} from '../../utils/itemSuggestions.ts'
 
 const { t } = useI18n()
 
@@ -154,11 +232,35 @@ const props = defineProps({
   index: { type: Number, required: true },
   articles: { type: /** @type {import('vue').PropType<import('@/types.js').CatalogArticle[]>} */ (Array), default: () => [] },
   services: { type: /** @type {import('vue').PropType<import('@/types.js').CatalogService[]>} */ (Array), default: () => [] },
+  allItems: { type: Array, default: null },
+  dismissedSuggestions: { type: /** @type {import('vue').PropType<string[]>} */ (Array), default: () => [] },
   depth: { type: Number, default: 0 },
   maxDepth: { type: Number, default: 2 },
   // Only regularly taxed documents have a VAT rate per line (see utils/vat.ts).
   showTaxRate: { type: Boolean, default: true }
 })
+
+const emit = defineEmits(['dismiss-suggestion'])
+
+const effectiveAllItems = computed(() => (Array.isArray(props.allItems) ? props.allItems : props.parentArray))
+
+const rowSuggestions = computed(() =>
+  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions)
+)
+
+const childArticleGroups = computed(() =>
+  partitionCatalogByIds(
+    props.articles,
+    linkedCatalogIds(effectiveAllItems.value, props.articles, props.services, 'article', props.dismissedSuggestions)
+  )
+)
+
+const childServiceGroups = computed(() =>
+  partitionCatalogByIds(
+    props.services,
+    linkedCatalogIds(effectiveAllItems.value, props.articles, props.services, 'service', props.dismissedSuggestions)
+  )
+)
 
 const canHaveChildren = computed(() => props.depth + 1 < props.maxDepth)
 
@@ -260,6 +362,24 @@ function closeChildPicker() {
   childArticle.value = null
   childServiceId.value = ''
   childService.value = null
+}
+
+function addSuggestedLine(suggestion) {
+  const line = buildLineItemFromSuggestion(suggestion, generateKey(), props.item.parentItemId || null)
+  // eslint-disable-next-line vue/no-mutating-props -- see the template: the tree is edited in place
+  props.parentArray.splice(props.index + 1, 0, line)
+}
+
+function addSuggestedSubItem(suggestion) {
+  if (!canHaveChildren.value) return
+  addChild(buildLineItemFromSuggestion(suggestion, generateKey(), props.item.id || null))
+}
+
+function formatSuggestionPrice(suggestion) {
+  const formatted = formatCurrency(suggestion.unitPrice)
+  return suggestion.itemType === 'service'
+    ? t('items.perHour', { rate: formatted })
+    : `(${formatted})`
 }
 
 function onRemoveClick() {
@@ -374,6 +494,81 @@ function generateKey() {
   font-size: 11px;
   color: var(--color-text-subtle);
   font-style: italic;
+}
+
+.item-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+
+.suggestion-prefix {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.suggestion-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.suggestion-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.suggestion-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.suggestion-price {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.suggestion-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-md);
+  line-height: 1;
+}
+
+.suggestion-dismiss:hover,
+.suggestion-dismiss:focus-visible {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .child-picker {

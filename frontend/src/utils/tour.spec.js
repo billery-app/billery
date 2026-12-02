@@ -7,11 +7,13 @@ import {
   firstVisible,
   maybeStartTour,
   recordTourSeen,
+  runGuidedTour,
   runTemplateTour,
   runTour,
   shouldStartTour,
   startTour
 } from './tour.js'
+import { guidedTourState, stopGuidedTour } from './guidedTour.ts'
 import { session } from '../services/session.js'
 import { applyLanguage } from '../i18n/index.js'
 
@@ -88,6 +90,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  stopGuidedTour()
   session.mode = 'selfhost'
   session.demo = false
   document.body.innerHTML = ''
@@ -374,6 +377,48 @@ describe('from the introductory tour to the templates tour', () => {
     expect(fake.config.steps).toHaveLength(TEMPLATE_TOUR_STEPS.length) // … the templates tour
     expect(fake.calls.at(-1)).toEqual(['drive', 0])
     fake.instance.destroy()
+  })
+
+  it('also offers "Selbst ausprobieren" in the last station to launch the interactive first steps (#78)', async () => {
+    const fake = fakeDriver()
+    const server = api()
+    const onFinished = vi.fn()
+    const router = fakeRouter('/')
+    runTour(router, { sessionStore: memoryStore(), localStore: memoryStore(), api: server, createDriver: fake.create, onFinished })
+    await flush()
+
+    for (let i = 0; i < TOUR_STEPS.length - 1; i++) {
+      fake.config.onNextClick()
+      await flush()
+    }
+    const footer = document.createElement('div')
+    const footerButtons = document.createElement('div')
+    footer.appendChild(footerButtons)
+    fake.config.onPopoverRender({ footer, footerButtons })
+
+    const guidedBtn = footerButtons.querySelector('.billery-tour-guided')
+    expect(guidedBtn.textContent).toBe('Selbst ausprobieren')
+    guidedBtn.click()
+    await flush()
+
+    expect(server.save).toHaveBeenCalledWith({ seen: true })
+    expect(guidedTourState.active).toBe(true)
+    expect(onFinished).not.toHaveBeenCalled()
+
+    stopGuidedTour()
+    expect(onFinished).toHaveBeenCalledTimes(1)
+  })
+
+  it('runGuidedTour ends an active driver tour before starting the interactive steps', async () => {
+    const fake = fakeDriver()
+    const router = fakeRouter('/')
+    startTour({ router, createDriver: fake.create })
+    await flush()
+    expect(fake.active).toBe(true)
+
+    runGuidedTour(router)
+    expect(fake.active).toBe(false)
+    expect(guidedTourState.active).toBe(true)
   })
 })
 

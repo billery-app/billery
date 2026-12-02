@@ -37,7 +37,8 @@ The code moves to TypeScript step by step (#39). `npm run typecheck` (`vue-tsc` 
 where JSDoc annotations are the types. **TypeScript already:** the core modules other code builds
 on: `utils/blockRegistry.ts` (with the types `Block`, `BlockType`, `FieldDefinition`,
 `RenderContext`), `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`,
-`invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts` and
+`invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `itemSuggestions.ts`,
+`guidedTour.ts` and
 `data/documentTypes.ts`. New modules are written in TypeScript; a JavaScript file is converted when
 it is changed anyway, the large Options API components last. Imports name the file with its
 extension, `.ts` included (`allowImportingTsExtensions`). Of the strict options, `noImplicitThis`,
@@ -138,6 +139,18 @@ driver.js renders them as HTML. In the demo the "Per E-Mail" action and the acco
 mail settings are hidden (the server refuses them anyway). The e2e suite marks the tour as seen
 and stores German as the language in `e2e/global-setup.js` and tests the tour in
 `e2e/tour.spec.js`.
+
+**Interactive first steps (#78) and linked suggestions (#79).** `utils/itemSuggestions.ts` matches
+services linked via `service.articleId` to articles in both directions while editing a document:
+`InvoiceItemRow.vue` renders a quiet suggestion strip below a line (one click adds as a line or
+sub-item, or dismisses for the session; never auto-added), and `DocumentModal.vue` floats matching
+unadded entries to the top of the article/service pickers. Building on that, `utils/guidedTour.ts`
+and `components/GuidedTourBar.vue` (mounted in `App.vue`, started from Einstellungen → Hilfe, the
+demo banner or `"Selbst ausprobieren"` at the end of the introductory tour) provide a non-blocking
+four-step walkthrough: create an article, create a service linked to it, create an offer and adopt
+the suggested service, then accept and convert the offer into an invoice draft and preview its PDF
+(drafts only, GoBD-safe). Each step advances automatically when the matching action completes and
+highlights the current visible target with `.billery-guided-target`.
 
 **First start.** `App.vue` runs `firstRun()` once the router is ready, in this order
 (`utils/firstRun.ts`):

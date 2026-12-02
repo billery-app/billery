@@ -61,6 +61,7 @@
           v-for="invoice in invoices"
           :key="invoice.id"
           :class="[{ archived: invoice.archived, 'overdue-row': invoice.documentTypeId === INVOICE && isInvoiceOverdue(invoice) }, 'clickable-row']"
+          :data-tour="guidedRowTourAttr(invoice)"
           tabindex="0"
           :aria-label="$t('documents.open', { number: invoice.invoiceNumber || $t('documents.draft') })"
           @click="viewInvoice(invoice)"
@@ -137,6 +138,7 @@ import { useDocumentType } from '../composables/useDocumentType.js'
 import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, SENT, PAID, CANCELLED, CONVERTED, ACCEPTED } from '../utils/documentStatus.ts'
 import { INVOICE as _INVOICE, OFFER as _OFFER, COST_CALCULATION as _COST_CALCULATION, isBookkeepingRecord } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documentConversion.js'
+import { guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/guidedTour.ts'
 
 export default {
   name: 'InvoicesView',
@@ -402,9 +404,10 @@ export default {
         this.error = this.$t('common.loadFailed', { reason: err.message })
       }
     },
-    onInvoiceCreated() {
+    onInvoiceCreated(created) {
       this.showModal = false
       this.loadInvoices()
+      notifyDocumentCreated(created)
     },
     onInvoiceUpdated() {
       this.showModal = false
@@ -494,13 +497,29 @@ export default {
     },
     async onConvert(dates) {
       try {
-        await convertDocument(this.documentToConvert, this.convertTargetType, dates)
+        const targetType = this.convertTargetType
+        const created = await convertDocument(this.documentToConvert, targetType, dates)
         this.showConvertModal = false
         this.documentToConvert = null
         this.loadInvoices()
+        notifyDocumentConverted({
+          targetId: created?.id,
+          targetType,
+          invoiceNumber: created?.invoiceNumber
+        })
       } catch (err) {
         this.error = this.$t('documents.convertFailed', { reason: err.message })
       }
+    },
+    guidedRowTourAttr(invoice) {
+      if (!guidedTourState.active || !invoice) return undefined
+      if (guidedTourState.createdOffer?.id && invoice.id === guidedTourState.createdOffer.id) {
+        return 'guided-offer-row'
+      }
+      if (guidedTourState.convertedInvoice?.id && invoice.id === guidedTourState.convertedInvoice.id) {
+        return 'guided-invoice-row'
+      }
+      return undefined
     },
     async downloadPdf(id) {
       try {

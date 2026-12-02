@@ -139,3 +139,33 @@ test('the templates tour opens the editor for its editor stations and closes it 
   await expect(popover).toHaveCount(0)
   expect(problems).toEqual([])
 })
+
+test('interactive first steps (#78) walk through catalog and offers from Einstellungen → Hilfe', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('/settings/help')
+  await page.getByTestId('help-start-guided').click()
+
+  const bar = page.getByTestId('guided-tour-bar')
+  await expect(bar).toBeVisible()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 1 von 4')
+  await expect(page).toHaveURL(/\/articles-services\?tab=articles$/)
+
+  await page.getByTestId('guided-tour-next').click()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 2 von 4')
+  await expect(page).toHaveURL(/\/articles-services\?tab=services$/)
+
+  await page.getByTestId('guided-tour-next').click()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 3 von 4')
+  await expect(page).toHaveURL(/\/invoices\?type=offer$/)
+
+  await page.getByTestId('guided-tour-next').click()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 4 von 4')
+
+  await page.getByTestId('guided-tour-next').click()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Geschafft')
+  await expect(page).toHaveURL(/\/invoices\?type=invoice$/)
+
+  await page.getByTestId('guided-tour-done').click()
+  await expect(bar).toHaveCount(0)
+  expect(problems).toEqual([])
+})

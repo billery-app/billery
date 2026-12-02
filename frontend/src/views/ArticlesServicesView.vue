@@ -22,7 +22,7 @@
     </div>
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
-      <button class="btn btn-primary" @click="openCreateModal">{{ activeTab === 'articles' ? $t('catalog.newArticle') : activeTab === 'services' ? $t('catalog.newService') : $t('catalog.newEquipment') }}</button>
+      <button class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ activeTab === 'articles' ? $t('catalog.newArticle') : activeTab === 'services' ? $t('catalog.newService') : $t('catalog.newEquipment') }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('common.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -271,6 +271,7 @@ import articleAPI from '../services/articleService.js'
 import equipmentAPI from '../services/equipmentService.js'
 import ArticleServiceCreateModal from '../components/ArticleServiceCreateModal.vue'
 import { describeAmortisation } from '../utils/equipmentAmortisation.js'
+import { notifyArticleCreated, notifyServiceCreated } from '../utils/guidedTour.ts'
 
 const CURRENCY_FORMAT = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const QUANTITY_FORMAT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 })
@@ -465,9 +466,11 @@ export default {
       const eq = this.equipmentList.find(e => e.id === equipmentId)
       return eq ? eq.name : '-'
     },
-    onItemCreated() {
+    onItemCreated(item, type) {
       this.showModal = false
       this.loadItems()
+      if (type === 'article') notifyArticleCreated(item)
+      else if (type === 'service') notifyServiceCreated(item)
     },
     onItemUpdated() {
       this.showModal = false

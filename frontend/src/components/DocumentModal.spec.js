@@ -731,3 +731,75 @@ describe('DocumentModal — title', () => {
     expect(wrapper.find('h2').text()).toBe('Rechnung bearbeiten')
   })
 })
+
+describe('DocumentModal — linked article/service suggestions (#79)', () => {
+  const linkedArticles = [
+    { id: 1, name: 'Heizkörper Typ 22', description: '600x1000', salesPrice: 180, unit: 'Stk', taxRate: 19 },
+    { id: 2, name: 'Thermostatventil', description: 'Standard', salesPrice: 25, unit: 'Stk', taxRate: 19 }
+  ]
+  const linkedServices = [
+    { id: 10, name: 'Allgemeine Wartung', description: 'Inspektion', hourlyRate: 70, unit: 'Std', taxRate: 19, articleId: null },
+    { id: 11, name: 'Heizkörper-Montage', description: 'Inkl. Entlüften', hourlyRate: 85, unit: 'Std', taxRate: 19, articleId: 1 }
+  ]
+
+  async function openWithCatalog() {
+    const wrapper = mountModal({ articles: linkedArticles, services: linkedServices, documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('suggests the linked service under an added article and puts it first in the service dropdown', async () => {
+    const wrapper = await openWithCatalog()
+
+    await wrapper.find('[data-testid="article-select"]').setValue(1)
+    await wrapper.find('[data-testid="add-selected-article"]').trigger('click')
+
+    // Quiet inline suggestion right below the article line
+    const suggestionBar = wrapper.find('[data-testid="item-suggestions"]')
+    expect(suggestionBar.exists()).toBe(true)
+    expect(suggestionBar.text()).toContain('Heizkörper-Montage')
+
+    // Linked service also floats to the first optgroup of the service selector
+    const serviceTab = wrapper.findAll('.item-type-tabs .tab').find(b => b.text() === 'Leistungen')
+    await serviceTab.trigger('click')
+    const groups = wrapper.findAll('[data-testid="service-select"] optgroup')
+    expect(groups).toHaveLength(2)
+    expect(groups[0].find('option').text()).toContain('Heizkörper-Montage')
+
+    // One click adds the service as a line right below and removes the suggestion
+    await wrapper.find('[data-testid="suggestion-add"]').trigger('click')
+    expect(wrapper.vm.form.items).toHaveLength(2)
+    expect(wrapper.vm.form.items[1]).toMatchObject({ itemType: 'service', itemId: 11, itemName: 'Heizkörper-Montage' })
+    expect(wrapper.find('[data-testid="item-suggestions"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('adds a suggested service as a sub-item on click', async () => {
+    const wrapper = await openWithCatalog()
+
+    await wrapper.find('[data-testid="article-select"]').setValue(1)
+    await wrapper.find('[data-testid="add-selected-article"]').trigger('click')
+    await wrapper.find('[data-testid="suggestion-add-sub"]').trigger('click')
+
+    expect(wrapper.vm.form.items).toHaveLength(1)
+    expect(wrapper.vm.form.items[0].children).toHaveLength(1)
+    expect(wrapper.vm.form.items[0].children[0]).toMatchObject({ itemType: 'service', itemId: 11 })
+    expect(wrapper.find('[data-testid="item-suggestions"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('suggests the linked article when a service is added and allows dismissing it', async () => {
+    const wrapper = await openWithCatalog()
+
+    const serviceTab = wrapper.findAll('.item-type-tabs .tab').find(b => b.text() === 'Leistungen')
+    await serviceTab.trigger('click')
+    await wrapper.find('[data-testid="service-select"]').setValue(11)
+    await wrapper.find('[data-testid="add-selected-service"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="item-suggestions"]').text()).toContain('Heizkörper Typ 22')
+    await wrapper.find('[data-testid="suggestion-dismiss"]').trigger('click')
+    expect(wrapper.find('[data-testid="item-suggestions"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

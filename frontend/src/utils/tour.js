@@ -4,6 +4,7 @@ import '../styles/tour.css'
 import tourService from '../services/tourService.js'
 import { isSaas, session } from '../services/session.js'
 import { t } from '../i18n/index.js'
+import { startGuidedTour, stopGuidedTour } from './guidedTour.ts'
 
 /**
  * The introductory tour (#14): five short stations, from the catalog to an invoice, from an offer
@@ -184,12 +185,22 @@ function isCurrent(router, target) {
  * @param {{label: string, run: Function, taken?: boolean}} [options.followUp] - a button in the
  *   last station that ends this tour and starts the next one (the introductory tour leads to the
  *   templates tour); `taken` is set when it was used
+ * @param {{label: string, run: Function, taken?: boolean}} [options.secondaryFollowUp] - optional
+ *   second follow-up button in the last station (interactive first steps)
  * @returns {object} the driver.js instance
  */
-export function startTour({ router, onEnd = () => {}, createDriver = driver, steps = TOUR_STEPS, followUp = null }) {
+export function startTour({
+  router,
+  onEnd = () => {},
+  createDriver = driver,
+  steps = TOUR_STEPS,
+  followUp = null,
+  secondaryFollowUp = null
+}) {
   if (active && active.isActive()) {
     return active
   }
+  stopGuidedTour()
   const tour = createDriver({
     steps: steps.map(step => ({ element: step.element, popover: step.popover, waitForElement: WAIT_FOR_ELEMENT_MS })),
     popoverClass: 'billery-tour',
@@ -203,12 +214,31 @@ export function startTour({ router, onEnd = () => {}, createDriver = driver, ste
     stageRadius: 8,
     onPopoverRender: popover => {
       addSkipButton(popover, () => tour.destroy())
-      if (followUp && tour.getActiveIndex() === steps.length - 1) {
-        addFollowUpButton(popover, followUp.label, () => {
-          followUp.taken = true
-          tour.destroy() // ends this tour first (records it), so the next one may start
-          followUp.run()
-        })
+      if (tour.getActiveIndex() === steps.length - 1) {
+        if (secondaryFollowUp) {
+          addFollowUpButton(
+            popover,
+            secondaryFollowUp.label,
+            () => {
+              secondaryFollowUp.taken = true
+              tour.destroy()
+              secondaryFollowUp.run()
+            },
+            'billery-tour-guided'
+          )
+        }
+        if (followUp) {
+          addFollowUpButton(
+            popover,
+            followUp.label,
+            () => {
+              followUp.taken = true
+              tour.destroy() // ends this tour first (records it), so the next one may start
+              followUp.run()
+            },
+            'billery-tour-follow-up'
+          )
+        }
       }
     },
     onNextClick: () => go(tour.getActiveIndex() + 1),
@@ -275,15 +305,16 @@ function browserStorage(name) {
 }
 
 /**
- * The button of the last station that leads to the next tour, left of "Fertig".
+ * A button of the last station that leads to the next tour, left of "Fertig".
  * @param {{footerButtons: HTMLElement}} popover - driver.js's popover elements
  * @param {string} label
  * @param {() => void} run
+ * @param {string} [extraClass]
  */
-function addFollowUpButton(popover, label, run) {
+function addFollowUpButton(popover, label, run, extraClass = 'billery-tour-follow-up') {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'driver-popover-footer-btn billery-tour-follow-up'
+  button.className = `driver-popover-footer-btn ${extraClass}`
   button.textContent = label
   button.addEventListener('click', run)
   popover.footerButtons.prepend(button)
@@ -354,21 +385,41 @@ export async function recordTourSeen({ localStore, api }) {
 export function runTour(router, deps = {}) {
   const { sessionStore = browserStorage('sessionStorage'), localStore = browserStorage('localStorage'), api = tourService, createDriver, onFinished = () => {} } = deps
   writeMarker(sessionStore, SESSION_MARKER)
-  // Taking the follow-up ends this tour too (`taken`); then onFinished waits for the templates tour.
+  // Taking either follow-up ends this tour too (`taken`); then onFinished waits for the next one.
   const followUp = {
     label: t('tour.toTemplates'),
     taken: false,
     run: () => runTemplateTour(router, { createDriver, onEnd: onFinished })
+  }
+  const secondaryFollowUp = {
+    label: t('tour.toGuided'),
+    taken: false,
+    run: () => runGuidedTour(router, { onEnd: onFinished })
   }
   return startTour({
     router,
     createDriver,
     onEnd: () => {
       recordTourSeen({ localStore, api })
-      if (!followUp.taken) onFinished()
+      if (!followUp.taken && !secondaryFollowUp.taken) onFinished()
     },
-    followUp
+    followUp,
+    secondaryFollowUp
   })
+}
+
+/**
+ * Starts the interactive first-steps walkthrough (#78): article → linked service → offer with
+ * suggestion → invoice draft & PDF preview. Ends any running driver.js tour first.
+ * @param {import('vue-router').Router} router
+ * @param {object} [deps]
+ * @param {() => void} [deps.onEnd]
+ */
+export function runGuidedTour(router, deps = {}) {
+  if (active && active.isActive()) {
+    active.destroy()
+  }
+  return startGuidedTour(router, { onEnd: deps.onEnd })
 }
 
 /**

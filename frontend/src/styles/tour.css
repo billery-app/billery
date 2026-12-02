@@ -84,3 +84,11 @@
   color: var(--color-text);
   text-decoration: underline;
 }
+
+/* Subtle highlight ring for the current target of the interactive first-steps guide (#78). */
+.billery-guided-target {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-focus-strong);
+  border-radius: var(--radius-sm);
+}

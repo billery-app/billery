@@ -64,7 +64,7 @@
           </div>
           <div class="form-group">
             <label>{{ $t('itemForm.linkedArticle') }}</label>
-            <select v-model="serviceForm.articleId">
+            <select v-model="serviceForm.articleId" data-tour="service-linked-article">
               <option :value="null">{{ $t('itemForm.noArticle') }}</option>
               <option v-for="a in articles" :key="a.id" :value="a.id">{{ a.name }}</option>
             </select>
@@ -78,7 +78,7 @@
           </div>
         </template>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
+          <button type="submit" class="btn btn-primary" data-tour="item-form-save">{{ $t('common.save') }}</button>
           <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', { id: item.id, itemType })">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>
         </div>
@@ -184,7 +184,7 @@ watch(() => props.visible, (newVal) => {
         }
       }
     } else {
-      activeTab.value = 'article'
+      activeTab.value = props.itemType === 'service' ? 'service' : 'article'
       articleForm.value = { name: '', description: '', unit: '', purchasePrice: 0, salesPrice: 0, taxRate: 19, note: '' }
       serviceForm.value = { name: '', description: '', hourlyRate: 0, unit: 'h', articleId: null, equipmentId: null, taxRate: 19 }
     }
