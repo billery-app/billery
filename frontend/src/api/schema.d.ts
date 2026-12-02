@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tour/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cleanup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates": {
         parameters: {
             query?: never;
@@ -1257,6 +1273,28 @@ export interface components {
             description?: string;
             taxRatePercent?: number;
         };
+        TourCleanupRequest: {
+            /** Format: int32 */
+            invoiceId?: number;
+            /** Format: int32 */
+            offerId?: number;
+            /** Format: int32 */
+            serviceId?: number;
+            /** Format: int32 */
+            articleId?: number;
+            /** Format: int32 */
+            customerId?: number;
+            /** Format: int32 */
+            ownerId?: number;
+        };
+        TourCleanupResult: {
+            invoice?: boolean;
+            offer?: boolean;
+            service?: boolean;
+            article?: boolean;
+            customer?: boolean;
+            owner?: boolean;
+        };
         PreviewRequest: {
             templateData?: components["schemas"]["InvoiceTemplateDto"];
             /** Format: int32 */
@@ -2240,6 +2278,30 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    cleanup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TourCleanupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TourCleanupResult"];
                 };
             };
         };

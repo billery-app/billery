@@ -476,6 +476,33 @@ public class InvoiceRepository extends BaseRepository {
   }
 
   /**
+   * Clears {@code converted_to_invoice_id} on any document that points to the given target, so a
+   * draft invoice created from an offer can be deleted without violating the foreign key.
+   *
+   * @param targetId the document being deleted
+   */
+  public void clearConvertedToInvoiceId(int targetId) {
+    run(
+        "clearConvertedToInvoiceId",
+        () ->
+            update(
+                "UPDATE invoice SET converted_to_invoice_id = NULL"
+                    + " WHERE converted_to_invoice_id = :v",
+                targetId));
+  }
+
+  /**
+   * Clears {@code converted_to_invoice_id} on the given source document itself.
+   *
+   * @param id the source document
+   */
+  public void clearConvertedLink(int id) {
+    run(
+        "clearConvertedLink",
+        () -> update("UPDATE invoice SET converted_to_invoice_id = NULL WHERE id = :v", id));
+  }
+
+  /**
    * Finds the credit note (Stornorechnung) that cancels the given invoice.
    *
    * @param invoiceId the cancelled invoice

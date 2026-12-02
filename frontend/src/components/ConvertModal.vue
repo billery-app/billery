@@ -12,7 +12,7 @@
       </div>
       <div v-if="validationError" class="error-msg">{{ validationError }}</div>
       <div class="form-actions">
-        <button class="btn btn-primary" @click="confirm">{{ $t('convert.convert') }}</button>
+        <button class="btn btn-primary" data-tour="convert-confirm" @click="confirm">{{ $t('convert.convert') }}</button>
         <button class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>
       </div>
     </div>

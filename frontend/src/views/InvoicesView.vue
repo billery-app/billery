@@ -1,5 +1,5 @@
 <template>
-  <div class="invoices">
+  <div class="invoices" :data-tour-active-tab="documentTypeTab">
     <div class="doc-type-tabs" role="group" :aria-label="$t('documents.type')">
       <button
         v-for="tab in documentTypeTabs"
@@ -138,7 +138,7 @@ import { useDocumentType } from '../composables/useDocumentType.js'
 import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, SENT, PAID, CANCELLED, CONVERTED, ACCEPTED } from '../utils/documentStatus.ts'
 import { INVOICE as _INVOICE, OFFER as _OFFER, COST_CALCULATION as _COST_CALCULATION, isBookkeepingRecord } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documentConversion.js'
-import { guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/guidedTour.ts'
+import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/guidedTour.ts'
 
 export default {
   name: 'InvoicesView',
@@ -259,12 +259,14 @@ export default {
   },
   async mounted() {
     this.setupRouteWatch()
+    window.addEventListener(TOUR_CLEANUP_EVENT, this.onTourCleanedUp)
     // Apply tab / filter / year from the URL first, so the first page is loaded with them.
     this.handleRouteQuery()
     await this.loadData()
     this.listReady = true
   },
   beforeUnmount() {
+    window.removeEventListener(TOUR_CLEANUP_EVENT, this.onTourCleanedUp)
     if (this.routeWatcher) {
       this.routeWatcher()
     }
@@ -408,6 +410,12 @@ export default {
       this.showModal = false
       this.loadInvoices()
       notifyDocumentCreated(created)
+    },
+    onTourCleanedUp() {
+      this.showInvoiceModal = false
+      this.showModal = false
+      this.showConvertModal = false
+      this.loadData()
     },
     onInvoiceUpdated() {
       this.showModal = false

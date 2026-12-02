@@ -22,5 +22,15 @@ export default {
    */
   async save(changes) {
     return (await apiClient.put('/tour', changes)).data
+  },
+
+  /**
+   * Permanently deletes practice records created during the interactive walkthrough
+   * (`POST /api/tour/cleanup`). Issued bookkeeping documents are never deleted (HTTP 409).
+   * @param {{invoiceId?: number|null, offerId?: number|null, serviceId?: number|null, articleId?: number|null, customerId?: number|null, ownerId?: number|null}} payload
+   * @returns {Promise<{invoice: boolean, offer: boolean, service: boolean, article: boolean, customer: boolean, owner: boolean}>}
+   */
+  async cleanup(payload) {
+    return (await apiClient.post('/tour/cleanup', payload)).data
   }
 }

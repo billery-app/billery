@@ -1,5 +1,5 @@
 <template>
-  <div class="articles-services">
+  <div class="articles-services" :data-tour-active-tab="activeTab">
     <h1 class="nav-destination-page-title">{{ $t('catalog.title') }}</h1>
     <label class="mobile-catalog-picker" for="mobile-catalog-section">
       <span>{{ $t('catalog.section') }}</span>
@@ -16,8 +16,8 @@
       </select>
     </label>
     <div class="catalog-section-tabs" data-tour="catalog-tabs" role="group" :aria-label="$t('catalog.section')">
-      <button type="button" :class="['tab-btn', { active: activeTab === 'articles' }]" :aria-pressed="activeTab === 'articles'" @click="activeTab = 'articles'">{{ $t('catalog.articles') }}</button>
-      <button type="button" :class="['tab-btn', { active: activeTab === 'services' }]" :aria-pressed="activeTab === 'services'" @click="activeTab = 'services'">{{ $t('catalog.services') }}</button>
+      <button type="button" :class="['tab-btn', { active: activeTab === 'articles' }]" :aria-pressed="activeTab === 'articles'" data-tour="catalog-tab-articles" @click="activeTab = 'articles'">{{ $t('catalog.articles') }}</button>
+      <button type="button" :class="['tab-btn', { active: activeTab === 'services' }]" :aria-pressed="activeTab === 'services'" data-tour="catalog-tab-services" @click="activeTab = 'services'">{{ $t('catalog.services') }}</button>
       <button type="button" :class="['tab-btn', { active: activeTab === 'equipment' }]" :aria-pressed="activeTab === 'equipment'" data-tour="catalog-equipment" @click="activeTab = 'equipment'">{{ $t('catalog.equipment') }}</button>
     </div>
     <div class="filters">
@@ -271,7 +271,7 @@ import articleAPI from '../services/articleService.js'
 import equipmentAPI from '../services/equipmentService.js'
 import ArticleServiceCreateModal from '../components/ArticleServiceCreateModal.vue'
 import { describeAmortisation } from '../utils/equipmentAmortisation.js'
-import { notifyArticleCreated, notifyServiceCreated } from '../utils/guidedTour.ts'
+import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/guidedTour.ts'
 
 const CURRENCY_FORMAT = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const QUANTITY_FORMAT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 })
@@ -349,6 +349,7 @@ export default {
     }
   },
   mounted() {
+    window.addEventListener(TOUR_CLEANUP_EVENT, this.loadItems)
     // a changed section loads through the `activeTab` watcher
     if (!this.applyTabQuery()) {
       this.loadItems()
@@ -364,6 +365,9 @@ export default {
     if (serviceId) {
       this.loadServiceForEdit(serviceId)
     }
+  },
+  beforeUnmount() {
+    window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadItems)
   },
   methods: {
     inputValue,

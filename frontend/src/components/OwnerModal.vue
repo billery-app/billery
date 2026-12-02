@@ -76,7 +76,7 @@
           </label>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
+          <button type="submit" class="btn btn-primary" data-tour="owner-form-save">{{ $t('common.save') }}</button>
           <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', owner.id)">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" data-testid="owner-cancel" @click="cancel">{{ cancelLabel || $t('common.cancel') }}</button>
         </div>

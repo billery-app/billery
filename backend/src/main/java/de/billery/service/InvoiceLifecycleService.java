@@ -431,6 +431,7 @@ public class InvoiceLifecycleService {
           if (invoice.getDocumentStatusId() != DocumentStatus.DRAFT) {
             throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
           }
+          invoiceRepository.clearConvertedToInvoiceId(id);
           historyRepository.deleteDraftHistory(id);
           invoiceRepository.delete(id);
           Integer templateId = invoice.getTemplateId();

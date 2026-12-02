@@ -140,30 +140,32 @@ test('the templates tour opens the editor for its editor stations and closes it 
   expect(problems).toEqual([])
 })
 
-test('interactive first steps (#78) walk through catalog and offers from Einstellungen → Hilfe', async ({ page }) => {
+test('interactive first steps (#78) start directly from the introductory tour without auto-navigating', async ({ page }) => {
   const problems = watch(page)
-  await page.goto('/settings/help')
-  await page.getByTestId('help-start-guided').click()
+  await startFromHelp(page)
+  const popover = page.locator('.driver-popover')
+  await expect(popover.locator('.driver-popover-title')).toHaveText(STATIONS[0].title)
+
+  await popover.getByRole('button', { name: 'Interaktiv mitmachen' }).click()
+  await expect(popover).toHaveCount(0)
 
   const bar = page.getByTestId('guided-tour-bar')
   await expect(bar).toBeVisible()
-  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 1 von 4')
-  await expect(page).toHaveURL(/\/articles-services\?tab=articles$/)
+  // An owner already exists from beforeAll, so step 1 is auto-completed and the guide starts at step 2
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 2 von 6')
+  // Does not hijack the user's current route
+  await expect(page).toHaveURL(/\/settings\/help$/)
 
   await page.getByTestId('guided-tour-next').click()
-  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 2 von 4')
-  await expect(page).toHaveURL(/\/articles-services\?tab=services$/)
-
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 3 von 6')
   await page.getByTestId('guided-tour-next').click()
-  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 3 von 4')
-  await expect(page).toHaveURL(/\/invoices\?type=offer$/)
-
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 4 von 6')
   await page.getByTestId('guided-tour-next').click()
-  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 4 von 4')
-
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 5 von 6')
+  await page.getByTestId('guided-tour-next').click()
+  await expect(page.getByTestId('guided-tour-progress')).toHaveText('Schritt 6 von 6')
   await page.getByTestId('guided-tour-next').click()
   await expect(page.getByTestId('guided-tour-progress')).toHaveText('Geschafft')
-  await expect(page).toHaveURL(/\/invoices\?type=invoice$/)
 
   await page.getByTestId('guided-tour-done').click()
   await expect(bar).toHaveCount(0)

@@ -5,7 +5,7 @@
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
       <!-- One owner per company (the database refuses a second): offered only while there is none. -->
-      <button v-if="!loading && !owners.length" class="btn btn-primary" @click="openCreateModal">{{ $t('owners.new') }}</button>
+      <button v-if="!loading && !owners.length" class="btn btn-primary" data-tour="owner-new" @click="openCreateModal">{{ $t('owners.new') }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('owners.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -57,6 +57,7 @@
 <script>
 import ownerAPI from '../services/ownerService.js'
 import OwnerModal from '../components/OwnerModal.vue'
+import { TOUR_CLEANUP_EVENT, notifyOwnerCreated } from '../utils/guidedTour.ts'
 
 export default {
   name: 'OwnersView',
@@ -88,6 +89,10 @@ export default {
   },
   mounted() {
     this.loadOwners()
+    window.addEventListener(TOUR_CLEANUP_EVENT, this.loadOwners)
+  },
+  beforeUnmount() {
+    window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadOwners)
   },
   methods: {
     async loadOwners() {
@@ -109,9 +114,10 @@ export default {
       this.editingOwner = owner
       this.showModal = true
     },
-    onOwnerCreated() {
+    onOwnerCreated(owner) {
       this.showModal = false
       this.loadOwners()
+      notifyOwnerCreated(owner)
     },
     onOwnerUpdated() {
       this.showModal = false

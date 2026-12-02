@@ -14,10 +14,10 @@
       </div>
       <div class="nav-links" data-tour="nav">
         <router-link to="/" class="nav-dashboard-link">{{ $t('nav.dashboard') }}</router-link>
-        <router-link to="/customers">{{ $t('nav.customers') }}</router-link>
-        <router-link to="/invoices">{{ $t('nav.documents') }}</router-link>
-        <router-link to="/articles-services">{{ $t('nav.catalog') }}</router-link>
-        <router-link to="/settings">{{ $t('nav.settings') }}</router-link>
+        <router-link to="/customers" data-tour="nav-customers">{{ $t('nav.customers') }}</router-link>
+        <router-link to="/invoices" data-tour="nav-documents">{{ $t('nav.documents') }}</router-link>
+        <router-link to="/articles-services" data-tour="nav-catalog">{{ $t('nav.catalog') }}</router-link>
+        <router-link to="/settings" data-tour="nav-settings">{{ $t('nav.settings') }}</router-link>
       </div>
       <AccountMenu v-if="session.mode === 'saas' && session.status === 'ready'" />
       <!-- the demo's feedback form (#60): floats at the bottom right, in the header on a phone -->
@@ -28,19 +28,19 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         <span>{{ $t('nav.start') }}</span>
       </router-link>
-      <router-link to="/customers" class="mobile-nav-link" :aria-label="$t('nav.customers')">
+      <router-link to="/customers" class="mobile-nav-link" data-tour="nav-mobile-customers" :aria-label="$t('nav.customers')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20zM16 5a3.5 3.5 0 0 1 0 6.8M18 14a5.5 5.5 0 0 1 3.5 5.1V20h-4"/></svg>
         <span>{{ $t('nav.customers') }}</span>
       </router-link>
-      <router-link to="/invoices" class="mobile-nav-link" :aria-label="$t('nav.documents')">
+      <router-link to="/invoices" class="mobile-nav-link" data-tour="nav-mobile-documents" :aria-label="$t('nav.documents')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8l4 4V21H6zM14 3v5h5M9 12h6M9 16h6"/></svg>
         <span>{{ $t('nav.documents') }}</span>
       </router-link>
-      <router-link to="/articles-services" class="mobile-nav-link" :aria-label="$t('nav.catalog')">
+      <router-link to="/articles-services" class="mobile-nav-link" data-tour="nav-mobile-catalog" :aria-label="$t('nav.catalog')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>
         <span>{{ $t('nav.catalog') }}</span>
       </router-link>
-      <router-link to="/settings" class="mobile-nav-link" :aria-label="$t('nav.settings')">
+      <router-link to="/settings" class="mobile-nav-link" data-tour="nav-mobile-settings" :aria-label="$t('nav.settings')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg>
         <span>{{ $t('nav.settingsShort') }}</span>
       </router-link>
