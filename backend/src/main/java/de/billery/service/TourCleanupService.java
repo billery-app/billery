@@ -121,7 +121,6 @@ public class TourCleanupService {
 
     boolean invoiceDeleted = false;
     if (invoice != null && (offer == null || invoice.getId() != offer.getId())) {
-      invoiceRepository.clearConvertedToInvoiceId(invoice.getId());
       deleteDocumentAndClone(invoice);
       invoiceDeleted = true;
     }
