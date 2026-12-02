@@ -226,6 +226,7 @@
 </template>
 
 <script setup>
+import { formatCurrency as formatAmount, formatDate } from '../utils/format.ts'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import articleAPI from '../services/articleService.js'
@@ -411,14 +412,9 @@ function updateCustomPeriod() {
   // The computed properties will automatically recalculate
 }
 
+/** Figures of the dashboard: a missing figure reads as 0. */
 function formatCurrency(value) {
-  if (!value) return '0,00 €'
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(value)
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('de-DE')
+  return formatAmount(value ?? 0)
 }
 
 function openInvoice(id) {

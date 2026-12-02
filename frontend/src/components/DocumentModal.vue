@@ -331,6 +331,7 @@
 </template>
 
 <script setup>
+import { formatCurrency } from '../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import invoiceAPI from '../services/invoiceService.js'
@@ -525,7 +526,7 @@ const vatLines = computed(() => (showTaxRates.value ? vat.value.groups : []))
 const taxNote = computed(() => legalNote(effectiveTreatment.value, form.value.taxExemptionReason))
 
 function formatAmount(amount) {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount || 0)
+  return formatCurrency(amount ?? 0)
 }
 
 // === Per-document layout override state ===
@@ -1492,9 +1493,6 @@ async function submit() {
   }
 }
 
-function formatCurrency(amount) {
-  return amount ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount) : '-'
-}
 </script>
 
 <style scoped>

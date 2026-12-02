@@ -214,6 +214,7 @@
 </template>
 
 <script setup>
+import { formatCurrency } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { VAT_RATES } from '../../utils/vat.ts'
@@ -387,10 +388,6 @@ function onRemoveClick() {
   props.parentArray.splice(props.index, 1)
 }
 
-function formatCurrency(amount) {
-  if (amount === null || amount === undefined || isNaN(amount)) return '-'
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)
-}
 
 let _keyCounter = 0
 function generateKey() {

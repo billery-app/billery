@@ -91,6 +91,7 @@
 </template>
 
 <script>
+import { formatDate, formatDateTime } from '../utils/format.ts'
 import { inputValue } from '../utils/dom.js'
 import { activeRole, session } from '../services/session.js'
 import teamService from '../services/teamService.js'
@@ -126,13 +127,11 @@ export default {
     roleLabel,
     /** "19.11.2026" for an ISO timestamp. */
     formatDate(value) {
-      return value ? new Date(value).toLocaleDateString('de-DE') : ''
+      return formatDate(value, '')
     },
     /** "19.11.2026, 14:05" for an ISO timestamp. */
     formatDateTime(value) {
-      return value
-        ? new Date(value).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
-        : ''
+      return formatDateTime(value, 'medium', '')
     },
     /**
      * The German name of an action of the administration log; an unknown one never shows its key.

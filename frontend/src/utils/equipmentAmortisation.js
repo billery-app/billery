@@ -1,4 +1,4 @@
-const PERCENT_FORMAT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
+import { formatNumber } from './format.ts'
 
 /**
  * What the amortisation cell shows for one row of `GET /api/equipment/summary`.
@@ -25,7 +25,7 @@ export function describeAmortisation(summary) {
     hasPurchaseValue,
     done,
     barWidth: shown,
-    percentText: `${PERCENT_FORMAT.format(shown)} %`,
+    percentText: `${formatNumber(shown, { maximumFractionDigits: 1 })} %`,
     revenue,
     usageCount: Number(summary.usageCount) || 0
   }

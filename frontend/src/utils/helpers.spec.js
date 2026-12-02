@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateId, formatCurrency, formatDate, debounce, deepClone } from './helpers.js'
+import { generateId, debounce, deepClone } from './helpers.js'
 
 describe('helpers - Real Workflows', () => {
   describe('generateId', () => {
@@ -26,76 +26,6 @@ describe('helpers - Real Workflows', () => {
         ids.add(generateId())
       }
       expect(ids.size).toBe(100)
-    })
-  })
-
-  describe('formatCurrency', () => {
-    it('formats EUR by default', () => {
-      const result = formatCurrency(100)
-      expect(result).toContain('100')
-      expect(result).toContain('€')
-    })
-
-    it('formats with custom currency', () => {
-      const result = formatCurrency(100, 'USD')
-      expect(result).toContain('100')
-      expect(result).toContain('$')
-    })
-
-    it('formats with custom locale', () => {
-      const result = formatCurrency(1234.56, 'EUR', 'de-DE')
-      expect(result).toContain('1.234,56')
-    })
-
-    it('handles zero amount', () => {
-      const result = formatCurrency(0)
-      expect(result).toContain('0')
-    })
-
-    it('handles negative amount', () => {
-      const result = formatCurrency(-50)
-      expect(result).toContain('-')
-    })
-
-    it('handles decimal amounts', () => {
-      const result = formatCurrency(99.99)
-      expect(result).toContain('99,99')
-    })
-  })
-
-  describe('formatDate', () => {
-    it('formats date with DD.MM.YYYY format', () => {
-      const result = formatDate('2026-03-15', 'DD.MM.YYYY')
-      expect(result).toContain('15')
-      expect(result).toContain('03')
-      expect(result).toContain('2026')
-    })
-
-    it('formats date with YYYY-MM-DD format', () => {
-      const result = formatDate('2026-03-15', 'YYYY-MM-DD')
-      expect(result).toBe('2026-03-15')
-    })
-
-    it('returns empty string for empty date', () => {
-      expect(formatDate('')).toBe('')
-    })
-
-    it('returns empty string for null', () => {
-      expect(formatDate(null)).toBe('')
-    })
-
-    it('returns empty string for undefined', () => {
-      expect(formatDate(undefined)).toBe('')
-    })
-
-    it('handles different date inputs', () => {
-      const result = formatDate('2025-01-01', 'DD.MM.YYYY')
-      expect(result).toContain('01')
-    })
-
-    it('uses default German locale', () => {
-      const result = formatDate('2026-12-25')
-      expect(result).toContain('25.12.')
     })
   })
 

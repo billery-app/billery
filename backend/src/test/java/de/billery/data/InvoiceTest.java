@@ -93,7 +93,6 @@ public class InvoiceTest {
     invoice.setDocumentNumber("RE-2026-001");
 
     String result = invoice.toString();
-    System.out.println("toString result: " + result); // Debug output
 
     assertTrue(result.contains("RE-2026-001"), "toString sollte Rechnungsnummer enthalten");
     assertTrue(

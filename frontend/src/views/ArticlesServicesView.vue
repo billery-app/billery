@@ -265,6 +265,7 @@
 </template>
 
 <script>
+import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.js'
 import { inputValue } from '../utils/dom.js'
 import articleAPI from '../services/articleService.js'
@@ -273,8 +274,6 @@ import ArticleServiceCreateModal from '../components/ArticleServiceCreateModal.v
 import { describeAmortisation } from '../utils/equipmentAmortisation.js'
 import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/guidedTour.ts'
 
-const CURRENCY_FORMAT = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-const QUANTITY_FORMAT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 })
 
 export default {
   name: 'ArticlesServicesView',
@@ -605,7 +604,7 @@ export default {
      * @returns {string}
      */
     formatQuantity(quantity, unit) {
-      const text = QUANTITY_FORMAT.format(Number(quantity) || 0)
+      const text = formatNumber(Number(quantity) || 0, { maximumFractionDigits: 3 })
       return unit ? `${text} ${unit}` : text
     },
     /**
@@ -616,15 +615,10 @@ export default {
      * @returns {string}
      */
     formatAmount(amount) {
-      return CURRENCY_FORMAT.format(Number(amount) || 0)
+      return formatCurrency(Number(amount) || 0)
     },
-    formatDate(dateStr) {
-      if (!dateStr) return '-'
-      return new Date(dateStr).toLocaleDateString('de-DE')
-    },
-    formatCurrency(amount) {
-      return amount ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount) : '-'
-    }
+    formatDate,
+    formatCurrency
   }
 }
 </script>
