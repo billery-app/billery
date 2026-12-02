@@ -73,6 +73,20 @@ public class UserSettingsRepository extends BaseRepository {
   }
 
   /**
+   * Removes a setting; nothing happens when it does not exist.
+   *
+   * @param key the setting key
+   */
+  public void deleteSetting(String key) {
+    run(
+        "Failed to delete setting " + key,
+        () ->
+            jdbc.sql("DELETE FROM user_settings WHERE setting_key = :key")
+                .param("key", key)
+                .update());
+  }
+
+  /**
    * Inserts or overwrites a setting ({@code updated_at} is maintained by the column default and a
    * trigger). Uses the standard {@code MERGE}, which PostgreSQL and H2 both run.
    *

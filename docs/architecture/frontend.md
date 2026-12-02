@@ -154,7 +154,13 @@ its PDF. Navigation and tab switches stay manual: the bar shows the next click a
 corresponding nav link, tab button or control with `.billery-guided-target`. On completion, the user
 can permanently remove any selected practice records from the database via `POST /api/tour/cleanup`
 (`TourCleanupController` / `TourCleanupService`, GoBD-safe: issued bookkeeping documents can never be
-deleted).
+deleted). **It deletes only what the walkthrough itself created:** while it runs, `services/tourMarker.js`
+makes `baseService` send `X-Billery-Tour: 1` with every `POST`; the backend's `tour/TourRecordAdvice`
+notes the id of the record such a create request answers with (`tour/TourRecords`, one
+`user_settings` row `tour_record:<kind>:<id>` each), and the cleanup ignores every other id it is sent,
+so it never deletes what the normal endpoints would refuse (an accepted offer, someone's customer). The
+walkthrough's offer goes only as a draft, or after its conversion together with its invoice draft in the
+same transaction (refused and rolled back if that invoice was issued meanwhile).
 
 **First start.** `App.vue` runs `firstRun()` once the router is ready, in this order
 (`utils/firstRun.ts`):

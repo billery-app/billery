@@ -24,6 +24,7 @@ import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.service.DocumentStateException;
 import de.billery.service.TourCleanupService;
+import de.billery.tour.TourRecords;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -44,6 +45,7 @@ class TourCleanupControllerTest {
 
   private TourCleanupController cleanupController;
   private InvoiceController invoiceController;
+  private TourRecords records;
 
   @BeforeAll
   static void setup() throws Exception {
@@ -66,6 +68,7 @@ class TourCleanupControllerTest {
       template.setBlocks(DEFAULT_BLOCKS);
       TestWiring.templateRepository().save(template);
     }
+    records = new TourRecords(TestWiring.settingsRepository());
     TourCleanupService service =
         new TourCleanupService(
             TestWiring.invoiceRepository(),
@@ -75,7 +78,8 @@ class TourCleanupControllerTest {
             TestWiring.articleRepository(),
             TestWiring.customerRepository(),
             TestWiring.ownerRepository(),
-            TestWiring.transactions());
+            TestWiring.transactions(),
+            records);
     cleanupController = new TourCleanupController(service);
     invoiceController = TestWiring.invoiceController();
   }
@@ -98,25 +102,30 @@ class TourCleanupControllerTest {
             "DE123456789",
             "DE02120300000000202051",
             false);
-    return TestWiring.ownerRepository().save(owner);
+    Owner saved = TestWiring.ownerRepository().save(owner);
+    records.note(TourRecords.Kind.OWNER, saved.getId());
+    return saved;
   }
 
   private Customer createCustomer() {
-    return TestWiring.customerController()
-        .createCustomer(
-            new CustomerDto(
-                null,
-                "Erika",
-                "Kunde",
-                "12345",
-                "Teststadt",
-                "Hauptstr.",
-                5,
-                "0123",
-                "e@k.test",
-                "",
-                "",
-                null));
+    Customer customer =
+        TestWiring.customerController()
+            .createCustomer(
+                new CustomerDto(
+                    null,
+                    "Erika",
+                    "Kunde",
+                    "12345",
+                    "Teststadt",
+                    "Hauptstr.",
+                    5,
+                    "0123",
+                    "e@k.test",
+                    "",
+                    "",
+                    null));
+    records.note(TourRecords.Kind.CUSTOMER, customer.getId());
+    return customer;
   }
 
   private Article createArticle() {
@@ -129,13 +138,17 @@ class TourCleanupControllerTest {
             "Stk",
             "",
             "Typ 22");
-    return TestWiring.articleRepository().save(article);
+    Article saved = TestWiring.articleRepository().save(article);
+    records.note(TourRecords.Kind.ARTICLE, saved.getId());
+    return saved;
   }
 
   private Service createService(int articleId) {
     Service service =
         new Service(0, "Montage", articleId, "Einbau", new BigDecimal("85.00"), "Std", "");
-    return TestWiring.serviceRepository().save(service);
+    Service saved = TestWiring.serviceRepository().save(service);
+    records.note(TourRecords.Kind.SERVICE, saved.getId());
+    return saved;
   }
 
   private InvoiceDto createDocument(int typeId, int customerId, int articleId) {
@@ -181,7 +194,9 @@ class TourCleanupControllerTest {
             null,
             null,
             null);
-    return invoiceController.createInvoice(dto);
+    InvoiceDto created = invoiceController.createInvoice(dto);
+    records.note(TourRecords.Kind.DOCUMENT, created.id());
+    return created;
   }
 
   @Test
@@ -301,5 +316,96 @@ class TourCleanupControllerTest {
 
     assertNotNull(TestWiring.invoiceRepository().findById(offer.id()));
     assertNotNull(TestWiring.articleRepository().findById(article.getId()));
+  }
+
+  /** The probe of the review: a sent and accepted offer the walkthrough did not create. */
+  @Test
+  void neverDeletesAnOfferTheWalkthroughDidNotCreate() {
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    InvoiceDto offer = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+    records.forget(TourRecords.Kind.DOCUMENT, offer.id());
+    invoiceController.updateInvoiceStatus(
+        offer.id(), new StatusChangeRequest(DocumentStatus.SENT, null, null));
+    invoiceController.updateInvoiceStatus(
+        offer.id(), new StatusChangeRequest(DocumentStatus.ACCEPTED, null, null));
+    assertThrows(
+        DocumentStateException.class,
+        () -> invoiceController.deleteInvoice(offer.id()),
+        "the normal endpoint refuses it");
+
+    TourCleanupResult result =
+        cleanupController.cleanup(new TourCleanupRequest(null, offer.id(), null, null, null, null));
+
+    assertFalse(result.offer());
+    assertNotNull(TestWiring.invoiceRepository().findById(offer.id()));
+    assertFalse(TestWiring.historyRepository().findByInvoiceId(offer.id()).isEmpty());
+  }
+
+  @Test
+  void ignoresCatalogCustomerOwnerAndDraftsTheWalkthroughDidNotCreate() {
+    Owner owner = createOwner();
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    Service service = createService(article.getId());
+    InvoiceDto draft = createDocument(DocumentType.INVOICE, customer.getId(), article.getId());
+    records.forget(TourRecords.Kind.OWNER, owner.getId());
+    records.forget(TourRecords.Kind.CUSTOMER, customer.getId());
+    records.forget(TourRecords.Kind.ARTICLE, article.getId());
+    records.forget(TourRecords.Kind.SERVICE, service.getId());
+    records.forget(TourRecords.Kind.DOCUMENT, draft.id());
+
+    TourCleanupResult result =
+        cleanupController.cleanup(
+            new TourCleanupRequest(
+                draft.id(),
+                null,
+                service.getId(),
+                article.getId(),
+                customer.getId(),
+                owner.getId()));
+
+    assertEquals(new TourCleanupResult(false, false, false, false, false, false), result);
+    assertNotNull(TestWiring.invoiceRepository().findById(draft.id()));
+    assertNotNull(TestWiring.serviceRepository().findById(service.getId()));
+    assertNotNull(TestWiring.articleRepository().findById(article.getId()));
+    assertNotNull(TestWiring.customerRepository().findById(customer.getId()));
+    assertNotNull(TestWiring.ownerRepository().findById(owner.getId()));
+  }
+
+  @Test
+  void keepsTheWalkthroughsAcceptedOfferAndAConvertedOneWithoutItsInvoice() {
+    Customer customer = createCustomer();
+    Article article = createArticle();
+    InvoiceDto accepted = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+    invoiceController.updateInvoiceStatus(
+        accepted.id(), new StatusChangeRequest(DocumentStatus.ACCEPTED, null, null));
+    InvoiceDto converted = createDocument(DocumentType.OFFER, customer.getId(), article.getId());
+    invoiceController.updateInvoiceStatus(
+        converted.id(), new StatusChangeRequest(DocumentStatus.ACCEPTED, null, null));
+    InvoiceDto draft = createDocument(DocumentType.INVOICE, customer.getId(), article.getId());
+    invoiceController.updateInvoiceStatus(
+        converted.id(), new StatusChangeRequest(DocumentStatus.CONVERTED, null, draft.id()));
+
+    assertFalse(
+        cleanupController
+            .cleanup(new TourCleanupRequest(null, accepted.id(), null, null, null, null))
+            .offer(),
+        "accepted, not converted: a business record, kept");
+    assertFalse(
+        cleanupController
+            .cleanup(new TourCleanupRequest(null, converted.id(), null, null, null, null))
+            .offer(),
+        "converted: only together with its invoice draft");
+    assertNotNull(TestWiring.invoiceRepository().findById(accepted.id()));
+    assertNotNull(TestWiring.invoiceRepository().findById(converted.id()));
+  }
+
+  @Test
+  void forgetsWhatItDeleted() {
+    Article article = createArticle();
+    cleanupController.cleanup(
+        new TourCleanupRequest(null, null, null, article.getId(), null, null));
+    assertFalse(records.contains(TourRecords.Kind.ARTICLE, article.getId()));
   }
 }

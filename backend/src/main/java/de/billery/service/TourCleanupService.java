@@ -14,6 +14,7 @@ import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
 import de.billery.repository.ServiceRepository;
+import de.billery.tour.TourRecords;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -22,6 +23,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * transaction, while preserving every GoBD retention rule:
  *
  * <ul>
+ *   <li>Only records the walkthrough itself created ({@link TourRecords}) are deleted; any other id
+ *       in the request is ignored, so the endpoint deletes nothing the normal endpoints would
+ *       refuse.
+ *   <li>An offer goes only as a draft, or after its conversion together with its invoice draft.
  *   <li>Issued invoices, partial/final invoices and credit notes can never be deleted (HTTP 409).
  *   <li>An offer that has already been converted into an <em>issued</em> invoice can never be
  *       deleted (HTTP 409).
@@ -39,6 +44,7 @@ public class TourCleanupService {
   private final CustomerRepository customerRepository;
   private final OwnerRepository ownerRepository;
   private final TransactionTemplate transactions;
+  private final TourRecords records;
 
   /**
    * Creates the cleanup service.
@@ -51,6 +57,7 @@ public class TourCleanupService {
    * @param customerRepository customers
    * @param ownerRepository company owners
    * @param transactions runs cleanup atomically
+   * @param records what the walkthrough created; nothing else is ever deleted
    */
   public TourCleanupService(
       InvoiceRepository invoiceRepository,
@@ -60,7 +67,8 @@ public class TourCleanupService {
       ArticleRepository articleRepository,
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository,
-      TransactionTemplate transactions) {
+      TransactionTemplate transactions,
+      TourRecords records) {
     this.invoiceRepository = invoiceRepository;
     this.historyRepository = historyRepository;
     this.templateRepository = templateRepository;
@@ -69,6 +77,7 @@ public class TourCleanupService {
     this.customerRepository = customerRepository;
     this.ownerRepository = ownerRepository;
     this.transactions = transactions;
+    this.records = records;
   }
 
   /**
@@ -87,13 +96,14 @@ public class TourCleanupService {
   }
 
   private TourCleanupResult doCleanup(TourCleanupRequest request) {
-    Invoice invoice = findValid(request.invoiceId());
+    Invoice invoice = tourDocument(request.invoiceId());
     if (invoice != null && invoice.getDocumentStatusId() != DocumentStatus.DRAFT) {
       throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
     }
 
-    Invoice offer = findValid(request.offerId());
-    if (offer != null) {
+    Invoice offer = tourDocument(request.offerId());
+    boolean offerDeleted = false;
+    if (offer != null && (invoice == null || offer.getId() != invoice.getId())) {
       if (DocumentType.isBookkeepingRecord(offer.getDocumentTypeId())) {
         throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
       }
@@ -103,53 +113,52 @@ public class TourCleanupService {
       if (emailed) {
         throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
       }
-      int targetId = offer.getConvertedToInvoiceId();
-      if (targetId > 0) {
-        Invoice target = invoiceRepository.findById(targetId);
-        if (target != null && target.getDocumentStatusId() != DocumentStatus.DRAFT) {
-          throw new DocumentStateException(ErrorCode.DELETE_NOT_DRAFT.with());
-        }
+      if (offerMayGo(offer, invoice)) {
+        invoiceRepository.clearConvertedLink(offer.getId());
+        deleteDocumentAndClone(offer, false);
+        records.forget(TourRecords.Kind.DOCUMENT, offer.getId());
+        offerDeleted = true;
       }
     }
 
-    boolean offerDeleted = false;
-    if (offer != null) {
-      invoiceRepository.clearConvertedLink(offer.getId());
-      deleteDocumentAndClone(offer, false);
-      offerDeleted = true;
-    }
-
     boolean invoiceDeleted = false;
-    if (invoice != null && (offer == null || invoice.getId() != offer.getId())) {
+    if (invoice != null) {
+      // atomic: refuses (and rolls the offer back) if the draft was issued in the meantime
       deleteDocumentAndClone(invoice, true);
+      records.forget(TourRecords.Kind.DOCUMENT, invoice.getId());
       invoiceDeleted = true;
     }
 
     boolean serviceDeleted = false;
-    if (isPositive(request.serviceId())
+    if (records.contains(TourRecords.Kind.SERVICE, request.serviceId())
         && serviceRepository.findById(request.serviceId()) != null) {
       serviceRepository.delete(request.serviceId());
+      records.forget(TourRecords.Kind.SERVICE, request.serviceId());
       serviceDeleted = true;
     }
 
     boolean articleDeleted = false;
-    if (isPositive(request.articleId())
+    if (records.contains(TourRecords.Kind.ARTICLE, request.articleId())
         && articleRepository.findById(request.articleId()) != null) {
       articleRepository.delete(request.articleId());
+      records.forget(TourRecords.Kind.ARTICLE, request.articleId());
       articleDeleted = true;
     }
 
     boolean customerDeleted = false;
-    if (isPositive(request.customerId())
+    if (records.contains(TourRecords.Kind.CUSTOMER, request.customerId())
         && customerRepository.findById(request.customerId()) != null
         && invoiceRepository.findByCustomerId(request.customerId()).isEmpty()) {
       customerRepository.delete(request.customerId());
+      records.forget(TourRecords.Kind.CUSTOMER, request.customerId());
       customerDeleted = true;
     }
 
     boolean ownerDeleted = false;
-    if (isPositive(request.ownerId()) && ownerRepository.findById(request.ownerId()) != null) {
+    if (records.contains(TourRecords.Kind.OWNER, request.ownerId())
+        && ownerRepository.findById(request.ownerId()) != null) {
       ownerRepository.delete(request.ownerId());
+      records.forget(TourRecords.Kind.OWNER, request.ownerId());
       ownerDeleted = true;
     }
 
@@ -162,12 +171,24 @@ public class TourCleanupService {
         ownerDeleted);
   }
 
-  private Invoice findValid(Integer id) {
-    return isPositive(id) ? invoiceRepository.findById(id) : null;
+  /**
+   * Whether the walkthrough's offer may be deleted: as a draft, or after its conversion together
+   * with the invoice draft it became (deleted in the same transaction, which refuses if that
+   * invoice was issued meanwhile). An offer that was sent, accepted without conversion or converted
+   * into another document stays.
+   */
+  private static boolean offerMayGo(Invoice offer, Invoice invoice) {
+    if (offer.getDocumentStatusId() == DocumentStatus.DRAFT) {
+      return true;
+    }
+    return offer.getDocumentStatusId() == DocumentStatus.CONVERTED
+        && invoice != null
+        && offer.getConvertedToInvoiceId() == invoice.getId();
   }
 
-  private static boolean isPositive(Integer id) {
-    return id != null && id > 0;
+  /** A document the walkthrough created, or {@code null} for any other id. */
+  private Invoice tourDocument(Integer id) {
+    return records.contains(TourRecords.Kind.DOCUMENT, id) ? invoiceRepository.findById(id) : null;
   }
 
   private void deleteDocumentAndClone(Invoice document, boolean requireDraft) {

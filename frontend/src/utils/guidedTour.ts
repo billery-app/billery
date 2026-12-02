@@ -4,6 +4,7 @@ import { INVOICE, OFFER } from '../data/documentTypes.ts'
 import { ACCEPTED } from './documentStatus.ts'
 import ownerAPI from '../services/ownerService.js'
 import tourService from '../services/tourService.js'
+import { tourMarker } from '../services/tourMarker.js'
 
 /**
  * Interactive onboarding walkthrough (#78): directly linked from the introductory tour, guiding
@@ -225,6 +226,7 @@ export function startGuidedTour(
   const generation = startGeneration
   onEndCallback = options.onEnd || null
   guidedTourState.active = true
+  tourMarker.active = true
   guidedTourState.stepIndex = 0
   guidedTourState.collapsed = false
   guidedTourState.ownerExistedBefore = false
@@ -260,6 +262,7 @@ export function stopGuidedTour(): void {
   if (!guidedTourState.active) return
   startGeneration += 1
   guidedTourState.active = false
+  tourMarker.active = false
   guidedTourState.collapsed = false
   const callback = onEndCallback
   onEndCallback = null
