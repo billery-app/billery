@@ -115,6 +115,28 @@ class SaasLegalTest extends SaasApiTestBase {
   }
 
   @Test
+  void acceptingAtTheSameTimeRecordsOnce() throws Exception {
+    admin("INSERT INTO tenant (id, name) VALUES (900, 'Neunhundert')");
+    String owner = token(idpA, "legal-four", "vier@example.com");
+    member(userId(owner), 900, "OWNER");
+    String accept = "{\"termsVersion\":\"2027-01\",\"dpaVersion\":\"1.1\"}";
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+    try {
+      List<java.util.concurrent.Future<Reply>> replies = new ArrayList<>();
+      for (int i = 0; i < 8; i++) {
+        replies.add(
+            pool.submit(() -> call("POST", "/api/tenant/legal/accept", owner, 900, accept)));
+      }
+      for (var reply : replies) {
+        assertEquals(200, reply.get().status());
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+    assertEquals(List.of("LEGAL_ACCEPTED|terms=2027-01;dpa=1.1"), audit(900));
+  }
+
+  @Test
   void withoutAnOwnerConnectionNobodyIsTold() throws Exception {
     String owner = token(idpA, "legal-none", "keiner@example.com");
     member(userId(owner), 3, "OWNER");

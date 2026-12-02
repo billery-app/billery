@@ -28,6 +28,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Profile("saas")
 public class LegalAcceptance {
 
+  /** The advisory lock space of acceptances ("LEGA"), the company is the second key. */
+  private static final int LOCK_SPACE = 0x4C454741;
+
   private final LegalDocuments documents;
   private final TenantAuditLog audit;
   private final JdbcClient jdbc;
@@ -94,7 +97,8 @@ public class LegalAcceptance {
 
   /**
    * The owner accepts the current versions for the active tenant (after a new version came out).
-   * Accepting what is already accepted changes nothing.
+   * Accepting what is already accepted changes nothing, also when two requests arrive at once (a
+   * transaction-scoped advisory lock per company serialises check and record).
    *
    * @param termsVersion the terms version the owner ticked
    * @param dpaVersion the AV-Vertrag version the owner ticked
@@ -107,6 +111,12 @@ public class LegalAcceptance {
     if (documents.acceptanceRequired()) {
       transactions.executeWithoutResult(
           status -> {
+            // two clicks at the same time must not both find "not yet" and write twice
+            jdbc.sql("SELECT pg_advisory_xact_lock(:space, :tenant)")
+                .param("space", LOCK_SPACE)
+                .param("tenant", Permissions.tenant())
+                .query(String.class)
+                .single();
             if (!acceptedCurrent()) {
               record();
             }

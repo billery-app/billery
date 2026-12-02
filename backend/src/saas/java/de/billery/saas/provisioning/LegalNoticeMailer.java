@@ -36,6 +36,12 @@ import org.springframework.transaction.support.TransactionTemplate;
  * MAIL_*}), then {@link TenantAuditLog#LEGAL_NOTIFIED} with the versions for that company. A failed
  * mail rolls the record back, so the company is tried again an hour later. Nothing happens without
  * configured documents or without a system mail account.
+ *
+ * <p>Delivery is at least once, on purpose: the mails go out before the record is written, so if
+ * the record or the commit fails afterwards, the owners get the notice a second time an hour later.
+ * Recording first would turn a failed mail into a notice that is never sent; for a notice about new
+ * contract documents a rare duplicate is the better failure. The proof that matters is the
+ * acceptance, not the mail.
  */
 @Component
 @Profile("saas")
