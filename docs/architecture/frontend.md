@@ -735,12 +735,22 @@ and destructive actions; `--color-text` / `-strong` / `-muted` / `-subtle`; `--c
 tenant) replaces the roles, not the components.
 
 **The guard:** `styles/colorLiterals.spec.js` fails when a `.vue` file has a hex / `rgb()` / `hsl()` literal in
-its style blocks. The migration is finished, so `colorLiterals.baseline.json` is empty (`{}`); the
+its style blocks, or any stylesheet under `src/` but `tokens.css` has one (read from disk: Vitest hands
+CSS to `?raw` imports empty), so CSS moved out of a component (`<style scoped src="./X.css">`) stays
+checked. The migration is finished, so `colorLiterals.baseline.json` is empty (`{}`); the
 mechanism stays as a per-file allowance (`UPDATE_COLOR_BASELINE=1 npm run test:run -- colorLiterals`
 rewrites it, and the spec fails if a file is *below* its baseline until it is lowered). Use a role or add
 one to `tokens.css`. The document preview of the template editor is exempt (`TemplateThumbnail.vue`,
 `blockRegistry.ts`, `previewData.ts`): its colours come from the template and mirror the PDF (renderer
 parity); the sheet of the editor preview uses `--color-paper`, which stays white in every theme.
+
+**File sizes (#84):** `src/fileSizes.spec.js` allows a source file (`.vue` as a whole, `.js`, `.ts`;
+specs, `.d.ts` and `src/test/` excepted) at most 300 counted lines; blank and comment lines do not
+count. The larger files when the rule came in are in `src/fileSizes.baseline.json` and may only shrink
+(the spec fails below an entry until it is lowered: `UPDATE_FILE_SIZE_BASELINE=1 npm run test:run --
+fileSizes`). Cut along responsibilities: state and browser logic into a composable, pure data or
+calculations into `utils/<topic>/`, a section into a presentational subcomponent (props in, events out);
+public props / emits stay. The backend has the same rule (`FileSizeTest`).
 
 **Migration status:** every view and dialog is migrated: no colour literals, no own `.btn-*`,
 table or modal-shell copies in any component. The status pills `.status`, `.card`, `.btn-outline` and the
