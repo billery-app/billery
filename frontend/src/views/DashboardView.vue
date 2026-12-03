@@ -1,6 +1,7 @@
 <template>
   <div class="dashboard">
     <h1 class="dashboard-title nav-destination-page-title">{{ $t('dashboard.title') }}</h1>
+    <OverdueInvoices ref="overdue" @open="openInvoice" @changed="loadData" />
     
     <!-- Quick Stats Cards -->
     <div class="stats-grid">
@@ -61,7 +62,7 @@
       <!-- Invoices Widget -->
       <div class="widget">
         <div class="widget-header">
-          <h2>{{ tableTitle }}</h2>
+          <h2>{{ $t('dashboard.sentInvoices') }}</h2>
           <span class="badge" data-testid="list-total" :class="{ 'badge-paid': selectedFilter === 'paid', 'badge-unpaid': selectedFilter === 'unpaid' }">{{ listTotal }}</span>
         </div>
         <div class="widget-content">
@@ -234,6 +235,7 @@ import invoiceAPI from '../services/invoiceService.js'
 import CustomerCreateModal from '../components/CustomerCreateModal.vue'
 import DocumentModal from '../components/DocumentModal.vue'
 import DocumentViewModal from '../components/DocumentViewModal.vue'
+import OverdueInvoices from '../components/OverdueInvoices.vue'
 import ArticleServiceCreateModal from '../components/ArticleServiceCreateModal.vue'
 import { isInvoiceOverdue } from '../utils/documentStatus.ts'
 import { INVOICE, PARTED_INVOICE, FINAL_INVOICE, OFFER, COST_CALCULATION } from '../data/documentTypes.ts'
@@ -244,6 +246,8 @@ const stats = ref(null)
 /** @type {import('vue').Ref<import('@/api/types.js').InvoicePageDto>} */
 const listPage = ref({ items: [], total: 0 })
 const loadError = ref(null)
+/** The overdue card; reloaded with the rest. */
+const overdue = ref(null)
 let statisticsRequest = 0
 let listRequest = 0
 
@@ -347,10 +351,6 @@ const filteredTotal = computed(() => {
   if (selectedFilter.value === 'paid') return periodStats.value.paidRevenue
   if (selectedFilter.value === 'unpaid') return periodStats.value.unpaidRevenue
   return periodStats.value.totalRevenue
-})
-
-const tableTitle = computed(() => {
-  return t('dashboard.sentInvoices')
 })
 
 const invoicesLink = computed(() => {
@@ -491,22 +491,20 @@ async function loadList() {
 }
 
 /**
- * Loads everything the dashboard shows. The four requests are independent, so they run in
+ * Loads everything the dashboard shows. The five requests are independent, so they run in
  * parallel; each loader handles its own error, so one failing request doesn't blank the rest.
  */
 async function loadData() {
   isLoading.value = true
   try {
     loadError.value = null
-    await Promise.all([loadStatistics(), loadList(), loadArticles(), loadServices()])
+    await Promise.all([loadStatistics(), loadList(), loadArticles(), loadServices(), overdue.value?.load()])
   } finally {
     isLoading.value = false
   }
 }
 
-onMounted(() => {
-  loadData()
-})
+onMounted(loadData)
 
 watch(isoRange, (now, before) => {
   if (now.from === before.from && now.to === before.to) return

@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test'
 /**
  * The core write flows of the built product in a real browser (#24, threat model G11): a customer
  * and an invoice created through the forms, issued, paid in two parts, sent by mail, cancelled by
- * a credit note and exported for GoBD; an offer created and accepted. Like `smoke.spec.js` every
+ * a credit note and exported for GoBD; an invoice paid with "Bezahlt" in the list and undone (#72);
+ * an offer created and accepted. Like `smoke.spec.js` every
  * step fails on a console error, an uncaught exception or an /api response >= 400.
  *
  * Issued documents are retained by design (GoBD): run this against the empty CI database or a
@@ -44,12 +45,20 @@ function watch(page) {
       problems.push(`${response.status()} ${response.request().method()} ${url.pathname}`)
     }
   })
-  // Every confirmation of the flows is answered with yes, except the offer to copy a cancelled
-  // invoice as a new draft (that would leave a draft behind).
+  // The app asks with its own dialog (answer()); a browser confirm() left elsewhere is answered with
+  // yes, except the offer to copy a cancelled invoice as a new draft (that would leave a draft behind).
   page.on('dialog', dialog =>
     dialog.message().includes('Kopie der Rechnung') ? dialog.dismiss() : dialog.accept()
   )
   return problems
+}
+
+/** Answers the app's confirmation dialog (`ConfirmHost.vue`, #84). */
+async function answer(page, yes) {
+  const dialog = page.getByTestId('confirm-dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.getByTestId(yes ? 'confirm-ok' : 'confirm-cancel').click()
+  await expect(dialog).toHaveCount(0)
 }
 
 test.beforeAll(async ({ request }) => {
@@ -142,6 +151,7 @@ test('a customer and an invoice go through the whole lifecycle in the browser', 
   // Issue: the number is assigned now
   const bar = page.locator('.modal-footer .action-bar')
   await bar.getByRole('button', { name: 'Ausstellen' }).click()
+  await answer(page, true)
   await expect(statusBadge(page)).toHaveText('Gesendet')
   const title = await page.locator('.modal-header h2').textContent()
   invoiceNumber = title.match(/RE-\d{4}-\d{3,}/)[0]
@@ -180,6 +190,8 @@ test('a customer and an invoice go through the whole lifecycle in the browser', 
   // Cancel: a credit note with its own number
   await bar.getByRole('button', { name: 'Mehr' }).click()
   await page.getByRole('menuitem', { name: 'Stornieren' }).click()
+  await answer(page, true)
+  await answer(page, false) // no copy as a new draft
   await expect(statusBadge(page)).toHaveText('Storniert')
   await expect(page.locator('.modal-panel')).toContainText(`ST-${YEAR}-`)
   await page.keyboard.press('Escape')
@@ -197,6 +209,42 @@ test('a customer and an invoice go through the whole lifecycle in the browser', 
   expect(zip.includes(Buffer.from('index.xml')), 'with the GDPdU description').toBe(true)
   expect(zip.includes(Buffer.from(invoiceNumber)), 'with the invoice').toBe(true)
 
+  expect(problems).toEqual([])
+})
+
+test('an open invoice is paid with one click in the list and undone (#72)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const customer = await page.request.post('/api/customers', {
+    headers,
+    data: { firstName: `Bezahlt${STAMP}`, lastName: 'Schnell', postalCode: '12345', city: 'Teststadt', street: 'Weg', houseNumber: 1 }
+  })
+  expect(customer.ok(), 'creating the customer failed').toBeTruthy()
+  const draft = await page.request.post('/api/invoices', {
+    headers,
+    data: {
+      customerId: (await customer.json()).id, documentTypeId: 1, invoiceDate: TODAY, dueDate: TODAY,
+      workStartDate: TODAY, taxRate: 19,
+      items: [{ itemType: 'service', itemName: `${MARKER} Pauschale`, quantity: 1, unit: 'Stk', unitPrice: 100, taxRate: 19, children: [] }]
+    }
+  })
+  expect(draft.ok(), 'creating the invoice failed').toBeTruthy()
+  const id = (await draft.json()).id
+  const issued = await page.request.patch(`/api/invoices/${id}/status`, { headers, data: { documentStatusId: 2 } })
+  expect(issued.ok(), 'issuing the invoice failed').toBeTruthy()
+  const number = (await issued.json()).invoiceNumber
+
+  await page.goto('/invoices?type=invoice')
+  const row = page.locator('tbody tr', { hasText: number })
+  await row.getByTestId('quick-pay').click()
+  await expect(page.getByTestId('toast').first()).toContainText(`${number}: 119,00 € als bezahlt erfasst`)
+  await expect(row.locator('.status')).toHaveText('Bezahlt')
+  await expect(page.locator('.modal-backdrop'), 'the click does not open the document').toHaveCount(0)
+
+  await page.getByTestId('toast-action').first().click()
+  await expect(page.getByTestId('toast').last()).toContainText(`${number}: Zahlung storniert`)
+  await expect(row.locator('.status')).toHaveText('Gesendet')
+  await expect(row.getByTestId('quick-pay')).toBeVisible()
   expect(problems).toEqual([])
 })
 

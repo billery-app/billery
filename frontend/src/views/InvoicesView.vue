@@ -78,6 +78,7 @@
             <span :class="['status', dt.statusClass(invoice.documentStatusId)]">
               {{ dt.statusText(invoice.documentTypeId, invoice.documentStatusId) }}
             </span>
+            <QuickPayButton :invoice="invoice" />
           </td>
         </tr>
       </tbody>
@@ -135,15 +136,18 @@ import articleAPI from '../services/articleService.js'
 import DocumentModal from '../components/DocumentModal.vue'
 import DocumentViewModal from '../components/DocumentViewModal.vue'
 import ConvertModal from '../components/ConvertModal.vue'
+import QuickPayButton from '../components/QuickPayButton.vue'
+import { askConfirm } from '../composables/useConfirm.ts'
+import { paymentChanges } from '../utils/paymentEvents.ts'
 import { useDocumentType } from '../composables/useDocumentType.js'
-import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, SENT, PAID, CANCELLED, CONVERTED, ACCEPTED } from '../utils/documentStatus.ts'
+import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, CANCELLED, CONVERTED } from '../utils/documentStatus.ts'
 import { INVOICE as _INVOICE, OFFER as _OFFER, COST_CALCULATION as _COST_CALCULATION, isBookkeepingRecord } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documentConversion.js'
 import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/guidedTour.ts'
 
 export default {
   name: 'InvoicesView',
-  components: { DocumentModal, DocumentViewModal, ConvertModal },
+  components: { DocumentModal, DocumentViewModal, ConvertModal, QuickPayButton },
   data() {
     return {
       // not shown: the debounce timer of the search, the number of the latest list request (an
@@ -181,11 +185,8 @@ export default {
       INVOICE: _INVOICE,
       OFFER: _OFFER,
       COST_CALCULATION: _COST_CALCULATION,
-      SENT,
-      PAID,
       CANCELLED,
-      CONVERTED,
-      ACCEPTED
+      CONVERTED
     }
   },
   computed: {
@@ -260,6 +261,8 @@ export default {
   },
   async mounted() {
     this.setupRouteWatch()
+    // "Bezahlt" and its undo; with an "Offen" filter the row (and its button) is gone by the undo
+    this.$watch(() => paymentChanges.value, () => this.loadInvoices())
     window.addEventListener(TOUR_CLEANUP_EVENT, this.onTourCleanedUp)
     // Apply tab / filter / year from the URL first, so the first page is loaded with them.
     this.handleRouteQuery()
@@ -268,9 +271,7 @@ export default {
   },
   beforeUnmount() {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.onTourCleanedUp)
-    if (this.routeWatcher) {
-      this.routeWatcher()
-    }
+    this.routeWatcher?.()
     clearTimeout(this.searchTimer)
   },
   methods: {
@@ -424,7 +425,7 @@ export default {
       this.loadInvoices()
     },
     async deleteInvoice(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
+      if (!(await askConfirm({ message: this.$t('common.confirmDelete'), confirmLabel: this.$t('common.delete'), danger: true }))) return
       try {
         await invoiceAPI.deleteInvoice(id)
         if (this.selectedInvoiceId === id) this.showInvoiceModal = false
