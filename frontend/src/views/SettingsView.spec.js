@@ -50,14 +50,20 @@ describe('SettingsView', () => {
     expect(wrapper.findAll('.settings-section').every(s => s.find('.settings-grid').exists())).toBe(true)
   })
 
-  it('groups the self-hosted areas under Allgemein, Daten and Weitere Einstellungen', () => {
+  it('groups the self-hosted areas under Unternehmen, Dokumente & Versand, Daten and App', () => {
     const wrapper = mountWithRouter()
     expect(wrapper.findAll('.section-title').map(el => el.text())).toEqual([
-      'Allgemein',
+      'Unternehmen',
+      'Dokumente & Versand',
       'Daten',
-      'Weitere Einstellungen'
+      'App'
     ])
-    expect(cardIds(wrapper)).toEqual(['owners', 'templates', 'numbers', 'export', 'mail', 'language', 'profile', 'updates', 'help'])
+    expect(cardIds(wrapper)).toEqual([
+      'owners',
+      'templates', 'numbers', 'mail', 'reminders', 'recurring', 'documentLanguage', 'incoming',
+      'export', 'taxAdvisor', 'move',
+      'language', 'updates', 'help'
+    ])
   })
 
   it('links the cards to their pages', () => {
@@ -72,7 +78,7 @@ describe('SettingsView', () => {
   it('shows the cards in the interface language (#15)', async () => {
     applyLanguage('en')
     const wrapper = mountWithRouter()
-    expect(wrapper.findAll('.section-title').map(el => el.text())).toEqual(['General', 'Data', 'More settings'])
+    expect(wrapper.findAll('.section-title').map(el => el.text())).toEqual(['Company', 'Documents & sending', 'Data', 'App'])
     expect(wrapper.get('[data-testid="settings-card-export"] .card-title').text()).toBe('Data & export')
     applyLanguage('de')
     await wrapper.vm.$nextTick()
@@ -88,7 +94,12 @@ describe('SettingsView', () => {
     const wrapper = mountWithRouter()
     const upcoming = wrapper.findAll('.settings-card.is-disabled')
     expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
-      'Benutzer & Profil Demnächst verfügbar'
+      'Mahnungen Demnächst verfügbar',
+      'Wiederkehrende Rechnungen Demnächst verfügbar',
+      'Dokumentsprache Demnächst verfügbar',
+      'E-Rechnungen empfangen Demnächst verfügbar',
+      'Steuerberatung Demnächst verfügbar',
+      'Umzug Demnächst verfügbar'
     ])
     upcoming.forEach(card => {
       expect(card.attributes('aria-disabled')).toBe('true')

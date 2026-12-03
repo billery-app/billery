@@ -8,16 +8,21 @@ import { t } from '../i18n/index.js'
  * sub-page under `/settings/<id>` that shows the area's component (`SettingsAreaView`).
  * `available()` decides whether the card is shown and whether its sub-page may be opened; the
  * overview and the router guard both ask it, so a hidden area cannot be reached by its address
- * either. Areas with `upcoming: true` are shown as disabled "Demnächst verfügbar" cards.
+ * either. Areas with `upcoming: true` are shown as disabled "Demnächst verfügbar" cards: the
+ * planned features (issues #69-#81), described loosely on purpose so the plan can still change.
+ *
+ * Groups, by how often they are needed: Unternehmen (who issues the documents), Dokumente & Versand
+ * (what the documents look like and how they go out), Daten (what leaves Billery), App (the
+ * software itself).
  *
  * The titles are the names the documentation uses ("Einstellungen → Team & Zugriff"); they come from
  * the message files (`settings.areas.<id>.title`), so they follow the interface language.
  */
 export const SETTINGS_GROUPS = [
   {
-    id: 'general',
+    id: 'company',
     get title() {
-      return t('settings.groups.general')
+      return t('settings.groups.company')
     },
     areas: [
       {
@@ -31,6 +36,40 @@ export const SETTINGS_GROUPS = [
           return t('settings.areas.owners.description')
         }
       },
+      {
+        id: 'team',
+        to: '/settings/team',
+        icon: '👥',
+        get title() {
+          return t('settings.areas.team.title')
+        },
+        get description() {
+          return t('settings.areas.team.description')
+        },
+        // SaaS: the team is managed by the owners and admins of the company
+        available: () => isSaas() && ['OWNER', 'ADMIN'].includes(activeRole())
+      },
+      {
+        id: 'account',
+        to: '/settings/account',
+        icon: '🔑',
+        get title() {
+          return t('settings.areas.account.title')
+        },
+        get description() {
+          return t('settings.areas.account.description')
+        },
+        // SaaS: every role sees who is signed in where
+        available: () => isSaas()
+      }
+    ]
+  },
+  {
+    id: 'documents',
+    get title() {
+      return t('settings.groups.documents')
+    },
+    areas: [
       {
         id: 'templates',
         to: '/templates',
@@ -56,30 +95,61 @@ export const SETTINGS_GROUPS = [
         available: () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
       },
       {
-        id: 'account',
-        to: '/settings/account',
-        icon: '🔑',
+        id: 'mail',
+        to: '/settings/mail',
+        icon: '✉️',
         get title() {
-          return t('settings.areas.account.title')
+          return t('settings.areas.mail.title')
         },
         get description() {
-          return t('settings.areas.account.description')
+          return t('settings.areas.mail.description')
         },
-        // SaaS: every role sees who is signed in where
-        available: () => isSaas()
+        // SaaS: the company's mail accounts are managed by its owners and admins
+        available: () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
       },
       {
-        id: 'team',
-        to: '/settings/team',
-        icon: '👥',
+        id: 'reminders',
+        upcoming: true,
+        icon: '⏰',
         get title() {
-          return t('settings.areas.team.title')
+          return t('settings.areas.reminders.title')
         },
         get description() {
-          return t('settings.areas.team.description')
+          return t('settings.areas.reminders.description')
+        }
+      },
+      {
+        id: 'recurring',
+        upcoming: true,
+        icon: '🔁',
+        get title() {
+          return t('settings.areas.recurring.title')
         },
-        // SaaS: the team is managed by the owners and admins of the company
-        available: () => isSaas() && ['OWNER', 'ADMIN'].includes(activeRole())
+        get description() {
+          return t('settings.areas.recurring.description')
+        }
+      },
+      {
+        id: 'documentLanguage',
+        upcoming: true,
+        icon: '🗣️',
+        get title() {
+          return t('settings.areas.documentLanguage.title')
+        },
+        get description() {
+          return t('settings.areas.documentLanguage.description')
+        }
+      },
+      {
+        id: 'incoming',
+        upcoming: true,
+        icon: '📥',
+        get title() {
+          return t('settings.areas.incoming.title')
+        },
+        get description() {
+          return t('settings.areas.incoming.description')
+        }
       }
     ]
   },
@@ -112,28 +182,37 @@ export const SETTINGS_GROUPS = [
         },
         // the H2 file database of the desktop app; a server is backed up by its operator
         available: () => session.desktop
+      },
+      {
+        id: 'taxAdvisor',
+        upcoming: true,
+        icon: '🤝',
+        get title() {
+          return t('settings.areas.taxAdvisor.title')
+        },
+        get description() {
+          return t('settings.areas.taxAdvisor.description')
+        }
+      },
+      {
+        id: 'move',
+        upcoming: true,
+        icon: '🚚',
+        get title() {
+          return t('settings.areas.move.title')
+        },
+        get description() {
+          return t('settings.areas.move.description')
+        }
       }
     ]
   },
   {
-    id: 'more',
+    id: 'app',
     get title() {
-      return t('settings.groups.more')
+      return t('settings.groups.app')
     },
     areas: [
-      {
-        id: 'mail',
-        to: '/settings/mail',
-        icon: '✉️',
-        get title() {
-          return t('settings.areas.mail.title')
-        },
-        get description() {
-          return t('settings.areas.mail.description')
-        },
-        // SaaS: the company's mail accounts are managed by its owners and admins
-        available: () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
-      },
       {
         id: 'language',
         to: '/settings/language',
@@ -143,17 +222,6 @@ export const SETTINGS_GROUPS = [
         },
         get description() {
           return t('settings.areas.language.description')
-        }
-      },
-      {
-        id: 'profile',
-        upcoming: true,
-        icon: '🪪',
-        get title() {
-          return t('settings.areas.profile.title')
-        },
-        get description() {
-          return t('settings.areas.profile.description')
         }
       },
       {

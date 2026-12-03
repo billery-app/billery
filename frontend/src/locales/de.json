@@ -24,9 +24,10 @@
     "back": "‹ Einstellungen",
     "upcoming": "Demnächst verfügbar",
     "groups": {
-      "general": "Allgemein",
+      "company": "Unternehmen",
+      "documents": "Dokumente & Versand",
       "data": "Daten",
-      "more": "Weitere Einstellungen"
+      "app": "App"
     },
     "areas": {
       "owners": {
@@ -61,10 +62,6 @@
         "title": "Sprache",
         "description": "Sprache der Oberfläche"
       },
-      "profile": {
-        "title": "Benutzer & Profil",
-        "description": "Persönliche Einstellungen und Profil"
-      },
       "updates": {
         "title": "Updates",
         "description": "Installierte Version und neue Versionen"
@@ -80,6 +77,30 @@
       "numbers": {
         "title": "Nummernkreise",
         "description": "Präfixe der Rechnungs-, Angebots- und weiterer Dokumentnummern"
+      },
+      "reminders": {
+        "title": "Mahnungen",
+        "description": "Zahlungserinnerungen und Mahnstufen"
+      },
+      "recurring": {
+        "title": "Wiederkehrende Rechnungen",
+        "description": "Rechnungen in festen Abständen vorbereiten"
+      },
+      "documentLanguage": {
+        "title": "Dokumentsprache",
+        "description": "Dokumente auch in anderen Sprachen"
+      },
+      "incoming": {
+        "title": "E-Rechnungen empfangen",
+        "description": "Eingehende E-Rechnungen ansehen und ablegen"
+      },
+      "taxAdvisor": {
+        "title": "Steuerberatung",
+        "description": "Daten für die Steuerberatung bereitstellen"
+      },
+      "move": {
+        "title": "Umzug",
+        "description": "Daten zwischen Desktop, Server und Online übertragen"
       }
     },
     "version": "Billery-Version {version}"

@@ -24,9 +24,10 @@
     "back": "‹ Settings",
     "upcoming": "Coming soon",
     "groups": {
-      "general": "General",
+      "company": "Company",
+      "documents": "Documents & sending",
       "data": "Data",
-      "more": "More settings"
+      "app": "App"
     },
     "areas": {
       "owners": {
@@ -61,10 +62,6 @@
         "title": "Language",
         "description": "Language of the user interface"
       },
-      "profile": {
-        "title": "User & profile",
-        "description": "Personal settings and profile"
-      },
       "updates": {
         "title": "Updates",
         "description": "Installed version and new versions"
@@ -80,6 +77,30 @@
       "numbers": {
         "title": "Number ranges",
         "description": "Prefixes of invoice, offer and other document numbers"
+      },
+      "reminders": {
+        "title": "Reminders",
+        "description": "Payment reminders and dunning levels"
+      },
+      "recurring": {
+        "title": "Recurring invoices",
+        "description": "Prepare invoices at fixed intervals"
+      },
+      "documentLanguage": {
+        "title": "Document language",
+        "description": "Documents in other languages too"
+      },
+      "incoming": {
+        "title": "Receive e-invoices",
+        "description": "View and file incoming e-invoices"
+      },
+      "taxAdvisor": {
+        "title": "Tax adviser",
+        "description": "Provide data for your tax adviser"
+      },
+      "move": {
+        "title": "Move",
+        "description": "Transfer data between desktop, server and online"
       }
     },
     "version": "Billery version {version}"
