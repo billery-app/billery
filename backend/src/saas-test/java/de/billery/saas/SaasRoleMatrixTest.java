@@ -135,6 +135,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "POST /api/invoices/{id}/clone",
           "POST /api/invoices/{id}/mail",
           "POST /api/invoices/{id}/payments",
+          "POST /api/invoices/{id}/payments/full",
           "POST /api/invoices/{id}/payments/{paymentId}/reverse",
           "POST /api/invoices/{id}/unarchive",
           "POST /api/owners",

@@ -3,7 +3,6 @@ package de.billery.api.controller;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.InvoicePageDto;
-import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
 import de.billery.api.error.UserMessage;
@@ -12,7 +11,6 @@ import de.billery.data.DatabaseException;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
-import de.billery.data.Payment;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentStrategyRegistry;
 import de.billery.document.DocumentType;
@@ -410,48 +408,6 @@ public class InvoiceController {
   @PostMapping("/{id}/cancel")
   public InvoiceDto cancelInvoice(@PathVariable Integer id) {
     return convertToDto(lifecycleService.cancel(id));
-  }
-
-  /**
-   * Lists the payments of a document, reversals included.
-   *
-   * @param id the document
-   * @return the payments, oldest first
-   */
-  @GetMapping("/{id}/payments")
-  public List<Payment> getPayments(@PathVariable Integer id) {
-    requireDocument(id);
-    return paymentRepository.findByInvoiceId(id);
-  }
-
-  /**
-   * Records a payment for an issued, open invoice; the status follows from the paid sum.
-   *
-   * @param id the invoice
-   * @param body date, amount and optional details
-   * @return the saved payment
-   */
-  @PostMapping("/{id}/payments")
-  public Payment recordPayment(@PathVariable Integer id, @RequestBody PaymentRequest body) {
-    return lifecycleService.recordPayment(
-        id,
-        body.paymentDate(),
-        body.amount(),
-        body.paymentMethod(),
-        body.reference(),
-        body.notes());
-  }
-
-  /**
-   * Reverses a mistaken payment with a negative counter-entry (payments are never deleted).
-   *
-   * @param id the invoice
-   * @param paymentId the payment to reverse
-   * @return the reversal row
-   */
-  @PostMapping("/{id}/payments/{paymentId}/reverse")
-  public Payment reversePayment(@PathVariable Integer id, @PathVariable Integer paymentId) {
-    return lifecycleService.reversePayment(id, paymentId);
   }
 
   /**

@@ -148,8 +148,9 @@ class EquipmentUsageTest {
     // Not paid in full, so none of these count.
     issue(invoice(LocalDate.of(2026, 5, 1), line("service", drilling, "1", "1000")));
     int partlyPaid = issue(invoice(LocalDate.of(2026, 5, 2), line("service", coring, "1", "400")));
-    invoices.recordPayment(
-        partlyPaid, new PaymentRequest(LocalDate.of(2026, 5, 3), bd(100), "Bar", "", ""));
+    TestWiring.paymentController()
+        .recordPayment(
+            partlyPaid, new PaymentRequest(LocalDate.of(2026, 5, 3), bd(100), "Bar", "", ""));
     invoice(LocalDate.of(2026, 5, 4), line("service", drilling, "1", "2000"));
     int offer =
         document(DocumentType.OFFER, LocalDate.of(2026, 5, 5), line("service", drilling, "1", "9"));
@@ -374,6 +375,7 @@ class EquipmentUsageTest {
   private void pay(int id) {
     issue(id);
     BigDecimal gross = invoices.getInvoice(id).getBody().grossAmount();
-    invoices.recordPayment(id, new PaymentRequest(LocalDate.of(2026, 6, 1), gross, "Bar", "", ""));
+    TestWiring.paymentController()
+        .recordPayment(id, new PaymentRequest(LocalDate.of(2026, 6, 1), gross, "Bar", "", ""));
   }
 }

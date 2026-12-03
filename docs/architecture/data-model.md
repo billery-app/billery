@@ -232,7 +232,15 @@ stateDiagram-v2
   (negative amount, `reverses_payment_id`). Status SENT / PARTIALLY_PAID / PAID
   and `paid_date` (date of the last payment) are derived from the sum; the
   amount may not exceed the open gross amount. `PATCH /status` → PAID needs a
-  `paymentDate` and records the open amount as one payment.
+  `paymentDate` and records the open amount as one payment; so does
+  `POST /api/invoices/{id}/payments/full` ("Bezahlt" in the list and on the
+  dashboard, #72), which returns the payment so the SPA can offer "Rückgängig"
+  (a reversal). Every write of one invoice (issue, payment, reversal, cancel,
+  draft delete) first locks its row (`PaymentRepository.lockInvoice`,
+  `SELECT … FOR UPDATE`, in `InvoiceLifecycleService.require`), so two
+  simultaneous "Bezahlt" clicks read the open amount in turn and pay once
+  (`DocumentLifecycleTest.simultaneousFullPaymentsPayOnlyOnce`; without the lock
+  an invoice was paid up to six times).
 - **Cancel** (`POST /cancel`, or `PATCH /status` → CANCELLED): creates a
   `CREDIT_NOTE` (type 6) with its own `ST` number, dated today, with the
   original's items, tax rate and service period, `cancels_invoice_id` pointing

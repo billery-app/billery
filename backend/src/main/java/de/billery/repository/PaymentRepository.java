@@ -106,6 +106,24 @@ public class PaymentRepository extends BaseRepository {
   }
 
   /**
+   * Locks the invoice row until the transaction ends ({@code SELECT ... FOR UPDATE}), so payments,
+   * reversals, issuing and cancelling of one invoice run one after the other: two "Bezahlt" clicks
+   * at the same time read the open amount in turn and never pay twice. Must run inside a
+   * transaction.
+   *
+   * @param invoiceId the invoice
+   */
+  public void lockInvoice(int invoiceId) {
+    run(
+        "lockInvoice",
+        () ->
+            jdbc.sql("SELECT id FROM invoice WHERE id = :id FOR UPDATE")
+                .param("id", invoiceId)
+                .query(Integer.class)
+                .list());
+  }
+
+  /**
    * Finds one payment.
    *
    * @param id the payment id

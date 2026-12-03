@@ -232,6 +232,67 @@ class DocumentLifecycleTest {
                     dto(INVOICE, customerId, null, item(1, 10)), issued.invoiceNumber() + "/")));
   }
 
+  /** "Bezahlt" with one click (#72): the open amount, refused a second time, undone by reversal. */
+  @Test
+  void aFullPaymentPaysTheOpenAmountOnceAndIsUndoneByAReversal() {
+    saveOwner(false);
+    int id = issue(create(INVOICE, item(1, 100)).id()).id();
+    TestWiring.paymentController().recordPayment(id, payment(LocalDate.now(), "19.00"));
+    LocalDate today = LocalDate.now();
+
+    Payment full =
+        TestWiring.paymentController()
+            .recordFullPayment(id, new de.billery.api.dto.FullPaymentRequest(today));
+    assertEquals(new BigDecimal("100.00"), full.amount());
+    assertEquals(today, full.paymentDate());
+    assertEquals(PAID, controller.getInvoice(id).getBody().documentStatusId());
+    assertThrows(
+        DocumentStateException.class,
+        () ->
+            TestWiring.paymentController()
+                .recordFullPayment(id, new de.billery.api.dto.FullPaymentRequest(today)),
+        "a paid invoice is not paid again");
+
+    TestWiring.paymentController().reversePayment(id, full.id());
+    assertEquals(PARTIALLY_PAID, controller.getInvoice(id).getBody().documentStatusId());
+  }
+
+  /** Two "Bezahlt" clicks at the same time: the invoice row is locked, one pays, one is refused. */
+  @Test
+  void simultaneousFullPaymentsPayOnlyOnce() throws Exception {
+    saveOwner(false);
+    int id = issue(create(INVOICE, item(1, 100)).id()).id();
+    var request = new de.billery.api.dto.FullPaymentRequest(LocalDate.now());
+    var start = new java.util.concurrent.CountDownLatch(1);
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+    try {
+      List<java.util.concurrent.Future<Boolean>> results = new java.util.ArrayList<>();
+      for (int i = 0; i < 6; i++) {
+        results.add(
+            pool.submit(
+                () -> {
+                  start.await();
+                  try {
+                    TestWiring.paymentController().recordFullPayment(id, request);
+                    return true;
+                  } catch (DocumentStateException refused) {
+                    return false;
+                  }
+                }));
+      }
+      start.countDown();
+      int paid = 0;
+      for (var result : results) {
+        paid += result.get() ? 1 : 0;
+      }
+      assertEquals(1, paid, "exactly one click pays");
+    } finally {
+      pool.shutdownNow();
+    }
+    assertEquals(1, TestWiring.paymentController().getPayments(id).size());
+    assertEquals(new BigDecimal("119.00"), controller.getInvoice(id).getBody().paidAmount());
+  }
+
   @Test
   void paymentsDeriveTheStatusAndAreReversedNotDeleted() {
     saveOwner(false);
@@ -240,7 +301,7 @@ class DocumentLifecycleTest {
     LocalDate firstDay = LocalDate.now().minusDays(3);
     LocalDate secondDay = LocalDate.now().minusDays(1);
 
-    Payment first = controller.recordPayment(id, payment(firstDay, "50.00"));
+    Payment first = TestWiring.paymentController().recordPayment(id, payment(firstDay, "50.00"));
     InvoiceDto partly = controller.getInvoice(id).getBody();
     assertEquals(PARTIALLY_PAID, partly.documentStatusId());
     assertEquals(new BigDecimal("50.00"), partly.paidAmount());
@@ -248,22 +309,25 @@ class DocumentLifecycleTest {
 
     assertThrows(
         DocumentStateException.class,
-        () -> controller.recordPayment(id, payment(secondDay, "69.01")),
+        () -> TestWiring.paymentController().recordPayment(id, payment(secondDay, "69.01")),
         "more than the open amount");
     assertThrows(
-        DocumentStateException.class, () -> controller.recordPayment(id, payment(secondDay, "0")));
+        DocumentStateException.class,
+        () -> TestWiring.paymentController().recordPayment(id, payment(secondDay, "0")));
 
-    controller.recordPayment(id, payment(secondDay, "69.00"));
+    TestWiring.paymentController().recordPayment(id, payment(secondDay, "69.00"));
     InvoiceDto paid = controller.getInvoice(id).getBody();
     assertEquals(PAID, paid.documentStatusId());
     assertEquals(secondDay, paid.paidDate(), "paid date is the date of the last payment");
 
-    Payment reversal = controller.reversePayment(id, first.id());
+    Payment reversal = TestWiring.paymentController().reversePayment(id, first.id());
     assertEquals(new BigDecimal("-50.00"), reversal.amount());
     assertEquals(first.id(), reversal.reversesPaymentId());
     assertEquals(PARTIALLY_PAID, controller.getInvoice(id).getBody().documentStatusId());
-    assertThrows(DocumentStateException.class, () -> controller.reversePayment(id, first.id()));
-    assertEquals(3, controller.getPayments(id).size(), "nothing is deleted");
+    assertThrows(
+        DocumentStateException.class,
+        () -> TestWiring.paymentController().reversePayment(id, first.id()));
+    assertEquals(3, TestWiring.paymentController().getPayments(id).size(), "nothing is deleted");
 
     List<String> actions =
         controller.getHistory(id).stream().map(DocumentHistoryEntry::action).toList();
@@ -292,7 +356,7 @@ class DocumentLifecycleTest {
   void cancellingCreatesAnIssuedCreditNoteThatReferencesTheInvoice() throws Exception {
     saveOwner(false);
     InvoiceDto invoice = issue(create(INVOICE, item(2, 25)).id());
-    controller.recordPayment(invoice.id(), payment(LocalDate.now(), "10.00"));
+    TestWiring.paymentController().recordPayment(invoice.id(), payment(LocalDate.now(), "10.00"));
 
     InvoiceDto creditNote = controller.cancelInvoice(invoice.id());
 
@@ -562,7 +626,8 @@ class DocumentLifecycleTest {
     saveOwner(false);
     create(INVOICE, item(1, 10)); // draft
     InvoiceDto partlyPaid = issue(create(INVOICE, item(2, 25)).id());
-    controller.recordPayment(partlyPaid.id(), payment(LocalDate.now(), "10.00"));
+    TestWiring.paymentController()
+        .recordPayment(partlyPaid.id(), payment(LocalDate.now(), "10.00"));
     InvoiceDto cancelled = issue(create(INVOICE, item(3, 7.5)).id());
     controller.cancelInvoice(cancelled.id()); // adds a credit note
     InvoiceDto archived = issue(create(INVOICE, item(1, 99)).id());

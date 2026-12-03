@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/payments/full": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordFullPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/mail": {
         parameters: {
             query?: never;
@@ -1326,6 +1342,10 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reversesPaymentId?: number;
+        };
+        FullPaymentRequest: {
+            /** Format: date */
+            paymentDate?: string;
         };
         Request: {
             /** Format: int32 */
@@ -2699,6 +2719,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    recordFullPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FullPaymentRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

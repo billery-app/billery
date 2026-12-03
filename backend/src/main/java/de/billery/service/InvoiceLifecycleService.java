@@ -1,7 +1,6 @@
 package de.billery.service;
 
 import de.billery.api.error.ErrorCode;
-import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import de.billery.data.InvoiceTemplate;
@@ -144,7 +143,10 @@ public class InvoiceLifecycleService {
         || invoice.getDocumentStatusId() != DocumentStatus.DRAFT) {
       throw new DocumentStateException(ErrorCode.INVOICE_ISSUE_NOT_DRAFT.with());
     }
-    checkMandatoryFields(invoice);
+    InvoiceIssueCheck.requireMandatoryFields(
+        invoice,
+        invoiceRepository.findItemsByInvoiceId(id),
+        () -> customerRepository.findById(invoice.getCustomerId()));
 
     String number = invoice.getDocumentNumber();
     if (number == null || number.isEmpty()) {
@@ -163,47 +165,6 @@ public class InvoiceLifecycleService {
     freezeSnapshot(invoice);
     historyRepository.log(id, DocumentHistoryRepository.ACTION_ISSUED, "Nummer " + number);
     return invoice;
-  }
-
-  private void checkMandatoryFields(Invoice invoice) {
-    if (invoice.getInvoiceDate() == null || invoice.getInvoiceDate().isEmpty()) {
-      throw new DocumentStateException(ErrorCode.INVOICE_DATE_MISSING.with());
-    }
-    if (invoice.getWorkStartDate() == null || invoice.getWorkStartDate().isEmpty()) {
-      throw new DocumentStateException(ErrorCode.INVOICE_SERVICE_DATE_MISSING.with());
-    }
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(invoice.getId());
-    if (items.isEmpty()) {
-      throw new DocumentStateException(ErrorCode.INVOICE_NO_ITEMS.with());
-    }
-    TaxTreatment treatment = TaxTreatment.parse(invoice.getTaxTreatment());
-    if (treatment.chargesVat()) {
-      checkRates(items);
-    }
-    if (treatment == TaxTreatment.TAX_EXEMPT && invoice.getTaxExemptionReason().isBlank()) {
-      throw new DocumentStateException(ErrorCode.INVOICE_EXEMPTION_REASON_MISSING.with());
-    }
-    if (treatment == TaxTreatment.REVERSE_CHARGE) {
-      Customer customer = customerRepository.findById(invoice.getCustomerId());
-      if (customer == null || customer.getTaxId() == null || customer.getTaxId().isBlank()) {
-        throw new DocumentStateException(ErrorCode.INVOICE_REVERSE_CHARGE_TAX_ID.with());
-      }
-    }
-  }
-
-  /** Every priced line of a STANDARD-taxed invoice must carry 19 % or 7 %. */
-  private static void checkRates(List<InvoiceItem> items) {
-    for (InvoiceItem item : items) {
-      boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(item.getItemType());
-      if (!isNote && !VatCalculator.isAllowedRate(item.getTaxRatePercent())) {
-        throw new DocumentStateException(
-            ErrorCode.INVOICE_TAX_RATE_NOT_ALLOWED.with(
-                "item", item.getItemName(), "rate", item.getTaxRatePercent()));
-      }
-      if (item.getChildren() != null) {
-        checkRates(item.getChildren());
-      }
-    }
   }
 
   /**
@@ -479,6 +440,7 @@ public class InvoiceLifecycleService {
   }
 
   private Invoice require(int id) {
+    paymentRepository.lockInvoice(id); // serialises the writes of one invoice (#72)
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
       throw new DocumentNotFoundException(id);
