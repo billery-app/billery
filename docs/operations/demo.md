@@ -59,16 +59,14 @@ its volumes every night, so nothing is stored: the server (`feedback/DemoFeedbac
 you get it as a push notification in the ntfy app.
 
 It exists only in the demo: without `BILLERY_DEMO=true` there is no button and the endpoint answers
-404, whatever is configured. Switch it on in the override file of the demo host:
+404, whatever is configured. Switch it on in the `.env` of the demo host (both self-host compose
+files pass it through):
 
-```yaml
-services:
-  backend:
-    environment:
-      # a long random topic name; whoever knows it can read the messages, so treat it like a password
-      BILLERY_DEMO_FEEDBACK_NTFY: "https://ntfy.sh/<random topic>"
-      # only for a topic with access control (an ntfy account or your own ntfy server)
-      # BILLERY_DEMO_FEEDBACK_NTFY_TOKEN: "tk_…"
+```bash
+# a long random topic name; whoever knows it can read the messages, so treat it like a password
+BILLERY_DEMO_FEEDBACK_NTFY=https://ntfy.sh/<random topic>
+# only for a topic with access control (an ntfy account or your own ntfy server)
+# BILLERY_DEMO_FEEDBACK_NTFY_TOKEN=tk_…
 ```
 
 Make a topic name with `openssl rand -hex 16`. Subscribe to it in the ntfy app, then check with
