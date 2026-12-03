@@ -38,7 +38,7 @@ Tests mirror the main packages (`data/`, `repository/`, `service/`,
 
 | Test | What it protects |
 |------|------------------|
-| `MainAppDatabaseTest` | The real startup sequence on an H2 **file** DB (the desktop setup), run twice: schema creation, idempotent migrations, repair of a pre-GoBD schema (`LegacySchema`), the one-time VAT-per-line backfill, no demo data unless `LOAD_DEMO_DATA`, fail-fast on an unreachable DB. |
+| `MainAppDatabaseTest` | The real startup sequence on an H2 **file** DB (the desktop setup), run twice: schema creation, idempotent start, saving the company data, no demo data unless `LOAD_DEMO_DATA`, fail-fast on an unreachable DB. (The repair tests of pre-0.3.0 development databases went with their migrations.) |
 | `ArchitectureTest` | ArchUnit: the core never depends on `de.billery.saas..` or Spring Security. Vacuous in the default build (there is no SaaS code), checked for real in the `-Psaas` build. |
 | `AppProfilesTest` | `spring.profiles.active` is read as a comma-separated list, case-insensitively, before Spring starts. |
 | `saas/db/ManagedDatabaseTest` (`src/saas-test`) | Billery on a managed PostgreSQL without superuser (#38): an admin with only `CREATEROLE` / `CREATEDB` creates the database and runs `deploy/saas/postgres/managed-roles.sql`; the owner without `BYPASSRLS` migrates the whole schema, reads every tenant the way `pg_dump` does (`row_security = off`), `prune_sign_in_log()` still reaches every tenant, the login passes `AppRoleGuard` and sees only its tenant. Its own database in the test cluster. |

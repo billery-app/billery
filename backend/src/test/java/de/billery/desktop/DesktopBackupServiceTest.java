@@ -79,23 +79,6 @@ class DesktopBackupServiceTest {
   }
 
   @Test
-  void aBackupOfAnOlderSchemaIsBroughtUpToDateAfterTheRestore() throws Exception {
-    try (var conn = Database.getConnection();
-        var stmt = conn.createStatement()) {
-      stmt.execute("ALTER TABLE owner DROP COLUMN url"); // as in an older desktop version
-    }
-    BackupFile old = service.backup(BackupNames.MANUAL);
-    service.stageRestore(old.name(), null, false);
-
-    shutdownDatabase();
-    PendingRestore.applyIfPending(locations);
-    MainAppTestAccess.prepareDatabase();
-
-    TestWiring.ownerRepository().save(MainAppTestAccess.owner());
-    assertEquals("https://example.de", TestWiring.ownerRepository().findOwner().getUrl());
-  }
-
-  @Test
   void anEncryptedBackupNeedsItsPassword() throws Exception {
     service.updateSettings("", 10, true, "geheim123");
     BackupFile backup = service.backup(BackupNames.MANUAL);

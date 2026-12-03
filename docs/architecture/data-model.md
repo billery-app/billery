@@ -122,7 +122,7 @@ erDiagram
 | `DocumentNumberSeries` | `document_number_series` | `last_number` per `(document_type_id, year)`. |
 | `DocumentType` / `DocumentStatus` | `document_type` / `document_status` | Lookup tables, seeded with fixed IDs. |
 | `UserSettings` | `user_settings` | Key-value table for per-user settings (also the mail templates, `mail_<kind>_subject` / `mail_<kind>_text`). |
-| `MailAccount` | `mail_account` | A company's own SMTP account for mail to customers: server, port, security, login, sender, the password encrypted by `mail.CredentialCipher` (never returned by the API), one default per company. PostgreSQL: `V3__mail_accounts.sql`; H2: both `scheme-h2.sql` and `DatabaseMigration.migrateAddMailAccountTable`. |
+| `MailAccount` | `mail_account` | A company's own SMTP account for mail to customers: server, port, security, login, sender, the password encrypted by `mail.CredentialCipher` (never returned by the API), one default per company. PostgreSQL: `V3__mail_accounts.sql`; H2: both `scheme-h2.sql`. |
 
 `V1__baseline.sql` and `V1__baseline.sql` seed the `document_type` and
 `document_status` lookup rows with the IDs the code depends on:
@@ -134,7 +134,7 @@ document_status:   1=DRAFT  2=SENT  3=ACCEPTED  4=REJECTED  5=CONVERTED  6=PAID 
 Note: id=7 was formerly `OVERDUE`. It has been removed; an invoice is now
 considered overdue purely as a derived property of
 `(SENT or PARTIALLY_PAID) + past due_date + no paid_date`. PARTIALLY_PAID uses
-id 9, not 7, because `migrateDropOverdueStatus` still repoints rows with 7. The helper that
+id 9, not 7: 7 was the former stored "overdue" and is not used again. The helper that
 computes it lives in `frontend/src/utils/documentStatus.ts#isInvoiceOverdue`.
 ```
 
@@ -150,14 +150,14 @@ the one most likely to need future changes. Key columns:
 | Column | Type | Purpose |
 |--------|------|---------|
 | `id` | `INT AUTO_INCREMENT PRIMARY KEY` | Surrogate key. |
-| `customer_id` | `INT NOT NULL REFERENCES customer(id)` | FK, restricting (no cascade): a customer with documents cannot be deleted. Older installs are switched by `DatabaseMigration.migrateCustomerForeignKeyRestrict`. |
+| `customer_id` | `INT NOT NULL REFERENCES customer(id)` | FK, restricting (no cascade): a customer with documents cannot be deleted. |
 | `invoice_date`, `due_date` | `DATE` | German locale, ISO format. |
 | `total_price` | `DECIMAL(10,2)` | Net amount. `tax_amount` and `gross_amount` are derived, not stored. |
 | `tax_rate` | `DECIMAL(5,4)` | The document's **default** rate for lines sent without one, as a fraction (0.19); 0 when the treatment charges no VAT. Amounts are never computed from it — see [VAT](#vat-per-line-and-tax-treatment). |
 | `tax_treatment` | `VARCHAR(20)` | `STANDARD`, `SMALL_BUSINESS` (§19), `REVERSE_CHARGE` (§13b) or `TAX_EXEMPT` (§4). |
 | `tax_exemption_reason` | `VARCHAR(255)` | Legal basis printed for `TAX_EXEMPT`, e.g. "gemäß § 4 Nr. 14 UStG". |
 | `party_snapshot` | `TEXT` | Seller and buyer as JSON, frozen at issue (`PartySnapshot`); source of the XRechnung. |
-| `paid_date` | `DATE` | Set only with status PAID (CHECK `chk_invoice_paid_date_status`): the date of the last payment, derived by `InvoiceLifecycleService`. (The v1 `paid` boolean was migrated away in `DatabaseMigration.migratePaidToPaidDate`.) |
+| `paid_date` | `DATE` | Set only with status PAID (CHECK `chk_invoice_paid_date_status`): the date of the last payment, derived by `InvoiceLifecycleService`. |
 | `notes` | `TEXT` | Free text. |
 | `document_number` | `VARCHAR(50)` | Human-readable, e.g. `RE-2026-001`; unique (`uq_invoice_document_number`). `NULL` for invoice drafts until they are issued. |
 | `version`, `is_latest`, `version_group_id` | `INT` | Versioning. `is_latest` is `TINYINT(1)`. |
@@ -168,8 +168,8 @@ the one most likely to need future changes. Key columns:
 | `converted_to_invoice_id` | `INT REFERENCES invoice(id)` | If this is an offer / cost calculation, points at the invoice that resulted from accepting it. |
 | `offer_valid_until` | `DATE` | For offers. |
 | `cost_calculation_basis`, `terms_and_conditions` | `TEXT` | For non-invoice document types. |
-| `archived` | `INT DEFAULT 0` | Soft-delete flag. Added in `DatabaseMigration.migrateAddArchivedColumn`. |
-| `cancels_invoice_id` | `INT NULL` | On a credit note: the invoice it cancels. Foreign key in new installs; existing installs get the plain column (`migrateAddCreditNoteAndPartialPayment`). |
+| `archived` | `INT DEFAULT 0` | Soft-delete flag. |
+| `cancels_invoice_id` | `INT NULL` | On a credit note: the invoice it cancels (foreign key). |
 
 `Invoice.java:28-42` mirrors these columns one-for-one (plus calculated
 `getNetAmount` / `getTaxAmount` / `getGrossAmount` properties and a
@@ -291,10 +291,6 @@ stateDiagram-v2
   the legal note of every non-standard treatment below the totals.
 - `customer.buyer_reference` is the XRechnung Käuferreferenz /
   Leitweg-ID.
-- Existing installs: `migrateVatPerLine` copies each invoice's rate to
-  its lines and marks rate-0 invoices `SMALL_BUSINESS` exactly once
-  (marker row `migration_vat_per_line` in `user_settings`), and freezes
-  the catalog unit onto old lines.
 
 ## The invoice_template table
 
@@ -349,10 +345,8 @@ sub-items).
 
 - **Schema** — `V1__baseline.sql`, mirrored in
   `src/main/resources/scheme-h2.sql` and `src/test/resources/scheme-h2.sql`.
-- **Migration** — `DatabaseMigration.migrateAddParentItemIdColumn`
-  adds the column on older databases,
-  `migrateParentItemIdCascade` ensures the FK is `ON DELETE CASCADE`
-  (older installs may have shipped with `ON DELETE SET NULL`).
+- **Constraint** — the self-reference is `fk_invoice_item_parent`,
+  `ON DELETE CASCADE`, in every schema.
 - **Reader** — `InvoiceRepository.nestInvoiceItems` flattens the row
   set into a tree of roots with `children` populated
   (`InvoiceRepository.java:372-389`). Children whose parent is
@@ -414,16 +408,16 @@ non-indexed columns should add an index here (and in
 
 See [`backend.md`](./backend.md) for the full lifecycle. The pattern is:
 
-1. **New column on an existing table** — add a `migrateXxx` method to
-   `DatabaseMigration.java`, preferably with `ALTER TABLE ... ADD COLUMN
-   IF NOT EXISTS`. If you need `DatabaseMetaData`, use the `table(...)`
-   helper for the identifier case. The method runs on every start and must
+1. **New column on an existing table** — add an idempotent step to
+   `DatabaseMigration.java` (H2 installs from v0.3.0 on; none existed
+   before), preferably with `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`. If
+   you read `DatabaseMetaData`, mind H2's upper-case identifiers. The method runs on every start and must
    be idempotent; a failure aborts the start. **These hand-rolled
    migrations only run on H2** (desktop). On PostgreSQL the same change is
    a new Flyway file `db/migration/V<next>__description.sql`.
 2. **New table** — add the `CREATE TABLE` to a new Flyway migration (and
-   to **both** `scheme-h2.sql` files for H2), plus a `migrateXxx` for
-   existing H2 installs.
+   to **both** `scheme-h2.sql` files for H2), plus an idempotent step in
+   `DatabaseMigration` for existing H2 installs.
 3. **Always update** the PostgreSQL side (a Flyway migration) and **both**
    `scheme-h2.sql` files (one in `src/main/resources/` for the H2
    production path, one in `src/test/resources/` for tests).
