@@ -51,6 +51,7 @@ public class DocumentNumberService {
    * @return the generated document number, e.g. {@code RE-2026-007}
    */
   public String generateDocumentNumber(int documentTypeId, int year) {
+    settingsRepository.lockNumbering(); // one at a time with a prefix change (#82)
     String prefix = settingsRepository.getPrefixForDocumentType(documentTypeId);
     int nextNumber = seriesRepository.getNextNumber(documentTypeId, year);
 

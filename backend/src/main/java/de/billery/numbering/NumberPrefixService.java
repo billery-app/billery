@@ -26,11 +26,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * when documents of another type already carry it. Allowed are 1 to 10 letters, digits, {@code -}
  * and {@code _}; never {@code /}, which marks the versions of offers.
  *
- * <p>Check and store run in one transaction that first writes the {@link #LOCK_KEY} setting: its
- * row lock makes two changes at the same time (two administrators) run one after the other, so the
- * second one checks against what the first stored and two types never end up with the same prefix.
- * (Only the very first change of an installation has no row to wait on; a simultaneous second one
- * then fails on the key's uniqueness and stores nothing.)
+ * <p>Check and store run in one transaction that first takes the numbering lock ({@link
+ * UserSettingsRepository#lockNumbering}), which {@code DocumentNumberService} takes too before it
+ * hands out a number. So two changes at the same time (two administrators) run one after the other,
+ * and a change waits for a document being numbered at that moment and sees it once saved: two types
+ * never end up with the same prefix, and no number is handed out with a prefix that is changing.
+ * (The lock row is created by the first number ever handed out; only two operations at that very
+ * first moment can collide, and the second then fails on the key's uniqueness, storing nothing.)
+ * The unique index on the document number stays the last line.
  */
 @Service
 public class NumberPrefixService {
@@ -42,9 +45,6 @@ public class NumberPrefixService {
   static final List<Integer> TYPES = List.of(1, 2, 3, 4, 5, 6);
 
   private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_-]{1,10}");
-
-  /** The setting whose row lock serialises prefix changes; it holds the time of the last one. */
-  static final String LOCK_KEY = "number_prefixes_changed";
 
   private final UserSettingsRepository settings;
   private final DocumentNumberSeriesRepository series;
@@ -104,7 +104,7 @@ public class NumberPrefixService {
   public List<TypePrefix> update(Map<Integer, String> changes) {
     transactions.executeWithoutResult(
         status -> {
-          settings.updateSetting(LOCK_KEY, java.time.Instant.now().toString()); // waits for others
+          settings.lockNumbering(); // waits for other changes and for numbering under way
           checkAndStore(changes);
         });
     return prefixes();

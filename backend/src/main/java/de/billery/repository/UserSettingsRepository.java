@@ -13,6 +13,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UserSettingsRepository extends BaseRepository {
 
+  /** The setting whose row is the numbering lock ({@link #lockNumbering}). */
+  public static final String NUMBERING_LOCK = "numbering_lock";
+
   /** Setting key and default of the number prefix per document type (1-6). */
   private static final Map<Integer, String[]> PREFIXES =
       Map.of(
@@ -67,6 +70,17 @@ public class UserSettingsRepository extends BaseRepository {
   public String getPrefixForDocumentType(int documentTypeId) {
     String[] keyAndDefault = PREFIXES.getOrDefault(documentTypeId, PREFIXES.get(1));
     return getSetting(keyAndDefault[0], keyAndDefault[1]);
+  }
+
+  /**
+   * Takes the numbering lock of this installation (in SaaS: of the active company) until the
+   * transaction ends, by writing its row. Handing out a document number and changing the number
+   * prefixes both take it first, so they run one after the other: a prefix change waits for a
+   * document being numbered and sees it once saved, numbering after a change reads the new prefix.
+   * Must run inside a transaction to hold.
+   */
+  public void lockNumbering() {
+    updateSetting(NUMBERING_LOCK, "1");
   }
 
   /**

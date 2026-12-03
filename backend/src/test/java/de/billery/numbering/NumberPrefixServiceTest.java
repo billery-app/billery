@@ -96,6 +96,45 @@ class NumberPrefixServiceTest {
     }
   }
 
+  /** A prefix change waits for a document that is being numbered at that moment. */
+  @Test
+  void aChangeWaitsForADocumentBeingNumbered() throws Exception {
+    TestWiring.settingsRepository().lockNumbering(); // the lock row exists after the first number
+    var numbering = new java.util.concurrent.CountDownLatch(1);
+    var release = new java.util.concurrent.CountDownLatch(1);
+    var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+    try {
+      var issue =
+          pool.submit(
+              () ->
+                  TestWiring.transactions()
+                      .executeWithoutResult(
+                          status -> {
+                            // the first number of a year: no counter row exists to lock yet
+                            TestWiring.documentNumberService().generateDocumentNumber(1, 2031);
+                            numbering.countDown();
+                            try {
+                              release.await();
+                            } catch (InterruptedException e) {
+                              Thread.currentThread().interrupt();
+                            }
+                          }));
+      numbering.await();
+      var change = pool.submit(() -> TestWiring.numberPrefixService().update(Map.of(2, "NEU")));
+      assertThrows(
+          java.util.concurrent.TimeoutException.class,
+          () -> change.get(300, java.util.concurrent.TimeUnit.MILLISECONDS),
+          "the change waits while a number is handed out");
+      release.countDown();
+      issue.get();
+      change.get();
+      assertEquals("NEU", prefixes().get(1));
+    } finally {
+      release.countDown();
+      pool.shutdownNow();
+    }
+  }
+
   /** 1 when the change was stored, 0 when it was refused. */
   private static int change(java.util.concurrent.CountDownLatch start, Map<Integer, String> change)
       throws InterruptedException {
