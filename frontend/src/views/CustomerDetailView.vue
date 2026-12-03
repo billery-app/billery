@@ -250,6 +250,7 @@
 </template>
 
 <script>
+import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam } from '../utils/route.js'
 import customerAPI from '../services/customerService.js'
 import articleAPI from '../services/articleService.js'
@@ -424,12 +425,8 @@ export default {
         this.error = this.$t('documents.convertFailed', { reason: err.message })
       }
     },
-    formatDate(date) {
-      return date ? new Date(date).toLocaleDateString('de-DE') : '-'
-    },
-    formatCurrency(amount) {
-      return amount ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount) : '-'
-    }
+    formatDate,
+    formatCurrency
   }
 }
 </script>

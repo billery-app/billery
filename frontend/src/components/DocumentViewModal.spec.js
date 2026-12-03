@@ -423,7 +423,7 @@ describe('DocumentViewModal — history', () => {
 
     expect(rows.map(r => r.get('.history-action').text())).toEqual(['Erstellt', 'Status geändert'])
     expect(rows[1].get('.history-details').text()).toBe('Entwurf → Gesendet')
-    expect(rows[1].get('.history-date').text()).toContain('01.03.26')
+    expect(rows[1].get('.history-date').text()).toContain('01.03.2026, 10:15')
   })
 
   it('names the user who acted, when the backend knows them (SaaS)', async () => {

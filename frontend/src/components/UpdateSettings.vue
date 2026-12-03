@@ -60,6 +60,7 @@
 </template>
 
 <script>
+import { formatDateTime } from '../utils/format.ts'
 import updateService from '../services/updateService.js'
 import backupService from '../services/backupService.js'
 import { canInstallUpdates, installUpdate, isDesktopApp } from '../services/desktopApp.ts'
@@ -120,7 +121,7 @@ export default {
     },
     /** @param {string} iso */
     formatTime(iso) {
-      return new Date(iso).toLocaleString(this.$i18n.locale)
+      return formatDateTime(iso, 'medium')
     },
     async refresh() {
       this.busy = true

@@ -235,6 +235,7 @@
 </template>
 
 <script>
+import { formatDate, formatNumber } from '../utils/format.ts'
 import searchService from '../services/searchService.js'
 
 export default {
@@ -298,18 +299,9 @@ export default {
       }
     },
     formatPrice(price) {
-      if (price == null) return '-'
-      return new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(price)
+      return formatNumber(price, { minimumFractionDigits: 2 })
     },
-    formatDate(dateStr) {
-      if (!dateStr) return '-'
-      try {
-        const date = new Date(dateStr)
-        return date.toLocaleDateString('de-DE')
-      } catch {
-        return dateStr
-      }
-    },
+    formatDate,
     goToCustomer(id) {
       this.$router.push(`/customers/${id}`)
     },

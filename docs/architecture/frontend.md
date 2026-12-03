@@ -96,6 +96,14 @@ app or CI. The draft is reviewed by a speaker of the language before release; th
 into `LANGUAGES` (`src/i18n/index.js`) and `locales.spec.js` checks it like the others.
 `en.json` stays hand-written: it is the reference and the source of the glossary.
 
+**Numbers and dates** in the interface go through `src/utils/format.ts` (`formatCurrency`,
+`formatNumber`, `formatDate`, `formatDateTime`), never a local `Intl.NumberFormat('de-DE')` or
+`toLocaleDateString('de-DE')`: it follows the interface language (German `1.234,56 €` /
+`05.01.2026`, English `€1,234.56` / `05/01/2026`), treats `0` as a value (only `null`,
+`undefined`, `''` and non-numbers give the fallback, `-` by default) and reads `YYYY-MM-DD` as that
+local day. The document itself (PDF, XRechnung, the editor's preview in `blockRegistry.ts`) stays
+German and does not use it.
+
 ## Application bootstrap
 
 `main.js` first calls `initAuth()` (see "Sign-in (SaaS mode)" below), then creates the

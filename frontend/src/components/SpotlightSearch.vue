@@ -172,6 +172,7 @@
 </template>
 
 <script>
+import { formatNumber } from '../utils/format.ts'
 import searchService from '../services/searchService.js'
 
 export default {
@@ -318,8 +319,7 @@ export default {
       this.$emit('close')
     },
     formatPrice(price) {
-      if (price == null) return '-'
-      return new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2 }).format(price)
+      return formatNumber(price, { minimumFractionDigits: 2 })
     },
     goToCustomer(id) {
       this.close()
