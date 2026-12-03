@@ -201,7 +201,8 @@
     "loadFailed": "Die Einstellung zur Tour konnte nicht geladen werden.",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
     "supportHeading": "Feedback & Support",
-    "supportText": "Fragen, Fehler oder Wünsche? Schreiben Sie uns eine Mail. Version und Betriebsart stehen schon im Betreff."
+    "supportText": "Fragen, Fehler oder Wünsche? Schreiben Sie uns eine Mail. Version und Betriebsart stehen schon im Betreff.",
+    "supportTextDesktop": "Fragen, Fehler oder Wünsche? Schreiben Sie uns eine Mail und nennen Sie bitte die Version: Billery {version} (Desktop)."
   },
   "tour": {
     "next": "Weiter",

@@ -20,6 +20,7 @@ afterEach(() => {
   session.mode = 'selfhost'
   session.demo = false
   session.version = ''
+  session.supportEmail = ''
   delete window.__TAURI__
 })
 
@@ -85,32 +86,47 @@ describe('HelpSettings', () => {
     expect(wrapper.find('[data-testid="help-every-session"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="help-start-tour"]').exists()).toBe(true)
   })
-  it('self-host: offers a mail to support with version and mode in the subject', async () => {
+  it('self-host: offers a mail to the address of its .env with version and mode in the subject', async () => {
     session.version = '0.4.0'
+    session.supportEmail = 'it@firma.example'
     const wrapper = mountHelp()
     await flushPromises()
     const link = wrapper.get('[data-testid="help-support-mail"]')
-    expect(link.text()).toBe('support@billery.de')
-    expect(link.attributes('href')).toBe('mailto:support@billery.de?subject=Billery%200.4.0%20(Self-Host)')
+    expect(link.text()).toBe('it@firma.example')
+    expect(link.attributes('href')).toBe('mailto:it@firma.example?subject=Billery%200.4.0%20(Self-Host)')
   })
 
-  it('desktop: opens the mail through the opener plugin, the window would not follow the link', async () => {
+  it('self-host without BILLERY_SUPPORT_EMAIL and the demo: no support card', async () => {
+    let wrapper = mountHelp()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="help-support"]').exists()).toBe(false)
+
+    session.demo = true
+    session.supportEmail = 'it@firma.example'
+    wrapper = mountHelp()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="help-support"]').exists()).toBe(false)
+  })
+
+  it('desktop: opens the bare address through the opener plugin (nothing else is allowed) and asks for the version', async () => {
     session.version = '0.4.0'
     const openUrl = vi.fn().mockResolvedValue(undefined)
     window.__TAURI__ = { dialog: { open: vi.fn() }, opener: { revealItemInDir: vi.fn(), openUrl } }
     const wrapper = mountHelp()
     await flushPromises()
     const link = wrapper.get('[data-testid="help-support-mail"]')
-    expect(link.attributes('href')).toContain('(Desktop)')
+    expect(link.attributes('href')).toBe('mailto:support@billery.de')
+    expect(wrapper.get('[data-testid="help-support"]').text()).toContain('Billery 0.4.0 (Desktop)')
     const click = new MouseEvent('click', { cancelable: true })
     link.element.dispatchEvent(click)
     await flushPromises()
     expect(click.defaultPrevented).toBe(true)
-    expect(openUrl).toHaveBeenCalledWith('mailto:support@billery.de?subject=Billery%200.4.0%20(Desktop)')
+    expect(openUrl).toHaveBeenCalledWith('mailto:support@billery.de')
   })
 
   it('SaaS: no support address (the operator of the service answers)', async () => {
     session.mode = 'saas'
+    session.supportEmail = 'it@firma.example'
     const wrapper = mountHelp()
     await flushPromises()
     expect(wrapper.find('[data-testid="help-support"]').exists()).toBe(false)

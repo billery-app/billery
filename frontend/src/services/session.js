@@ -26,6 +26,8 @@ export const session = reactive({
   desktop: false,
   demo: false,
   version: '',
+  /** Self-host: the operator's support address (`BILLERY_SUPPORT_EMAIL`), empty when none. */
+  supportEmail: '',
   legal: { imprintUrl: '', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' },
   status: 'loading',
   user: null,

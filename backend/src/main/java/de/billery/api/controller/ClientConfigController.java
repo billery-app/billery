@@ -19,6 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("!saas")
 public class ClientConfigController {
 
+  /**
+   * A plain mail address: no spaces, no {@code ?}, {@code &}, {@code ,} or {@code ;} that would add
+   * parameters.
+   */
+  private static final java.util.regex.Pattern PLAIN_ADDRESS =
+      java.util.regex.Pattern.compile(
+          "[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9.-]{1,190}\\.[A-Za-z]{2,24}");
+
   private final Environment environment;
   private final DemoMode demo;
   private final AppVersion version;
@@ -38,11 +46,11 @@ public class ClientConfigController {
    * Returns the operating mode.
    *
    * @return {@code {"mode": "selfhost", "desktop": true|false, "demo": true|false, "version":
-   *     "0.2.0"|"dev"}}; {@code demo} is the public demo (banner, tour in every session, mail
-   *     switched off); {@code desktop} tells the SPA to show the desktop-only settings (backups):
-   *     the Spring profile {@code desktop} with an H2 file database (the end-to-end tests run the
-   *     profile on an in-memory database) and the window token of the Tauri shell ({@code
-   *     DESKTOP_UI_TOKEN})
+   *     "0.2.0"|"dev", "supportEmail": "it@example.com"|""}}; {@code demo} is the public demo
+   *     (banner, tour in every session, mail switched off); {@code desktop} tells the SPA to show
+   *     the desktop-only settings (backups): the Spring profile {@code desktop} with an H2 file
+   *     database (the end-to-end tests run the profile on an in-memory database) and the window
+   *     token of the Tauri shell ({@code DESKTOP_UI_TOKEN})
    */
   @GetMapping("/api/config")
   public Map<String, Object> config() {
@@ -58,6 +66,19 @@ public class ClientConfigController {
         "demo",
         demo.isActive(),
         "version",
-        version.version());
+        version.version(),
+        "supportEmail",
+        supportEmail());
+  }
+
+  /**
+   * The address Einstellungen → Hilfe offers for questions and bugs in a self-hosted installation:
+   * {@code BILLERY_SUPPORT_EMAIL}, chosen by its operator (empty: no support card). Anything that
+   * is not a plain address is ignored, so the page never builds a {@code mailto:} with more in it.
+   * (The desktop app always offers the project's address; the demo has its feedback form.)
+   */
+  private String supportEmail() {
+    String address = environment.getProperty("BILLERY_SUPPORT_EMAIL", "").strip();
+    return PLAIN_ADDRESS.matcher(address).matches() ? address : "";
   }
 }

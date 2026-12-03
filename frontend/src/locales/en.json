@@ -201,7 +201,8 @@
     "loadFailed": "The tour setting could not be loaded.",
     "saveFailed": "The setting could not be saved.",
     "supportHeading": "Feedback & support",
-    "supportText": "Questions, bugs or wishes? Send us a mail. Version and mode are already in the subject."
+    "supportText": "Questions, bugs or wishes? Send us a mail. Version and mode are already in the subject.",
+    "supportTextDesktop": "Questions, bugs or wishes? Send us a mail and please mention the version: Billery {version} (Desktop)."
   },
   "tour": {
     "next": "Next",

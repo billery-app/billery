@@ -7,6 +7,7 @@ import {
   handleForbidden,
   httpsOrEmpty,
   initAuth,
+  plainAddressOrEmpty,
   openTenant,
   renewAfterUnauthorized,
   resetForTests,
@@ -74,6 +75,17 @@ describe('self-host mode', () => {
     expect(session.status).toBe('ready')
     expect(manager.getUser).not.toHaveBeenCalled()
     expect(await authHeaders()).toEqual({})
+  })
+})
+
+describe('the support address of a self-hosted installation', () => {
+  it('keeps a plain address and drops anything that would add mailto parameters', async () => {
+    expect(plainAddressOrEmpty('it@firma.example')).toBe('it@firma.example')
+    for (const bad of ['it@firma.example?bcc=x@y.example', 'a%3Fbcc@y.example', 'a@b.example,c@d.example', 'keine', '', null, 7]) {
+      expect(plainAddressOrEmpty(bad)).toBe('')
+    }
+    await initAuth({ http: fakeHttp({ config: { data: { mode: 'selfhost', supportEmail: 'it@firma.example' } } }) })
+    expect(session.supportEmail).toBe('it@firma.example')
   })
 })
 

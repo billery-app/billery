@@ -27,7 +27,7 @@
     </div>
     <div v-if="showSupport" class="card help-card" data-testid="help-support">
       <h3 class="help-heading">{{ $t('help.supportHeading') }}</h3>
-      <p class="muted">{{ $t('help.supportText') }}</p>
+      <p class="muted">{{ desktop ? $t('help.supportTextDesktop', { version: supportVersion }) : $t('help.supportText') }}</p>
       <div>
         <a class="btn btn-secondary" :href="supportMail" data-testid="help-support-mail" @click="writeToSupport">{{ supportAddress }}</a>
       </div>
@@ -49,7 +49,7 @@ import { isSaas, session } from '../services/session.js'
 import { runGuidedTour, runTemplateTour, runTour } from '../utils/tour.js'
 import { isDesktopApp, openMail } from '../services/desktopApp.ts'
 
-/** Where users of the desktop app and of a self-hosted Billery write with questions and bugs. */
+/** Where users of the desktop app write with questions and bugs (the only address it may open). */
 export const SUPPORT_ADDRESS = 'support@billery.de'
 
 /**
@@ -57,9 +57,10 @@ export const SUPPORT_ADDRESS = 'support@billery.de'
  * installation, switches on "show it in every new browser session" (`/api/tour`). The demo shows
  * the tour in every session anyway, and SaaS keeps no tour state on the server.
  *
- * Feedback & Support: a mail to {@link SUPPORT_ADDRESS} with the version and the mode in the
- * subject, in the desktop app and a self-hosted installation. Not in SaaS: there the operator of
- * the service answers (its imprint), not the Billery project.
+ * Feedback & Support: in the desktop app a mail to {@link SUPPORT_ADDRESS}; in a self-hosted
+ * installation to the address its operator set (`BILLERY_SUPPORT_EMAIL`, with version and mode in
+ * the subject), none without one. Not in the demo (its feedback form) and not in SaaS (the operator
+ * of the service answers, its imprint).
  */
 export default {
   name: 'HelpSettings',
@@ -76,17 +77,31 @@ export default {
     canRepeat() {
       return !isSaas() && !session.demo
     },
+    /**
+     * Desktop: always the project's address. Self-host: the operator's (`BILLERY_SUPPORT_EMAIL`),
+     * none without it. Not in the demo (its feedback form goes to ntfy) and not in SaaS.
+     */
     showSupport() {
-      return !isSaas()
+      return !isSaas() && !session.demo && !!this.supportAddress
     },
     supportAddress() {
-      return SUPPORT_ADDRESS
+      return isDesktopApp() ? SUPPORT_ADDRESS : session.supportEmail
     },
-    /** The mail with "Billery 0.4.0 (Desktop)" as the subject, so a report says what it is about. */
+    supportVersion() {
+      return session.version || 'dev'
+    },
+    /**
+     * The mail. In a browser with "Billery 0.4.0 (Self-Host)" as the subject, so a report says what
+     * it is about. The desktop app may open exactly the bare address (its capability allows no
+     * suffix, so a page could not add a hidden `bcc`); the text there asks for the version.
+     */
     supportMail() {
-      const mode = isDesktopApp() ? 'Desktop' : session.demo ? 'Demo' : 'Self-Host'
-      const subject = `Billery ${session.version || 'dev'} (${mode})`
-      return `mailto:${SUPPORT_ADDRESS}?subject=${encodeURIComponent(subject)}`
+      if (isDesktopApp()) return `mailto:${SUPPORT_ADDRESS}`
+      const subject = `Billery ${session.version || 'dev'} (Self-Host)`
+      return `mailto:${this.supportAddress}?subject=${encodeURIComponent(subject)}`
+    },
+    desktop() {
+      return isDesktopApp()
     }
   },
   async mounted() {

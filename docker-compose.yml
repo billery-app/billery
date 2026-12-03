@@ -77,6 +77,9 @@ services:
       # Asks GitHub at most every 12 hours whether a newer Billery exists (Einstellungen →
       # Updates; GitHub sees this server's address). false = never (offline, company rule).
       BILLERY_UPDATE_CHECK: ${BILLERY_UPDATE_CHECK:-true}
+      # Einstellungen → Hilfe offers a mail to this address for questions and bugs (your IT, your
+      # service provider). Empty: no support card. A plain address only.
+      BILLERY_SUPPORT_EMAIL: ${BILLERY_SUPPORT_EMAIL:-}
       # Public demo only (docs/operations/demo.md): banner, tour every session, no mail.
       BILLERY_DEMO: ${BILLERY_DEMO:-false}
       # Demo data into an EMPTY database on start. Never for a real install.
