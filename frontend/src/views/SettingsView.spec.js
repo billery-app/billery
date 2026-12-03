@@ -57,7 +57,7 @@ describe('SettingsView', () => {
       'Daten',
       'Weitere Einstellungen'
     ])
-    expect(cardIds(wrapper)).toEqual(['owners', 'templates', 'export', 'mail', 'language', 'profile', 'updates', 'help'])
+    expect(cardIds(wrapper)).toEqual(['owners', 'templates', 'numbers', 'export', 'mail', 'language', 'profile', 'updates', 'help'])
   })
 
   it('links the cards to their pages', () => {

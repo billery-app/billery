@@ -576,6 +576,9 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put("GET /api/mail/accounts", Attack.get(Kind.LIST, f -> "/api/mail/accounts"));
     a.put("GET /api/mail/settings", Attack.get(Kind.LIST, f -> "/api/mail/settings"));
     a.put(
+        "GET /api/settings/number-prefixes",
+        Attack.get(Kind.LIST, f -> "/api/settings/number-prefixes"));
+    a.put(
         "PUT /api/mail/accounts/{id}",
         Attack.send(
             "PUT",
@@ -682,7 +685,8 @@ class SaasIsolationTest extends SaasApiTestBase {
           "GET /api/tenant/legal",
           "POST /api/tenant/legal/accept",
           "POST /api/mail/accounts",
-          "PUT /api/mail/templates");
+          "PUT /api/mail/templates",
+          "PUT /api/settings/number-prefixes");
 
   /** Endpoints with no tenant data at all. */
   private static final Set<String> TENANT_FREE =
@@ -966,6 +970,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/tenant/close", null},
       {"POST", "/api/mail/accounts", "{}"},
       {"PUT", "/api/mail/templates", "{}"},
+      {"PUT", "/api/settings/number-prefixes", "{}"},
       {"POST", "/api/upload", null}
     };
     for (String[] request : requests) {

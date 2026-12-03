@@ -13,7 +13,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UserSettingsRepository extends BaseRepository {
 
-  private static final String PREFIX_INVOICE = "prefix_invoice";
+  /** Setting key and default of the number prefix per document type (1-6). */
+  private static final Map<Integer, String[]> PREFIXES =
+      Map.of(
+          1, new String[] {"prefix_invoice", "RE"},
+          2, new String[] {"prefix_offer", "AN"},
+          3, new String[] {"prefix_cost_calculation", "KV"},
+          4, new String[] {"prefix_parted_invoice", "TR"},
+          5, new String[] {"prefix_final_invoice", "SR"},
+          6, new String[] {"prefix_credit_note", "ST"});
 
   private final JdbcClient jdbc;
 
@@ -48,28 +56,17 @@ public class UserSettingsRepository extends BaseRepository {
                 .orElse(defaultValue));
   }
 
+  /**
+   * The number prefix of a document type ({@code RE-2026-007}): the stored {@code prefix_*}
+   * setting, or the default of the type (RE, AN, KV, TR, SR, ST). An unknown type reads as an
+   * invoice.
+   *
+   * @param documentTypeId the document type (1-6)
+   * @return the prefix
+   */
   public String getPrefixForDocumentType(int documentTypeId) {
-    String key =
-        switch (documentTypeId) {
-          case 1 -> PREFIX_INVOICE;
-          case 2 -> "prefix_offer";
-          case 3 -> "prefix_cost_calculation";
-          case 4 -> "prefix_parted_invoice";
-          case 5 -> "prefix_final_invoice";
-          case 6 -> "prefix_credit_note";
-          default -> PREFIX_INVOICE;
-        };
-    String defaultPrefix =
-        switch (documentTypeId) {
-          case 1 -> "RE";
-          case 2 -> "AN";
-          case 3 -> "KV";
-          case 4 -> "TR";
-          case 5 -> "SR";
-          case 6 -> "ST";
-          default -> "RE";
-        };
-    return getSetting(key, defaultPrefix);
+    String[] keyAndDefault = PREFIXES.getOrDefault(documentTypeId, PREFIXES.get(1));
+    return getSetting(keyAndDefault[0], keyAndDefault[1]);
   }
 
   /**
@@ -110,22 +107,19 @@ public class UserSettingsRepository extends BaseRepository {
                 .update());
   }
 
+  /**
+   * Stores the number prefixes of the given document types; unknown types are ignored. Checking
+   * them is the caller's job ({@code NumberPrefixService}).
+   *
+   * @param prefixes the new prefix per document type
+   */
   public void updateDocumentPrefixes(Map<Integer, String> prefixes) {
-    for (Map.Entry<Integer, String> entry : prefixes.entrySet()) {
-      String key =
-          switch (entry.getKey()) {
-            case 1 -> PREFIX_INVOICE;
-            case 2 -> "prefix_offer";
-            case 3 -> "prefix_cost_calculation";
-            case 4 -> "prefix_parted_invoice";
-            case 5 -> "prefix_final_invoice";
-            case 6 -> "prefix_credit_note";
-            default -> null;
-          };
-      if (key != null) {
-        updateSetting(key, entry.getValue());
-      }
-    }
+    prefixes.forEach(
+        (type, prefix) -> {
+          if (PREFIXES.containsKey(type)) {
+            updateSetting(PREFIXES.get(type)[0], prefix);
+          }
+        });
   }
 
   /**

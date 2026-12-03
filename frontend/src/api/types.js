@@ -35,6 +35,7 @@
 /** @typedef {Schemas['EquipmentDto']} EquipmentDto - An item of equipment */
 /** @typedef {Schemas['EquipmentSummaryDto']} EquipmentSummaryDto - Amortisation of one item of equipment */
 /** @typedef {Schemas['EquipmentUsageDto']} EquipmentUsageDto - Where an item of equipment was used */
+/** @typedef {Schemas['TypePrefix']} TypePrefix - Number prefix and next number of one document type (`/api/settings/number-prefixes`) */
 /** @typedef {Schemas['OwnerDto']} OwnerDto - The company details as the SPA sends them */
 /** @typedef {Schemas['Owner']} Owner - The company details as the API answers */
 /** @typedef {Schemas['InvoiceTemplateDto']} InvoiceTemplateDto - A template (blocks, CSS, margins) */

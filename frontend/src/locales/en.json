@@ -76,6 +76,10 @@
       "help": {
         "title": "Help",
         "description": "Start and repeat the introductory tour"
+      },
+      "numbers": {
+        "title": "Number ranges",
+        "description": "Prefixes of invoice, offer and other document numbers"
       }
     },
     "version": "Billery version {version}"
@@ -1736,6 +1740,11 @@
       "nameInvalid": "Invalid file name",
       "tooLarge": "File too large (max. 2 MB)",
       "type": "Only PNG, JPG, JPEG and GIF are allowed"
+    },
+    "numberPrefix": {
+      "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
+      "inUse": "Documents of another type already carry the prefix “{prefix}”; a number could be given twice.",
+      "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _."
     }
   },
   "upload": {
@@ -1751,5 +1760,14 @@
     "undoFailed": "The payment could not be reversed: {reason}",
     "overdueTitle": "Overdue ({count})",
     "open": "Open"
+  },
+  "numbers": {
+    "hint": "The prefix comes before every new number (RE in RE-2026-007). Numbers already given stay as they are; the counter of each document type continues.",
+    "type": "Document type",
+    "prefix": "Prefix",
+    "next": "Next number",
+    "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _.",
+    "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
+    "saved": "Number ranges saved."
   }
 }

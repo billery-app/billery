@@ -76,6 +76,10 @@
       "help": {
         "title": "Hilfe",
         "description": "Einführungstour starten und wiederholen"
+      },
+      "numbers": {
+        "title": "Nummernkreise",
+        "description": "Präfixe der Rechnungs-, Angebots- und weiterer Dokumentnummern"
       }
     },
     "version": "Billery-Version {version}"
@@ -1736,6 +1740,11 @@
       "nameInvalid": "Ungültiger Dateiname",
       "tooLarge": "Datei zu groß (max. 2 MB)",
       "type": "Nur PNG, JPG, JPEG und GIF sind erlaubt"
+    },
+    "numberPrefix": {
+      "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
+      "inUse": "Das Präfix „{prefix}“ tragen schon Dokumente eines anderen Typs; eine Nummer käme doppelt vor.",
+      "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _."
     }
   },
   "upload": {
@@ -1751,5 +1760,14 @@
     "undoFailed": "Zahlung konnte nicht storniert werden: {reason}",
     "overdueTitle": "Überfällig ({count})",
     "open": "Offen"
+  },
+  "numbers": {
+    "hint": "Das Präfix steht vor jeder neuen Nummer (RE in RE-2026-007). Bereits vergebene Nummern bleiben unverändert; der Zähler jedes Dokumenttyps läuft weiter.",
+    "type": "Dokumenttyp",
+    "prefix": "Präfix",
+    "next": "Nächste Nummer",
+    "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _.",
+    "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
+    "saved": "Nummernkreise gespeichert."
   }
 }

@@ -43,6 +43,19 @@ export const SETTINGS_GROUPS = [
         }
       },
       {
+        id: 'numbers',
+        to: '/settings/numbers',
+        icon: '#',
+        get title() {
+          return t('settings.areas.numbers.title')
+        },
+        get description() {
+          return t('settings.areas.numbers.description')
+        },
+        // SaaS: the number prefixes are set by the owners and admins of the company (#82)
+        available: () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
+      },
+      {
         id: 'account',
         to: '/settings/account',
         icon: '🔑',

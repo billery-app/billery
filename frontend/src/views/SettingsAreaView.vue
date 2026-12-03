@@ -18,6 +18,7 @@ import HelpSettings from '../components/HelpSettings.vue'
 import LanguageSettings from '../components/LanguageSettings.vue'
 import LegalSettings from '../components/LegalSettings.vue'
 import MailSettings from '../components/MailSettings.vue'
+import NumberPrefixSettings from '../components/NumberPrefixSettings.vue'
 import TeamSettings from '../components/TeamSettings.vue'
 import UpdateSettings from '../components/UpdateSettings.vue'
 
@@ -25,6 +26,7 @@ import UpdateSettings from '../components/UpdateSettings.vue'
 const COMPONENTS = {
   account: AccountSettings,
   team: TeamSettings,
+  numbers: NumberPrefixSettings,
   export: GobdExportSettings,
   backup: BackupSettings,
   mail: MailSettings,

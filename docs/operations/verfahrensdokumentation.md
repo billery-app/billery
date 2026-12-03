@@ -26,6 +26,14 @@ Technische Details für Entwickler stehen in
 Je Belegart und Jahr gibt es einen eigenen, lückenlos fortlaufenden Nummernkreis
 (Tabelle `document_number_series`). Eine Nummer ist im ganzen System eindeutig.
 
+Das Präfix jeder Belegart kann unter Einstellungen → Nummernkreise geändert werden
+(1 bis 10 Buchstaben, Ziffern, `-`, `_`). Die Änderung gilt nur für Nummern, die danach
+vergeben werden; ausgestellte Belege behalten ihre Nummer, der Zähler läuft weiter.
+Ein Präfix, das eine andere Belegart schon hat oder das Belege einer anderen Belegart
+bereits tragen, wird abgelehnt, damit keine Nummer doppelt vergeben werden kann.
+Wer die Präfixe ändert, hält die neuen Präfixe und das Datum der Änderung in dieser
+Dokumentation fest.
+
 ### 2. Lebenszyklus einer Rechnung
 
 1. **Entwurf** – frei änderbar und löschbar, noch **ohne** Rechnungsnummer. Ein
