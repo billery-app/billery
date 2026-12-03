@@ -17,7 +17,8 @@ Every start brings the schema up to date **before** the server starts
   instances do not race). The SaaS build additionally applies
   `db/migration-saas/`. The legacy `DatabaseMigration` steps are skipped.
 - **H2** (desktop): an empty database gets `scheme-h2.sql`, then the
-  idempotent `DatabaseMigration` steps run on every start.
+  idempotent `DatabaseMigration` steps run on every start (changes after
+  v0.3.0, the first release; none yet).
 
 **A failing migration aborts the start.** The exception propagates out of
 `MainApp.main`, so the backend exits before Spring starts and never serves
@@ -53,15 +54,6 @@ gestartet. Details stehen in backend-err.log im Programmdatenordner."
 Never edit an applied Flyway file: Flyway checks its checksum on every start
 and refuses to start when it changed (see
 [`../architecture/data-model.md`](../architecture/data-model.md#migration-system)).
-
-The H2-only `migratePaidToPaidDate` migration
-is a v1 → v2 migration that recreates the `invoice` table with only
-the v1 columns (`id, customer_id, invoice_date, due_date,
-total_price, tax_rate, paid_date, notes`). If it ever ran against a
-v2 install it would silently drop all v2 columns
-(`document_number`, `version`, `is_latest`, `version_group_id`,
-etc.). It only fires when an old `paid` column exists and no
-`paid_date` column exists, so on a fresh install it is a no-op.
 
 **Back up before every upgrade** that may change the schema; it is the only
 way back, because neither migration system has down-migrations.

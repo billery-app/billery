@@ -24,7 +24,7 @@ data/                  JDBC plumbing + plain entities (no JPA)
   DatabaseInitializer  runs scheme-h2.sql on first H2 start; demo data on request
   SchemaMigrator       Flyway migrations for PostgreSQL (db/migration/V*.sql)
   DatabaseException    unchecked wrapper thrown by every repository on SQL errors
-  DatabaseMigration    hand-rolled, idempotent deltas run on every start
+  DatabaseMigration    hand-rolled, idempotent H2 deltas after v0.3.0 (none yet), run on every start
   DatabaseUtils        emptyToNull / nullToEmpty helpers
   *Entity.java         POJOs (Invoice, Customer, Article, Service, Owner, InvoiceTemplate)
 repository/            one @Repository per table on JdbcClient, all extend BaseRepository
@@ -63,10 +63,11 @@ XML, mail, document dispatch, statistics).
 2. **Load demo data** only when `LOAD_DEMO_DATA=true`
    (`DatabaseInitializer.loadDemoData`), and only into a database without
    customers.
-3. **Run the H2 migrations** via `DatabaseMigration.runMigrations()` — **on
-   H2 only** (desktop installs that predate the current schema); on
-   PostgreSQL the call is skipped with a log line. Every migration checks
-   whether it is still needed (see [`data-model.md`](./data-model.md)).
+3. **Run the H2 migrations** via `DatabaseMigration.runMigrations()`: the
+   changes after v0.3.0, the first release, for desktop installs (none yet;
+   no installation existed before, so the steps for older development
+   databases were removed). Every step checks whether it is still needed
+   (see [`data-model.md`](./data-model.md)).
 
 Any failure in these steps aborts the start with the cause in the log; the
 API never comes up on a missing or half-migrated schema.
@@ -334,11 +335,6 @@ flowchart TB
     F -. any failure .-> X
 ```
 
-> **Warning:** `migratePaidToPaidDate` is a v1 → v2 migration that recreates
-> the `invoice` table with only the v1 columns. It only fires when an old
-> `paid` column exists and no `paid_date` column exists, so on a fresh
-> install it is a no-op.
-
 **PostgreSQL uses Flyway.** A schema change is a new file
 `src/main/resources/db/migration/V<next>__short_description.sql`; an applied
 migration is never edited (Flyway verifies its checksum on every start and
@@ -347,16 +343,17 @@ refuses to start otherwise). **H2 (desktop) keeps the hand-rolled
 itself whether it is still needed. Follow these rules when adding an H2
 migration:
 
-1. Prefer `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, as in
-   `migrateAddOwnerUrlAndIban`.
-2. When you need metadata, use the helpers: `table(metaData, "invoice")`
-   returns the name in the database's identifier case (H2 stores upper
-   case) and `constraintExists(conn, name)` is case-insensitive. A lookup
-   with the wrong case silently "misses" and the migration then fails on
-   every start.
-3. Never iterate a `ResultSet` while executing statements on the same
+1. Prefer `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
+2. When you read metadata, mind the identifier case: H2 stores names in
+   upper case. A lookup with the wrong case silently "misses", and the
+   migration then fails on every start. (The removed steps had helpers for
+   this, `table(...)` and `constraintExists(...)`; bring them back from git
+   history when a step needs them.)
+3. Installs exist from v0.3.0 on only: a step never has to handle an older
+   schema.
+4. Never iterate a `ResultSet` while executing statements on the same
    `Statement`; collect first, then execute.
-4. New tables and columns also go into both `scheme-h2.sql` files so fresh
+5. New tables and columns also go into both `scheme-h2.sql` files so fresh
    H2 installs get them directly; the PostgreSQL side is the Flyway
    migration.
 

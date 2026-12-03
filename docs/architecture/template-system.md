@@ -158,8 +158,8 @@ The consequences:
   because a document without its number or date is invalid.
 - New blocks start with `{{variables}}`, never with sample values: the
   editor's old literal defaults (`INV-2026-001`, fixed dates) were
-  printed on real invoices; `migrateTemplateSampleLiterals` (backend)
-  and `migrateBlock` (editor) replace them.
+  printed on real invoices; the editor's `migrateBlock` replaces them in a
+  template it opens.
 
 The editor's sample data (`SAMPLE_DATA`) only feeds the preview.
 

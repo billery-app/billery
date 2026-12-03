@@ -224,8 +224,9 @@ editor opens a template: missing config keys get their defaults,
 `showUnit` / `showRate` / `decimalPlaces` are dropped, the header's old
 `invoiceTitle` moves to `invoice-meta`, and the sample literals older
 editors wrote (`INV-2026-001`, fixed dates, `Ihr Firmenname`) become
-variables. The backend migration `migrateTemplateSampleLiterals` does
-the latter for every stored template. Keys the current registry no
+variables. (A backend migration did the latter for every stored
+template of the development databases before v0.3.0; it is gone with
+them.) Keys the current registry no
 longer uses (`header.config.layout`, `footer.config.columns`,
 `invoice-meta.config.dateFormat`, `totals.config.showDiscount`,
 `line-items.config.currency`) are ignored by both renderers.

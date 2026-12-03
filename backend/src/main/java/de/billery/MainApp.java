@@ -45,7 +45,7 @@ public class MainApp {
    * schema up to date, loads demo data when {@code LOAD_DEMO_DATA=true}, and runs the legacy
    * migrations. PostgreSQL is migrated by Flyway ({@link SchemaMigrator}, which also creates the
    * schema on an empty database); H2 (desktop) gets {@code scheme-h2.sql} on an empty database and
-   * the idempotent {@link DatabaseMigration}s on every start.
+   * the idempotent {@link DatabaseMigration}s (changes after v0.3.0) on every start.
    *
    * @throws IOException if the schema resource cannot be read
    * @throws DatabaseException if the database is unreachable or a step fails

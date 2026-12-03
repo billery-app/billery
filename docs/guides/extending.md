@@ -130,8 +130,9 @@ This is the most invasive change. A new entity touches every layer.
    - `backend/src/test/resources/scheme-h2.sql` — add the
      same `CREATE TABLE` for the test classpath. (The two H2 scripts
      are nearly identical; mirror the change in both.)
-   - **Existing H2 installs** do not re-run the schema scripts. Add a
-     `migrateXxx(conn)` method to `DatabaseMigration.java` (e.g.
+   - **Existing H2 installs** (v0.3.0 and later; none existed before) do
+     not re-run the schema scripts. Add an idempotent step to
+     `DatabaseMigration.java` (e.g.
      `CREATE TABLE IF NOT EXISTS ...`, or `ALTER TABLE ... ADD COLUMN IF
      NOT EXISTS`) and call it from `runMigrations`. It runs on every start,
      on H2 (desktop) only; PostgreSQL gets the change from the Flyway file
@@ -203,7 +204,7 @@ This is the most invasive change. A new entity touches every layer.
 - **SQL in three places.** Forgetting any of them (a Flyway migration in
   `db/migration/`, `scheme-h2.sql` in `main/resources`, and
   `scheme-h2.sql` in `test/resources`) is the most common bug; existing
-  installs additionally need a `migrateXxx` method.
+  installs additionally need an idempotent step in `DatabaseMigration`.
 - **DTOs never expose entity internals.** Internal flags, derived
   fields — keep them out of the wire format unless the SPA needs them.
 - **Repositories return `null` on `findById` miss** (the convention

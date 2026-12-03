@@ -78,21 +78,21 @@ class DesktopBackupServiceTest {
     }
   }
 
+  /** The H2 migrations of the time before v0.3.0 are gone (#84): such a backup is refused. */
   @Test
-  void aBackupOfAnOlderSchemaIsBroughtUpToDateAfterTheRestore() throws Exception {
+  void aBackupFromBeforeVersion030IsRefusedBeforeAnythingIsReplaced() throws Exception {
     try (var conn = Database.getConnection();
         var stmt = conn.createStatement()) {
-      stmt.execute("ALTER TABLE owner DROP COLUMN url"); // as in an older desktop version
+      stmt.execute(
+          "ALTER TABLE owner DROP COLUMN url"); // as in a development database before 0.3.0
     }
     BackupFile old = service.backup(BackupNames.MANUAL);
-    service.stageRestore(old.name(), null, false);
 
-    shutdownDatabase();
-    PendingRestore.applyIfPending(locations);
-    MainAppTestAccess.prepareDatabase();
-
-    TestWiring.ownerRepository().save(MainAppTestAccess.owner());
-    assertEquals("https://example.de", TestWiring.ownerRepository().findOwner().getUrl());
+    BackupRefusedException refused =
+        assertThrows(
+            BackupRefusedException.class, () -> service.stageRestore(old.name(), null, false));
+    assertEquals("backup.fromBefore030", refused.userMessage().code().code());
+    assertFalse(Files.exists(locations.pendingRestore()), "nothing is staged");
   }
 
   @Test

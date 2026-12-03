@@ -12,6 +12,9 @@ public enum ErrorCode implements MessageCode {
   BACKUP_DATABASE_UNREADABLE(
       "backup.databaseUnreadable",
       "Die Datenbank in dieser Sicherung lässt sich nicht öffnen; sie wird nicht wiederhergestellt."),
+  BACKUP_FROM_BEFORE_030(
+      "backup.fromBefore030",
+      "Diese Sicherung stammt aus einer Version vor 0.3.0 und kann nicht wiederhergestellt werden."),
   BACKUP_FOLDER_CREATE("backup.folderCreate", "Der Ordner kann nicht angelegt werden: {folder}"),
   BACKUP_FOLDER_NOT_WRITABLE(
       "backup.folderNotWritable", "In diesen Ordner kann nicht geschrieben werden: {folder}"),

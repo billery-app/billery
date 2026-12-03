@@ -43,8 +43,8 @@ ON CONFLICT DO NOTHING;
 
 Note: id=7 was formerly `OVERDUE` and has been removed. "Overdue" is now
 a derived property of `(SENT, past due_date, no paid_date)` — see
-`frontend/src/utils/documentStatus.ts#isInvoiceOverdue` and the
-`migrateDropOverdueStatus` step in `DatabaseMigration.java`.
+`frontend/src/utils/documentStatus.ts#isInvoiceOverdue`. The id 7 (the
+former stored "overdue") is not used again.
 
 The IDs are fixed. Renumbering requires a data migration and a
 frontend change. Frontend labels are in

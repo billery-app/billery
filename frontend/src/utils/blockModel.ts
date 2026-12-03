@@ -13,9 +13,8 @@ import { generateId } from './helpers.js'
 
 /**
  * Literal sample values older editor versions stored in new blocks. The PDF
- * printed them instead of the real document data. Mirrors
- * `DatabaseMigration.migrateTemplateSampleLiterals` for templates that are
- * opened before the backend migration ran (or come from an import).
+ * printed them instead of the real document data. Replaced when such a
+ * template is opened (an old export or import may still carry them).
  */
 const LEGACY_SAMPLE_LITERALS: Readonly<Record<string, Record<string, [string, string]>>> = {
   'invoice-meta': {

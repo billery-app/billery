@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS invoice_item (
     unit VARCHAR(50) NULL,
     tax_rate_percent DECIMAL(5,2) NOT NULL DEFAULT 19.00,
     FOREIGN KEY (invoice_id) REFERENCES invoice(id) ON DELETE CASCADE,
-    FOREIGN KEY (parent_item_id) REFERENCES invoice_item(id) ON DELETE CASCADE,
+    CONSTRAINT fk_invoice_item_parent FOREIGN KEY (parent_item_id) REFERENCES invoice_item(id) ON DELETE CASCADE,
     CHECK (quantity >= 0),
     CHECK (unit_price >= 0),
     CHECK (total_price >= 0)
