@@ -389,7 +389,8 @@
     "close": "Schließen",
     "saveFailed": "Fehler beim Speichern: {reason}",
     "failed": "Das ging leider schief.",
-    "showInFolder": "Im Ordner zeigen"
+    "showInFolder": "Im Ordner zeigen",
+    "ok": "OK"
   },
   "owners": {
     "title": "Inhaber-Verwaltung",
@@ -1739,5 +1740,16 @@
   },
   "upload": {
     "logoFailed": "Logo-Upload fehlgeschlagen: {reason}"
+  },
+  "payments": {
+    "markPaid": "Bezahlt",
+    "markPaidLabel": "{number} als bezahlt erfassen (offener Betrag, heute)",
+    "paidToast": "{number}: {amount} als bezahlt erfasst",
+    "paidFailed": "Zahlung konnte nicht erfasst werden: {reason}",
+    "undo": "Rückgängig",
+    "undone": "{number}: Zahlung storniert",
+    "undoFailed": "Zahlung konnte nicht storniert werden: {reason}",
+    "overdueTitle": "Überfällig ({count})",
+    "open": "Offen"
   }
 }

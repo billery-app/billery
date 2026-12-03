@@ -389,7 +389,8 @@
     "close": "Close",
     "saveFailed": "Saving failed: {reason}",
     "failed": "That did not work.",
-    "showInFolder": "Show in folder"
+    "showInFolder": "Show in folder",
+    "ok": "OK"
   },
   "owners": {
     "title": "Company details",
@@ -1739,5 +1740,16 @@
   },
   "upload": {
     "logoFailed": "Logo upload failed: {reason}"
+  },
+  "payments": {
+    "markPaid": "Mark paid",
+    "markPaidLabel": "Record {number} as paid (open amount, today)",
+    "paidToast": "{number}: {amount} recorded as paid",
+    "paidFailed": "The payment could not be recorded: {reason}",
+    "undo": "Undo",
+    "undone": "{number}: payment reversed",
+    "undoFailed": "The payment could not be reversed: {reason}",
+    "overdueTitle": "Overdue ({count})",
+    "open": "Open"
   }
 }

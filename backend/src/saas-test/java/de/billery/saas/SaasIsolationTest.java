@@ -542,6 +542,12 @@ class SaasIsolationTest extends SaasApiTestBase {
                 "{\"paymentDate\":\"2026-03-06\",\"amount\":1.00,\"paymentMethod\":\"x\","
                     + "\"reference\":\"Hacked\",\"notes\":\"\"}"));
     a.put(
+        "POST /api/invoices/{id}/payments/full",
+        Attack.send(
+            "POST",
+            f -> "/api/invoices/" + f.issued() + "/payments/full",
+            f -> "{\"paymentDate\":\"2026-03-06\"}"));
+    a.put(
         "POST /api/invoices/{id}/payments/{paymentId}/reverse",
         Attack.send(
             "POST",

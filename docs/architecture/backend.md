@@ -112,7 +112,8 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `FileUploadController` | `/api/upload` | Generic file upload (multipart, 2 MB cap). |
 | `HealthController` | `/api/health` | Liveness probe. |
 | `ExportController` | `/api/export` | `GET /gobd?from&to&documents` — GoBD data export as ZIP, streamed into the response. |
-| `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/payments` (+ `/{paymentId}/reverse`), `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. |
+| `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. |
+| `PaymentController` | `/api/invoices/{id}/payments` | List, record, `/full` (the whole open amount, "Bezahlt", #72), `/{paymentId}/reverse`; all writes through `InvoiceLifecycleService`, which locks the invoice row. |
 | `InvoiceTemplateController` | `/api/templates` | Template CRUD; the block JSON is stored in the `blocks` column. |
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |
 | `SearchController` | `/api/search` | Global search across customers, invoices, articles, services. |

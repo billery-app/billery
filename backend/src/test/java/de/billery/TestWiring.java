@@ -212,6 +212,12 @@ public final class TestWiring {
         new de.billery.service.NoActorNames());
   }
 
+  /** Returns a new {@link de.billery.api.controller.PaymentController}. */
+  public static de.billery.api.controller.PaymentController paymentController() {
+    return new de.billery.api.controller.PaymentController(
+        lifecycleService(), invoiceRepository(), paymentRepository());
+  }
+
   /** Returns a new {@link InvoiceTemplateController}. */
   public static InvoiceTemplateController templateController() {
     return new InvoiceTemplateController(

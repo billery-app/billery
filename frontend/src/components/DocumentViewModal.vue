@@ -48,38 +48,7 @@
           </div>
         </div>
 
-        <div v-if="payments.length" class="payments-section">
-          <h3>{{ $t('view.payments') }}</h3>
-          <div class="table-scroll" role="region" :aria-label="$t('view.payments')" tabindex="0">
-          <table class="items-table">
-            <thead>
-              <tr>
-                <th>{{ $t('documents.columns.date') }}</th>
-                <th class="numeric">{{ $t('dashboard.columns.amount') }}</th>
-                <th>{{ $t('view.method') }}</th>
-                <th>{{ $t('view.referenceNote') }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in payments" :key="p.id" :class="{ reversed: isReversed(p) || p.reversesPaymentId }">
-                <td>{{ formatDate(p.paymentDate) }}</td>
-                <td class="numeric">{{ formatCurrency(p.amount) }}</td>
-                <td>{{ p.paymentMethod || '-' }}</td>
-                <td>{{ [p.reference, p.notes].filter(Boolean).join(' – ') || '-' }}</td>
-                <td>
-                  <button
-                    v-if="!p.reversesPaymentId && !isReversed(p)"
-                    class="btn btn-small btn-secondary"
-                    :disabled="statusUpdating"
-                    @click="reversePayment(p)"
-                  >{{ $t('view.reverse') }}</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </div>
+        <DocumentPayments :payments="payments" :busy="statusUpdating" @reverse="reversePayment" />
 
         <div class="items-section">
           <h3>{{ $t('view.items') }}</h3>
@@ -317,6 +286,9 @@ import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, DRAFT, SENT, CAN
 import { isInvoice, isCreditNote } from '../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../utils/vat.ts'
 import SendMailModal from './SendMailModal.vue'
+import DocumentPayments from './DocumentPayments.vue'
+import { askConfirm } from '../composables/useConfirm.ts'
+import { localToday } from '../utils/dates.ts'
 import { activeRole, isSaas, session } from '../services/session.js'
 
 const { t } = useI18n()
@@ -467,8 +439,9 @@ function historyDetails(entry) {
   return legacyStatus ? statusText(doc.value.documentTypeId, Number(legacyStatus[1])) : entry.notes
 }
 
+/** Today in the user's time zone (not the UTC day). */
 function today() {
-  return new Date().toISOString().split('T')[0]
+  return localToday()
 }
 
 function emptyPaymentForm(amount) {
@@ -749,7 +722,7 @@ async function issue() {
   } catch {
     // The check is advisory; issuing does not depend on it.
   }
-  if (!confirm(t('view.confirmIssue') + eInvoiceHint)) {
+  if (!(await askConfirm({ message: t('view.confirmIssue') + eInvoiceHint, confirmLabel: t('view.issue') }))) {
     return
   }
   runAction(() => invoiceAPI.updateInvoiceStatus(doc.value.id, SENT))
@@ -803,25 +776,21 @@ function savePayment() {
   })
 }
 
-function isReversed(payment) {
-  return payments.value.some(p => p.reversesPaymentId === payment.id)
-}
-
-function reversePayment(payment) {
-  if (!confirm(t('view.confirmReverse', { amount: formatCurrency(payment.amount), date: formatDate(payment.paymentDate) }))) {
+async function reversePayment(payment) {
+  if (!(await askConfirm({ message: t('view.confirmReverse', { amount: formatCurrency(payment.amount), date: formatDate(payment.paymentDate) }), danger: true }))) {
     return
   }
   runAction(() => invoiceAPI.reversePayment(doc.value.id, payment.id))
 }
 
-function cancelInvoice() {
-  if (!confirm(t('view.confirmCancelInvoice'))) {
+async function cancelInvoice() {
+  if (!(await askConfirm({ message: t('view.confirmCancelInvoice'), confirmLabel: t('view.cancel'), danger: true }))) {
     return
   }
   const original = doc.value
   runAction(async () => {
     const creditNote = (await invoiceAPI.cancelInvoice(original.id)).data
-    if (confirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
+    if (await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
       await invoiceAPI.cloneInvoice(original.id, {
         invoiceDate: today(),
         workStartDate: original.workStartDate || null
@@ -835,16 +804,16 @@ function cancelInvoice() {
  * Cancels an offer or cost calculation. "Storniert" is final, so the user confirms it first
  * (an invoice is cancelled by {@link cancelInvoice}, with a credit note).
  */
-function cancelOffer() {
-  if (!confirm(t('view.confirmCancelOffer', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }))) {
+async function cancelOffer() {
+  if (!(await askConfirm({ message: t('view.confirmCancelOffer', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }), confirmLabel: t('view.cancel'), danger: true }))) {
     return
   }
   updateStatus(CANCELLED)
 }
 
 /** Asks before the document leaves the list for the archive; the list then archives it. */
-function requestArchive() {
-  if (!confirm(t('view.confirmArchive', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }))) {
+async function requestArchive() {
+  if (!(await askConfirm({ message: t('view.confirmArchive', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }), confirmLabel: t('view.archive') }))) {
     return
   }
   emit('archive-request', doc.value.id)
@@ -1017,14 +986,8 @@ async function cloneDocument() {
   color: var(--color-text-muted);
 }
 
-.payments-section,
 .history-section {
   margin-bottom: 24px;
-}
-
-.payments-section tr.reversed td {
-  color: var(--color-text-subtle);
-  text-decoration: line-through;
 }
 
 .history-section summary {

@@ -59,6 +59,8 @@
     </main>
     <SpotlightSearch :is-open="showSearch" @close="showSearch = false" />
     <GuidedTourBar />
+    <ToastHost />
+    <ConfirmHost />
     <!-- the first start (utils/firstRun.ts): language, then the tour, then the company data -->
     <WelcomeLanguageDialog v-if="askLanguage" @done="languageChosen" />
     <OwnerModal
@@ -81,12 +83,14 @@ import DemoFeedback from './components/DemoFeedback.vue'
 import LegalNotice from './components/LegalNotice.vue'
 import OwnerModal from './components/OwnerModal.vue'
 import GuidedTourBar from './components/GuidedTourBar.vue'
+import ToastHost from './components/ToastHost.vue'
+import ConfirmHost from './components/ConfirmHost.vue'
 import { maybeStartTour, runGuidedTour, runTour } from './utils/tour.js'
 import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice, GuidedTourBar },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
   data() {
     return {
       showSearch: false,

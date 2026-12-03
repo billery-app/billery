@@ -99,9 +99,10 @@ class InvoicePageTest {
     draftInvoice = draft(DocumentType.INVOICE, max, LocalDate.of(2026, 5, 1));
     overdueInvoice = issue(draft(DocumentType.INVOICE, max, LocalDate.of(2026, 2, 1)));
     paidInvoice = issue(draft(DocumentType.INVOICE, erika, LocalDate.of(2026, 3, 1)));
-    controller.recordPayment(
-        paidInvoice,
-        new PaymentRequest(LocalDate.of(2026, 3, 5), new BigDecimal("119.00"), "Bar", "", ""));
+    TestWiring.paymentController()
+        .recordPayment(
+            paidInvoice,
+            new PaymentRequest(LocalDate.of(2026, 3, 5), new BigDecimal("119.00"), "Bar", "", ""));
     archivedInvoice = issue(draft(DocumentType.INVOICE, max, LocalDate.of(2026, 4, 1)));
     controller.archiveInvoice(archivedInvoice);
 

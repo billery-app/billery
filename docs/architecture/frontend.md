@@ -96,6 +96,15 @@ app or CI. The draft is reviewed by a speaker of the language before release; th
 into `LANGUAGES` (`src/i18n/index.js`) and `locales.spec.js` checks it like the others.
 `en.json` stays hand-written: it is the reference and the source of the glossary.
 
+**Notices and questions** (#84): a message that needs no answer is a toast (`composables/useToast.ts`,
+`showToast(message, { kind, action })`, shown by `ToastHost.vue`; an action such as "Rückgängig" runs once
+and closes it; it stays while the pointer or focus rests on it), never `alert()`. A yes / no question is
+`await askConfirm({ message, confirmLabel, danger })` (`composables/useConfirm.ts`, `ConfirmHost.vue`: the
+agreeing button has the focus, Escape and the backdrop cancel), never `confirm()`. Both hosts are mounted
+once in `App.vue`; without a host (a component mounted alone in a unit test) `askConfirm` falls back to
+`window.confirm`, so such tests answer it as before. The remaining `alert()` / `confirm()` calls move over
+when their file is touched (#84).
+
 **Numbers and dates** in the interface go through `src/utils/format.ts` (`formatCurrency`,
 `formatNumber`, `formatDate`, `formatDateTime`), never a local `Intl.NumberFormat('de-DE')` or
 `toLocaleDateString('de-DE')`: it follows the interface language (German `1.234,56 €` /
@@ -672,6 +681,17 @@ rows:
   `role="menuitem"`): it opens upward, focuses the first entry, the arrow
   keys, Home and End move, Escape closes it with the focus back on the
   button, a click outside closes it.
+- **Payments:** the table is `DocumentPayments.vue` (shows, strikes through
+  reversals, emits `reverse`); the view asks and reverses. "Bezahlt" with one
+  click lives outside the view: `QuickPayButton.vue` (shown only for an
+  issued, open, active invoice) in every row of the document list and in the
+  dashboard's `OverdueInvoices.vue` (the overdue invoices of any period, first
+  five, hidden while none; on a phone only number, open amount and button). It
+  records the open amount dated today in the user's time zone
+  (`utils/dates.ts`, never `toISOString()`'s UTC day) and offers "Rückgängig"
+  in a toast. A row can disappear after the payment (the overdue card, a list
+  filtered by "Offen"), and Vue drops events of an unmounted component, so the
+  button also counts `utils/paymentEvents.ts`; such views watch that counter.
 - **Forms replace the bar:** "Zahlung erfassen" and "Duplizieren" show
   their form in the footer instead of the bar (`showPaymentForm` /
   `showCloneForm`, both cleared by `resetFooter`) and focus

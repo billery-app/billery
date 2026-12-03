@@ -25,7 +25,12 @@ function invoices(n) {
 beforeEach(() => {
   vi.clearAllMocks()
   invoiceAPI.getStatistics.mockResolvedValue({ data: STATS })
-  invoiceAPI.getInvoicePage.mockResolvedValue({ data: { items: invoices(5), page: 0, size: 5, total: 11, years: [] } })
+  // the overdue card (OverdueInvoices.spec.js) asks too; here nothing is overdue
+  invoiceAPI.getInvoicePage.mockImplementation(async query => ({
+    data: query.status === 'overdue'
+      ? { items: [], page: 0, size: 5, total: 0, years: [] }
+      : { items: invoices(5), page: 0, size: 5, total: 11, years: [] }
+  }))
 })
 
 function iso(date) {
@@ -78,7 +83,7 @@ describe('Dashboard revenue summary', () => {
 })
 
 describe('Dashboard loads figures from the server, not the full document list', () => {
-  const lastPageQuery = () => invoiceAPI.getInvoicePage.mock.calls.at(-1)[0]
+  const lastPageQuery = () => invoiceAPI.getInvoicePage.mock.calls.map(call => call[0]).filter(q => q.status !== 'overdue').at(-1)
 
   it('asks for the statistics and the first five issued invoices of the current year, archive included', async () => {
     const wrapper = await mountDashboard()

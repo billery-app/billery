@@ -161,6 +161,17 @@ export default {
   },
 
   /**
+   * Records the whole open amount as one payment ("Bezahlt", #72). The server reads the open amount
+   * under a lock, so a second click is refused instead of paying twice.
+   * @param {number} id - Invoice ID
+   * @param {string} paymentDate - the day the money arrived (`YYYY-MM-DD`, usually today)
+   * @returns {Promise<Response<Payment>>} - The saved payment (its id undoes it)
+   */
+  recordFullPayment(id, paymentDate) {
+    return apiClient.post(`/invoices/${id}/payments/full`, { paymentDate })
+  },
+
+  /**
    * Reverses a mistaken payment with a negative counter-entry (payments are
    * never deleted).
    * @param {number} id - Invoice ID

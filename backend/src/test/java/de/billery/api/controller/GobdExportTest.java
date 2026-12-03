@@ -122,9 +122,10 @@ class GobdExportTest {
   @Test
   void exportsIssuedDocumentsOfThePeriodWithLinesPaymentsAndHistory() throws Exception {
     int paid = issue(LocalDate.of(2026, 3, 1), "Beratung; \"Projekt\"", 2, 100);
-    invoices.recordPayment(
-        paid,
-        new PaymentRequest(LocalDate.of(2026, 3, 10), new BigDecimal("238.00"), "Bar", "", ""));
+    TestWiring.paymentController()
+        .recordPayment(
+            paid,
+            new PaymentRequest(LocalDate.of(2026, 3, 10), new BigDecimal("238.00"), "Bar", "", ""));
     int cancelled = issue(LocalDate.of(2026, 4, 1), "Fehler", 1, 50);
     invoices.cancelInvoice(cancelled);
     issue(LocalDate.of(2025, 12, 31), "Vorjahr", 1, 10); // outside the period
@@ -645,10 +646,11 @@ class GobdExportTest {
       Thread other =
           new Thread(
               () ->
-                  invoices.recordPayment(
-                      paid,
-                      new PaymentRequest(
-                          LocalDate.of(2026, 3, 10), new BigDecimal("50.00"), "Bar", "", "")));
+                  TestWiring.paymentController()
+                      .recordPayment(
+                          paid,
+                          new PaymentRequest(
+                              LocalDate.of(2026, 3, 10), new BigDecimal("50.00"), "Bar", "", "")));
       other.start();
       other.join();
       prepared.writeTo(out);
