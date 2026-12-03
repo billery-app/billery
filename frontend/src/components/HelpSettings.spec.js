@@ -19,6 +19,8 @@ beforeEach(() => {
 afterEach(() => {
   session.mode = 'selfhost'
   session.demo = false
+  session.version = ''
+  delete window.__TAURI__
 })
 
 describe('HelpSettings', () => {
@@ -82,5 +84,35 @@ describe('HelpSettings', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="help-every-session"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="help-start-tour"]').exists()).toBe(true)
+  })
+  it('self-host: offers a mail to support with version and mode in the subject', async () => {
+    session.version = '0.4.0'
+    const wrapper = mountHelp()
+    await flushPromises()
+    const link = wrapper.get('[data-testid="help-support-mail"]')
+    expect(link.text()).toBe('support@billery.de')
+    expect(link.attributes('href')).toBe('mailto:support@billery.de?subject=Billery%200.4.0%20(Self-Host)')
+  })
+
+  it('desktop: opens the mail through the opener plugin, the window would not follow the link', async () => {
+    session.version = '0.4.0'
+    const openUrl = vi.fn().mockResolvedValue(undefined)
+    window.__TAURI__ = { dialog: { open: vi.fn() }, opener: { revealItemInDir: vi.fn(), openUrl } }
+    const wrapper = mountHelp()
+    await flushPromises()
+    const link = wrapper.get('[data-testid="help-support-mail"]')
+    expect(link.attributes('href')).toContain('(Desktop)')
+    const click = new MouseEvent('click', { cancelable: true })
+    link.element.dispatchEvent(click)
+    await flushPromises()
+    expect(click.defaultPrevented).toBe(true)
+    expect(openUrl).toHaveBeenCalledWith('mailto:support@billery.de?subject=Billery%200.4.0%20(Desktop)')
+  })
+
+  it('SaaS: no support address (the operator of the service answers)', async () => {
+    session.mode = 'saas'
+    const wrapper = mountHelp()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="help-support"]').exists()).toBe(false)
   })
 })

@@ -74,10 +74,11 @@ npx tauri dev            # dev run; window opens at http://127.0.0.1:8080
 **The Tauri window shows the bundled backend (`http://127.0.0.1:8080`), not
 an embedded SPA build** — it starts on the loading page `splash/index.html`
 (`build.frontendDist`, the only page in the shell) and `src/lib.rs` switches it to the backend
-once `/api/health` answers with this launch's id. The backend pages may call exactly two native
+once `/api/health` answers with this launch's id. The backend pages may call exactly three native
 functions (`capabilities/app-pages.json`: `dialog:allow-open`, `opener:allow-reveal-item-in-dir`,
-via `window.__TAURI__`), used only through `frontend/src/services/desktopApp.ts` (backup folder,
-"Im Ordner zeigen", GoBD export into a folder: `POST /api/desktop/export/gobd`,
+`opener:allow-open-url` scoped to `mailto:support@billery.de*`, plus the updater; via
+`window.__TAURI__`), used only through `frontend/src/services/desktopApp.ts` (backup folder,
+"Im Ordner zeigen", the support mail of Einstellungen → Hilfe, GoBD export into a folder: `POST /api/desktop/export/gobd`,
 `DesktopExportController`, window token). Release builds have no console window on Windows
 (`windows_subsystem`, Java started with `CREATE_NO_WINDOW`). Installers: `build-desktop.sh
 [bundle types]`; `.github/workflows/desktop-release.yml` builds them for a release tag (called by

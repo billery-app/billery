@@ -199,7 +199,9 @@
     "templatesText": "Five stops through your document templates: a new template, the default per document type, design and blocks, the preview with placeholders, the PDF preview. The tour opens a template in the editor for this.",
     "startTemplates": "Start the templates tour",
     "loadFailed": "The tour setting could not be loaded.",
-    "saveFailed": "The setting could not be saved."
+    "saveFailed": "The setting could not be saved.",
+    "supportHeading": "Feedback & support",
+    "supportText": "Questions, bugs or wishes? Send us a mail. Version and mode are already in the subject."
   },
   "tour": {
     "next": "Next",
