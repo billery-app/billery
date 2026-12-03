@@ -19,7 +19,7 @@ interface TauriUpdate {
 
 interface TauriGlobals {
   dialog?: { open(options: { directory?: boolean, multiple?: boolean, defaultPath?: string, title?: string }): Promise<string | string[] | null> }
-  opener?: { revealItemInDir(path: string): Promise<void> }
+  opener?: { revealItemInDir(path: string): Promise<void>, openUrl(url: string): Promise<void> }
   updater?: { check(): Promise<TauriUpdate | null> }
 }
 
@@ -52,6 +52,20 @@ export async function pickFolder(defaultPath?: string, title?: string): Promise<
  */
 export async function showInFolder(path: string): Promise<void> {
   await tauri()?.opener?.revealItemInDir(path)
+}
+
+/**
+ * Opens a `mailto:` address in the system's mail program. The desktop window does not follow a
+ * plain `mailto:` link, so it goes through the opener plugin, which may open exactly the support
+ * address (`capabilities/app-pages.json`). In a browser the caller keeps the normal link.
+ * @param url - `mailto:support@billery.de?…`
+ * @returns whether the desktop app opened it
+ */
+export async function openMail(url: string): Promise<boolean> {
+  const opener = tauri()?.opener
+  if (!opener?.openUrl) return false
+  await opener.openUrl(url)
+  return true
 }
 
 /** Whether this app can install an update itself (the desktop app with the updater plugin). */

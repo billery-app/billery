@@ -35,10 +35,30 @@ class ClientConfigControllerTest {
     Database.setDbPath("jdbc:h2:file:" + appData.resolve("database") + ";MODE=MariaDB");
 
     assertEquals(
-        Map.of("mode", "selfhost", "desktop", true, "demo", false, "version", "0.3.0"),
+        Map.of(
+            "mode",
+            "selfhost",
+            "desktop",
+            true,
+            "demo",
+            false,
+            "version",
+            "0.3.0",
+            "supportEmail",
+            ""),
         new ClientConfigController(desktop, NO_DEMO, VERSION).config());
     assertEquals(
-        Map.of("mode", "selfhost", "desktop", false, "demo", false, "version", "0.3.0"),
+        Map.of(
+            "mode",
+            "selfhost",
+            "desktop",
+            false,
+            "demo",
+            false,
+            "version",
+            "0.3.0",
+            "supportEmail",
+            ""),
         new ClientConfigController(withoutShell, NO_DEMO, VERSION).config(),
         "the JAR without the Tauri shell has no window token");
   }
@@ -51,11 +71,51 @@ class ClientConfigControllerTest {
     Database.setDbPath("jdbc:h2:mem:e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1");
 
     assertEquals(
-        Map.of("mode", "selfhost", "desktop", false, "demo", false, "version", "0.3.0"),
+        Map.of(
+            "mode",
+            "selfhost",
+            "desktop",
+            false,
+            "demo",
+            false,
+            "version",
+            "0.3.0",
+            "supportEmail",
+            ""),
         new ClientConfigController(server, NO_DEMO, VERSION).config());
     assertEquals(
-        Map.of("mode", "selfhost", "desktop", false, "demo", false, "version", "0.3.0"),
+        Map.of(
+            "mode",
+            "selfhost",
+            "desktop",
+            false,
+            "demo",
+            false,
+            "version",
+            "0.3.0",
+            "supportEmail",
+            ""),
         new ClientConfigController(desktopInMemory, NO_DEMO, VERSION).config());
+  }
+
+  @Test
+  void aSelfHostOffersTheSupportAddressItsOperatorConfigured() {
+    Database.setDbPath("jdbc:h2:mem:e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1");
+    MockEnvironment configured =
+        new MockEnvironment().withProperty("BILLERY_SUPPORT_EMAIL", " it@firma.example ");
+    assertEquals(
+        "it@firma.example",
+        new ClientConfigController(configured, NO_DEMO, VERSION).config().get("supportEmail"));
+    for (String odd :
+        new String[] {
+          "keine Adresse", "it@firma.example?bcc=x@y.example", "a@b.example,c@d.example"
+        }) {
+      MockEnvironment wrong = new MockEnvironment().withProperty("BILLERY_SUPPORT_EMAIL", odd);
+      assertEquals(
+          "",
+          new ClientConfigController(wrong, NO_DEMO, VERSION).config().get("supportEmail"),
+          odd);
+    }
   }
 
   @Test
@@ -64,7 +124,17 @@ class ClientConfigControllerTest {
     Database.setDbPath("jdbc:h2:mem:e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1");
 
     assertEquals(
-        Map.of("mode", "selfhost", "desktop", false, "demo", true, "version", "0.3.0"),
+        Map.of(
+            "mode",
+            "selfhost",
+            "desktop",
+            false,
+            "demo",
+            true,
+            "version",
+            "0.3.0",
+            "supportEmail",
+            ""),
         new ClientConfigController(new MockEnvironment(), demo, VERSION).config());
     de.billery.service.DocumentStateException refused =
         org.junit.jupiter.api.Assertions.assertThrows(

@@ -133,6 +133,16 @@ function legalFrom(legal) {
 }
 
 /**
+ * A plain mail address, or empty: the support address becomes a `mailto:` link, so nothing that
+ * could add parameters (`?`, `&`, `%`, `,`) is taken over (the backend checks the same).
+ * @param {any} value
+ * @returns {string}
+ */
+export function plainAddressOrEmpty(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$/.test(value) ? value : ''
+}
+
+/**
  * Starts the app: asks the backend how it is operated; in SaaS mode completes a sign-in redirect
  * or starts one, then loads the user's tenants and picks the active one.
  * Resolves when the app may be mounted. In SaaS mode without a session it navigates to the
@@ -146,6 +156,7 @@ export async function initAuth({ http = axios } = {}) {
   session.desktop = config.desktop === true
   session.demo = config.demo === true
   session.version = typeof config.version === 'string' ? config.version : ''
+  session.supportEmail = plainAddressOrEmpty(config.supportEmail)
   session.legal = legalFrom(config.legal)
   if (!isSaas()) {
     session.status = 'ready'

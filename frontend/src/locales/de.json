@@ -199,7 +199,10 @@
     "templatesText": "Fünf Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
     "startTemplates": "Vorlagen-Tour starten",
     "loadFailed": "Die Einstellung zur Tour konnte nicht geladen werden.",
-    "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
+    "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+    "supportHeading": "Feedback & Support",
+    "supportText": "Fragen, Fehler oder Wünsche? Schreiben Sie uns eine Mail. Version und Betriebsart stehen schon im Betreff.",
+    "supportTextDesktop": "Fragen, Fehler oder Wünsche? Schreiben Sie uns eine Mail und nennen Sie bitte die Version: Billery {version} (Desktop)."
   },
   "tour": {
     "next": "Weiter",

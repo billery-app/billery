@@ -25,6 +25,13 @@
         <button type="button" class="btn btn-primary" data-testid="help-start-guided" @click="startGuided">{{ $t('help.startGuided') }}</button>
       </div>
     </div>
+    <div v-if="showSupport" class="card help-card" data-testid="help-support">
+      <h3 class="help-heading">{{ $t('help.supportHeading') }}</h3>
+      <p class="muted">{{ desktop ? $t('help.supportTextDesktop', { version: supportVersion }) : $t('help.supportText') }}</p>
+      <div>
+        <a class="btn btn-secondary" :href="supportMail" data-testid="help-support-mail" @click="writeToSupport">{{ supportAddress }}</a>
+      </div>
+    </div>
     <div class="card help-card">
       <h3 class="help-heading">{{ $t('help.templatesHeading') }}</h3>
       <p class="muted">{{ $t('help.templatesText') }}</p>
@@ -40,11 +47,20 @@ import { inputChecked } from '../utils/dom.js'
 import tourService from '../services/tourService.js'
 import { isSaas, session } from '../services/session.js'
 import { runGuidedTour, runTemplateTour, runTour } from '../utils/tour.js'
+import { isDesktopApp, openMail } from '../services/desktopApp.ts'
+
+/** Where users of the desktop app write with questions and bugs (the only address it may open). */
+export const SUPPORT_ADDRESS = 'support@billery.de'
 
 /**
  * Einstellungen → Hilfe: starts the introductory tour or the templates tour and, in a self-hosted or desktop
  * installation, switches on "show it in every new browser session" (`/api/tour`). The demo shows
  * the tour in every session anyway, and SaaS keeps no tour state on the server.
+ *
+ * Feedback & Support: in the desktop app a mail to {@link SUPPORT_ADDRESS}; in a self-hosted
+ * installation to the address its operator set (`BILLERY_SUPPORT_EMAIL`, with version and mode in
+ * the subject), none without one. Not in the demo (its feedback form) and not in SaaS (the operator
+ * of the service answers, its imprint).
  */
 export default {
   name: 'HelpSettings',
@@ -60,6 +76,32 @@ export default {
     /** Only self-host and desktop store the setting (the installation's `user_settings`). */
     canRepeat() {
       return !isSaas() && !session.demo
+    },
+    /**
+     * Desktop: always the project's address. Self-host: the operator's (`BILLERY_SUPPORT_EMAIL`),
+     * none without it. Not in the demo (its feedback form goes to ntfy) and not in SaaS.
+     */
+    showSupport() {
+      return !isSaas() && !session.demo && !!this.supportAddress
+    },
+    supportAddress() {
+      return isDesktopApp() ? SUPPORT_ADDRESS : session.supportEmail
+    },
+    supportVersion() {
+      return session.version || 'dev'
+    },
+    /**
+     * The mail. In a browser with "Billery 0.4.0 (Self-Host)" as the subject, so a report says what
+     * it is about. The desktop app may open exactly the bare address (its capability allows no
+     * suffix, so a page could not add a hidden `bcc`); the text there asks for the version.
+     */
+    supportMail() {
+      if (isDesktopApp()) return `mailto:${SUPPORT_ADDRESS}`
+      const subject = `Billery ${session.version || 'dev'} (Self-Host)`
+      return `mailto:${this.supportAddress}?subject=${encodeURIComponent(subject)}`
+    },
+    desktop() {
+      return isDesktopApp()
     }
   },
   async mounted() {
@@ -81,6 +123,13 @@ export default {
     },
     startTemplates() {
       runTemplateTour(this.$router)
+    },
+    /** The desktop window does not follow a mailto link itself; the opener plugin does. */
+    async writeToSupport(event) {
+      if (isDesktopApp()) {
+        event.preventDefault()
+        await openMail(this.supportMail)
+      }
     },
     async setEverySession(value) {
       this.busy = true
