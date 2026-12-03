@@ -1566,7 +1566,8 @@
       "tooLarge": "The data is too large for a backup (at most {max} files and 4 GB). Please remove logos and attachments no longer needed.",
       "unknown": "Unknown backup.",
       "writeFailed": "The backup could not be written. Can the backup folder be reached?",
-      "writesRunning": "Data is still being saved. Please wait a moment and choose the restore again."
+      "writesRunning": "Data is still being saved. Please wait a moment and choose the restore again.",
+      "fromBefore030": "This backup comes from a version before 0.3.0 and cannot be restored."
     },
     "cancel": {
       "alreadyCancelled": "The invoice has already been cancelled.",

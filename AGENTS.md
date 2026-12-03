@@ -123,7 +123,7 @@ every upload); the key is in neither the database nor any
 backup), the database and the files in the backup match the signed digests, and the time is plausible
 (`BackupNames.trustedSnapshot`); otherwise everything counts. Before staging, the backup's
 database is opened read-only in a scratch folder (`restore-check`), so a file H2 cannot open is
-refused before the current state is touched. The restore is staged before the
+refused before the current state is touched, and so is one from before v0.3.0 (`BackupSchemaCheck`: its migrations are gone). The restore is staged before the
 count and waits for the writes already under way (`WriteGate`, entered by `RestorePendingFilter`
 before it checks), so the count is final. At the restore the number counters
 (`document_number_series`) of the replaced database are carried over where higher: a document

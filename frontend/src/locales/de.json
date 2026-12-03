@@ -1566,7 +1566,8 @@
       "tooLarge": "Die Daten sind zu groß für eine Sicherung (höchstens {max} Dateien und 4 GB). Bitte nicht mehr benötigte Logos und Anhänge entfernen.",
       "unknown": "Unbekannte Sicherung.",
       "writeFailed": "Die Sicherung konnte nicht geschrieben werden. Ist der Sicherungsordner erreichbar?",
-      "writesRunning": "Gerade wird noch gespeichert. Bitte einen Moment warten und die Wiederherstellung erneut wählen."
+      "writesRunning": "Gerade wird noch gespeichert. Bitte einen Moment warten und die Wiederherstellung erneut wählen.",
+      "fromBefore030": "Diese Sicherung stammt aus einer Version vor 0.3.0 und kann nicht wiederhergestellt werden."
     },
     "cancel": {
       "alreadyCancelled": "Die Rechnung ist bereits storniert.",

@@ -508,7 +508,7 @@ public class DesktopBackupService {
               java.sql.DriverManager.getConnection(
                   url, Database.getUser(), Database.getPassword());
           java.sql.Statement stmt = conn.createStatement()) {
-        stmt.executeQuery("SELECT COUNT(*) FROM customer").close();
+        BackupSchemaCheck.requireSupported(stmt);
       } catch (java.sql.SQLException e) {
         throw new BackupRefusedException(ErrorCode.BACKUP_DATABASE_UNREADABLE.with(), e);
       }
