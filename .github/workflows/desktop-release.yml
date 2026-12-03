@@ -137,6 +137,12 @@ jobs:
           # Signs every installer for the updater (.sig next to it), see build-desktop.sh.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Git Bash on Windows (MSYS) rewrites environment values that look like a POSIX path
+          # ("/…" becomes "C:/Program Files/Git/…") when it starts a Windows program. The password
+          # is Base64 and may start with "/": the Tauri CLI then got a wrong password and the
+          # Windows build of v0.4.0 failed ("Wrong password for that key"). Keep both values as
+          # they are; ignored on Linux and macOS.
+          MSYS2_ENV_CONV_EXCL: TAURI_SIGNING_PRIVATE_KEY_PASSWORD;TAURI_SIGNING_PRIVATE_KEY
         # One argument per bundle type. RPM refuses "-" in a version, so a pre-release
         # (0.3.0-rc1) gets no .rpm; deb and AppImage accept it.
         run: |

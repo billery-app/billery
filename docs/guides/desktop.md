@@ -132,7 +132,10 @@ The app updates itself with `tauri-plugin-updater` (#54); the user's side is in
   (`windows-x86_64-nsis`, `linux-x86_64-appimage`, `-deb`, `-rpm`, and `darwin-aarch64-app` when
   macOS is built), no plain `{os}-{arch}` entry. An installation of another kind finds nothing and
   keeps the manual download. Without the secrets the release still works, but without
-  `latest.json`: the apps then only see the notice.
+  `latest.json`: the apps then only see the notice. On the Windows runner the build step sets
+  `MSYS2_ENV_CONV_EXCL` for both secrets: Git Bash would otherwise rewrite a password that starts
+  with `/` into a Windows path, and the Tauri CLI then reports "Wrong password for that key" (the
+  Windows installer of v0.4.0 failed that way).
 - **The key must never be lost:** installed apps accept only installers signed with it. A new key
   pair means a new public key in `tauri.conf.json`, and installations from before can then not
   update themselves any more (they need one manual install). Keep the private key and its password
