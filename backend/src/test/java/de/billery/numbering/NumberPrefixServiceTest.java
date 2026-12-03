@@ -74,6 +74,40 @@ class NumberPrefixServiceTest {
     assertEquals(List.of("RE", "AN", "KV", "TR", "SR", "ST"), prefixes());
   }
 
+  /** Two administrators at the same time give the same new prefix to two types: one wins. */
+  @Test
+  void simultaneousChangesNeverGiveTwoTypesTheSamePrefix() throws Exception {
+    service.update(Map.of(1, "RE")); // the lock row exists from the first change on
+    for (int round = 0; round < 5; round++) {
+      String prefix = "X" + round;
+      var start = new java.util.concurrent.CountDownLatch(1);
+      var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+      try {
+        var first = pool.submit(() -> change(start, Map.of(1, prefix)));
+        var second = pool.submit(() -> change(start, Map.of(2, prefix)));
+        start.countDown();
+        assertEquals(1, first.get() + second.get(), "exactly one of the two is stored");
+      } finally {
+        pool.shutdownNow();
+      }
+      List<String> now = prefixes();
+      assertEquals(now.size(), now.stream().distinct().count(), now.toString());
+      service.update(Map.of(1, "RE", 2, "AN"));
+    }
+  }
+
+  /** 1 when the change was stored, 0 when it was refused. */
+  private static int change(java.util.concurrent.CountDownLatch start, Map<Integer, String> change)
+      throws InterruptedException {
+    start.await();
+    try {
+      TestWiring.numberPrefixService().update(change);
+      return 1;
+    } catch (BadRequestException refused) {
+      return 0;
+    }
+  }
+
   @Test
   void formatsLikeTheNumberService() {
     assertEquals("R-2026-007", NumberPrefixService.format("R", 2026, 7));

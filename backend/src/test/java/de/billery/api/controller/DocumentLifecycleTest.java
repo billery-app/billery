@@ -130,6 +130,10 @@ class DocumentLifecycleTest {
         assertThrows(
             BadRequestException.class, () -> service.update(java.util.Map.of(INVOICE, "AN")));
     assertEquals("numberPrefix.inUse", refused.userMessage().code().code());
+    assertThrows(
+        BadRequestException.class,
+        () -> service.update(java.util.Map.of(INVOICE, "an")),
+        "an-<year>-001 reads like AN-<year>-001");
     assertEquals("RE", TestWiring.settingsRepository().getPrefixForDocumentType(INVOICE));
     service.update(java.util.Map.of(OFFER, "AN")); // its own old prefix: fine
   }

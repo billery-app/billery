@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The number prefixes of the document types ({@code RE} in {@code RE-2026-007}), chosen by the user
@@ -24,6 +25,12 @@ import org.springframework.stereotype.Service;
  * (separate counters would produce the same number; compared without case, as people read them) or
  * when documents of another type already carry it. Allowed are 1 to 10 letters, digits, {@code -}
  * and {@code _}; never {@code /}, which marks the versions of offers.
+ *
+ * <p>Check and store run in one transaction that first writes the {@link #LOCK_KEY} setting: its
+ * row lock makes two changes at the same time (two administrators) run one after the other, so the
+ * second one checks against what the first stored and two types never end up with the same prefix.
+ * (Only the very first change of an installation has no row to wait on; a simultaneous second one
+ * then fails on the key's uniqueness and stores nothing.)
  */
 @Service
 public class NumberPrefixService {
@@ -36,19 +43,27 @@ public class NumberPrefixService {
 
   private static final Pattern VALID = Pattern.compile("[A-Za-z0-9_-]{1,10}");
 
+  /** The setting whose row lock serialises prefix changes; it holds the time of the last one. */
+  static final String LOCK_KEY = "number_prefixes_changed";
+
   private final UserSettingsRepository settings;
   private final DocumentNumberSeriesRepository series;
+  private final TransactionTemplate transactions;
 
   /**
    * Creates the service.
    *
    * @param settings where the prefixes are stored
    * @param series the counters, and which prefixes documents already carry
+   * @param transactions check and store in one transaction
    */
   public NumberPrefixService(
-      UserSettingsRepository settings, DocumentNumberSeriesRepository series) {
+      UserSettingsRepository settings,
+      DocumentNumberSeriesRepository series,
+      TransactionTemplate transactions) {
     this.settings = settings;
     this.series = series;
+    this.transactions = transactions;
   }
 
   /**
@@ -87,6 +102,15 @@ public class NumberPrefixService {
    * @throws BadRequestException for an invalid, duplicate or foreign prefix; nothing is stored then
    */
   public List<TypePrefix> update(Map<Integer, String> changes) {
+    transactions.executeWithoutResult(
+        status -> {
+          settings.updateSetting(LOCK_KEY, java.time.Instant.now().toString()); // waits for others
+          checkAndStore(changes);
+        });
+    return prefixes();
+  }
+
+  private void checkAndStore(Map<Integer, String> changes) {
     Map<Integer, String> wanted = new HashMap<>();
     for (int type : TYPES) {
       String change = changes.get(type);
@@ -113,7 +137,6 @@ public class NumberPrefixService {
       }
     }
     settings.updateDocumentPrefixes(changed);
-    return prefixes();
   }
 
   /**

@@ -214,7 +214,8 @@ public final class TestWiring {
 
   /** Returns a new {@link de.billery.numbering.NumberPrefixService}. */
   public static de.billery.numbering.NumberPrefixService numberPrefixService() {
-    return new de.billery.numbering.NumberPrefixService(settingsRepository(), seriesRepository());
+    return new de.billery.numbering.NumberPrefixService(
+        settingsRepository(), seriesRepository(), transactions());
   }
 
   /** Returns a new {@link de.billery.api.controller.PaymentController}. */
