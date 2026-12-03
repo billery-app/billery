@@ -228,9 +228,9 @@ describe('ArticlesServicesView usage dialog', () => {
     const rows = dialog.findAll('tbody tr').map(row => row.findAll('td').map(cell => plain(cell.text())))
 
     expect(rows).toEqual([
-      ['RE-2026-0002', '1.4.2026', 'Bohren', '3 Std', '100,00 €', '300,00 €'],
-      ['RE-2026-0001', '1.3.2026', 'Kernbohrung', '1,5 Stk', '33,40 €', '50,10 €'],
-      ['RE-2026-0001', '1.3.2026', 'Bohren', '2 Std', '100,20 €', '200,40 €']
+      ['RE-2026-0002', '01.04.2026', 'Bohren', '3 Std', '100,00 €', '300,00 €'],
+      ['RE-2026-0001', '01.03.2026', 'Kernbohrung', '1,5 Stk', '33,40 €', '50,10 €'],
+      ['RE-2026-0001', '01.03.2026', 'Bohren', '2 Std', '100,20 €', '200,40 €']
     ])
     const total = dialog.find('tfoot tr')
     expect(plain(total.find('th').text())).toBe('Summe · 3 Einsätze')

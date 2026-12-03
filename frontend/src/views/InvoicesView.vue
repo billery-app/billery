@@ -127,6 +127,7 @@
 </template>
 
 <script>
+import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.js'
 import { inputValue } from '../utils/dom.js'
 import invoiceAPI from '../services/invoiceService.js'
@@ -539,12 +540,8 @@ export default {
         this.error = 'PDF-Download fehlgeschlagen: ' + err.message
       }
     },
-    formatDate(date) {
-      return date ? new Date(date).toLocaleDateString('de-DE') : '-'
-    },
-    formatCurrency(amount) {
-      return amount ? new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount) : '-'
-    },
+    formatDate,
+    formatCurrency,
     async updateStatus(id, statusId) {
       try {
         await invoiceAPI.updateInvoiceStatus(id, statusId)

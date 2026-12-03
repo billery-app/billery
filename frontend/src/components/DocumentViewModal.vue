@@ -308,6 +308,7 @@
 </template>
 
 <script setup>
+import { formatCurrency, formatDate, formatDateTime, formatNumber } from '../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
 import invoiceAPI from '../services/invoiceService.js'
@@ -409,9 +410,9 @@ function isNoteItem(item) {
   return (item.itemType || '').toLowerCase() === 'custom'
 }
 
-/** German quantity without forced decimals: "2", "1,5". */
+/** Quantity without forced decimals: "2", "1,5". */
 function formatQuantity(quantity) {
-  return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 }).format(quantity || 0)
+  return formatNumber(quantity ?? 0, { maximumFractionDigits: 4 })
 }
 
 function flattenItems(items, depth = 0, acc = []) {
@@ -907,21 +908,6 @@ async function cloneDocument() {
   }
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('de-DE')
-}
-
-function formatDateTime(value) {
-  if (!value) return '-'
-  const date = new Date(String(value).replace(' ', 'T'))
-  return isNaN(date.getTime()) ? value : date.toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
-}
-
-function formatCurrency(value) {
-  if (!value && value !== 0) return '-'
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(value)
-}
 
 </script>
 

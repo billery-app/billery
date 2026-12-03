@@ -124,6 +124,7 @@
 </template>
 
 <script>
+import { formatDate as formatDateValue } from '../utils/format.ts'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDocumentTypeById } from '../data/documentTypes.ts'
@@ -230,11 +231,7 @@ export default {
       return getDocumentTypeById(id)?.label || t('templates.unknownType')
     }
 
-    const formatDate = (dateString) => {
-      if (!dateString) return '-'
-      const date = new Date(dateString)
-      return date.toLocaleDateString('de-DE')
-    }
+    const formatDate = (dateString) => formatDateValue(dateString)
 
     const setAsDefault = async (templateId) => {
       try {

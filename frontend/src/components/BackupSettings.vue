@@ -119,6 +119,7 @@
 </template>
 
 <script>
+import { formatDateTime } from '../utils/format.ts'
 import backupAPI from '../services/backupService.js'
 import { formatFileSize } from '../utils/fileValidation.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../services/desktopApp.ts'
@@ -250,7 +251,7 @@ export default {
       return this.run(() => backupAPI.cancelRestore(), this.$t('backup.restoreCancelled'))
     },
     formatDate(value) {
-      return value ? new Date(value).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+      return formatDateTime(value, 'medium', '')
     },
     formatSize(bytes) {
       return formatFileSize(bytes)
