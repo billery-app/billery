@@ -113,6 +113,7 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `HealthController` | `/api/health` | Liveness probe. |
 | `ExportController` | `/api/export` | `GET /gobd?from&to&documents` — GoBD data export as ZIP, streamed into the response. |
 | `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. |
+| `NumberPrefixController` | `/api/settings/number-prefixes` | Einstellungen → Nummernkreise (#82): GET the prefix and next number per document type, PUT new prefixes (managers only). `numbering/NumberPrefixService` refuses an invalid prefix, one two types would share (case ignored) and one another type's documents already carry, so no number is given twice. |
 | `PaymentController` | `/api/invoices/{id}/payments` | List, record, `/full` (the whole open amount, "Bezahlt", #72), `/{paymentId}/reverse`; all writes through `InvoiceLifecycleService`, which locks the invoice row. |
 | `InvoiceTemplateController` | `/api/templates` | Template CRUD; the block JSON is stored in the `blocks` column. |
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |

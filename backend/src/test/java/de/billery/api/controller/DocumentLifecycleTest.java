@@ -20,6 +20,7 @@ import de.billery.data.TestDatabaseConfig;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
+import de.billery.service.BadRequestException;
 import de.billery.service.DocumentNotFoundException;
 import de.billery.service.DocumentStateException;
 import java.math.BigDecimal;
@@ -98,6 +99,43 @@ class DocumentLifecycleTest {
     assertEquals("RE-" + YEAR + "-002", issue(second.id()).invoiceNumber());
     assertEquals("AN-" + YEAR + "-001", create(OFFER, item(1, 10)).invoiceNumber());
     assertEquals("RE-" + YEAR + "-003", controller.getNextInvoiceNumber(INVOICE).getBody());
+  }
+
+  /**
+   * Own prefixes (#82): the next number uses the new one, issued numbers stay, the counter goes on.
+   */
+  @Test
+  void aChangedPrefixAppliesToTheNextNumberOnly() {
+    saveOwner(false);
+    InvoiceDto first = issue(create(INVOICE, item(1, 10)).id());
+    assertEquals("RE-" + YEAR + "-001", first.invoiceNumber());
+
+    TestWiring.numberPrefixService().update(java.util.Map.of(INVOICE, " R "));
+
+    assertEquals("R-" + YEAR + "-002", issue(create(INVOICE, item(1, 10)).id()).invoiceNumber());
+    assertEquals(
+        "RE-" + YEAR + "-001", controller.getInvoice(first.id()).getBody().invoiceNumber());
+    assertEquals("R-" + YEAR + "-003", controller.getNextInvoiceNumber(INVOICE).getBody());
+  }
+
+  /** A prefix that documents of another type carry could hand out a number twice: refused. */
+  @Test
+  void aPrefixOfAnotherTypesDocumentsIsRefused() {
+    saveOwner(false);
+    create(OFFER, item(1, 10)); // AN-<year>-001
+    var service = TestWiring.numberPrefixService();
+    service.update(java.util.Map.of(OFFER, "ANG"));
+
+    BadRequestException refused =
+        assertThrows(
+            BadRequestException.class, () -> service.update(java.util.Map.of(INVOICE, "AN")));
+    assertEquals("numberPrefix.inUse", refused.userMessage().code().code());
+    assertThrows(
+        BadRequestException.class,
+        () -> service.update(java.util.Map.of(INVOICE, "an")),
+        "an-<year>-001 reads like AN-<year>-001");
+    assertEquals("RE", TestWiring.settingsRepository().getPrefixForDocumentType(INVOICE));
+    service.update(java.util.Map.of(OFFER, "AN")); // its own old prefix: fine
   }
 
   @Test

@@ -92,6 +92,17 @@ services:
       BILLERY_DEMO: ${BILLERY_DEMO:-false}
       # Demo data into an EMPTY database on start. Never for a real install.
       LOAD_DEMO_DATA: ${LOAD_DEMO_DATA:-false}
+      # Demo only: the feedback form forwards to this ntfy topic (https://ntfy.sh/<secret topic>,
+      # docs/operations/demo.md); the token only for a topic with access control.
+      BILLERY_DEMO_FEEDBACK_NTFY: ${BILLERY_DEMO_FEEDBACK_NTFY:-}
+      BILLERY_DEMO_FEEDBACK_NTFY_TOKEN: ${BILLERY_DEMO_FEEDBACK_NTFY_TOKEN:-}
+      # Limits of one GoBD export (docs/reference/env-vars.md); above them 413 / 429.
+      EXPORT_MAX_PERIOD_DAYS: ${EXPORT_MAX_PERIOD_DAYS:-3660}
+      EXPORT_MAX_DOCUMENTS: ${EXPORT_MAX_DOCUMENTS:-10000}
+      EXPORT_MAX_DOCUMENTS_WITH_FILES: ${EXPORT_MAX_DOCUMENTS_WITH_FILES:-5000}
+      EXPORT_MAX_OUTPUT_BYTES: ${EXPORT_MAX_OUTPUT_BYTES:-1073741824}
+      EXPORT_MAX_CONCURRENT: ${EXPORT_MAX_CONCURRENT:-2}
+      EXPORT_MAX_DURATION_MINUTES: ${EXPORT_MAX_DURATION_MINUTES:-30}
     ports:
       # Loopback by default: the app has no login of its own, so it must only be reachable
       # through your proxy (with HTTPS and an access control such as basic_auth).

@@ -194,6 +194,15 @@ public enum ErrorCode implements MessageCode {
   MAIL_TEMPLATE_TEXT_TOO_LONG(
       "mailTemplate.textTooLong", "Der Text ist zu lang (höchstens 20 000 Zeichen)."),
   MAIL_TEMPLATE_UNKNOWN("mailTemplate.unknown", "Unbekannte Mailvorlage: {kind}"),
+  NUMBER_PREFIX_DUPLICATE(
+      "numberPrefix.duplicate",
+      "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes."),
+  NUMBER_PREFIX_IN_USE(
+      "numberPrefix.inUse",
+      "Das Präfix „{prefix}“ tragen schon Dokumente eines anderen Typs; eine Nummer käme doppelt vor."),
+  NUMBER_PREFIX_INVALID(
+      "numberPrefix.invalid",
+      "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _."),
   OWNER_EXISTS(
       "owner.exists",
       "Es gibt bereits einen Inhaber. Bitte die vorhandenen Firmendaten bearbeiten."),

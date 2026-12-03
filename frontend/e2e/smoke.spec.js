@@ -130,6 +130,13 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByTestId('mail-account-form')).toBeVisible()
   await expect(page.getByTestId('mail-template-form')).toBeVisible()
   await page.getByTestId('settings-back').click()
+  // the number ranges (#82): every type with its prefix and the next number
+  await page.getByTestId('settings-card-numbers').click()
+  await expect(page).toHaveURL(/\/settings\/numbers$/)
+  await expect(page.getByRole('heading', { name: 'Nummernkreise', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('prefix-1')).toHaveValue('RE')
+  await expect(page.getByTestId('next-1')).toContainText(`RE-${new Date().getFullYear()}-`)
+  await page.getByTestId('settings-back').click()
   // the two cards with views of their own lead back the same way
   for (const card of ['owners', 'templates']) {
     await page.getByTestId(`settings-card-${card}`).click()

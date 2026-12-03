@@ -75,6 +75,31 @@ public class DocumentNumberSeriesRepository extends BaseRepository {
     return run("getLastNumber", () -> readLastNumber(documentTypeId, year));
   }
 
+  /**
+   * Whether a document of another type already carries a number with this prefix ({@code
+   * <prefix>-…}, case ignored: {@code an-2026-001} and {@code AN-2026-001} read as the same
+   * number), so that giving the prefix to {@code documentTypeId} could hand out a number twice.
+   *
+   * @param prefix the prefix to check
+   * @param documentTypeId the type that would get it
+   * @return {@code true} if another type's document starts with {@code <prefix>-}
+   */
+  public boolean isPrefixUsedByOtherType(String prefix, int documentTypeId) {
+    String lower = prefix.toLowerCase(java.util.Locale.ROOT);
+    String pattern = lower.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "-%";
+    return run(
+        "isPrefixUsedByOtherType",
+        () ->
+            jdbc.sql(
+                        "SELECT COUNT(*) FROM invoice WHERE LOWER(document_number) LIKE :pattern ESCAPE '!'"
+                            + " AND document_type_id <> :type")
+                    .param("pattern", pattern)
+                    .param("type", documentTypeId)
+                    .query(Integer.class)
+                    .single()
+                > 0);
+  }
+
   private int execute(String sql, int documentTypeId, int year) {
     return jdbc.sql(sql).param("type", documentTypeId).param("year", year).update();
   }

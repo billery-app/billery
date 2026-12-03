@@ -212,6 +212,12 @@ public final class TestWiring {
         new de.billery.service.NoActorNames());
   }
 
+  /** Returns a new {@link de.billery.numbering.NumberPrefixService}. */
+  public static de.billery.numbering.NumberPrefixService numberPrefixService() {
+    return new de.billery.numbering.NumberPrefixService(
+        settingsRepository(), seriesRepository(), transactions());
+  }
+
   /** Returns a new {@link de.billery.api.controller.PaymentController}. */
   public static de.billery.api.controller.PaymentController paymentController() {
     return new de.billery.api.controller.PaymentController(

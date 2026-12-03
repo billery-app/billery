@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/number-prefixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["numberPrefixes"];
+        put: operations["changeNumberPrefixes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services/{id}": {
         parameters: {
             query?: never;
@@ -1056,6 +1072,16 @@ export interface components {
             blocks?: string;
             documentSpecific?: boolean;
         };
+        TypePrefix: {
+            /** Format: int32 */
+            documentTypeId?: number;
+            prefix?: string;
+            /** Format: int32 */
+            year?: number;
+            /** Format: int32 */
+            nextSequence?: number;
+            nextNumber?: string;
+        };
         ServiceDto: {
             /** Format: int32 */
             id?: number;
@@ -1752,6 +1778,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    numberPrefixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TypePrefix"][];
+                };
+            };
+        };
+    };
+    changeNumberPrefixes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TypePrefix"][];
+                };
             };
         };
     };
