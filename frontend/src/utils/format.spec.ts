@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyLanguage } from '../i18n/index.js'
 import { formatCurrency, formatDate, formatDateTime, formatNumber, uiLocale } from './format.ts'

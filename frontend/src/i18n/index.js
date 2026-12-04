@@ -46,7 +46,8 @@ export function applyLanguage(code) {
     LANGUAGES.some(language => language.code === code) ? code : DEFAULT_LANGUAGE
   )
   i18n.global.locale.value = active
-  document.documentElement.lang = active
+  // no document in the specs that run without a DOM (vitest environment node)
+  if (typeof document !== 'undefined') document.documentElement.lang = active
   return active
 }
 

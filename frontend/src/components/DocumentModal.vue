@@ -331,6 +331,8 @@
 </template>
 
 <script setup>
+import { showToast } from '../composables/useToast.ts'
+import { askConfirm } from '../composables/useConfirm.ts'
 import { formatCurrency } from '../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
@@ -1073,16 +1075,13 @@ async function loadAvailableTemplates() {
   }
 }
 
-function onLayoutModeDefault() {
+async function onLayoutModeDefault() {
   // Guard A: if the document already has a per-document override, the radio
   // click is about to silently discard the user's customisation. Confirm
   // first. If the user cancels, revert to the override so the radio state
   // reflects the actual server state.
   if (props.invoice?.templateId != null) {
-    const confirmed = confirm(
-      t('docForm.confirmRemoveOwn')
-    )
-    if (!confirmed) {
+    if (!await askConfirm(t('docForm.confirmRemoveOwn'))) {
       form.value.templateId = props.invoice.templateId
       return
     }
@@ -1121,7 +1120,7 @@ async function openCustomize() {
       sourceTemplate = response.data
     } catch (e) {
       console.error('Failed to load override template:', e)
-      alert(t('docForm.ownLoadFailed', { reason: e.message }))
+      showToast(t('docForm.ownLoadFailed', { reason: e.message }), { kind: 'error' })
       return
     }
     isNewOverride = false
@@ -1131,7 +1130,7 @@ async function openCustomize() {
       sourceTemplate = response.data
     } catch (e) {
       console.error('Failed to load type default:', e)
-      alert(t('docForm.defaultLoadFailed', { reason: e.message }))
+      showToast(t('docForm.defaultLoadFailed', { reason: e.message }), { kind: 'error' })
       return
     }
     isNewOverride = true
@@ -1220,7 +1219,7 @@ async function onCustomTemplateSaved(savedTemplate) {
     }
   } catch (e) {
     console.error('Failed to save custom template:', e)
-    alert(t('docForm.ownSaveFailed', { reason: e.message }))
+    showToast(t('docForm.ownSaveFailed', { reason: e.message }), { kind: 'error' })
   }
   closeTemplateEditor()
 }
@@ -1359,7 +1358,7 @@ async function createArticleInline() {
     onArticleSelect()
     addSelectedArticle()
   } catch (err) {
-    alert(t('docForm.articleFailed', { reason: err.message }))
+    showToast(t('docForm.articleFailed', { reason: err.message }), { kind: 'error' })
   }
 }
 
@@ -1375,7 +1374,7 @@ async function createServiceInline() {
     onServiceSelect()
     addSelectedService()
   } catch (err) {
-    alert(t('docForm.serviceFailed', { reason: err.message }))
+    showToast(t('docForm.serviceFailed', { reason: err.message }), { kind: 'error' })
   }
 }
 
@@ -1386,7 +1385,7 @@ function cancel() {
 async function submit() {
   try {
     if (!form.value.customerId) {
-      alert(t('docForm.chooseCustomer'))
+      showToast(t('docForm.chooseCustomer'), { kind: 'error' })
       return
     }
 
@@ -1402,17 +1401,14 @@ async function submit() {
       && !props.convertFromOffer
       && !props.convertFromCostCalc
     ) {
-      const confirmed = confirm(
-        t('docForm.confirmLoseOwn')
-      )
-      if (!confirmed) {
+      if (!await askConfirm(t('docForm.confirmLoseOwn'))) {
         return
       }
     }
 
     if (!isCancelled(form.value.documentStatusId) && !isCancelled(props.invoice?.documentStatusId)
         && isCancelled(form.value.documentStatusId)) {
-      if (!confirm(t('docForm.confirmCancel'))) {
+      if (!await askConfirm(t('docForm.confirmCancel'))) {
         form.value.documentStatusId = props.invoice?.documentStatusId || DRAFT
         return
       }
@@ -1431,7 +1427,7 @@ async function submit() {
 
     // Issued invoices are frozen; the list only offers "Bearbeiten" for drafts.
     if (isNonDraftEdit && isBookkeepingRecord(props.invoice.documentTypeId)) {
-      alert(t('docForm.issuedFrozen'))
+      showToast(t('docForm.issuedFrozen'), { kind: 'error' })
       return
     }
 
@@ -1489,7 +1485,7 @@ async function submit() {
     cancel()
   } catch (error) {
     console.error('Failed to save document:', error)
-    alert(t('common.saveFailed', { reason: error.message }))
+    showToast(t('common.saveFailed', { reason: error.message }), { kind: 'error' })
   }
 }
 

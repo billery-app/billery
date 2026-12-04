@@ -55,6 +55,7 @@
 </template>
 
 <script>
+import { askConfirm } from '../composables/useConfirm.ts'
 import ownerAPI from '../services/ownerService.js'
 import OwnerModal from '../components/OwnerModal.vue'
 import { TOUR_CLEANUP_EVENT, notifyOwnerCreated } from '../utils/guidedTour.ts'
@@ -125,7 +126,7 @@ export default {
       this.loadOwners()
     },
     async deleteOwner(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
+      if (!await askConfirm({ message: this.$t('common.confirmDelete'), confirmLabel: this.$t('common.delete'), danger: true })) return
       try {
         await ownerAPI.deleteOwner(id)
         this.showModal = false

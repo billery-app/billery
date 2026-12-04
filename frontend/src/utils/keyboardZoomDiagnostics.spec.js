@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { EventEmitter } from 'node:events'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

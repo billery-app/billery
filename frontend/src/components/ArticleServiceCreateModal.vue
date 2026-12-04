@@ -88,6 +88,7 @@
 </template>
 
 <script setup>
+import { showToast } from '../composables/useToast.ts'
 import { ref, watch, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import articleAPI from '../services/articleService.js'
@@ -218,7 +219,7 @@ async function submit() {
     cancel()
   } catch (error) {
     console.error('Failed to save:', error)
-    alert(t('itemForm.saveFailed'))
+    showToast(t('itemForm.saveFailed'), { kind: 'error' })
   }
 }
 </script>

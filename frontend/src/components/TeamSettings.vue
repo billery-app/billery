@@ -91,6 +91,7 @@
 </template>
 
 <script>
+import { askConfirm } from '../composables/useConfirm.ts'
 import { formatDate, formatDateTime } from '../utils/format.ts'
 import { inputValue } from '../utils/dom.js'
 import { activeRole, session } from '../services/session.js'
@@ -170,7 +171,7 @@ export default {
     async remove(member) {
       this.error = null
       const self = this.isSelf(member)
-      if (!window.confirm(self ? this.$t('team.confirmLeave') : this.$t('team.confirmRemove', { email: member.email }))) return
+      if (!await askConfirm({ message: self ? this.$t('team.confirmLeave') : this.$t('team.confirmRemove', { email: member.email }), danger: true })) return
       const done = await this.attempt(() => teamService.removeMember(member.userId))
       if (done && self) {
         window.location.reload()
@@ -202,7 +203,7 @@ export default {
     },
     async close() {
       this.error = null
-      if (!window.confirm(this.$t('team.confirmClose'))) return
+      if (!await askConfirm({ message: this.$t('team.confirmClose'), danger: true })) return
       const done = await this.attempt(() => teamService.closeTenant())
       if (done) window.location.reload()
     },

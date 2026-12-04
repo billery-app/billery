@@ -124,6 +124,8 @@
 </template>
 
 <script>
+import { showToast } from '../composables/useToast.ts'
+import { askConfirm } from '../composables/useConfirm.ts'
 import { formatDate as formatDateValue } from '../utils/format.ts'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -208,7 +210,7 @@ export default {
         await loadTemplates()
       } catch (error) {
         console.error('Failed to save template:', error)
-        alert(t('templates.saveFailed'))
+        showToast(t('templates.saveFailed'), { kind: 'error' })
       }
     }
 
@@ -221,15 +223,13 @@ export default {
         templates.value = response.data
       } catch (error) {
         console.error('Failed to load templates:', error)
-        alert(t('templates.loadFailed'))
+        showToast(t('templates.loadFailed'), { kind: 'error' })
       } finally {
         loading.value = false
       }
     }
 
-    const getDocumentTypeName = (id) => {
-      return getDocumentTypeById(id)?.label || t('templates.unknownType')
-    }
+    const getDocumentTypeName = (id) => getDocumentTypeById(id)?.label || t('templates.unknownType')
 
     const formatDate = (dateString) => formatDateValue(dateString)
 
@@ -239,20 +239,18 @@ export default {
         await loadTemplates()
       } catch (error) {
         console.error('Failed to set default template:', error)
-        alert(t('templates.defaultFailed'))
+        showToast(t('templates.defaultFailed'), { kind: 'error' })
       }
     }
 
     const deleteTemplate = async (templateId) => {
-      if (!confirm(t('templates.confirmDelete'))) {
-        return
-      }
+      if (!await askConfirm({ message: t('templates.confirmDelete'), confirmLabel: t('common.delete'), danger: true })) return
       try {
         await templateAPI.deleteTemplate(templateId)
         await loadTemplates()
       } catch (error) {
         console.error('Failed to delete template:', error)
-        alert(t('templates.deleteFailed'))
+        showToast(t('templates.deleteFailed'), { kind: 'error' })
       }
     }
 
@@ -266,7 +264,7 @@ export default {
     const exportTemplate = async (template, format) => {
       const sections = templateToSections(normalizeBlocks(template.blocks))
       if (!sections.length) {
-        alert(t('templates.nothingToExport'))
+        showToast(t('templates.nothingToExport'), { kind: 'info' })
         return
       }
       exporting.value = template.id
@@ -276,7 +274,7 @@ export default {
         downloadBlob(response.data, `${fileName}.${format}`)
       } catch (error) {
         console.error('Failed to export template:', error)
-        alert(t('templates.exportFailed'))
+        showToast(t('templates.exportFailed'), { kind: 'error' })
       } finally {
         exporting.value = null
       }

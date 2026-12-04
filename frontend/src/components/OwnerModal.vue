@@ -86,6 +86,7 @@
 </template>
 
 <script setup>
+import { showToast } from '../composables/useToast.ts'
 import { splitStreetAndNumber } from '../utils/addressFields.js'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -173,7 +174,7 @@ async function submit() {
   } catch (error) {
     console.error('Failed to save owner:', error)
     const reason = error.response?.data?.message
-    alert(reason ? t('ownerForm.saveFailedReason', { reason }) : t('ownerForm.saveFailed'))
+    showToast(reason ? t('ownerForm.saveFailedReason', { reason }) : t('ownerForm.saveFailed'), { kind: 'error' })
   }
 }
 </script>

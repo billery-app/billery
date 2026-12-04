@@ -194,7 +194,6 @@ class DesktopBackupServiceTest {
     try (var zip = new java.util.zip.ZipFile(folder.resolve(real.name()).toFile())) {
       realDatabase = zip.getInputStream(zip.getEntry(BackupArchive.DATABASE)).readAllBytes();
     }
-    Thread.sleep(1100);
     try (var conn = Database.getConnection();
         var stmt = conn.createStatement()) {
       stmt.execute("SET REFERENTIAL_INTEGRITY FALSE");
@@ -202,8 +201,9 @@ class DesktopBackupServiceTest {
           "INSERT INTO document_history (invoice_id, action, notes) VALUES (1, 'ISSUED', 'x')");
       stmt.execute("SET REFERENTIAL_INTEGRITY TRUE");
     }
-    // A ZIP in the backup format with a real database, claiming an unsigned snapshot of now.
-    java.time.LocalDateTime now = java.time.LocalDateTime.now().withNano(0);
+    // A ZIP in the backup format with a real database, claiming an unsigned snapshot one second
+    // after the real backup (its name carries the second, so the two never share a file name).
+    java.time.LocalDateTime now = java.time.LocalDateTime.now().withNano(0).plusSeconds(1);
     String prepared = BackupNames.name(now, BackupNames.MANUAL, false);
     try (var zip =
         new java.util.zip.ZipOutputStream(Files.newOutputStream(folder.resolve(prepared)))) {
@@ -439,14 +439,21 @@ class DesktopBackupServiceTest {
   @Test
   void aRestoreThatWouldTakeOutLaterRecordsNeedsAConfirmationAndIsLogged() throws Exception {
     BackupFile backup = service.backup(BackupNames.MANUAL);
-    Thread.sleep(1100); // the backup name carries the second; later records come after it
+    // The backup's time has whole seconds; the later records are dated two seconds after it.
+    String later = "DATEADD('SECOND', 2, CURRENT_TIMESTAMP)";
     try (var conn = Database.getConnection();
         var stmt = conn.createStatement()) {
       stmt.execute("SET REFERENTIAL_INTEGRITY FALSE");
       stmt.execute(
-          "INSERT INTO document_history (invoice_id, action, notes) VALUES (1, 'ISSUED', 'x')");
+          "INSERT INTO document_history (invoice_id, action, notes, action_date)"
+              + " VALUES (1, 'ISSUED', 'x', "
+              + later
+              + ")");
       stmt.execute(
-          "INSERT INTO document_history (invoice_id, action, notes) VALUES (1, 'UPDATED', 'y')");
+          "INSERT INTO document_history (invoice_id, action, notes, action_date)"
+              + " VALUES (1, 'UPDATED', 'y', "
+              + later
+              + ")");
       stmt.execute("SET REFERENTIAL_INTEGRITY TRUE");
     }
 

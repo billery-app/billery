@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
 import { buildPreviewContext, ownerVariables, formatVariables, totalsFromInvoice, SAMPLE_ITEMS } from './previewData.ts'
 

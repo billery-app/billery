@@ -265,6 +265,7 @@
 </template>
 
 <script>
+import { askConfirm } from '../composables/useConfirm.ts'
 import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.js'
 import { inputValue } from '../utils/dom.js'
@@ -476,31 +477,29 @@ export default {
       else if (type === 'service') notifyServiceCreated(item)
     },
     onItemUpdated() {
-      this.showModal = false
-      this.editingItem = null
+      this.closeItemForm()
       this.loadItems()
     },
-    async deleteArticle(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
+    /** Asks, deletes, closes the form and reloads; a refusal of the server shows its message. */
+    async removeAfterConfirm(remove, close) {
+      if (!await askConfirm({ message: this.$t('common.confirmDelete'), confirmLabel: this.$t('common.delete'), danger: true })) return
       try {
-        await articleAPI.deleteArticle(id)
-        this.showModal = false
-        this.editingItem = null
+        await remove()
+        close()
         this.loadItems()
       } catch (err) {
         this.error = this.$t('common.deleteFailed', { reason: err.message })
       }
     },
-    async deleteService(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
-      try {
-        await articleAPI.deleteService(id)
-        this.showModal = false
-        this.editingItem = null
-        this.loadItems()
-      } catch (err) {
-        this.error = this.$t('common.deleteFailed', { reason: err.message })
-      }
+    closeItemForm() {
+      this.showModal = false
+      this.editingItem = null
+    },
+    deleteArticle(id) {
+      return this.removeAfterConfirm(() => articleAPI.deleteArticle(id), this.closeItemForm)
+    },
+    deleteService(id) {
+      return this.removeAfterConfirm(() => articleAPI.deleteService(id), this.closeItemForm)
     },
     deleteCatalogItem({ id, itemType }) {
       if (itemType === 'article') {
@@ -531,15 +530,8 @@ export default {
         this.error = this.$t('common.saveFailed', { reason: err.message })
       }
     },
-    async deleteEquipment(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
-      try {
-        await equipmentAPI.delete(id)
-        this.resetEquipmentForm()
-        this.loadItems()
-      } catch (err) {
-        this.error = this.$t('common.deleteFailed', { reason: err.message })
-      }
+    deleteEquipment(id) {
+      return this.removeAfterConfirm(() => equipmentAPI.delete(id), this.resetEquipmentForm)
     },
     /**
      * Opens the usage dialog of one equipment and loads its lines.

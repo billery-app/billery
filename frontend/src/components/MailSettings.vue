@@ -142,6 +142,7 @@
 </template>
 
 <script>
+import { askConfirm } from '../composables/useConfirm.ts'
 import mailService from '../services/mailService.js'
 import VariableTextInput from './editor/VariableTextInput.vue'
 import { session } from '../services/session.js'
@@ -162,9 +163,8 @@ function emptyForm() {
     port: 587,
     security: 'STARTTLS',
     username: '',
-    password: '',
-    hasPassword: false,
-    removePassword: false,
+    // the password is never sent back: whether one is stored, and whether to remove it
+    password: '', hasPassword: false, removePassword: false,
     fromAddress: '',
     fromName: ''
   }
@@ -286,7 +286,7 @@ export default {
     },
     async remove(account) {
       this.notice = null
-      if (!window.confirm(this.$t('mail.confirmDelete', { name: account.name }))) return
+      if (!await askConfirm({ message: this.$t('mail.confirmDelete', { name: account.name }), confirmLabel: this.$t('common.delete'), danger: true })) return
       await this.attempt(() => mailService.deleteAccount(account.id))
       if (this.form.id === account.id) this.resetForm()
       await this.load()

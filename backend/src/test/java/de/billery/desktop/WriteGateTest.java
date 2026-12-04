@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
-import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.Test;
 
 /** Choosing a restore waits for the writes already under way. */
@@ -18,22 +17,23 @@ class WriteGateTest {
     gate.enter();
     assertFalse(gate.awaitIdle(Duration.ofMillis(50)), "a write is still running");
 
-    CountDownLatch waiting = new CountDownLatch(1);
-    Thread writer =
+    java.util.concurrent.atomic.AtomicBoolean idle =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    Thread waiter =
         new Thread(
             () -> {
               try {
-                waiting.await();
-                Thread.sleep(100);
+                idle.set(gate.awaitIdle(Duration.ofSeconds(5)));
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
-              gate.leave();
             });
-    writer.start();
-    waiting.countDown();
-    assertTrue(gate.awaitIdle(Duration.ofSeconds(5)), "returns once the write has left");
-    writer.join();
+    waiter.start();
+    de.billery.TestThreads.awaitBlocked(waiter);
+    assertTrue(waiter.isAlive(), "waits while the write runs");
+    gate.leave();
+    waiter.join(5000);
+    assertTrue(idle.get(), "returns once the write has left");
   }
 
   @Test
@@ -58,7 +58,7 @@ class WriteGateTest {
               gate.leave();
             });
     write.start();
-    Thread.sleep(150);
+    de.billery.TestThreads.awaitBlocked(write);
     assertFalse(entered[0], "a new write waits for the backup");
     gate.endExclusive();
     write.join(5000);

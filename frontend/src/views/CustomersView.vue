@@ -57,6 +57,7 @@
 </template>
 
 <script>
+import { askConfirm } from '../composables/useConfirm.ts'
 import { numberParam } from '../utils/route.js'
 import customerAPI from '../services/customerService.js'
 import CustomerCreateModal from '../components/CustomerCreateModal.vue'
@@ -175,7 +176,7 @@ export default {
       this.loadCustomers()
     },
     async deleteCustomer(id) {
-      if (!confirm(this.$t('common.confirmDelete'))) return
+      if (!await askConfirm({ message: this.$t('common.confirmDelete'), confirmLabel: this.$t('common.delete'), danger: true })) return
       try {
         await customerAPI.deleteCustomer(id)
         this.showModal = false

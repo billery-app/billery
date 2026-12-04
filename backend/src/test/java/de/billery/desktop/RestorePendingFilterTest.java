@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockFilterChain;
@@ -94,17 +93,20 @@ class RestorePendingFilterTest {
     WriteGate gate = new WriteGate();
     RestorePendingFilter filter = new RestorePendingFilter(locations, gate);
     gate.enter(); // a write under way
-    CompletableFuture<Boolean> backup =
-        CompletableFuture.supplyAsync(
+    java.util.concurrent.atomic.AtomicBoolean started =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    Thread backup =
+        new Thread(
             () -> {
               try {
-                return gate.beginExclusive(Duration.ofSeconds(10));
+                started.set(gate.beginExclusive(Duration.ofSeconds(10)));
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return false;
               }
             });
-    Thread.sleep(200); // the backup now pauses new writes and waits for the one under way
+    backup.start();
+    // the backup now pauses new writes and waits for the one under way
+    de.billery.TestThreads.awaitBlocked(backup);
 
     boolean[] ran = {false};
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -120,10 +122,11 @@ class RestorePendingFilterTest {
 
     assertEquals(503, response.getStatus());
     assertFalse(ran[0], "an uncounted write must not run");
-    Thread.sleep(200);
-    assertFalse(backup.isDone(), "the backup still waits for the write under way");
+    de.billery.TestThreads.awaitBlocked(backup);
+    assertTrue(backup.isAlive(), "the backup still waits for the write under way");
     gate.leave();
-    assertTrue(backup.get(), "and starts once it has finished");
+    backup.join(5000);
+    assertTrue(started.get(), "and starts once it has finished");
     gate.endExclusive();
   }
 }

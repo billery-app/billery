@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dismissToast, holdToast, releaseToast, runToastAction, showToast, toasts } from './useToast.ts'
 

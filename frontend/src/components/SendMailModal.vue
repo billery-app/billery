@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import { askConfirm } from '../composables/useConfirm.ts'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import mailService, { splitAddresses } from '../services/mailService.js'
@@ -151,7 +152,7 @@ async function send() {
   }
   if (
     draft.value.needsIssue &&
-    !window.confirm(t('sendMail.confirmIssue'))
+    !await askConfirm(t('sendMail.confirmIssue'))
   ) {
     return
   }
