@@ -1,54 +1,60 @@
 <template>
-  <!-- eslint-disable vue/no-mutating-props -- the row edits its item in place: the line-item tree is one reactive structure owned by DocumentModal (sub-items, AGENTS.md); copying it per row is a refactor of its own -->
   <div class="invoice-item-row" :class="{ 'is-child': depth > 0, 'is-note': isNote }" :style="indentStyle">
     <div class="row-fields">
       <input
-        v-model="item.itemName"
+        :value="item.itemName"
         :placeholder="isNote ? $t('items.noteTitle') : $t('items.name')"
         class="row-input"
         data-testid="item-name"
+        @input="setItemField(item, 'itemName', inputValue($event))"
       />
       <textarea
         v-if="isNote"
-        v-model="item.itemDescription"
+        :value="item.itemDescription"
         :placeholder="$t('items.noteText')"
         class="row-textarea"
         rows="2"
+        @input="setItemField(item, 'itemDescription', inputValue($event))"
       />
       <input
         v-else
-        v-model="item.itemDescription"
+        :value="item.itemDescription"
         :placeholder="$t('items.description')"
         class="row-input row-input-wide"
+        @input="setItemField(item, 'itemDescription', inputValue($event))"
       />
       <template v-if="!isNote">
         <input
-          v-model.number="item.quantity"
+          :value="item.quantity"
           type="number"
           min="0"
           step="1"
           :placeholder="$t('items.quantity')"
           class="row-input row-input-num"
+          @input="setItemField(item, 'quantity', numberOrText(inputValue($event)))"
         />
         <input
-          v-model="item.unit"
+          :value="item.unit"
           :placeholder="$t('items.unit')"
           class="row-input row-input-unit"
+          @input="setItemField(item, 'unit', inputValue($event))"
         />
         <input
-          v-model.number="item.unitPrice"
+          :value="item.unitPrice"
           type="number"
           min="0"
           step="0.01"
           :placeholder="$t('items.price')"
           class="row-input row-input-num"
+          @input="setItemField(item, 'unitPrice', numberOrText(inputValue($event)))"
         />
         <select
           v-if="showTaxRate"
-          v-model.number="item.taxRate"
+          :value="item.taxRate"
           class="row-input row-input-rate"
           :title="$t('items.vatRate')"
           data-testid="item-tax-rate"
+          @change="setItemField(item, 'taxRate', numberOrText(inputValue($event)))"
         >
           <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
         </select>
@@ -215,6 +221,8 @@
 
 <script setup>
 import { formatCurrency } from '../../utils/format.ts'
+import { inputValue } from '../../utils/dom.js'
+import { addChildItem, insertItemAfter, numberOrText, removeItemAt, setItemField } from '../../utils/itemTree.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { VAT_RATES } from '../../utils/vat.ts'
@@ -291,55 +299,37 @@ function onChildServiceSelect() {
   childService.value = props.services.find(s => s.id === childServiceId.value) || null
 }
 
-function ensureChildrenArray() {
-  if (!props.item.children) {
-    // eslint-disable-next-line vue/no-mutating-props -- see the template: the tree is edited in place
-    props.item.children = []
-  }
+function addChild(child) {
+  addChildItem(props.item, child, generateKey())
 }
 
-function addChild(child) {
-  ensureChildrenArray()
-  child._key = generateKey()
-  child.parentItemId = props.item.id || null
-  // eslint-disable-next-line vue/no-mutating-props -- see the template: the tree is edited in place
-  props.item.children.push(child)
+/**
+ * Adds the chosen catalog entry as a sub-item and closes the picker.
+ * @param {'article'|'service'} itemType
+ * @param {any} entry - the article (sales price) or service (hourly rate)
+ */
+function addCatalogChild(itemType, entry) {
+  if (!entry) return
+  addChild({
+    itemType,
+    itemId: entry.id,
+    itemName: entry.name,
+    itemDescription: entry.description,
+    quantity: 1,
+    unitPrice: itemType === 'article' ? entry.salesPrice : entry.hourlyRate,
+    unit: entry.unit || (itemType === 'article' ? 'Stk' : 'Std'),
+    taxRate: Number(entry.taxRate ?? 19),
+    totalPrice: 0
+  })
+  closeChildPicker()
 }
 
 function addChildFromArticle() {
-  if (!childArticle.value) return
-  addChild({
-    itemType: 'article',
-    itemId: childArticle.value.id,
-    itemName: childArticle.value.name,
-    itemDescription: childArticle.value.description,
-    quantity: 1,
-    unitPrice: childArticle.value.salesPrice,
-    unit: childArticle.value.unit || 'Stk',
-    taxRate: Number(childArticle.value.taxRate ?? 19),
-    totalPrice: 0
-  })
-  childArticleId.value = ''
-  childArticle.value = null
-  showChildPicker.value = false
+  addCatalogChild('article', childArticle.value)
 }
 
 function addChildFromService() {
-  if (!childService.value) return
-  addChild({
-    itemType: 'service',
-    itemId: childService.value.id,
-    itemName: childService.value.name,
-    itemDescription: childService.value.description,
-    quantity: 1,
-    unitPrice: childService.value.hourlyRate,
-    unit: childService.value.unit || 'Std',
-    taxRate: Number(childService.value.taxRate ?? 19),
-    totalPrice: 0
-  })
-  childServiceId.value = ''
-  childService.value = null
-  showChildPicker.value = false
+  addCatalogChild('service', childService.value)
 }
 
 function addCustomChild() {
@@ -367,8 +357,7 @@ function closeChildPicker() {
 
 function addSuggestedLine(suggestion) {
   const line = buildLineItemFromSuggestion(suggestion, generateKey(), props.item.parentItemId || null)
-  // eslint-disable-next-line vue/no-mutating-props -- see the template: the tree is edited in place
-  props.parentArray.splice(props.index + 1, 0, line)
+  insertItemAfter(props.parentArray, props.index, line)
 }
 
 function addSuggestedSubItem(suggestion) {
@@ -384,8 +373,7 @@ function formatSuggestionPrice(suggestion) {
 }
 
 function onRemoveClick() {
-  // eslint-disable-next-line vue/no-mutating-props -- see the template: the tree is edited in place
-  props.parentArray.splice(props.index, 1)
+  removeItemAt(props.parentArray, props.index)
 }
 
 

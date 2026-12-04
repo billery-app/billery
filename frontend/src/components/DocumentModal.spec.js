@@ -100,6 +100,7 @@ describe('DocumentModal — narrow-screen structure', () => {
     try {
       await wrapper.setProps({ visible: true })
       await flushPromises()
+      vi.useFakeTimers() // the zoom reset waits on timers: advance them instead of sleeping
       const fields = [
         wrapper.find('.document-notes-input').element,
         wrapper.find('.invoice-number-preview').element
@@ -116,12 +117,13 @@ describe('DocumentModal — narrow-screen structure', () => {
         expect(viewportMeta.content).toContain('maximum-scale=1')
 
         viewport.scale = 1
-        await new Promise(resolve => window.setTimeout(resolve, 150))
+        await vi.advanceTimersByTimeAsync(150)
         expect(viewportMeta.content).toContain('maximum-scale=1')
-        await new Promise(resolve => window.setTimeout(resolve, 500))
+        await vi.advanceTimersByTimeAsync(500)
         expect(viewportMeta.content).toBe(originalContent)
       }
     } finally {
+      vi.useRealTimers()
       wrapper.unmount()
       wrapper.element.remove()
       if (hadViewportMeta) viewportMeta.content = originalContent
@@ -154,6 +156,7 @@ describe('DocumentModal — narrow-screen structure', () => {
     try {
       await wrapper.setProps({ visible: true })
       await flushPromises()
+      vi.useFakeTimers() // the zoom reset waits on timers: advance them instead of sleeping
       const notes = wrapper.find('.document-notes-input').element
       notes.focus()
 
@@ -166,15 +169,16 @@ describe('DocumentModal — narrow-screen structure', () => {
       viewport.dispatchEvent(new Event('resize'))
 
       expect(document.activeElement).toBe(notes)
-      await new Promise(resolve => window.setTimeout(resolve, 190))
+      await vi.advanceTimersByTimeAsync(190)
       expect(viewportMeta.content).toContain('maximum-scale=1')
 
       viewport.scale = 1
-      await new Promise(resolve => window.setTimeout(resolve, 150))
+      await vi.advanceTimersByTimeAsync(150)
       expect(viewportMeta.content).toContain('maximum-scale=1')
-      await new Promise(resolve => window.setTimeout(resolve, 500))
+      await vi.advanceTimersByTimeAsync(500)
       expect(viewportMeta.content).toBe(originalContent)
     } finally {
+      vi.useRealTimers()
       wrapper.unmount()
       wrapper.element.remove()
       if (hadViewportMeta) viewportMeta.content = originalContent
@@ -211,6 +215,7 @@ describe('DocumentModal — narrow-screen structure', () => {
     try {
       await wrapper.setProps({ visible: true })
       await flushPromises()
+      vi.useFakeTimers() // the zoom reset waits on timers: advance them instead of sleeping
       const notes = wrapper.find('.document-notes-input').element
       notes.focus()
 
@@ -221,15 +226,16 @@ describe('DocumentModal — narrow-screen structure', () => {
       virtualKeyboard.dispatchEvent(new Event('geometrychange'))
 
       expect(document.activeElement).toBe(notes)
-      await new Promise(resolve => window.setTimeout(resolve, 190))
+      await vi.advanceTimersByTimeAsync(190)
       expect(viewportMeta.content).toContain('maximum-scale=1')
 
       viewport.scale = 1
-      await new Promise(resolve => window.setTimeout(resolve, 150))
+      await vi.advanceTimersByTimeAsync(150)
       expect(viewportMeta.content).toContain('maximum-scale=1')
-      await new Promise(resolve => window.setTimeout(resolve, 500))
+      await vi.advanceTimersByTimeAsync(500)
       expect(viewportMeta.content).toBe(originalContent)
     } finally {
+      vi.useRealTimers()
       wrapper.unmount()
       wrapper.element.remove()
       if (hadViewportMeta) viewportMeta.content = originalContent
@@ -265,6 +271,7 @@ describe('DocumentModal — narrow-screen structure', () => {
     try {
       await wrapper.setProps({ visible: true })
       await flushPromises()
+      vi.useFakeTimers() // the zoom reset waits on timers: advance them instead of sleeping
       const debugPanel = wrapper.find('[data-testid="keyboard-zoom-debug"]')
       expect(debugPanel.exists()).toBe(true)
 
@@ -274,10 +281,11 @@ describe('DocumentModal — narrow-screen structure', () => {
       expect(viewportMeta.content).toBe(originalContent)
 
       await debugPanel.findAll('button').find(button => button.text() === 'Keyboard close').trigger('click')
-      await new Promise(resolve => window.setTimeout(resolve, 200))
+      await vi.advanceTimersByTimeAsync(200)
       expect(wrapper.find('[data-testid="keyboard-zoom-debug-status"]').text()).toContain('Reset requested: 1.00× (Simulation: keyboard close detected)')
       expect(viewportMeta.content).toContain('maximum-scale=1')
     } finally {
+      vi.useRealTimers()
       wrapper.unmount()
       wrapper.element.remove()
       if (hadViewportMeta) viewportMeta.content = originalContent
@@ -363,40 +371,40 @@ describe('DocumentModal — Layout override clear-confirmations', () => {
   })
 
   describe('Guard A: onLayoutModeDefault confirms before clearing override', () => {
-    it('asks for confirmation when the document has an override', () => {
+    it('asks for confirmation when the document has an override', async () => {
       const wrapper = mountModal({ invoice: invoiceWithOverride })
       confirmSpy.mockReturnValue(false)
-      wrapper.vm.onLayoutModeDefault()
+      await wrapper.vm.onLayoutModeDefault()
       expect(confirmSpy).toHaveBeenCalledTimes(1)
       expect(confirmSpy.mock.calls[0][0]).toMatch(/individuelle Vorlage/i)
     })
 
-    it('cancelled: reverts templateId to the existing override', () => {
+    it('cancelled: reverts templateId to the existing override', async () => {
       const wrapper = mountModal({ invoice: invoiceWithOverride })
       confirmSpy.mockReturnValue(false)
-      wrapper.vm.onLayoutModeDefault()
+      await wrapper.vm.onLayoutModeDefault()
       expect(wrapper.vm.form.templateId).toBe(42)
     })
 
-    it('confirmed: clears templateId', () => {
+    it('confirmed: clears templateId', async () => {
       const wrapper = mountModal({ invoice: invoiceWithOverride })
       confirmSpy.mockReturnValue(true)
-      wrapper.vm.onLayoutModeDefault()
+      await wrapper.vm.onLayoutModeDefault()
       expect(wrapper.vm.form.templateId).toBe(null)
     })
 
-    it('no confirmation when the document has no override', () => {
+    it('no confirmation when the document has no override', async () => {
       const wrapper = mountModal({ invoice: invoiceWithoutOverride })
       confirmSpy.mockReturnValue(false)
-      wrapper.vm.onLayoutModeDefault()
+      await wrapper.vm.onLayoutModeDefault()
       expect(confirmSpy).not.toHaveBeenCalled()
       expect(wrapper.vm.form.templateId).toBe(null)
     })
 
-    it('no confirmation when there is no invoice at all (new document)', () => {
+    it('no confirmation when there is no invoice at all (new document)', async () => {
       const wrapper = mountModal({ invoice: null })
       confirmSpy.mockReturnValue(false)
-      wrapper.vm.onLayoutModeDefault()
+      await wrapper.vm.onLayoutModeDefault()
       expect(confirmSpy).not.toHaveBeenCalled()
       expect(wrapper.vm.form.templateId).toBe(null)
     })

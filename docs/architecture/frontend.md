@@ -102,8 +102,15 @@ and closes it; it stays while the pointer or focus rests on it), never `alert()`
 `await askConfirm({ message, confirmLabel, danger })` (`composables/useConfirm.ts`, `ConfirmHost.vue`: the
 agreeing button has the focus, Escape and the backdrop cancel), never `confirm()`. Both hosts are mounted
 once in `App.vue`; without a host (a component mounted alone in a unit test) `askConfirm` falls back to
-`window.confirm`, so such tests answer it as before. The remaining `alert()` / `confirm()` calls move over
-when their file is touched (#84).
+`window.confirm`, so such tests answer it as before. No `alert()` / `confirm()` is left in the SPA (#84);
+destructive questions (delete, remove, close) pass `danger: true` and name the action
+(`confirmLabel`).
+
+**The line-item tree** of the document form (`form.items` of `DocumentModal`, lines with `children`)
+is one reactive structure. `editor/InvoiceItemRow.vue` changes its line and its siblings only through
+`utils/itemTree.ts` (`setItemField`, `addChildItem`, `insertItemAfter`, `removeItemAt`;
+`numberOrText` reads a number input like `v-model.number`), never by writing into its props
+directly; copying the tree on every keystroke would gain nothing.
 
 **Numbers and dates** in the interface go through `src/utils/format.ts` (`formatCurrency`,
 `formatNumber`, `formatDate`, `formatDateTime`), never a local `Intl.NumberFormat('de-DE')` or

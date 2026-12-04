@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
 import { calculateVat, legalNote, chargesVat, formatRate } from './vat.ts'
 

@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect, afterEach } from 'vitest'
 import {
   BLOCK_TYPES, getBlockByType, getFormat, safeColor, formatCurrency, numberLabel, blockDisplayName,

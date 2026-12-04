@@ -1,3 +1,4 @@
+// @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('../services/invoiceService.js', () => ({
