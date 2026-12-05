@@ -4,10 +4,10 @@ import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.ApiExceptionHandler;
 import de.billery.api.dto.CustomerDto;
-import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.StatusChangeRequest;
@@ -822,48 +822,18 @@ class GobdExportTest {
 
   private int draft(LocalDate date, String name, double quantity, double price) {
     InvoiceItemDto item =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            0,
-            name,
-            null,
-            "Std",
-            bd(quantity),
-            BigDecimal.valueOf(price),
-            null,
-            null,
-            List.of(),
-            new BigDecimal("19"));
+        TestFixtures.line(name, bd(quantity), BigDecimal.valueOf(price))
+            .unit("Std")
+            .taxRate(new BigDecimal("19"))
+            .build();
     return invoices
         .createInvoice(
-            new InvoiceDto(
-                null,
-                customerId,
-                null,
-                null,
-                null,
-                date,
-                date.plusDays(14),
-                null,
-                BigDecimal.valueOf(19),
-                null,
-                null,
-                null,
-                null,
-                1,
-                List.of(item),
-                false,
-                date,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null))
+            TestFixtures.invoiceDto(customerId)
+                .invoiceDate(date)
+                .dueDate(date.plusDays(14))
+                .workStartDate(date)
+                .items(List.of(item))
+                .build())
         .id();
   }
 

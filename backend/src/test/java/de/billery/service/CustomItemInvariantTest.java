@@ -4,6 +4,7 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
@@ -47,8 +48,7 @@ class CustomItemInvariantTest {
   @BeforeEach
   void clearData() throws Exception {
     TestDatabaseConfig.clearData();
-    Customer customer =
-        new Customer("Test", "Customer", "12345", "Musterstadt", "Musterstraße", 1, "", "", "", "");
+    Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
     Invoice invoice = new Invoice();
     invoice.setCustomerId(customerId);
@@ -177,20 +177,11 @@ class CustomItemInvariantTest {
   }
 
   private static InvoiceItemDto article(String name, double qty, double price) {
-    return new InvoiceItemDto(
-        null,
-        null,
-        "article",
-        1,
-        name,
-        null,
-        "Stk",
-        bd(qty),
-        BigDecimal.valueOf(price),
-        BigDecimal.valueOf(qty * price),
-        null,
-        null,
-        null);
+    return TestFixtures.line(name, bd(qty), BigDecimal.valueOf(price))
+        .itemId(1)
+        .totalPrice(BigDecimal.valueOf(qty * price))
+        .children(null)
+        .build();
   }
 
   private static InvoiceItemDto customWithBogusPrice(String name, String description) {

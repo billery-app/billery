@@ -4,6 +4,7 @@ import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
@@ -324,48 +325,19 @@ class InvoicePageTest {
 
   private int draft(int type, int customerId, LocalDate date) {
     InvoiceItemDto item =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            0,
-            "Beratung",
-            null,
-            "Std",
-            bd(1),
-            BigDecimal.valueOf(100),
-            null,
-            null,
-            List.of(),
-            new BigDecimal("19"));
+        TestFixtures.line("Beratung", bd(1), BigDecimal.valueOf(100))
+            .unit("Std")
+            .taxRate(new BigDecimal("19"))
+            .build();
     return controller
         .createInvoice(
-            new InvoiceDto(
-                null,
-                customerId,
-                null,
-                null,
-                null,
-                date,
-                date.plusDays(14),
-                null,
-                BigDecimal.valueOf(19),
-                null,
-                null,
-                null,
-                null,
-                type,
-                List.of(item),
-                false,
-                date,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null))
+            TestFixtures.invoiceDto(customerId)
+                .invoiceDate(date)
+                .dueDate(date.plusDays(14))
+                .workStartDate(date)
+                .documentTypeId(type)
+                .items(List.of(item))
+                .build())
         .id();
   }
 }

@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
-import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
@@ -29,7 +29,6 @@ import de.billery.service.MailAccountService;
 import de.billery.service.MailDeliveryException;
 import de.billery.service.MailNotRecordedException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -345,46 +344,10 @@ class DocumentMailTest {
 
   private InvoiceDto create(int type) {
     return invoices.createInvoice(
-        new InvoiceDto(
-            null,
-            customerId,
-            null,
-            null,
-            null,
-            LocalDate.now(),
-            LocalDate.now().plusDays(14),
-            null,
-            BigDecimal.valueOf(19),
-            null,
-            null,
-            null,
-            null,
-            type,
-            List.of(
-                new InvoiceItemDto(
-                    null,
-                    null,
-                    "article",
-                    0,
-                    "Position",
-                    null,
-                    "Stk",
-                    bd(1),
-                    bd(100),
-                    null,
-                    null,
-                    List.of(),
-                    null)),
-            false,
-            LocalDate.now(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null));
+        TestFixtures.invoiceDto(customerId)
+            .documentTypeId(type)
+            .items(List.of(TestFixtures.line("Position", bd(1), bd(100)).build()))
+            .build());
   }
 
   private InvoiceDto issue(InvoiceDto draft) {

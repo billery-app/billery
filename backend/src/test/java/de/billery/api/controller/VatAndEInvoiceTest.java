@@ -3,6 +3,7 @@ package de.billery.api.controller;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.ArticleDto;
 import de.billery.api.dto.CustomerDto;
@@ -378,78 +379,18 @@ class VatAndEInvoiceTest {
 
   static InvoiceItemDto item(
       String name, double quantity, double unitPrice, String unit, double rate) {
-    return new InvoiceItemDto(
-        null,
-        null,
-        "article",
-        0,
-        name,
-        null,
-        unit,
-        bd(quantity),
-        BigDecimal.valueOf(unitPrice),
-        null,
-        null,
-        List.of(),
-        BigDecimal.valueOf(rate));
+    return TestFixtures.line(name, bd(quantity), BigDecimal.valueOf(unitPrice))
+        .unit(unit)
+        .taxRate(BigDecimal.valueOf(rate))
+        .build();
   }
 
   private InvoiceDto dto(List<InvoiceItemDto> items) {
-    return new InvoiceDto(
-        null,
-        customerId,
-        null,
-        null,
-        null,
-        LocalDate.now(),
-        LocalDate.now().plusDays(14),
-        null,
-        BigDecimal.valueOf(19),
-        null,
-        null,
-        null,
-        null,
-        INVOICE,
-        items,
-        false,
-        LocalDate.now(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(customerId).documentTypeId(INVOICE).items(items).build();
   }
 
   static InvoiceDto withTreatment(InvoiceDto d, String treatment, String reason) {
-    return new InvoiceDto(
-        d.id(),
-        d.customerId(),
-        d.customerName(),
-        d.invoiceNumber(),
-        d.documentStatusId(),
-        d.invoiceDate(),
-        d.dueDate(),
-        d.netAmount(),
-        d.taxRate(),
-        d.taxAmount(),
-        d.grossAmount(),
-        d.paidDate(),
-        d.notes(),
-        d.documentTypeId(),
-        d.items(),
-        d.archived(),
-        d.workStartDate(),
-        d.workEndDate(),
-        d.templateId(),
-        null,
-        null,
-        null,
-        treatment,
-        reason,
-        null);
+    return TestFixtures.invoiceDto(d).taxTreatment(treatment).taxExemptionReason(reason).build();
   }
 
   static CustomerDto customer(String taxId, String buyerReference) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
@@ -26,7 +27,6 @@ import de.billery.service.DocumentStateException;
 import de.billery.service.TourCleanupService;
 import de.billery.tour.TourRecords;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -153,47 +153,13 @@ class TourCleanupControllerTest {
 
   private InvoiceDto createDocument(int typeId, int customerId, int articleId) {
     InvoiceItemDto line =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            articleId,
-            "Heizkörper",
-            "Typ 22",
-            "Stk",
-            BigDecimal.ONE,
-            new BigDecimal("180.00"),
-            null,
-            null,
-            List.of(),
-            new BigDecimal("19"));
+        TestFixtures.line("Heizkörper", BigDecimal.ONE, new BigDecimal("180.00"))
+            .itemId(articleId)
+            .itemDescription("Typ 22")
+            .taxRate(new BigDecimal("19"))
+            .build();
     InvoiceDto dto =
-        new InvoiceDto(
-            null,
-            customerId,
-            null,
-            null,
-            null,
-            LocalDate.now(),
-            LocalDate.now().plusDays(14),
-            null,
-            new BigDecimal("19"),
-            null,
-            null,
-            null,
-            null,
-            typeId,
-            List.of(line),
-            false,
-            LocalDate.now(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null);
+        TestFixtures.invoiceDto(customerId).documentTypeId(typeId).items(List.of(line)).build();
     InvoiceDto created = invoiceController.createInvoice(dto);
     records.note(TourRecords.Kind.DOCUMENT, created.id());
     return created;
