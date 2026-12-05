@@ -42,3 +42,6 @@ __screenshots__/
 # Playwright (e2e)
 /test-results/
 /playwright-report/
+
+# vitest result cache (written by some runners)
+.vitest
