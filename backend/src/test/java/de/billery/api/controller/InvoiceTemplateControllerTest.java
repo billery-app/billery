@@ -2,6 +2,7 @@ package de.billery.api.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.controller.InvoiceTemplateController.CloneForDocumentRequest;
 import de.billery.api.dto.InvoiceTemplateDto;
@@ -58,8 +59,7 @@ class InvoiceTemplateControllerTest {
   @BeforeEach
   void clearData() throws Exception {
     TestDatabaseConfig.clearData();
-    Customer customer =
-        new Customer("Test", "Customer", "12345", "Musterstadt", "Musterstraße", 1, "", "", "", "");
+    Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
   }
 

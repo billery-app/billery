@@ -81,6 +81,18 @@ the way Spring injects them in production: repositories get a
 `TestWiring.transactions()` (same configuration as `DbConfig`). When a
 constructor changes, only `TestWiring` has to follow.
 
+Test data come from `TestFixtures` (test sources, #84), so a test names only what it is about:
+
+- `TestFixtures.invoiceDto(customerId)` is a new document as the document form sends it (an
+  invoice of today, due in 14 days, service date today, 19 %, no lines);
+- `TestFixtures.invoiceDto(stored)` is a stored document sent back with changes;
+- `TestFixtures.line(name, quantity, unitPrice)` is a free article line;
+- each of these returns a builder: `.documentTypeId(2).items(List.of(...)).build()`;
+- `TestFixtures.owner()` and `TestFixtures.customer()` are complete master data.
+
+A new field of `InvoiceDto` / `InvoiceItemDto` then needs a default in `TestFixtures` instead of
+an edit in every test. `TestFixturesTest` pins the defaults the other tests rely on.
+
 ### Conventions
 
 - Call `TestDatabaseConfig.setupH2Database()` in `@BeforeAll` and

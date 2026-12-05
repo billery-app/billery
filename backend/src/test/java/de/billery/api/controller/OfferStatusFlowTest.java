@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.ApiExceptionHandler;
 import de.billery.api.dto.CustomerDto;
@@ -184,46 +185,18 @@ class OfferStatusFlowTest {
 
   private static InvoiceDto dto(int documentTypeId, Integer statusId) {
     InvoiceItemDto item =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            0,
-            "Beratung",
-            null,
-            "Std",
-            BigDecimal.ONE,
-            BigDecimal.valueOf(100),
-            null,
-            null,
-            List.of(),
-            new BigDecimal("19"));
+        TestFixtures.line("Beratung", BigDecimal.ONE, BigDecimal.valueOf(100))
+            .unit("Std")
+            .taxRate(new BigDecimal("19"))
+            .build();
     LocalDate date = LocalDate.of(2026, 3, 1);
-    return new InvoiceDto(
-        null,
-        customerId,
-        null,
-        null,
-        statusId,
-        date,
-        date.plusDays(14),
-        null,
-        BigDecimal.valueOf(19),
-        null,
-        null,
-        null,
-        null,
-        documentTypeId,
-        List.of(item),
-        false,
-        date,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(customerId)
+        .invoiceDate(date)
+        .dueDate(date.plusDays(14))
+        .workStartDate(date)
+        .documentStatusId(statusId)
+        .documentTypeId(documentTypeId)
+        .items(List.of(item))
+        .build();
   }
 }

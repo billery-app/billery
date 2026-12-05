@@ -4,6 +4,7 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.api.dto.InvoiceItemDto;
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -96,19 +97,13 @@ class DocumentServiceTotalTest {
       Double unitPrice,
       Double total,
       List<InvoiceItemDto> children) {
-    return new InvoiceItemDto(
-        null,
-        null,
-        type,
-        0,
-        name,
-        null,
-        "Stk",
-        quantity == null ? null : BigDecimal.valueOf(quantity),
-        unitPrice == null ? null : BigDecimal.valueOf(unitPrice),
-        total == null ? null : BigDecimal.valueOf(total),
-        null,
-        children,
-        null);
+    return TestFixtures.line(
+            name,
+            quantity == null ? null : BigDecimal.valueOf(quantity),
+            unitPrice == null ? null : BigDecimal.valueOf(unitPrice))
+        .itemType(type)
+        .totalPrice(total == null ? null : BigDecimal.valueOf(total))
+        .children(children)
+        .build();
   }
 }

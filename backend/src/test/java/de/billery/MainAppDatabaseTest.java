@@ -52,7 +52,7 @@ class MainAppDatabaseTest {
   void ownerWithUrlAndIbanCanBeSaved() throws Exception {
     MainApp.prepareDatabase();
 
-    TestWiring.ownerRepository().save(owner());
+    TestWiring.ownerRepository().save(TestFixtures.owner());
 
     Owner saved = TestWiring.ownerRepository().findOwner();
     assertNotNull(saved);
@@ -72,7 +72,7 @@ class MainAppDatabaseTest {
     MainApp.prepareDatabase(); // the next start of the new version migrates
     MainApp.prepareDatabase(); // and the one after that changes nothing
 
-    Owner owner = owner();
+    Owner owner = TestFixtures.owner();
     owner.setLogoUrl("/uploads/logo.png");
     TestWiring.ownerRepository().save(owner);
     assertEquals("/uploads/logo.png", TestWiring.ownerRepository().findOwner().getLogoUrl());
@@ -93,25 +93,6 @@ class MainAppDatabaseTest {
     Database.setDbPath("jdbc:h2:file:" + tempDir.resolve("db") + ";IFEXISTS=TRUE");
 
     assertThrows(DatabaseException.class, MainApp::prepareDatabase);
-  }
-
-  private static Owner owner() {
-    return new Owner(
-        0,
-        "Erika",
-        "Muster",
-        "Muster & Söhne GmbH",
-        "GmbH",
-        "12345",
-        "Ort",
-        "Weg",
-        1,
-        "",
-        "info@example.de",
-        "https://example.de",
-        "DE123456789",
-        "DE02120300000000202051",
-        false);
   }
 
   private static int count(String table) throws SQLException {

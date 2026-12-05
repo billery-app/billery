@@ -4,6 +4,7 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
@@ -181,20 +182,9 @@ class DocumentLifecycleTest {
   @Test
   void amountsAreComputedServerSideAndRoundedToCents() {
     InvoiceItemDto tampered =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            0,
-            "Kabel",
-            null,
-            "Stk",
-            bd(3.0),
-            BigDecimal.valueOf(0.335),
-            BigDecimal.valueOf(999),
-            null,
-            List.of(),
-            null);
+        TestFixtures.line("Kabel", bd(3.0), BigDecimal.valueOf(0.335))
+            .totalPrice(BigDecimal.valueOf(999))
+            .build();
 
     InvoiceDto saved = create(INVOICE, tampered);
 
@@ -471,20 +461,10 @@ class DocumentLifecycleTest {
   void pdfDownloadRendersSpecialCharactersAndNamesFileByDocumentType() throws Exception {
     saveOwner(false);
     InvoiceItemDto item =
-        new InvoiceItemDto(
-            null,
-            null,
-            "service",
-            0,
-            "Planung & <Umsetzung>",
-            null,
-            "Std",
-            bd(2.0),
-            BigDecimal.valueOf(50),
-            null,
-            null,
-            List.of(),
-            null);
+        TestFixtures.line("Planung & <Umsetzung>", bd(2.0), BigDecimal.valueOf(50))
+            .itemType("service")
+            .unit("Std")
+            .build();
     InvoiceDto offer = create(OFFER, item);
 
     ResponseEntity<Resource> response = controller.downloadInvoicePdf(offer.id());
@@ -724,115 +704,33 @@ class DocumentLifecycleTest {
   }
 
   private static InvoiceItemDto item(double quantity, double unitPrice) {
-    return new InvoiceItemDto(
-        null,
-        null,
-        "article",
-        0,
-        "Position",
-        null,
-        "Stk",
-        bd(quantity),
-        BigDecimal.valueOf(unitPrice),
-        null,
-        null,
-        List.of(),
-        null);
+    return TestFixtures.line("Position", bd(quantity), BigDecimal.valueOf(unitPrice)).build();
   }
 
   private static InvoiceDto dto(int type, int customer, Integer templateId, InvoiceItemDto item) {
-    return new InvoiceDto(
-        null,
-        customer,
-        null,
-        null,
-        null,
-        LocalDate.now(),
-        LocalDate.now().plusDays(14),
-        null,
-        BigDecimal.valueOf(19),
-        null,
-        null,
-        null,
-        null,
-        type,
-        List.of(item),
-        false,
-        LocalDate.now(),
-        null,
-        templateId,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(customer)
+        .documentTypeId(type)
+        .items(List.of(item))
+        .templateId(templateId)
+        .build();
   }
 
   private static InvoiceDto withNumber(InvoiceDto d, String number) {
-    return new InvoiceDto(
-        d.id(),
-        d.customerId(),
-        d.customerName(),
-        number,
-        d.documentStatusId(),
-        d.invoiceDate(),
-        d.dueDate(),
-        d.netAmount(),
-        d.taxRate(),
-        d.taxAmount(),
-        d.grossAmount(),
-        d.paidDate(),
-        d.notes(),
-        d.documentTypeId(),
-        d.items(),
-        d.archived(),
-        d.workStartDate(),
-        d.workEndDate(),
-        d.templateId(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(d).invoiceNumber(number).build();
   }
 
   /** Sets invoice date and service date (the due date follows 14 days later). */
   private static InvoiceDto withDates(InvoiceDto d, LocalDate serviceAndInvoiceDate) {
     LocalDate invoiceDate = serviceAndInvoiceDate != null ? serviceAndInvoiceDate : d.invoiceDate();
-    return new InvoiceDto(
-        d.id(),
-        d.customerId(),
-        d.customerName(),
-        d.invoiceNumber(),
-        d.documentStatusId(),
-        invoiceDate,
-        invoiceDate.plusDays(14),
-        d.netAmount(),
-        d.taxRate(),
-        d.taxAmount(),
-        d.grossAmount(),
-        d.paidDate(),
-        d.notes(),
-        d.documentTypeId(),
-        d.items(),
-        d.archived(),
-        serviceAndInvoiceDate,
-        d.workEndDate(),
-        d.templateId(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(d)
+        .invoiceDate(invoiceDate)
+        .dueDate(invoiceDate.plusDays(14))
+        .workStartDate(serviceAndInvoiceDate)
+        .build();
   }
 
   private static InvoiceDto notes(String notes) {
-    return new InvoiceDto(
-        null, null, null, null, null, null, null, null, null, null, null, null, notes, null, null,
-        null, null, null, null, null, null, null, null, null, null);
+    return TestFixtures.blankInvoiceDto().notes(notes).build();
   }
 
   private static void saveOwner(boolean smallBusiness) {

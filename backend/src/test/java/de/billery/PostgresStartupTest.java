@@ -4,7 +4,6 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
-import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
 import de.billery.data.Database;
@@ -92,48 +91,18 @@ class PostgresStartupTest {
     int lastNumber = TestWiring.seriesRepository().getLastNumber(1, LocalDate.now().getYear());
     DocumentService service = TestWiring.documentService();
     InvoiceItemDto item =
-        new InvoiceItemDto(
-            null,
-            null,
-            "article",
-            0,
-            "Beratung & Umsetzung",
-            null,
-            "Std",
-            bd(3.0),
-            BigDecimal.valueOf(0.335),
-            null,
-            null,
-            List.of(),
-            null);
+        TestFixtures.line("Beratung & Umsetzung", bd(3.0), BigDecimal.valueOf(0.335))
+            .unit("Std")
+            .build();
     Invoice invoice =
         service.createDocument(
-            new InvoiceDto(
-                null,
-                customerId,
-                null,
-                null,
-                1,
-                LocalDate.now(),
-                LocalDate.now(),
-                null,
-                BigDecimal.valueOf(19),
-                null,
-                null,
-                null,
-                null,
-                1,
-                List.of(item),
-                false,
-                LocalDate.now(),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null));
+            TestFixtures.invoiceDto(customerId)
+                .invoiceDate(LocalDate.now())
+                .dueDate(LocalDate.now())
+                .workStartDate(LocalDate.now())
+                .documentStatusId(1)
+                .items(List.of(item))
+                .build());
 
     assertEquals("", invoice.getDocumentNumber(), "drafts are numbered on issue");
     InvoiceLifecycleService lifecycle = TestWiring.lifecycleService();

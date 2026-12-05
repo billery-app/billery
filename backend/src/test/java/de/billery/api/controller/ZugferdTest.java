@@ -7,6 +7,7 @@ import static de.billery.api.controller.VatAndEInvoiceTest.saveOwner;
 import static de.billery.api.controller.VatAndEInvoiceTest.withTreatment;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
@@ -21,7 +22,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.NumberFormat;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -563,51 +563,22 @@ class ZugferdTest {
   }
 
   private InvoiceDto dto(List<InvoiceItemDto> items) {
-    return new InvoiceDto(
-        null,
-        customerId,
-        null,
-        null,
-        null,
-        LocalDate.now(),
-        LocalDate.now().plusDays(14),
-        null,
-        BigDecimal.valueOf(19),
-        null,
-        null,
-        null,
-        "Danke für den Auftrag.",
-        INVOICE,
-        items,
-        false,
-        LocalDate.now(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(customerId)
+        .notes("Danke für den Auftrag.")
+        .documentTypeId(INVOICE)
+        .items(items)
+        .build();
   }
 
   /** A line with a free-text note as sub-item: BT-127 in both syntaxes. */
   private static InvoiceItemDto withNote(InvoiceItemDto line) {
     InvoiceItemDto note =
-        new InvoiceItemDto(
-            null,
-            null,
-            "custom",
-            0,
-            "Hinweis",
-            "Material wird gestellt",
-            "",
-            BigDecimal.ONE,
-            BigDecimal.ZERO,
-            null,
-            null,
-            List.of(),
-            BigDecimal.valueOf(19));
+        TestFixtures.line("Hinweis", BigDecimal.ONE, BigDecimal.ZERO)
+            .itemType("custom")
+            .itemDescription("Material wird gestellt")
+            .unit("")
+            .taxRate(BigDecimal.valueOf(19))
+            .build();
     return new InvoiceItemDto(
         line.id(),
         line.invoiceId(),
@@ -625,32 +596,7 @@ class ZugferdTest {
   }
 
   private static InvoiceDto withType(InvoiceDto d, int type) {
-    return new InvoiceDto(
-        d.id(),
-        d.customerId(),
-        d.customerName(),
-        d.invoiceNumber(),
-        d.documentStatusId(),
-        d.invoiceDate(),
-        d.dueDate(),
-        d.netAmount(),
-        d.taxRate(),
-        d.taxAmount(),
-        d.grossAmount(),
-        d.paidDate(),
-        d.notes(),
-        type,
-        d.items(),
-        d.archived(),
-        d.workStartDate(),
-        d.workEndDate(),
-        d.templateId(),
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.invoiceDto(d).documentTypeId(type).build();
   }
 
   private static de.billery.api.dto.CustomerDto customerWithoutEmail() {

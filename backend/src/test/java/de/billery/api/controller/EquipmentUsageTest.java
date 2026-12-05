@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.EquipmentDto;
@@ -117,20 +118,13 @@ class EquipmentUsageTest {
     // Paid: two services of the drill, a sub-item, a service without equipment, and an article
     // line whose id equals the drilling service's.
     InvoiceItemDto withChild =
-        new InvoiceItemDto(
-            null,
-            null,
-            "service",
-            drilling,
-            "Bohren",
-            null,
-            "Std",
-            bd(2),
-            bd(100),
-            null,
-            null,
-            List.of(line("service", drilling, "1", "10")),
-            bd(19));
+        TestFixtures.line("Bohren", bd(2), bd(100))
+            .itemType("service")
+            .itemId(drilling)
+            .unit("Std")
+            .children(List.of(line("service", drilling, "1", "10")))
+            .taxRate(bd(19))
+            .build();
     pay(
         invoice(
             LocalDate.of(2026, 3, 1),
@@ -314,20 +308,12 @@ class EquipmentUsageTest {
   }
 
   private static InvoiceItemDto line(String type, int itemId, String quantity, String unitPrice) {
-    return new InvoiceItemDto(
-        null,
-        null,
-        type,
-        itemId,
-        "Position",
-        null,
-        "Std",
-        new BigDecimal(quantity),
-        new BigDecimal(unitPrice),
-        null,
-        null,
-        List.of(),
-        bd(19));
+    return TestFixtures.line("Position", new BigDecimal(quantity), new BigDecimal(unitPrice))
+        .itemType(type)
+        .itemId(itemId)
+        .unit("Std")
+        .taxRate(bd(19))
+        .build();
   }
 
   private int invoice(LocalDate date, InvoiceItemDto... items) {
@@ -337,32 +323,13 @@ class EquipmentUsageTest {
   private int document(int type, LocalDate date, InvoiceItemDto... items) {
     return invoices
         .createInvoice(
-            new InvoiceDto(
-                null,
-                customerId,
-                null,
-                null,
-                null,
-                date,
-                date.plusDays(14),
-                null,
-                bd(19),
-                null,
-                null,
-                null,
-                null,
-                type,
-                List.of(items),
-                false,
-                date,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null))
+            TestFixtures.invoiceDto(customerId)
+                .invoiceDate(date)
+                .dueDate(date.plusDays(14))
+                .workStartDate(date)
+                .documentTypeId(type)
+                .items(List.of(items))
+                .build())
         .id();
   }
 

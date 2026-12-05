@@ -4,6 +4,7 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
@@ -44,8 +45,7 @@ class DocumentServiceCloneTest {
   @BeforeEach
   void clearData() throws Exception {
     TestDatabaseConfig.clearData();
-    Customer customer =
-        new Customer("Test", "Customer", "12345", "Musterstadt", "Musterstraße", 1, "", "", "", "");
+    Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
   }
 

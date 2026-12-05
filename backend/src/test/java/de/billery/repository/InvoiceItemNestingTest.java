@@ -3,6 +3,7 @@ package de.billery.repository;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.DatabaseException;
@@ -146,8 +147,7 @@ class InvoiceItemNestingTest {
   }
 
   private int insertCustomer() {
-    Customer customer =
-        new Customer("Test", "Customer", "12345", "Musterstadt", "Musterstraße", 1, "", "", "", "");
+    Customer customer = TestFixtures.customer();
     Customer saved = customerRepository.save(customer);
     return saved.getId();
   }

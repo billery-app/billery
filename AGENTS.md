@@ -87,7 +87,8 @@ npx tauri dev            # dev run; window opens at http://127.0.0.1:8080
 - JDBC repositories on `JdbcClient` (no JPA, no Spring Data); every call inside `run(...)`;
   `null` means not found, never failed.
 - Multi-statement writes use the injected `TransactionTemplate`, **not** `@Transactional` (tests
-  run without a Spring context). Tests build objects through `TestWiring`.
+  run without a Spring context). Tests build objects through `TestWiring` and test data through
+  `TestFixtures` (builders with defaults; never a new 25-argument `InvoiceDto` call).
 - No Bean Validation: controllers check input by hand.
 - Money is `BigDecimal` end to end; tax only from `tax/VatCalculator`; compare amounts with
   `TestMoney.assertAmount`, never `BigDecimal.equals`.
