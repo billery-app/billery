@@ -46,7 +46,7 @@ Three core user flows cover almost all day-to-day work:
 | Database (server) | PostgreSQL 17 | Schema from the Flyway migrations in `db/migration/`; the whole backend suite also runs against it in CI (`POSTGRES_TEST_URL`). |
 | Database (desktop, default tests) | H2 (`MODE=MariaDB`) | File database in the desktop app, in-memory for the tests (`src/test/resources/scheme-h2.sql`). |
 | Data access | Spring `JdbcClient` | One `@Repository` per table writes its own SQL (named parameters) on the shared `JdbcClient` over a HikariCP pool (`DbConfig`). Transactions via an injected `TransactionTemplate`. No Spring Data, no JPA. |
-| Migrations | Flyway (PostgreSQL), hand-rolled (H2) | `SchemaMigrator` applies `db/migration/V*.sql` on startup; `DatabaseMigration` runs idempotent deltas on H2 (desktop) only, for installs from v0.3.0 on (none yet). |
+| Migrations | Flyway (PostgreSQL), hand-rolled (H2) | `SchemaMigrator` applies `db/migration/V*.sql` on startup; `DatabaseMigration` runs idempotent deltas on H2 (desktop) only, for installs from v0.3.0 on (the first: `owner.logo_url`, #94). |
 | Configuration | `java-dotenv` | Loads `.env` from the JVM working directory at startup (`backend/.env` when running from that directory; `AppConfig.java:13`). Docker uses env vars directly. |
 | PDF rendering | Flying Saucer (`xhtmlrenderer`) | HTML templates → PDF. |
 | PDF alternative | OpenPDF | Available alongside Flying Saucer. |

@@ -1,5 +1,9 @@
 package de.billery.data;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+
 /**
  * Schema changes of the H2 database of the desktop app after v0.3.0, its first release.
  *
@@ -9,10 +13,10 @@ package de.billery.data;
  * database that v0.3.0 created they changed nothing (checked by building the schema with and
  * without them and comparing columns, constraints, indexes and rows).
  *
- * <p>There is no step yet. A schema change after v0.3.0 adds one here (an idempotent method that
- * checks before it changes, e.g. {@code ALTER TABLE ... ADD COLUMN IF NOT EXISTS}; identifiers in
- * the metadata are upper case on H2), the same change to both {@code scheme-h2.sql} files, and a
- * Flyway migration for PostgreSQL. PostgreSQL never runs these steps.
+ * <p>A schema change after v0.3.0 adds a step here (an idempotent method that checks before it
+ * changes, e.g. {@code ALTER TABLE ... ADD COLUMN IF NOT EXISTS}; identifiers in the metadata are
+ * upper case on H2), the same change to both {@code scheme-h2.sql} files, and a Flyway migration
+ * for PostgreSQL. PostgreSQL never runs these steps.
  */
 public final class DatabaseMigration {
 
@@ -26,6 +30,22 @@ public final class DatabaseMigration {
    *     schema
    */
   public static void runMigrations() {
-    // No schema change since v0.3.0 (see the class comment for how to add one).
+    addOwnerLogo();
+  }
+
+  /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
+  static void addOwnerLogo() {
+    execute(
+        "add owner.logo_url", "ALTER TABLE owner ADD COLUMN IF NOT EXISTS logo_url VARCHAR(2048)");
+  }
+
+  /** Runs one idempotent statement; a failure stops the start. */
+  private static void execute(String step, String sql) {
+    try (Connection connection = Database.getConnection();
+        Statement statement = connection.createStatement()) {
+      statement.execute(sql);
+    } catch (SQLException e) {
+      throw new DatabaseException("H2 migration failed: " + step, e);
+    }
   }
 }

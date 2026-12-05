@@ -2,6 +2,11 @@ package de.billery.api.dto;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 
+/**
+ * The company master data as the SPA sends it ({@code POST} / {@code PUT /api/owners}).
+ *
+ * @param logoUrl the company logo (#94), an uploaded image's address; missing or empty for none
+ */
 public record OwnerDto(
     Integer id,
     String firstName,
@@ -17,7 +22,8 @@ public record OwnerDto(
     String url,
     String taxId,
     String iban,
-    @JsonAlias("smallBusiness") Boolean isSmallBusiness) {
+    @JsonAlias("smallBusiness") Boolean isSmallBusiness,
+    String logoUrl) {
 
   /**
    * Whether the owner is a Kleinunternehmer (§ 19 UStG). Missing or {@code null} means no: Jackson

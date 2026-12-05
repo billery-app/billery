@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS owner (
     tax_id VARCHAR(50),
     iban VARCHAR(255),
     is_small_business BOOLEAN DEFAULT FALSE,
-    note TEXT
+    note TEXT,
+    logo_url VARCHAR(2048)
 );
 
 -- Kunden

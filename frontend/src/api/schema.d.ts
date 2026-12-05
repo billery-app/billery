@@ -1143,6 +1143,7 @@ export interface components {
             taxId?: string;
             iban?: string;
             isSmallBusiness?: boolean;
+            logoUrl?: string;
         };
         Owner: {
             /** Format: int32 */
@@ -1162,6 +1163,7 @@ export interface components {
             taxId?: string;
             iban?: string;
             smallBusiness?: boolean;
+            logoUrl?: string;
         };
         Template: {
             subject?: string;

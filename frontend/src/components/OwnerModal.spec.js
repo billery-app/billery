@@ -79,3 +79,47 @@ describe('OwnerModal autofill', () => {
     expect(wrapper.find('[data-testid="owner-cancel"]').text()).toBe('Abbrechen')
   })
 })
+
+describe('OwnerModal company logo (#94)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  /** Mounts the form for an owner, sets the logo through the field and saves. */
+  async function saveWithLogo(owner, logoUrl, { agree = true, apply = vi.fn().mockResolvedValue(3) } = {}) {
+    vi.doMock('../utils/companyLogo.ts', () => ({ applyLogoToDefaultTemplates: apply }))
+    vi.doMock('../composables/useConfirm.ts', () => ({ askConfirm: vi.fn().mockResolvedValue(agree) }))
+    vi.resetModules()
+    const { default: Modal } = await import('./OwnerModal.vue')
+    const { askConfirm } = await import('../composables/useConfirm.ts')
+    const wrapper = mount(Modal, { props: { visible: false, owner } })
+    await wrapper.setProps({ visible: true })
+    wrapper.findComponent({ name: 'OwnerLogoField' }).vm.$emit('update:modelValue', logoUrl)
+    await wrapper.find('form').trigger('submit')
+    await new Promise(resolve => setTimeout(resolve))
+    return { askConfirm, apply, wrapper }
+  }
+
+  it('saves the logo with the company data and offers it for the default templates', async () => {
+    const { askConfirm, apply } = await saveWithLogo(fromApi, '/uploads/logo.png')
+    const { default: api } = await import('../services/ownerService.js')
+    expect(api.updateOwner.mock.calls[0][1].logoUrl).toBe('/uploads/logo.png')
+    expect(askConfirm).toHaveBeenCalledOnce()
+    expect(apply).toHaveBeenCalledWith('/uploads/logo.png')
+  })
+
+  it('changes no template when the user declines', async () => {
+    const { askConfirm, apply } = await saveWithLogo(fromApi, '/uploads/logo.png', { agree: false })
+    expect(askConfirm).toHaveBeenCalledOnce()
+    expect(apply).not.toHaveBeenCalled()
+  })
+
+  it('offers to remove a removed logo from the templates too', async () => {
+    const { apply } = await saveWithLogo({ ...fromApi, logoUrl: '/uploads/old.png' }, '')
+    expect(apply).toHaveBeenCalledWith('')
+  })
+
+  it('asks nothing when the logo stayed the same', async () => {
+    const { askConfirm, apply } = await saveWithLogo({ ...fromApi, logoUrl: '/uploads/old.png' }, '/uploads/old.png')
+    expect(askConfirm).not.toHaveBeenCalled()
+    expect(apply).not.toHaveBeenCalled()
+  })
+})

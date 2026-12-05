@@ -210,6 +210,15 @@ same transaction (refused and rolled back if that invoice was issued meanwhile).
 Not in the demo (its language is shared by every visitor and it has its data); in SaaS the
 language is asked per account and the company data are not offered to a reader.
 
+**Company logo (#94).** The owner form (`OwnerModal`, also in the first start) has a logo field
+(`OwnerLogoField.vue`: upload through `/api/upload` like the editor's Design → Logo, preview,
+remove) stored in `owner.logo_url`. When the logo changed, saving asks whether to use it in all
+default templates, or, when it was removed, whether to remove it there too (`askConfirm`).
+`utils/companyLogo.ts > applyLogoToDefaultTemplates` then reads every default template that is
+not document-specific, sets the logo with the editor's own `applyLogo` (a header block is added
+where there is none) and writes the whole template back. Nothing changes without that answer:
+templates keep their own copy of the logo, and issued documents their frozen HTML.
+
 `App.vue` is the shell:
 
 - A `<nav class="navbar">` with the app title, the search button (which

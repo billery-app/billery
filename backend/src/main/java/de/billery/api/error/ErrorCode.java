@@ -209,6 +209,9 @@ public enum ErrorCode implements MessageCode {
   OWNER_EXISTS(
       "owner.exists",
       "Es gibt bereits einen Inhaber. Bitte die vorhandenen Firmendaten bearbeiten."),
+  OWNER_LOGO_INVALID(
+      "owner.logoInvalid",
+      "Das Logo muss ein hochgeladenes Bild sein (eine Adresse mit höchstens 2048 Zeichen)."),
   OWNER_MISSING(
       "owner.missing",
       "Bitte zuerst die Firmendaten (Inhaber) anlegen, bevor Dokumente erzeugt werden."),
