@@ -13,7 +13,7 @@ import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.pdf.FacturXEmbedder;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -38,8 +38,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -65,6 +63,7 @@ import org.w3c.dom.NodeList;
  * {@code PDFA_SAMPLES_DIR} the PDFs are written there for veraPDF (both in the {@code xrechnung} CI
  * job).
  */
+@TestDatabase
 class ZugferdTest {
 
   private static final int INVOICE = 1;
@@ -228,19 +227,8 @@ class ZugferdTest {
   private CustomerController customers;
   private int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void freshData() throws Exception {
-    TestDatabaseConfig.clearData();
     for (int type = 1; type <= 4; type++) {
       InvoiceTemplate template = new InvoiceTemplate();
       template.setName("Default " + type);

@@ -4,14 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestWiring;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Verifies the per-document clone and the document-specific visibility filter. */
+@TestDatabase
 class InvoiceTemplateRepositoryTest {
 
   private static InvoiceTemplateRepository repository;
@@ -22,18 +21,7 @@ class InvoiceTemplateRepositoryTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     repository = TestWiring.templateRepository();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
   }
 
   @Test

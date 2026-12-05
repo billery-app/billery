@@ -4,32 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import de.billery.TestWiring;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.preferences.InstallationPreferences;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** {@link PreferencesController} on self-host: the language per installation (#15). */
+@TestDatabase
 class PreferencesControllerTest {
 
   private PreferencesController preferences;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fresh() throws Exception {
-    TestDatabaseConfig.clearData();
     preferences =
         new PreferencesController(new InstallationPreferences(TestWiring.settingsRepository()));
   }

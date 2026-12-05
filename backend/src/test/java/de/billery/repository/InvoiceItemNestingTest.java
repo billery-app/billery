@@ -9,7 +9,7 @@ import de.billery.data.Customer;
 import de.billery.data.DatabaseException;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.util.List;
 import org.junit.jupiter.api.*;
 
@@ -17,6 +17,7 @@ import org.junit.jupiter.api.*;
  * Tests the tree-shaping behaviour of {@link InvoiceRepository#findItemsByInvoiceId(int)}, which
  * internally uses {@code nestInvoiceItems} to group child rows under their parent.
  */
+@TestDatabase
 class InvoiceItemNestingTest {
 
   private static InvoiceRepository repository;
@@ -25,19 +26,12 @@ class InvoiceItemNestingTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     repository = TestWiring.invoiceRepository();
     customerRepository = TestWiring.customerRepository();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     customerId = insertCustomer();
   }
 

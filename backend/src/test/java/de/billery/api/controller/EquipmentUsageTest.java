@@ -18,14 +18,12 @@ import de.billery.api.dto.ServiceDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -41,6 +39,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * an article line that happens to carry a service's id. {@link
  * #figuresEqualTheFormerQueryPerService()} runs the former statements next to the endpoint.
  */
+@TestDatabase
 class EquipmentUsageTest {
 
   private InvoiceController invoices;
@@ -58,19 +57,8 @@ class EquipmentUsageTest {
   private int advice;
   private int measuring;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fixture() throws Exception {
-    TestDatabaseConfig.clearData();
     InvoiceTemplate template = new InvoiceTemplate();
     template.setName("Default");
     template.setDocumentTypeId(1);

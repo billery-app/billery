@@ -13,7 +13,7 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.DocumentHistoryEntry;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.service.InvalidStatusChangeException;
@@ -21,14 +21,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 /** {@code PATCH /api/invoices/{id}/status} for offers and cost calculations. */
+@TestDatabase
 class OfferStatusFlowTest {
 
   private static final int[] QUOTE_TYPES = {DocumentType.OFFER, DocumentType.COST_CALCULATION};
@@ -36,19 +35,8 @@ class OfferStatusFlowTest {
   private InvoiceController controller;
   private static int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void freshData() throws Exception {
-    TestDatabaseConfig.clearData();
     customerId =
         TestWiring.customerController()
             .createCustomer(

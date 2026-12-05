@@ -20,7 +20,7 @@ import de.billery.data.Customer;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.data.Service;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.service.DocumentStateException;
@@ -28,8 +28,6 @@ import de.billery.service.TourCleanupService;
 import de.billery.tour.TourRecords;
 import java.math.BigDecimal;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * {@link TourCleanupController}: permanently removes practice records created during the
  * interactive onboarding tour while enforcing GoBD retention rules for issued documents.
  */
+@TestDatabase
 class TourCleanupControllerTest {
 
   private static final String DEFAULT_BLOCKS =
@@ -47,19 +46,8 @@ class TourCleanupControllerTest {
   private InvoiceController invoiceController;
   private TourRecords records;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fresh() throws Exception {
-    TestDatabaseConfig.clearData();
     for (int type = 1; type <= 4; type++) {
       InvoiceTemplate template = new InvoiceTemplate();
       template.setName("Default " + type);

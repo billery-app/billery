@@ -4,30 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestWiring;
 import de.billery.data.Database;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import org.junit.jupiter.api.*;
 
+@TestDatabase
 class DocumentNumberSeriesRepositoryTest {
 
   private static DocumentNumberSeriesRepository repository;
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     repository = TestWiring.seriesRepository();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clearData() throws SQLException {
-    TestDatabaseConfig.clearData();
   }
 
   @Test

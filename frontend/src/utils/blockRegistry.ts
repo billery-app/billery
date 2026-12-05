@@ -435,7 +435,7 @@ export const BLOCK_TYPES: BlockType[] = [
     ],
     render(data, config, ctx = {}) {
       const v = ctx.variables || {}
-      const esc = (value) => escapeHtml(value == null ? '' : value)
+      const esc = (value: unknown) => escapeHtml(value == null ? '' : String(value))
       const fmt = getFormat(config, this.formatDefaults)
       const align = ['left', 'center'].includes(config.alignment) ? config.alignment : 'right'
       // Empty fields fall back to the document data, exactly like the PDF renderer.
@@ -447,7 +447,7 @@ export const BLOCK_TYPES: BlockType[] = [
       const title = data.invoiceTitle
         ? `<h2 style="margin: 0 0 16px 0; font-size: ${pt(fmt.fontSize * 12 / 7)}; font-weight: 600; color: ${fmt.fontColor}; text-align: ${align};">${data.invoiceTitle}</h2>`
         : ''
-      const row = (text) => `<div style="margin-bottom: 8px;">${text}</div>`
+      const row = (text: string) => `<div style="margin-bottom: 8px;">${text}</div>`
       const isCreditNote = ctx.documentTypeId === CREDIT_NOTE
       return `<div class="invoice-meta-section" style="margin-bottom: 30px;">${title}<div style="${bodyStyle(config, this.formatDefaults)} text-align: ${align};">`
         + row(`<strong>${numberLabel(ctx.documentTypeId)}:</strong> ${invoiceId}`)
@@ -483,7 +483,7 @@ export const BLOCK_TYPES: BlockType[] = [
         .filter(col => col.show !== false)
       const items = Array.isArray(ctx.items) ? ctx.items : []
       const rates = new Set()
-      const collectRates = (list) => list.forEach(item => {
+      const collectRates = (list: PreviewItem[]): void => list.forEach(item => {
         if (!item.isNote && item.taxRate != null) rates.add(Number(item.taxRate))
         if (Array.isArray(item.children)) collectRates(item.children)
       })
@@ -498,13 +498,13 @@ export const BLOCK_TYPES: BlockType[] = [
         .map(col => `<th style="background: #f3f4f6; text-align: left; padding: 12px; border-bottom: 2px solid #e5e7eb; ${fontCss}">${escapeHtml(col.label || '')}</th>`)
         .join('')
 
-      const cellValue = (item, key) => {
+      const cellValue = (item: PreviewItem, key: string): string => {
         if (key === 'rate' || key === 'amount') return formatCurrency(item[key])
         if (key === 'taxRate') return item.taxRate == null ? '' : formatPercent(item.taxRate)
         if (key === 'quantity') return String(item.quantity ?? '').replace('.', ',')
-        return escapeHtml(item[key] ?? '')
+        return escapeHtml(String(item[key] ?? ''))
       }
-      const row = (item, isChild) => {
+      const row = (item: PreviewItem, isChild: boolean): string => {
         if (item.isNote) {
           const mergeStart = Math.max(1, Math.min(columns.length, columns.findIndex(c => c.key === 'quantity') < 0 ? 1 : columns.findIndex(c => c.key === 'quantity')))
           const indent = isChild ? ' padding-left: 32px;' : ''
@@ -521,8 +521,8 @@ export const BLOCK_TYPES: BlockType[] = [
           return `<td style="${style}">${cellValue(item, col.key)}</td>`
         }).join('') + '</tr>'
       }
-      const rows = []
-      const walk = (list, isChild) => list.forEach(item => {
+      const rows: string[] = []
+      const walk = (list: PreviewItem[], isChild: boolean): void => list.forEach(item => {
         rows.push(row(item, isChild))
         if (Array.isArray(item.children)) walk(item.children, true)
       })
@@ -564,7 +564,7 @@ export const BLOCK_TYPES: BlockType[] = [
       const margin = config.alignment === 'left'
         ? 'margin-left: 0; margin-right: auto;'
         : config.alignment === 'center' ? 'margin-left: auto; margin-right: auto;' : 'margin-left: auto; margin-right: 0;'
-      const row = (text, value) => `<tr><td style="padding: 8px; font-weight: 600; color: #6b7280; font-size: ${rowPt};">${text}</td><td style="padding: 8px; text-align: right; font-size: ${rowPt};">${value}</td></tr>`
+      const row = (text: string, value: string) => `<tr><td style="padding: 8px; font-weight: 600; color: #6b7280; font-size: ${rowPt};">${text}</td><td style="padding: 8px; text-align: right; font-size: ${rowPt};">${value}</td></tr>`
       const groups = Array.isArray(totals.groups) ? totals.groups : []
       const mixed = groups.length > 1
       const taxRows = config.showTax && totals.chargesVat !== false
@@ -611,7 +611,7 @@ export const BLOCK_TYPES: BlockType[] = [
     ],
     render(data, config) {
       const fmt = getFormat(config, this.formatDefaults)
-      const line = (title, value) => value ? `<div><strong>${title}:</strong> ${value}</div>` : ''
+      const line = (title: string, value: unknown) => value ? `<div><strong>${title}:</strong> ${value}</div>` : ''
       return `<div class="payment-block" style="margin-top: 40px; padding: 20px; background: #f9fafb; border-radius: 8px;">`
         + `<h3 style="margin: 0 0 15px 0; font-size: ${pt(Math.max(6, fmt.fontSize - 2))}; font-weight: 700; text-transform: uppercase; color: #6b7280;">Zahlungsinformationen</h3>`
         + `<div style="${bodyStyle(config, this.formatDefaults)} line-height: 1.8;">`
@@ -700,7 +700,7 @@ export const BLOCK_TYPES: BlockType[] = [
       WIDTH_SETTING
     ],
     render(data, config) {
-      const p = (text, margin) => text ? `<p style="margin: ${margin};">${text}</p>` : ''
+      const p = (text: unknown, margin: string) => text ? `<p style="margin: ${margin};">${text}</p>` : ''
       return `<div class="footer" style="margin-top: 60px; padding-top: 20px; border-top: 1px solid #eee; ${bodyStyle(config, this.formatDefaults)} text-align: ${config.layout === 'centered' ? 'center' : 'left'};">`
         + p(data.text, '0 0 10px 0')
         + p(data.website, '0 0 5px 0')

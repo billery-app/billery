@@ -16,7 +16,7 @@ import de.billery.data.Database;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.service.DocumentPdfService;
 import de.billery.service.EInvoiceService;
 import de.billery.service.ExportBusyException;
@@ -49,8 +49,6 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -65,25 +63,15 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXParseException;
 
 /** {@code GET /api/export/gobd}: content, period, and consistency of CSV files and index.xml. */
+@TestDatabase
 class GobdExportTest {
 
   private InvoiceController invoices;
   private ExportController export;
   private int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void freshData() throws Exception {
-    TestDatabaseConfig.clearData();
     InvoiceTemplate template = new InvoiceTemplate();
     template.setName("Default");
     template.setDocumentTypeId(1);

@@ -9,14 +9,13 @@ import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import java.util.HashMap;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Verifies the per-document template override is persisted on save/update and inherited on clone.
  */
+@TestDatabase
 class DocumentServiceTemplateIdTest {
 
   private static InvoiceRepository invoiceRepository;
@@ -41,21 +41,14 @@ class DocumentServiceTemplateIdTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     invoiceRepository = TestWiring.invoiceRepository();
     templateRepository = TestWiring.templateRepository();
     customerRepository = TestWiring.customerRepository();
     documentService = TestWiring.documentService();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
     // Rendering requires configured company data (there is no placeholder owner).

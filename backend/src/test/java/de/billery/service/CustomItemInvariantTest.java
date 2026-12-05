@@ -10,7 +10,7 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import java.math.BigDecimal;
@@ -24,6 +24,7 @@ import org.junit.jupiter.api.*;
  * unit-price / total-price values submitted for a CUSTOM row must be normalised to neutral values
  * (qty=1, price=0, total=0, unit="") by both the repository and the service layer.
  */
+@TestDatabase
 class CustomItemInvariantTest {
 
   private static InvoiceRepository invoiceRepository;
@@ -34,20 +35,13 @@ class CustomItemInvariantTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     invoiceRepository = TestWiring.invoiceRepository();
     customerRepository = TestWiring.customerRepository();
     documentService = TestWiring.documentService();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
     Invoice invoice = new Invoice();

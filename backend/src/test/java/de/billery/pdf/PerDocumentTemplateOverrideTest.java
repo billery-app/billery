@@ -6,11 +6,10 @@ import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
  * Verifies that the PDF generator's per-document template override wins over the type-default
  * template picker, and that broken overrides fall back gracefully.
  */
+@TestDatabase
 class PerDocumentTemplateOverrideTest {
 
   private static InvoiceRepository invoiceRepository;
@@ -35,21 +35,14 @@ class PerDocumentTemplateOverrideTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     invoiceRepository = TestWiring.invoiceRepository();
     templateRepository = TestWiring.templateRepository();
     customerRepository = TestWiring.customerRepository();
     generator = TestWiring.pdfGenerator();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     seedTypeDefault();
   }
 

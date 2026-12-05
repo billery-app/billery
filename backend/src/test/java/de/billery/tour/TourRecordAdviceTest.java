@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestWiring;
 import de.billery.data.Customer;
-import de.billery.data.TestDatabaseConfig;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import de.billery.data.TestDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.server.ServletServerHttpRequest;
@@ -17,24 +15,14 @@ import org.springframework.mock.web.MockHttpServletRequest;
  * {@link TourRecordAdvice}: only a successful create request of the walkthrough (POST to a create
  * endpoint, with the header) marks the record it created.
  */
+@TestDatabase
 class TourRecordAdviceTest {
 
   private TourRecords records;
   private TourRecordAdvice advice;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fresh() throws Exception {
-    TestDatabaseConfig.clearData();
     records = new TourRecords(TestWiring.settingsRepository());
     advice = new TourRecordAdvice(records);
   }

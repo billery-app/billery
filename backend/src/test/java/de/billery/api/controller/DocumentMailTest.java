@@ -14,7 +14,7 @@ import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.mail.CompanyMailSender;
 import de.billery.mail.CredentialCipher;
 import de.billery.mail.FakeSmtpServer;
@@ -32,9 +32,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +42,7 @@ import org.junit.jupiter.api.Test;
  * draft is issued only when confirmed, an offer becomes "Gesendet", the dispatch is in the history,
  * and nothing is recorded when the server refuses the mail.
  */
+@TestDatabase
 class DocumentMailTest {
 
   private static final int INVOICE = 1;
@@ -62,19 +61,8 @@ class DocumentMailTest {
   private final AtomicBoolean limitOpen = new AtomicBoolean(true);
   private int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fresh() throws Exception {
-    TestDatabaseConfig.clearData();
     for (int type = 1; type <= 4; type++) {
       InvoiceTemplate template = new InvoiceTemplate();
       template.setName("Default " + type);

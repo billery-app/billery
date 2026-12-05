@@ -3,32 +3,20 @@ package de.billery.repository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.billery.TestWiring;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Reading and upserting {@code user_settings} on the MariaDB-compatible H2 database. */
+@TestDatabase
 class UserSettingsRepositoryTest {
 
   private static UserSettingsRepository settings;
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     settings = TestWiring.settingsRepository();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clear() throws Exception {
-    TestDatabaseConfig.clearData();
   }
 
   @Test

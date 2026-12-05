@@ -17,7 +17,7 @@ import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.data.Payment;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
@@ -28,8 +28,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.Resource;
@@ -43,6 +41,7 @@ import org.springframework.http.ResponseEntity;
  * database: numbering on issue, totals, transactions, status, locking of issued invoices, payments,
  * Storno, archive, delete, PDF download, statistics and the Kleinunternehmer rule.
  */
+@TestDatabase
 class DocumentLifecycleTest {
 
   private static final int INVOICE = 1;
@@ -58,19 +57,8 @@ class DocumentLifecycleTest {
   private InvoiceController controller;
   private int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void freshData() throws Exception {
-    TestDatabaseConfig.clearData();
     // clearData() empties the template table; restore one default per type.
     for (int type = 1; type <= 4; type++) {
       InvoiceTemplate template = new InvoiceTemplate();

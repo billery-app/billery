@@ -8,15 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestWiring;
 import de.billery.data.MailAccount;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.mail.CredentialCipher;
 import de.billery.mail.FakeSmtpServer;
 import de.billery.mail.MailHostPolicy;
 import de.billery.mail.MailMetrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +23,7 @@ import org.junit.jupiter.api.Test;
  * handed out, the default account is kept unique, a changed server needs the password again, and
  * the test mail really goes out.
  */
+@TestDatabase
 class MailAccountServiceTest {
 
   private static final byte[] KEY = new byte[32];
@@ -32,19 +31,8 @@ class MailAccountServiceTest {
   private SimpleMeterRegistry meters;
   private MailAccountService service;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fresh() throws Exception {
-    TestDatabaseConfig.clearData();
     meters = new SimpleMeterRegistry();
     service =
         TestWiring.mailAccountService(

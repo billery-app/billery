@@ -5,17 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestWiring;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.InvoiceTemplateRepository;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
  * A template without blocks (the DOCX/ODT import stores only HTML) gets the default layout at
  * startup; a template with blocks is left exactly as it is.
  */
+@TestDatabase
 class TemplateBlocksBackfillTest {
 
   private static final String OWN_BLOCKS =
@@ -26,18 +25,7 @@ class TemplateBlocksBackfillTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     templates = TestWiring.templateRepository();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
   }
 
   @Test

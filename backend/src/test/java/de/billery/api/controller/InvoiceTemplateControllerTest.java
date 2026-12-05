@@ -9,12 +9,11 @@ import de.billery.api.dto.InvoiceTemplateDto;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import java.util.Map;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +24,7 @@ import org.springframework.http.ResponseEntity;
  * content, the post-clone side effects (template_id persisted, snapshot regenerated), and the
  * cleanup of orphan / dangling rows on delete.
  */
+@TestDatabase
 class InvoiceTemplateControllerTest {
 
   private static InvoiceTemplateController templateController;
@@ -43,7 +43,6 @@ class InvoiceTemplateControllerTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     templateController = TestWiring.templateController();
     invoiceController = TestWiring.invoiceController();
     templateRepository = TestWiring.templateRepository();
@@ -51,14 +50,8 @@ class InvoiceTemplateControllerTest {
     customerRepository = TestWiring.customerRepository();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
   }

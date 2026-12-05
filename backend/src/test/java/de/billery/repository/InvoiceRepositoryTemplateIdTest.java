@@ -6,13 +6,13 @@ import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabaseConfig;
-import org.junit.jupiter.api.AfterAll;
+import de.billery.data.TestDatabase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Verifies that {@code invoice.template_id} survives save/update/find round-trips. */
+@TestDatabase
 class InvoiceRepositoryTemplateIdTest {
 
   private static InvoiceRepository invoiceRepository;
@@ -26,20 +26,13 @@ class InvoiceRepositoryTemplateIdTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     invoiceRepository = TestWiring.invoiceRepository();
     templateRepository = TestWiring.templateRepository();
     customerRepository = TestWiring.customerRepository();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     Customer customer = new Customer("T", "C", "12345", "X", "Y", 1, "", "", "", "");
     customerId = customerRepository.save(customer).getId();
   }

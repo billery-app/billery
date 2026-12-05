@@ -12,13 +12,10 @@ import de.billery.api.dto.SearchResult;
 import de.billery.api.dto.ServiceDto;
 import de.billery.data.Customer;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.service.BadRequestException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -26,22 +23,8 @@ import org.springframework.http.HttpStatus;
  * CRUD round trips for the master-data controllers (customers, articles, services, owner,
  * equipment) and the global search, called directly against the H2 test database.
  */
+@TestDatabase
 class MasterDataControllersTest {
-
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clear() throws Exception {
-    TestDatabaseConfig.clearData();
-  }
 
   @Test
   void customerCrudRoundTrip() {

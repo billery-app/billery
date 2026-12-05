@@ -32,7 +32,7 @@ const REMOVED_CONFIG_KEYS: readonly string[] = ['showUnit', 'showRate', 'decimal
 
 /** Deep-copies a JSON-compatible value. */
 export function clone<T>(value: T): T {
-  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+  return value === undefined ? value : JSON.parse(JSON.stringify(value))
 }
 
 /**

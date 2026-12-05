@@ -6,24 +6,13 @@ import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 
 /** Initializes the H2 desktop schema, so it does not run when the suite targets PostgreSQL. */
 @DisabledIfEnvironmentVariable(named = "POSTGRES_TEST_URL", matches = ".+")
+@TestDatabase(clearBeforeEach = false)
 class DatabaseInitializerTest {
-
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
 
   @Test
   void testInitializeCreatesTables() throws Exception {

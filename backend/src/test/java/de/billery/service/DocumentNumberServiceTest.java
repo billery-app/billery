@@ -3,27 +3,17 @@ package de.billery.service;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestWiring;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import org.junit.jupiter.api.*;
 
+@TestDatabase
 class DocumentNumberServiceTest {
 
   private static DocumentNumberService service;
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     service = TestWiring.documentNumberService();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
   }
 
   @Test
