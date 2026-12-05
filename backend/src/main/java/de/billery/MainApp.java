@@ -68,6 +68,8 @@ public class MainApp {
         }
         LOGGER.info("Database schema created.");
       }
+      // the H2 deltas after v0.3.0; PostgreSQL is migrated by Flyway only
+      DatabaseMigration.runMigrations();
     } else {
       checkConnection();
       SchemaMigrator.migrate();
@@ -75,7 +77,6 @@ public class MainApp {
     if (DatabaseInitializer.isDemoDataRequested()) {
       DatabaseInitializer.loadDemoData();
     }
-    DatabaseMigration.runMigrations();
   }
 
   /** A failing connection is an error with a clear message, not a Flyway stack trace. */

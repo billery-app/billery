@@ -61,6 +61,24 @@ class MainAppDatabaseTest {
   }
 
   @Test
+  void anInstalledDatabaseFromV030GetsTheCompanyLogoColumn() throws Exception {
+    MainApp.prepareDatabase();
+    // the schema of v0.3.0: owner without logo_url
+    try (Connection db = Database.getConnection();
+        Statement statement = db.createStatement()) {
+      statement.execute("ALTER TABLE owner DROP COLUMN logo_url");
+    }
+
+    MainApp.prepareDatabase(); // the next start of the new version migrates
+    MainApp.prepareDatabase(); // and the one after that changes nothing
+
+    Owner owner = owner();
+    owner.setLogoUrl("/uploads/logo.png");
+    TestWiring.ownerRepository().save(owner);
+    assertEquals("/uploads/logo.png", TestWiring.ownerRepository().findOwner().getLogoUrl());
+  }
+
+  @Test
   void demoDataIsLoadedOnlyWhenRequested() throws Exception {
     System.setProperty("LOAD_DEMO_DATA", "true");
 

@@ -18,7 +18,7 @@ Every start brings the schema up to date **before** the server starts
   `db/migration-saas/`. The legacy `DatabaseMigration` steps are skipped.
 - **H2** (desktop): an empty database gets `scheme-h2.sql`, then the
   idempotent `DatabaseMigration` steps run on every start (changes after
-  v0.3.0, the first release; none yet).
+  v0.3.0, the first release; the first is `owner.logo_url`, #94).
 
 **A failing migration aborts the start.** The exception propagates out of
 `MainApp.main`, so the backend exits before Spring starts and never serves

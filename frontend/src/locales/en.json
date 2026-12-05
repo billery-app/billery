@@ -790,7 +790,15 @@
     "iban": "IBAN:",
     "smallBusiness": "Small business under § 19 UStG (no VAT)",
     "saveFailedReason": "The company details could not be saved: {reason}",
-    "saveFailed": "The company details could not be saved"
+    "saveFailed": "The company details could not be saved",
+    "logo": "Logo:",
+    "logoHint": "PNG, JPG or GIF. After saving you can use it in all default templates.",
+    "logoApplyQuestion": "Use the new logo in all default templates? Documents already issued stay as they are.",
+    "logoApply": "Use in templates",
+    "logoRemoveQuestion": "Remove the logo from all default templates as well? Documents already issued stay as they are.",
+    "logoRemove": "Remove from templates",
+    "logoApplied": "No default template found. | One default template updated. | {count} default templates updated.",
+    "logoApplyFailed": "The templates could not be updated: {reason}"
   },
   "itemForm": {
     "article": "Article",
@@ -1678,6 +1686,7 @@
     },
     "owner": {
       "exists": "There is already an owner. Please edit the existing company details.",
+      "logoInvalid": "The logo must be an uploaded image (an address of at most 2048 characters).",
       "missing": "Please create the company details (owner) first, before documents are produced."
     },
     "payment": {

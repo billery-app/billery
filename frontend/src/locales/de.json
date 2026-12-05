@@ -790,7 +790,15 @@
     "iban": "IBAN:",
     "smallBusiness": "Kleinunternehmer gemäß § 19 UStG (keine Umsatzsteuer)",
     "saveFailedReason": "Fehler beim Speichern des Inhabers: {reason}",
-    "saveFailed": "Fehler beim Speichern des Inhabers"
+    "saveFailed": "Fehler beim Speichern des Inhabers",
+    "logo": "Logo:",
+    "logoHint": "PNG, JPG oder GIF. Nach dem Speichern können Sie es in alle Standardvorlagen übernehmen.",
+    "logoApplyQuestion": "Das neue Logo in alle Standardvorlagen übernehmen? Bereits ausgestellte Dokumente bleiben unverändert.",
+    "logoApply": "In Vorlagen übernehmen",
+    "logoRemoveQuestion": "Das Logo auch aus allen Standardvorlagen entfernen? Bereits ausgestellte Dokumente bleiben unverändert.",
+    "logoRemove": "Aus Vorlagen entfernen",
+    "logoApplied": "Keine Standardvorlage gefunden. | Eine Standardvorlage angepasst. | {count} Standardvorlagen angepasst.",
+    "logoApplyFailed": "Die Vorlagen konnten nicht angepasst werden: {reason}"
   },
   "itemForm": {
     "article": "Artikel",
@@ -1678,6 +1686,7 @@
     },
     "owner": {
       "exists": "Es gibt bereits einen Inhaber. Bitte die vorhandenen Firmendaten bearbeiten.",
+      "logoInvalid": "Das Logo muss ein hochgeladenes Bild sein (eine Adresse mit höchstens 2048 Zeichen).",
       "missing": "Bitte zuerst die Firmendaten (Inhaber) anlegen, bevor Dokumente erzeugt werden."
     },
     "payment": {

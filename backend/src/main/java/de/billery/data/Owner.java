@@ -30,6 +30,13 @@ public class Owner {
   private boolean smallBusiness;
 
   /**
+   * The company logo (#94): the address of an uploaded image, empty for none. Shown in the company
+   * data and copied into the document templates on request; the templates keep their own copy (a
+   * template is never changed by editing the company data).
+   */
+  private String logoUrl = "";
+
+  /**
    * Creates a new Owner with all business information.
    *
    * @param id the unique identifier for the owner
@@ -200,5 +207,19 @@ public class Owner {
 
   public boolean isSmallBusiness() {
     return smallBusiness;
+  }
+
+  /**
+   * @return the company logo's address, empty for none
+   */
+  public String getLogoUrl() {
+    return logoUrl;
+  }
+
+  /**
+   * @param logoUrl the company logo's address; {@code null} means none
+   */
+  public void setLogoUrl(String logoUrl) {
+    this.logoUrl = logoUrl == null ? "" : logoUrl;
   }
 }

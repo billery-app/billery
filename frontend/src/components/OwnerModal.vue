@@ -68,6 +68,7 @@
           <label for="owner-iban">{{ $t('ownerForm.iban') }}</label>
           <input id="owner-iban" v-model="form.iban" name="iban" autocomplete="off" />
         </div>
+        <OwnerLogoField v-model="form.logoUrl" />
         <div class="form-group toggle-group">
           <label class="toggle-label">
             <input v-model="form.isSmallBusiness" type="checkbox" />
@@ -91,6 +92,9 @@ import { splitStreetAndNumber } from '../utils/addressFields.js'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ownerAPI from '../services/ownerService.js'
+import { askConfirm } from '../composables/useConfirm.ts'
+import { applyLogoToDefaultTemplates } from '../utils/companyLogo.ts'
+import OwnerLogoField from './OwnerLogoField.vue'
 
 const { t } = useI18n()
 
@@ -127,7 +131,8 @@ const form = ref(/** @type {Record<string, any>} */ ({
   url: '',
   taxId: '',
   iban: '',
-  isSmallBusiness: false
+  isSmallBusiness: false,
+  logoUrl: ''
 }))
 
 watch(() => props.visible, (newVal) => {
@@ -135,7 +140,7 @@ watch(() => props.visible, (newVal) => {
     if (props.owner) {
       // The API names the flag smallBusiness; the form (and the request) use isSmallBusiness.
       const { smallBusiness, ...owner } = props.owner
-      form.value = { ...owner, isSmallBusiness: Boolean(smallBusiness ?? owner.isSmallBusiness) }
+      form.value = { ...owner, isSmallBusiness: Boolean(smallBusiness ?? owner.isSmallBusiness), logoUrl: owner.logoUrl || '' }
     } else {
       form.value = {
         firstName: '',
@@ -151,7 +156,8 @@ watch(() => props.visible, (newVal) => {
         url: '',
         taxId: '',
         iban: '',
-        isSmallBusiness: false
+        isSmallBusiness: false,
+        logoUrl: ''
       }
     }
   }
@@ -162,6 +168,7 @@ function cancel() {
 }
 
 async function submit() {
+  const logoBefore = props.owner?.logoUrl || ''
   try {
     if (isEditMode.value && props.owner) {
       const response = await ownerAPI.updateOwner(props.owner.id, form.value)
@@ -175,6 +182,27 @@ async function submit() {
     console.error('Failed to save owner:', error)
     const reason = error.response?.data?.message
     showToast(reason ? t('ownerForm.saveFailedReason', { reason }) : t('ownerForm.saveFailed'), { kind: 'error' })
+    return
+  }
+  if (form.value.logoUrl !== logoBefore) await offerLogoForTemplates(form.value.logoUrl)
+}
+
+/**
+ * A new (or removed) company logo is offered for the default templates (#94): only on request,
+ * the templates keep their own copy otherwise.
+ * @param {string} url - the new logo, '' when it was removed
+ */
+async function offerLogoForTemplates(url) {
+  const agreed = await askConfirm({
+    message: url ? t('ownerForm.logoApplyQuestion') : t('ownerForm.logoRemoveQuestion'),
+    confirmLabel: url ? t('ownerForm.logoApply') : t('ownerForm.logoRemove')
+  })
+  if (!agreed) return
+  try {
+    const count = await applyLogoToDefaultTemplates(url)
+    showToast(t('ownerForm.logoApplied', { count }, count))
+  } catch (error) {
+    showToast(t('ownerForm.logoApplyFailed', { reason: error.message }), { kind: 'error' })
   }
 }
 </script>

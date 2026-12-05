@@ -37,23 +37,27 @@ public class OwnerRepository extends BaseRepository {
 
   /** Maps an {@code owner} row; optional text columns become empty strings. */
   private static final RowMapper<Owner> OWNER_MAPPER =
-      (rs, rowNum) ->
-          new Owner(
-              rs.getInt("id"),
-              nullToEmpty(rs.getString("first_name")),
-              nullToEmpty(rs.getString("last_name")),
-              nullToEmpty(rs.getString("company_name")),
-              nullToEmpty(rs.getString("company_type")),
-              nullToEmpty(rs.getString("owner_postal_code")),
-              nullToEmpty(rs.getString("owner_city")),
-              nullToEmpty(rs.getString("owner_street")),
-              rs.getInt("owner_house_number"),
-              nullToEmpty(rs.getString("phone")),
-              nullToEmpty(rs.getString("email")),
-              nullToEmpty(rs.getString("url")),
-              nullToEmpty(rs.getString("tax_id")),
-              nullToEmpty(rs.getString("iban")),
-              rs.getBoolean("is_small_business"));
+      (rs, rowNum) -> {
+        Owner owner =
+            new Owner(
+                rs.getInt("id"),
+                nullToEmpty(rs.getString("first_name")),
+                nullToEmpty(rs.getString("last_name")),
+                nullToEmpty(rs.getString("company_name")),
+                nullToEmpty(rs.getString("company_type")),
+                nullToEmpty(rs.getString("owner_postal_code")),
+                nullToEmpty(rs.getString("owner_city")),
+                nullToEmpty(rs.getString("owner_street")),
+                rs.getInt("owner_house_number"),
+                nullToEmpty(rs.getString("phone")),
+                nullToEmpty(rs.getString("email")),
+                nullToEmpty(rs.getString("url")),
+                nullToEmpty(rs.getString("tax_id")),
+                nullToEmpty(rs.getString("iban")),
+                rs.getBoolean("is_small_business"));
+        owner.setLogoUrl(nullToEmpty(rs.getString("logo_url")));
+        return owner;
+      };
 
   private final JdbcClient jdbc;
 
@@ -106,10 +110,10 @@ public class OwnerRepository extends BaseRepository {
                         INSERT INTO owner (first_name, last_name, company_name, company_type,
                                            owner_postal_code, owner_city, owner_street,
                                            owner_house_number, phone, email, url, tax_id, iban,
-                                           is_small_business)
+                                           is_small_business, logo_url)
                         VALUES (:firstName, :lastName, :companyName, :companyType, :postalCode,
                                 :city, :street, :houseNumber, :phone, :email, :url, :taxId, :iban,
-                                :smallBusiness)
+                                :smallBusiness, :logoUrl)
                         """),
                   owner)
               .update(keys);
@@ -137,7 +141,8 @@ public class OwnerRepository extends BaseRepository {
                                          owner_street = :street, owner_house_number = :houseNumber,
                                          phone = :phone, email = :email, url = :url,
                                          tax_id = :taxId, iban = :iban,
-                                         is_small_business = :smallBusiness
+                                         is_small_business = :smallBusiness,
+                                         logo_url = :logoUrl
                         WHERE id = :id
                         """),
                     owner)
@@ -188,6 +193,7 @@ public class OwnerRepository extends BaseRepository {
         .param("url", emptyToNull(owner.getUrl()))
         .param("taxId", emptyToNull(owner.getTaxId()))
         .param("iban", emptyToNull(owner.getIban()))
-        .param("smallBusiness", owner.isSmallBusiness());
+        .param("smallBusiness", owner.isSmallBusiness())
+        .param("logoUrl", emptyToNull(owner.getLogoUrl()));
   }
 }

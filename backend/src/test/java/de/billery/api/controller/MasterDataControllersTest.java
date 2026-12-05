@@ -13,6 +13,7 @@ import de.billery.api.dto.ServiceDto;
 import de.billery.data.Customer;
 import de.billery.data.Owner;
 import de.billery.data.TestDatabaseConfig;
+import de.billery.service.BadRequestException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterAll;
@@ -173,13 +174,15 @@ class MasterDataControllersTest {
                 "https://x.de",
                 "DE1",
                 "DE02120300000000202051",
-                true));
+                true,
+                "/uploads/logo.png"));
 
     Owner primary = controller.getPrimaryOwner().getBody();
     assertNotNull(primary);
     assertEquals("DE02120300000000202051", primary.getIban());
     assertEquals("https://x.de", primary.getUrl());
     assertTrue(primary.isSmallBusiness());
+    assertEquals("/uploads/logo.png", primary.getLogoUrl(), "the company logo (#94) is stored");
 
     // The POST answer carries the generated id (it was 0 before, found by the e2e smoke test).
     assertTrue(created.getId() > 0, "created owner has no id");
@@ -187,7 +190,7 @@ class MasterDataControllersTest {
 
     // There is one owner per company: a second one is refused with a message, not a database error.
     OwnerDto second =
-        new OwnerDto(null, "Max", "Zwei", "", "", "1", "O", "W", 1, "", "", "", "", "", null);
+        new OwnerDto(null, "Max", "Zwei", "", "", "1", "O", "W", 1, "", "", "", "", "", null, null);
     OwnerAlreadyExistsException refused =
         assertThrows(OwnerAlreadyExistsException.class, () -> controller.createOwner(second));
     assertTrue(refused.getMessage().contains("bereits einen Inhaber"));
@@ -195,6 +198,53 @@ class MasterDataControllersTest {
 
     controller.deleteOwner(created.getId());
     assertEquals(0, controller.getAllOwners().size());
+  }
+
+  @Test
+  void theCompanyLogoIsAnUploadAddressOrNothing() {
+    OwnerController controller = TestWiring.ownerController();
+    Owner created = controller.createOwner(ownerWithLogo(null));
+    assertEquals("", controller.getPrimaryOwner().getBody().getLogoUrl(), "no logo by default");
+
+    for (String accepted :
+        new String[] {"/uploads/a.png", "https://billery.example.com/uploads/1/a.png?sig=x", ""}) {
+      controller.updateOwner(created.getId(), ownerWithLogo(" " + accepted + " "));
+      assertEquals(accepted, controller.getPrimaryOwner().getBody().getLogoUrl());
+    }
+    for (String refused :
+        new String[] {
+          "javascript:alert(1)", "//evil.example/a.png", "logo.png", "/" + "x".repeat(2048)
+        }) {
+      BadRequestException error =
+          assertThrows(
+              BadRequestException.class,
+              () -> controller.updateOwner(created.getId(), ownerWithLogo(refused)),
+              refused);
+      assertEquals("owner.logoInvalid", error.userMessage().code().code());
+    }
+    assertEquals(
+        "", controller.getPrimaryOwner().getBody().getLogoUrl(), "a refusal changes nothing");
+    controller.deleteOwner(created.getId());
+  }
+
+  private static OwnerDto ownerWithLogo(String logoUrl) {
+    return new OwnerDto(
+        null,
+        "Erika",
+        "Muster",
+        "Muster GmbH",
+        "",
+        "1",
+        "O",
+        "W",
+        1,
+        "",
+        "",
+        "",
+        "",
+        "",
+        false,
+        logoUrl);
   }
 
   @Test

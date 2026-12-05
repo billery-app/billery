@@ -2,8 +2,10 @@ package de.billery.api.controller;
 
 import de.billery.api.OwnerAlreadyExistsException;
 import de.billery.api.dto.OwnerDto;
+import de.billery.api.error.ErrorCode;
 import de.billery.data.Owner;
 import de.billery.repository.OwnerRepository;
+import de.billery.service.BadRequestException;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +13,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/owners")
 public class OwnerController {
+
+  /** The length of {@code owner.logo_url}. */
+  private static final int MAX_LOGO_URL = 2048;
 
   private final OwnerRepository ownerRepository;
 
@@ -58,6 +63,7 @@ public class OwnerController {
             ownerDto.taxId(),
             ownerDto.iban(),
             ownerDto.smallBusiness());
+    owner.setLogoUrl(logoUrl(ownerDto.logoUrl()));
     return ownerRepository.save(owner);
   }
 
@@ -85,6 +91,7 @@ public class OwnerController {
             ownerDto.taxId(),
             ownerDto.iban(),
             ownerDto.smallBusiness());
+    updated.setLogoUrl(logoUrl(ownerDto.logoUrl()));
     ownerRepository.update(updated);
     return ResponseEntity.ok(updated);
   }
@@ -93,6 +100,24 @@ public class OwnerController {
   public ResponseEntity<Void> deleteOwner(@PathVariable Integer id) {
     ownerRepository.delete(id);
     return ResponseEntity.ok().build();
+  }
+
+  /**
+   * The company logo as sent (#94): empty for none, otherwise the address the upload returned (an
+   * {@code http(s)} URL or an absolute path such as {@code /uploads/…}). Anything else, or a longer
+   * address than the column holds, is refused; the PDF renderer loads only uploads anyway.
+   */
+  private static String logoUrl(String value) {
+    String url = value == null ? "" : value.strip();
+    boolean address =
+        url.isEmpty()
+            || url.startsWith("/")
+            || url.startsWith("https://")
+            || url.startsWith("http://");
+    if (!address || url.length() > MAX_LOGO_URL || url.startsWith("//")) {
+      throw new BadRequestException(ErrorCode.OWNER_LOGO_INVALID.with());
+    }
+    return url;
   }
 
   /** The house number is optional (e.g. P.O. boxes); the entity stores 0 for "none". */
