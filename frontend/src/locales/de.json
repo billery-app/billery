@@ -248,6 +248,10 @@
         "title": "Design und Blöcke",
         "description": "In den Werkzeugen stellen Sie unter „Design“ Logo, Farbe, Schrift und Ränder für das ganze Dokument ein. Unter „Blöcke“ ordnen Sie Absender, Positionen, Summen und Fußzeile per Ziehen an und stellen jeden Block einzeln ein."
       },
+      "logo": {
+        "title": "Ihr Logo",
+        "description": "Hier laden Sie Ihr Logo hoch (PNG, JPG oder GIF). Es steht danach im Kopf jedes Dokuments, das diese Vorlage nutzt; für Angebote und andere Dokumenttypen fügen Sie es in deren Vorlage ebenso ein."
+      },
       "preview": {
         "title": "Vorschau und Platzhalter",
         "description": "Die Vorschau zeigt die Vorlage mit Beispieldaten; ein Klick auf einen Block wählt ihn aus. Texte enthalten Platzhalter wie „Kundenname“ oder „Rechnungsnummer“: mit „+ Platzhalter“ oder {'@'} einfügen."

@@ -45,7 +45,9 @@ class ClientConfigControllerTest {
             "version",
             "0.3.0",
             "supportEmail",
-            ""),
+            "",
+            "legal",
+            NO_LEGAL),
         new ClientConfigController(desktop, NO_DEMO, VERSION).config());
     assertEquals(
         Map.of(
@@ -58,7 +60,9 @@ class ClientConfigControllerTest {
             "version",
             "0.3.0",
             "supportEmail",
-            ""),
+            "",
+            "legal",
+            NO_LEGAL),
         new ClientConfigController(withoutShell, NO_DEMO, VERSION).config(),
         "the JAR without the Tauri shell has no window token");
   }
@@ -81,7 +85,9 @@ class ClientConfigControllerTest {
             "version",
             "0.3.0",
             "supportEmail",
-            ""),
+            "",
+            "legal",
+            NO_LEGAL),
         new ClientConfigController(server, NO_DEMO, VERSION).config());
     assertEquals(
         Map.of(
@@ -94,8 +100,25 @@ class ClientConfigControllerTest {
             "version",
             "0.3.0",
             "supportEmail",
-            ""),
+            "",
+            "legal",
+            NO_LEGAL),
         new ClientConfigController(desktopInMemory, NO_DEMO, VERSION).config());
+  }
+
+  private static final Map<String, String> NO_LEGAL = Map.of("imprintUrl", "", "privacyUrl", "");
+
+  @Test
+  void aPublicSelfHostLinksTheImprintAndPrivacyPagesOfItsOperator() {
+    Database.setDbPath("jdbc:h2:mem:e2e;MODE=MariaDB;DB_CLOSE_DELAY=-1");
+    MockEnvironment demo =
+        new MockEnvironment()
+            .withProperty("BILLERY_LEGAL_IMPRINT_URL", "https://example.de/impressum")
+            .withProperty("BILLERY_LEGAL_PRIVACY_URL", "http://example.de/datenschutz");
+    assertEquals(
+        Map.of("imprintUrl", "https://example.de/impressum", "privacyUrl", ""),
+        new ClientConfigController(demo, NO_DEMO, VERSION).config().get("legal"),
+        "only https addresses are linked");
   }
 
   @Test
@@ -134,7 +157,9 @@ class ClientConfigControllerTest {
             "version",
             "0.3.0",
             "supportEmail",
-            ""),
+            "",
+            "legal",
+            NO_LEGAL),
         new ClientConfigController(new MockEnvironment(), demo, VERSION).config());
     de.billery.service.DocumentStateException refused =
         org.junit.jupiter.api.Assertions.assertThrows(

@@ -637,4 +637,27 @@ class SaasApiTest extends SaasApiTestBase {
         400, call("PUT", "/api/preferences", anna, null, "{\"language\":\"xx\"}").status());
     assertEquals(401, get("/api/preferences", null, null).status());
   }
+
+  /**
+   * The introductory tour starts once per person (#14), not once per browser: {@code tour_seen}
+   * in {@code app_user}, stored without {@code X-Tenant-Id} and never shared with another user.
+   */
+  @Test
+  void theTourStateIsStoredPerUser() throws Exception {
+    String anna = token(idpA, "tour-anna", "tour-anna@example.com");
+    String ben = token(idpA, "tour-ben", "tour-ben@example.com");
+    userId(anna);
+    userId(ben);
+
+    assertFalse(get("/api/preferences", anna, null).json().get("tourSeen").asBoolean());
+    Reply seen = call("PUT", "/api/preferences", anna, null, "{\"tourSeen\":true}");
+    assertEquals(200, seen.status(), seen.body());
+    assertTrue(seen.json().get("tourSeen").asBoolean());
+    assertTrue(seen.json().get("language").isNull(), "the language stays unchosen");
+
+    assertTrue(get("/api/preferences", anna, null).json().get("tourSeen").asBoolean());
+    assertFalse(
+        get("/api/preferences", ben, null).json().get("tourSeen").asBoolean(),
+        "another user still gets the tour");
+  }
 }

@@ -22,12 +22,16 @@ SaaS) does three things:
 - Einstellungen → Hilfe offers "Tour starten", without the "Tour bei jedem Start zeigen" switch
   (the demo shows the tour in every session anyway).
 
+A public demo is a website of yours, so name its operator: with `BILLERY_LEGAL_IMPRINT_URL` and
+`BILLERY_LEGAL_PRIVACY_URL` (`https`) the banner links "Impressum" and "Datenschutzerklärung" on
+every page, and Einstellungen → Impressum & Datenschutz shows them too (#36).
+
 Everything else works as in a real installation, uploads (logos, 2 MB each) included.
 
 ## Setting it up
 
 Use the root `docker-compose.yml` on a host of its own, never next to a real installation (the
-compose file uses fixed container names, and the reset below drops the volumes). Pass the two variables through an override file next to it
+compose file uses fixed container names, and the reset below drops the volumes). Pass the variables through an override file next to it
 (`docker-compose.override.yml`, which `docker compose` reads automatically):
 
 ```yaml
@@ -36,6 +40,8 @@ services:
     environment:
       BILLERY_DEMO: "true"
       LOAD_DEMO_DATA: "true"   # demo data (100 customers, 1 420 documents) into the empty database
+      BILLERY_LEGAL_IMPRINT_URL: https://example.com/impressum      # your imprint …
+      BILLERY_LEGAL_PRIVACY_URL: https://example.com/datenschutz    # … and privacy policy
 ```
 
 `LOAD_DEMO_DATA` fills only a database without customers and also seeds the number-series

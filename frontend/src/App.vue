@@ -49,6 +49,11 @@
       <span><strong>{{ $t('demo.label') }}</strong> – {{ $t('demo.notice') }}</span>
       <button type="button" class="btn btn-primary btn-small" data-testid="demo-guided" @click="startGuidedTour">{{ $t('demo.startGuided') }}</button>
       <button type="button" class="btn btn-secondary btn-small" data-testid="demo-tour" @click="startTour">{{ $t('demo.restartTour') }}</button>
+      <!-- the operator of a public demo names itself (#36) -->
+      <span v-if="session.legal.imprintUrl || session.legal.privacyUrl" class="demo-legal">
+        <a v-if="session.legal.imprintUrl" :href="session.legal.imprintUrl" target="_blank" rel="noopener noreferrer" data-testid="demo-imprint">{{ $t('legal.imprint') }}</a>
+        <a v-if="session.legal.privacyUrl" :href="session.legal.privacyUrl" target="_blank" rel="noopener noreferrer" data-testid="demo-privacy">{{ $t('legal.privacy') }}</a>
+      </span>
     </div>
     <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
     <!-- SaaS: the owner accepts a new version of the operator's terms / AV-Vertrag (#36) -->
@@ -210,6 +215,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   font-size: var(--font-size-sm);
   text-align: center;
 }
+
+.demo-legal { display: inline-flex; gap: var(--space-3); }
+.demo-legal a { color: inherit; }
 
 .app > main { width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; }
 .app > main .nav-destination-page-title {

@@ -4,9 +4,10 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The personal settings of whoever uses the app: today the language of the user interface (#15).
- * Self-host and desktop keep them per installation ({@link InstallationPreferences}, there is one
- * user); SaaS per signed-in user ({@code de.billery.saas.preferences.AccountPreferences}).
+ * The personal settings of whoever uses the app: the language of the user interface (#15) and
+ * whether the introductory tour was seen (#14). Self-host and desktop keep them per installation
+ * ({@link InstallationPreferences}, there is one user); SaaS per signed-in user ({@code
+ * de.billery.saas.preferences.AccountPreferences}).
  */
 public interface UserPreferences {
 
@@ -24,4 +25,16 @@ public interface UserPreferences {
    * @param language one of {@link #LANGUAGES}
    */
   void setLanguage(String language);
+
+  /**
+   * @return whether the introductory tour was finished or skipped
+   */
+  boolean tourSeen();
+
+  /**
+   * Stores whether the introductory tour was seen.
+   *
+   * @param seen true once it was finished or skipped
+   */
+  void setTourSeen(boolean seen);
 }

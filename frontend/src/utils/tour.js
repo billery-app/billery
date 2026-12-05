@@ -3,8 +3,13 @@ import 'driver.js/dist/driver.css'
 import '../styles/tour.css'
 import tourService from '../services/tourService.js'
 import { isSaas, session } from '../services/session.js'
+import preferencesApi from '../services/preferencesService.js'
 import { t } from '../i18n/index.js'
 import { startGuidedTour, stopGuidedTour } from './guidedTour.ts'
+import { firstVisible, popoverText } from './tourStations.js'
+import { TEMPLATE_TOUR_STEPS } from './templateTourSteps.js'
+
+export { firstVisible, TEMPLATE_TOUR_STEPS }
 
 /**
  * The introductory tour (#14): five short stations, from the catalog to an invoice, from an offer
@@ -17,7 +22,8 @@ import { startGuidedTour, stopGuidedTour } from './guidedTour.ts'
  * - **self-host / desktop**: once per installation (`/api/tour`, `user_settings`), and only while
  *   the installation holds no documents, so an update does not start it in a business that has
  *   long been working with the app; with "Tour bei jedem Start zeigen" in every browser session;
- * - **SaaS**: once per browser (`localStorage`); the server keeps no tour state there.
+ * - **SaaS**: once per user (`/api/preferences` `tourSeen`, `app_user.tour_seen`), so it does not
+ *   start again in every new browser or on every device.
  *
  * A second, shorter tour ({@link TEMPLATE_TOUR_STEPS}) explains the document templates and the
  * editor. It never starts by itself: Einstellungen → Hilfe and the templates page start it.
@@ -28,44 +34,8 @@ import { startGuidedTour, stopGuidedTour } from './guidedTour.ts'
 
 /** Set in `sessionStorage` when the tour has started in this browser session. */
 export const SESSION_MARKER = 'billery.tour.session'
-/** Set in `localStorage` (SaaS) when the tour was finished or skipped in this browser. */
-export const BROWSER_MARKER = 'billery.tour.seen'
 /** How long a station waits for its element (the page may still be loading), in ms. */
 const WAIT_FOR_ELEMENT_MS = 3000
-
-/**
- * The first of the given elements that is shown: the desktop layout and the narrow layout have
- * different controls (tabs or a select, the top or the bottom navigation).
- * @param {...string} selectors
- * @returns {Element|undefined} undefined while none is shown (driver.js then waits, and finally
- *   shows the station in the middle of the screen)
- */
-export function firstVisible(...selectors) {
-  for (const selector of selectors) {
-    const element = document.querySelector(selector)
-    if (element && element.getClientRects().length > 0) {
-      return element
-    }
-  }
-  return undefined
-}
-
-/**
- * A station's title and text from the message files, read when driver.js renders the station,
- * so the tour speaks the current interface language.
- * @param {string} key - e.g. `tour.intro.welcome` (with `.title` and `.description` below it)
- * @returns {{title: string, description: string}}
- */
-function popoverText(key) {
-  return {
-    get title() {
-      return t(`${key}.title`)
-    },
-    get description() {
-      return t(`${key}.description`)
-    }
-  }
-}
 
 /** The stations: where the app goes first (`route`), what is highlighted, what is said. */
 export const TOUR_STEPS = [
@@ -96,70 +66,6 @@ export const TOUR_STEPS = [
   }
 ]
 
-/** The template editor is open (the tour opens it at its third station and closes it again before). */
-function editorOpen() {
-  return Boolean(document.querySelector('.template-editor'))
-}
-
-/**
- * Closes the template editor when the tour goes back to the template list. With unsaved changes
- * the editor asks first (its own dialog), so nothing is lost.
- */
-function closeEditor() {
-  if (editorOpen()) {
-    /** @type {HTMLElement | null} */ (document.querySelector('[data-tour="editor-cancel"]'))?.click()
-  }
-}
-
-/** Opens an invoice template (else the first template) in the editor, unless it is open already. */
-function openEditor() {
-  if (!editorOpen()) {
-    const edit = /** @type {HTMLElement | null} */ (
-      document.querySelector('[data-tour="template-edit"][data-document-type="1"]') ||
-        document.querySelector('[data-tour="template-edit"]')
-    )
-    edit?.click()
-  }
-}
-
-/**
- * The stations of the templates tour. `prepare` runs before a station is shown: the tour opens
- * the editor for the editor's stations and closes it for the list's.
- */
-export const TEMPLATE_TOUR_STEPS = [
-  {
-    route: { path: '/templates' },
-    prepare: closeEditor,
-    element: '[data-tour="template-new"]',
-    popover: popoverText('tour.templates.list')
-  },
-  {
-    route: { path: '/templates' },
-    prepare: closeEditor,
-    element: '[data-tour="template-card"]',
-    popover: popoverText('tour.templates.defaults')
-  },
-  {
-    route: { path: '/templates' },
-    prepare: openEditor,
-    // the open tools; on a narrower screen the button that opens them, on a phone the tabs
-    element: () =>
-      firstVisible('[data-tour="editor-tools"]', '[data-tour="editor-tools-toggle"]', '[data-tour="editor-workspace-tabs"]'),
-    popover: popoverText('tour.templates.tools')
-  },
-  {
-    route: { path: '/templates' },
-    prepare: openEditor,
-    element: () => firstVisible('[data-tour="editor-preview"]', '[data-tour="editor-workspace-tabs"]'),
-    popover: popoverText('tour.templates.preview')
-  },
-  {
-    route: { path: '/templates' },
-    prepare: openEditor,
-    element: '[data-tour="editor-actions"]',
-    popover: popoverText('tour.templates.actions')
-  }
-]
 
 /** The running tour, so a second start (banner and Hilfe at once) does not open two. */
 let active = null
@@ -201,6 +107,20 @@ export function startTour({
     return active
   }
   stopGuidedTour()
+  // driver.js calls onDestroyed only once a station's highlight has finished its animation: a
+  // click on "Überspringen" (or ×, Escape) right after a station appeared would end the tour
+  // unrecorded. So every way out goes through stop(), and end() runs exactly once.
+  let ended = false
+  const end = () => {
+    if (ended) return
+    ended = true
+    if (active === tour) active = null
+    onEnd()
+  }
+  const stop = () => {
+    tour.destroy()
+    end()
+  }
   const tour = createDriver({
     steps: steps.map(step => ({ element: step.element, popover: step.popover, waitForElement: WAIT_FOR_ELEMENT_MS })),
     popoverClass: 'billery-tour',
@@ -213,7 +133,7 @@ export function startTour({
     allowClose: true,
     stageRadius: 8,
     onPopoverRender: popover => {
-      addSkipButton(popover, () => tour.destroy())
+      addSkipButton(popover, stop)
       const activeIndex = tour.getActiveIndex()
       const isFirst = activeIndex === 0
       const isLast = activeIndex === steps.length - 1
@@ -223,7 +143,7 @@ export function startTour({
           secondaryFollowUp.label,
           () => {
             secondaryFollowUp.taken = true
-            tour.destroy()
+            stop()
             secondaryFollowUp.run()
           },
           'billery-tour-guided'
@@ -235,7 +155,7 @@ export function startTour({
           followUp.label,
           () => {
             followUp.taken = true
-            tour.destroy() // ends this tour first (records it), so the next one may start
+            stop() // ends this tour first (records it), so the next one may start
             followUp.run()
           },
           'billery-tour-follow-up'
@@ -244,16 +164,15 @@ export function startTour({
     },
     onNextClick: () => go(tour.getActiveIndex() + 1),
     onPrevClick: () => go(tour.getActiveIndex() - 1),
-    onDestroyed: () => {
-      if (active === tour) active = null
-      onEnd()
-    }
+    // ×, Escape and a click on the overlay: driver.js leaves the ending to this hook
+    onDestroyStarted: stop,
+    onDestroyed: end
   })
 
   /** Opens the station's page if it is another one, then shows the station. */
   async function go(index) {
     if (index >= steps.length) {
-      tour.destroy()
+      stop()
       return
     }
     if (index < 0) return
@@ -265,7 +184,7 @@ export function startTour({
         // a refused navigation leaves the app where it is; the station is still explained
       }
     }
-    if (steps[index].prepare) steps[index].prepare()
+    if (steps[index].prepare) await steps[index].prepare()
     if (tour.isActive()) {
       tour.moveTo(index)
     } else {
@@ -342,16 +261,16 @@ function writeMarker(storage, key) {
  * Whether the tour starts by itself now (see the rules at the top of this file).
  * @param {object} deps
  * @param {Storage} deps.sessionStore
- * @param {Storage} deps.localStore
- * @param {{state: Function}} deps.api
+ * @param {{state: Function}} deps.api - `/api/tour` (self-host / desktop)
+ * @param {{get: Function}} [deps.prefs] - `/api/preferences` (SaaS: the user's tour state)
  * @returns {Promise<boolean>}
  */
-export async function shouldStartTour({ sessionStore, localStore, api }) {
+export async function shouldStartTour({ sessionStore, api, prefs = preferencesApi }) {
   if (session.status !== 'ready') return false
   if (readMarker(sessionStore, SESSION_MARKER)) return false
   if (session.demo) return true
-  if (isSaas()) return !readMarker(localStore, BROWSER_MARKER)
   try {
+    if (isSaas()) return !(await prefs.get()).tourSeen
     const state = await api.state()
     return state.everySession || (!state.seen && !state.hasDocuments)
   } catch {
@@ -360,17 +279,17 @@ export async function shouldStartTour({ sessionStore, localStore, api }) {
 }
 
 /**
- * Remembers that the tour was finished or skipped: per browser in SaaS, per installation in
+ * Remembers that the tour was finished or skipped: per user in SaaS, per installation in
  * self-host and desktop. The demo remembers nothing beyond the browser session.
+ * @param {object} deps
+ * @param {{save: Function}} deps.api - `/api/tour` (self-host / desktop)
+ * @param {{setTourSeen: Function}} [deps.prefs] - `/api/preferences` (SaaS)
  */
-export async function recordTourSeen({ localStore, api }) {
+export async function recordTourSeen({ api, prefs = preferencesApi }) {
   if (session.demo) return
-  if (isSaas()) {
-    writeMarker(localStore, BROWSER_MARKER)
-    return
-  }
   try {
-    await api.save({ seen: true })
+    if (isSaas()) await prefs.setTourSeen(true)
+    else await api.save({ seen: true })
   } catch {
     // shown once more next time; nothing the user has to know about
   }
@@ -384,7 +303,7 @@ export async function recordTourSeen({ localStore, api }) {
  *   the templates tour, once that one is over (the first start then offers the company data)
  */
 export function runTour(router, deps = {}) {
-  const { sessionStore = browserStorage('sessionStorage'), localStore = browserStorage('localStorage'), api = tourService, createDriver, onFinished = () => {} } = deps
+  const { sessionStore = browserStorage('sessionStorage'), api = tourService, prefs = preferencesApi, createDriver, onFinished = () => {} } = deps
   writeMarker(sessionStore, SESSION_MARKER)
   // Taking either follow-up ends this tour too (`taken`); then onFinished waits for the next one.
   const followUp = {
@@ -401,7 +320,7 @@ export function runTour(router, deps = {}) {
     router,
     createDriver,
     onEnd: () => {
-      recordTourSeen({ localStore, api })
+      recordTourSeen({ api, prefs })
       if (!followUp.taken && !secondaryFollowUp.taken) onFinished()
     },
     followUp,
@@ -440,8 +359,8 @@ export function runTemplateTour(router, deps = {}) {
  * @returns {Promise<boolean>} whether it started
  */
 export async function maybeStartTour(router, deps = {}) {
-  const { sessionStore = browserStorage('sessionStorage'), localStore = browserStorage('localStorage'), api = tourService } = deps
-  if (!(await shouldStartTour({ sessionStore, localStore, api }))) return false
-  runTour(router, { ...deps, sessionStore, localStore, api })
+  const { sessionStore = browserStorage('sessionStorage'), api = tourService, prefs = preferencesApi } = deps
+  if (!(await shouldStartTour({ sessionStore, api, prefs }))) return false
+  runTour(router, { ...deps, sessionStore, api, prefs })
   return true
 }

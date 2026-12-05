@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  BROWSER_MARKER,
   SESSION_MARKER,
   TEMPLATE_TOUR_STEPS,
   TOUR_STEPS,
@@ -227,6 +226,33 @@ describe('startTour', () => {
     expect(onEnd).toHaveBeenCalledOnce()
   })
 
+  it('ends the tour once even when driver.js does not report it (a skip before the highlight settled)', async () => {
+    const fake = fakeDriver()
+    const onEnd = vi.fn()
+    startTour({ router: fakeRouter(), onEnd, createDriver: fake.create })
+    await flush()
+    // driver.js calls onDestroyed only after a station's animation; right after it appeared, it does not
+    fake.instance.destroy = () => {
+      fake.active = false
+    }
+    const footer = document.createElement('div')
+    fake.config.onPopoverRender({ footer })
+    footer.querySelector('button').click()
+    expect(onEnd).toHaveBeenCalledOnce()
+    fake.config.onDestroyed() // a late report changes nothing
+    expect(onEnd).toHaveBeenCalledOnce()
+  })
+
+  it('ends the tour on ×, Escape or the overlay, which driver.js leaves to onDestroyStarted', async () => {
+    const fake = fakeDriver()
+    const onEnd = vi.fn()
+    startTour({ router: fakeRouter(), onEnd, createDriver: fake.create })
+    await flush()
+    fake.config.onDestroyStarted()
+    expect(fake.calls).toContainEqual(['destroy'])
+    expect(onEnd).toHaveBeenCalledOnce()
+  })
+
   it('does not open a second tour while one runs', async () => {
     const fake = fakeDriver()
     const first = startTour({ router: fakeRouter(), createDriver: fake.create })
@@ -241,83 +267,85 @@ describe('startTour', () => {
 describe('shouldStartTour', () => {
   it('self-host: once, on an installation without documents', async () => {
     const sessionStore = memoryStore()
-    expect(await shouldStartTour({ sessionStore, localStore: memoryStore(), api: api() })).toBe(true)
+    expect(await shouldStartTour({ sessionStore, api: api() })).toBe(true)
     expect(
-      await shouldStartTour({ sessionStore, localStore: memoryStore(), api: api({ seen: true, everySession: false, hasDocuments: false }) })
+      await shouldStartTour({ sessionStore, api: api({ seen: true, everySession: false, hasDocuments: false }) })
     ).toBe(false)
   })
 
   it('self-host: not in an installation that already works with documents (an update)', async () => {
     const state = { seen: false, everySession: false, hasDocuments: true }
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: api(state) })).toBe(false)
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: api(state) })).toBe(false)
   })
 
   it('self-host: in every browser session when switched on, but once per session', async () => {
     const state = { seen: true, everySession: true, hasDocuments: true }
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: api(state) })).toBe(true)
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: api(state) })).toBe(true)
     const started = memoryStore({ [SESSION_MARKER]: '1' })
-    expect(await shouldStartTour({ sessionStore: started, localStore: memoryStore(), api: api(state) })).toBe(false)
+    expect(await shouldStartTour({ sessionStore: started, api: api(state) })).toBe(false)
   })
 
   it('self-host: no tour when the server does not answer', async () => {
     const failing = { state: vi.fn().mockRejectedValue(new Error('500')) }
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: failing })).toBe(false)
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: failing })).toBe(false)
   })
 
   it('demo: in every new browser session, without asking the server', async () => {
     session.demo = true
     const server = api({ seen: true, everySession: false, hasDocuments: true })
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: server })).toBe(true)
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: server })).toBe(true)
     expect(server.state).not.toHaveBeenCalled()
     expect(
-      await shouldStartTour({ sessionStore: memoryStore({ [SESSION_MARKER]: '1' }), localStore: memoryStore(), api: server })
+      await shouldStartTour({ sessionStore: memoryStore({ [SESSION_MARKER]: '1' }), api: server })
     ).toBe(false)
   })
 
-  it('SaaS: once per browser, without asking the server', async () => {
+  it('SaaS: once per user, from the preferences instead of /api/tour', async () => {
     session.mode = 'saas'
     const server = api()
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: server })).toBe(true)
-    expect(
-      await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore({ [BROWSER_MARKER]: '1' }), api: server })
-    ).toBe(false)
+    const unseen = { get: vi.fn().mockResolvedValue({ language: 'de', tourSeen: false }) }
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: server, prefs: unseen })).toBe(true)
+    const seen = { get: vi.fn().mockResolvedValue({ language: 'de', tourSeen: true }) }
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: server, prefs: seen })).toBe(false)
+    const failing = { get: vi.fn().mockRejectedValue(new Error('500')) }
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: server, prefs: failing })).toBe(false)
     expect(server.state).not.toHaveBeenCalled()
   })
 
   it('not before the app is ready (sign-in, a user without a company)', async () => {
     session.status = 'no-tenant'
-    expect(await shouldStartTour({ sessionStore: memoryStore(), localStore: memoryStore(), api: api() })).toBe(false)
+    expect(await shouldStartTour({ sessionStore: memoryStore(), api: api() })).toBe(false)
   })
 
   it('treats blocked storage as unset instead of failing', async () => {
     session.demo = true
-    expect(await shouldStartTour({ sessionStore: blockedStore, localStore: blockedStore, api: api() })).toBe(true)
+    expect(await shouldStartTour({ sessionStore: blockedStore, api: api() })).toBe(true)
   })
 })
 
 describe('recordTourSeen', () => {
-  it('self-host stores it on the server, SaaS in the browser, the demo nowhere', async () => {
+  it('self-host stores it for the installation, SaaS for the user, the demo nowhere', async () => {
     const server = api()
-    await recordTourSeen({ localStore: memoryStore(), api: server })
+    await recordTourSeen({ api: server })
     expect(server.save).toHaveBeenCalledWith({ seen: true })
 
     session.mode = 'saas'
-    const local = memoryStore()
     const saasServer = api()
-    await recordTourSeen({ localStore: local, api: saasServer })
-    expect(local.values[BROWSER_MARKER]).toBe('1')
+    const prefs = { setTourSeen: vi.fn().mockResolvedValue({}) }
+    await recordTourSeen({ api: saasServer, prefs })
+    expect(prefs.setTourSeen).toHaveBeenCalledWith(true)
     expect(saasServer.save).not.toHaveBeenCalled()
 
     session.mode = 'selfhost'
     session.demo = true
     const demoServer = api()
-    await recordTourSeen({ localStore: memoryStore(), api: demoServer })
+    await recordTourSeen({ api: demoServer })
     expect(demoServer.save).not.toHaveBeenCalled()
   })
 
   it('swallows a failed save: the tour only shows once more', async () => {
     const failing = { save: vi.fn().mockRejectedValue(new Error('500')) }
-    await expect(recordTourSeen({ localStore: memoryStore(), api: failing })).resolves.toBeUndefined()
+    await expect(recordTourSeen({ api: failing })).resolves.toBeUndefined()
   })
 })
 
@@ -326,7 +354,7 @@ describe('runTour and maybeStartTour', () => {
     const fake = fakeDriver()
     const sessionStore = memoryStore()
     const server = api()
-    runTour(fakeRouter(), { sessionStore, localStore: memoryStore(), api: server, createDriver: fake.create })
+    runTour(fakeRouter(), { sessionStore, api: server, createDriver: fake.create })
     await flush()
     expect(sessionStore.values[SESSION_MARKER]).toBe('1')
     fake.instance.destroy()
@@ -336,7 +364,7 @@ describe('runTour and maybeStartTour', () => {
 
   it('starts only when the rules say so', async () => {
     const fake = fakeDriver()
-    const deps = { sessionStore: memoryStore(), localStore: memoryStore(), createDriver: fake.create }
+    const deps = { sessionStore: memoryStore(), createDriver: fake.create }
     expect(await maybeStartTour(fakeRouter(), { ...deps, api: api({ seen: true, everySession: false, hasDocuments: false }) })).toBe(false)
     expect(fake.config).toBeNull()
 
@@ -351,7 +379,7 @@ describe('from the introductory tour to the templates tour', () => {
   it('offers "Vorlagen-Tour starten" in the last station only, which ends the first tour and starts the second', async () => {
     const fake = fakeDriver()
     const server = api()
-    runTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: server, createDriver: fake.create })
+    runTour(fakeRouter('/'), { sessionStore: memoryStore(), api: server, createDriver: fake.create })
     await flush()
     const render = () => {
       const footer = document.createElement('div')
@@ -384,7 +412,7 @@ describe('from the introductory tour to the templates tour', () => {
     const server = api()
     const onFinished = vi.fn()
     const router = fakeRouter('/')
-    runTour(router, { sessionStore: memoryStore(), localStore: memoryStore(), api: server, createDriver: fake.create, onFinished })
+    runTour(router, { sessionStore: memoryStore(), api: server, createDriver: fake.create, onFinished })
     await flush()
 
     // Already offered directly on the welcome station (index 0)
@@ -433,7 +461,7 @@ describe('when the tour is over (the first start then offers the company data)',
   it('calls onFinished once when the introductory tour ends, skipped or finished', async () => {
     const fake = fakeDriver()
     const onFinished = vi.fn()
-    runTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    runTour(fakeRouter('/'), { sessionStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
     await flush()
     expect(onFinished).not.toHaveBeenCalled()
     fake.instance.destroy()
@@ -443,7 +471,7 @@ describe('when the tour is over (the first start then offers the company data)',
   it('waits for the templates tour when the user went on to it', async () => {
     const fake = fakeDriver()
     const onFinished = vi.fn()
-    runTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    runTour(fakeRouter('/'), { sessionStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
     await flush()
     for (let i = 0; i < TOUR_STEPS.length - 1; i++) {
       fake.config.onNextClick()
@@ -463,7 +491,7 @@ describe('when the tour is over (the first start then offers the company data)',
   it('passes onFinished on when the tour starts by itself', async () => {
     const fake = fakeDriver()
     const onFinished = vi.fn()
-    const started = await maybeStartTour(fakeRouter('/'), { sessionStore: memoryStore(), localStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
+    const started = await maybeStartTour(fakeRouter('/'), { sessionStore: memoryStore(), api: api(), createDriver: fake.create, onFinished })
     expect(started).toBe(true)
     fake.instance.destroy()
     expect(onFinished).toHaveBeenCalledTimes(1)
@@ -471,8 +499,9 @@ describe('when the tour is over (the first start then offers the company data)',
 })
 
 describe('the templates tour', () => {
-  it('has five stations on the templates page, the last three in the editor', () => {
-    expect(TEMPLATE_TOUR_STEPS).toHaveLength(5)
+  it('has six stations on the templates page, the last four in the editor (logo included)', () => {
+    expect(TEMPLATE_TOUR_STEPS).toHaveLength(6)
+    expect(TEMPLATE_TOUR_STEPS[3].popover.title).toBe('Ihr Logo')
     TEMPLATE_TOUR_STEPS.forEach(step => {
       expect(step.route).toEqual({ path: '/templates' })
       expect(step.popover.description).not.toMatch(/[<>]/)

@@ -32,8 +32,8 @@ With `BILLERY_LEGAL_TERMS_URL` / `_VERSION` and `BILLERY_LEGAL_DPA_URL` / `_VERS
 document and its version. The server refuses a sign-up that does not name the current versions
 (400, `saas.legalAcceptanceRequired`) and records the acceptance in the same transaction as the
 company, so no company exists without one. A URL without a version, or the other way round, stops
-the start. Imprint and privacy policy (`BILLERY_LEGAL_IMPRINT_URL`, `_PRIVACY_URL`) are only
-linked: on that page, under Einstellungen → Impressum & Datenschutz (with terms and AV-Vertrag),
+the start. Imprint and privacy policy (`BILLERY_LEGAL_IMPRINT_URL`, `_PRIVACY_URL`, which a self-host
+or demo can set too) are only linked: on that page, under Einstellungen → Impressum & Datenschutz (with terms and AV-Vertrag),
 and at the end of the invitation and notice mails.
 
 **Publishing a new version:** put the new text online under a new address (keep the old one: what a

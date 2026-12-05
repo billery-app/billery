@@ -16,6 +16,9 @@ public class InstallationPreferences implements UserPreferences {
   /** The {@code user_settings} key of the interface language. */
   static final String LANGUAGE_KEY = "ui_language";
 
+  /** The {@code user_settings} key of the tour state, the same {@code /api/tour} keeps. */
+  static final String TOUR_SEEN_KEY = "tour_seen";
+
   private final UserSettingsRepository settings;
 
   /**
@@ -34,5 +37,15 @@ public class InstallationPreferences implements UserPreferences {
   @Override
   public void setLanguage(String language) {
     settings.updateSetting(LANGUAGE_KEY, language);
+  }
+
+  @Override
+  public boolean tourSeen() {
+    return "true".equals(settings.getSetting(TOUR_SEEN_KEY, "false"));
+  }
+
+  @Override
+  public void setTourSeen(boolean seen) {
+    settings.updateSetting(TOUR_SEEN_KEY, Boolean.toString(seen));
   }
 }
