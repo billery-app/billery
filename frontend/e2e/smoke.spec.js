@@ -151,6 +151,19 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('the help page answers questions and lists the licences of both builds (#18)', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('/settings/help')
+  await page.getByTestId('faq-issue').locator('summary').click()
+  await expect(page.getByTestId('faq-issue')).toContainText('Leistungsdatum')
+  await expect(page.getByTestId('about-mode')).toHaveText('Self-Host')
+  await page.getByTestId('about-show-licenses').click()
+  // the server's list comes from the SBOM in the JAR, the interface's from the SPA build
+  await expect(page.getByTestId('licenses-backend')).toContainText('org.springframework:spring-core')
+  await expect(page.getByTestId('licenses-frontend')).toContainText('vue')
+  expect(problems).toEqual([])
+})
+
 test('the equipment amortisation opens the usage dialog', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/articles-services')

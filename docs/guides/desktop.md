@@ -61,8 +61,12 @@ cargo check          # must pass after a change to src/lib.rs
   (`npx tauri dev`) keeps the console.
 - **Folder picker and "show in folder".** The plugins `dialog` and `opener` are registered in
   `src/lib.rs`; `capabilities/app-pages.json` allows the pages of `http://127.0.0.1:8080/*`
-  exactly two calls (`dialog:allow-open`, `opener:allow-reveal-item-in-dir`), reached through
-  `window.__TAURI__` (`app.withGlobalTauri`). The SPA uses them only through
+  exactly these calls (`dialog:allow-open`, `opener:allow-reveal-item-in-dir`, and
+  `opener:allow-open-url` for `mailto:support@billery.de` and the project's own pages
+  `https://github.com/billery-app/billery/*`: documentation, licence and release notes of
+  Einstellungen → Hilfe and Updates, `openProjectPage`, #18), reached through
+  `window.__TAURI__` (`app.withGlobalTauri`). The window itself follows no link that leaves the
+  app. The SPA uses them only through
   `frontend/src/services/desktopApp.ts` (`isDesktopApp`, `pickFolder`, `showInFolder`); in a
   browser they do nothing. Used by Einstellungen → Datensicherung (choose the backup folder,
   show a backup) and Daten & Export: the GoBD export goes into a chosen folder

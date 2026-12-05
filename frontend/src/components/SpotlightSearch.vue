@@ -103,7 +103,7 @@
               v-for="(inv, idx) in result.invoices.slice(0, 5)"
               :key="'inv-' + inv.id"
               :class="['result-item', { active: currentIndex === getItemIndex('invoices', idx) }]"
-              @click="goToInvoice(inv.id)"
+              @click="goToInvoice(inv.id, 'invoice')"
               @mouseenter="setCurrentIndex(getItemIndex('invoices', idx))"
             >
               <div class="result-item-main">
@@ -123,7 +123,7 @@
               v-for="(off, idx) in result.offers.slice(0, 5)"
               :key="'off-' + off.id"
               :class="['result-item', { active: currentIndex === getItemIndex('offers', idx) }]"
-              @click="goToInvoice(off.id)"
+              @click="goToInvoice(off.id, 'offer')"
               @mouseenter="setCurrentIndex(getItemIndex('offers', idx))"
             >
               <div class="result-item-main">
@@ -143,7 +143,7 @@
               v-for="(calc, idx) in result.calculations.slice(0, 5)"
               :key="'calc-' + calc.id"
               :class="['result-item', { active: currentIndex === getItemIndex('calculations', idx) }]"
-              @click="goToInvoice(calc.id)"
+              @click="goToInvoice(calc.id, 'costCalculation')"
               @mouseenter="setCurrentIndex(getItemIndex('calculations', idx))"
             >
               <div class="result-item-main">
@@ -175,6 +175,11 @@
 import { formatNumber } from '../utils/format.ts'
 import searchService from '../services/searchService.js'
 
+/** The result groups in the order shown (and walked with the arrow keys). */
+const GROUPS = ['customers', 'articles', 'services', 'invoices', 'offers', 'calculations']
+/** The tab of the document list each document group of the results opens. */
+const DOCUMENT_TABS = { invoices: 'invoice', offers: 'offer', calculations: 'costCalculation' }
+
 export default {
   name: 'SpotlightSearch',
   props: {
@@ -198,8 +203,7 @@ export default {
   computed: {
     totalItems() {
       let count = 0
-      const groups = ['customers', 'articles', 'services', 'invoices', 'offers', 'calculations']
-      groups.forEach(g => {
+      GROUPS.forEach(g => {
         if (this.result[g]) {
           count += Math.min(this.result[g].length, 5)
         }
@@ -234,8 +238,7 @@ export default {
   methods: {
     getItemIndex(group, idx) {
       let offset = 0
-      const groups = ['customers', 'articles', 'services', 'invoices', 'offers', 'calculations']
-      for (const g of groups) {
+      for (const g of GROUPS) {
         if (g === group) break
         if (this.result[g]) {
           offset += Math.min(this.result[g].length, 5)
@@ -260,9 +263,7 @@ export default {
       if (this.currentIndex < 0) return
       
       let offset = 0
-      const groups = ['customers', 'articles', 'services', 'invoices', 'offers', 'calculations']
-      
-      for (const g of groups) {
+      for (const g of GROUPS) {
         if (!this.result[g]) continue
         const groupLength = Math.min(this.result[g].length, 5)
         if (this.currentIndex < offset + groupLength) {
@@ -272,7 +273,7 @@ export default {
           if (g === 'customers') this.goToCustomer(item.id)
           else if (g === 'articles') this.goToArticle(item.id)
           else if (g === 'services') this.goToService(item.id)
-          else this.goToInvoice(item.id)
+          else this.goToInvoice(item.id, DOCUMENT_TABS[g])
           return
         }
         offset += groupLength
@@ -333,9 +334,15 @@ export default {
       this.close()
       this.$router.push(`/articles-services?service=${id}`)
     },
-    goToInvoice(id) {
+    /**
+     * Opens a document in its view (like the search page): an issued invoice cannot be edited,
+     * and the list opens on the tab of its type.
+     * @param {number} id
+     * @param {'invoice'|'offer'|'costCalculation'} type
+     */
+    goToInvoice(id, type) {
       this.close()
-      this.$router.push(`/invoices?edit=${id}`)
+      this.$router.push({ path: '/invoices', query: { view: id, type } })
     }
   }
 }

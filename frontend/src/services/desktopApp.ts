@@ -68,6 +68,24 @@ export async function openMail(url: string): Promise<boolean> {
   return true
 }
 
+/** The project's pages on GitHub: the only web addresses the desktop window may open. */
+export const PROJECT_URL = 'https://github.com/billery-app/billery'
+
+/**
+ * Opens one of the project's pages (documentation, licence, release notes) in the system's
+ * browser. The desktop window does not follow a link that leaves the app, so it goes through the
+ * opener plugin, which allows exactly {@link PROJECT_URL}/… (`capabilities/app-pages.json`). In a
+ * browser the caller keeps the normal link.
+ * @param url - an address below {@link PROJECT_URL}
+ * @returns whether the desktop app opened it
+ */
+export async function openProjectPage(url: string): Promise<boolean> {
+  const opener = tauri()?.opener
+  if (!opener?.openUrl || !url.startsWith(`${PROJECT_URL}/`)) return false
+  await opener.openUrl(url)
+  return true
+}
+
 /** Whether this app can install an update itself (the desktop app with the updater plugin). */
 export function canInstallUpdates(): boolean {
   return !!tauri()?.updater

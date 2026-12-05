@@ -253,7 +253,6 @@
 import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam } from '../utils/route.js'
 import customerAPI from '../services/customerService.js'
-import articleAPI from '../services/articleService.js'
 import invoiceAPI from '../services/invoiceService.js'
 import CustomerCreateModal from '../components/CustomerCreateModal.vue'
 import DocumentViewModal from '../components/DocumentViewModal.vue'
@@ -270,8 +269,6 @@ export default {
     return {
       customer: null,
       invoices: [],
-      articles: [],
-      services: [],
       loading: false,
       error: null,
       activeTab: 'invoices',
@@ -345,19 +342,15 @@ export default {
     async loadData() {
       this.loading = true
       try {
-        const [customerResponse, invoicesResponse, articlesResponse, servicesResponse] = await Promise.all([
+        const [customerResponse, invoicesResponse] = await Promise.all([
           customerAPI.getCustomer(this.customerId),
-          invoiceAPI.getInvoicesByCustomer(this.customerId),
-          articleAPI.getArticles(),
-          articleAPI.getServices()
+          invoiceAPI.getInvoicesByCustomer(this.customerId)
         ])
         this.customer = customerResponse.data
         this.invoices = invoicesResponse.data
         if (this.selectedInvoiceId) {
           this.selectedDocument = this.invoices.find(document => document.id === this.selectedInvoiceId) || this.selectedDocument
         }
-        this.articles = articlesResponse.data
-        this.services = servicesResponse.data
       } catch (err) {
         this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
       } finally {

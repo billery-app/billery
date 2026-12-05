@@ -39,6 +39,8 @@
         <button type="button" class="btn btn-secondary" data-testid="help-start-template-tour" @click="startTemplates">{{ $t('help.startTemplates') }}</button>
       </div>
     </div>
+    <HelpFaq />
+    <AboutVersion />
   </section>
 </template>
 
@@ -48,6 +50,8 @@ import tourService from '../services/tourService.js'
 import { isSaas, session } from '../services/session.js'
 import { runGuidedTour, runTemplateTour, runTour } from '../utils/tour.js'
 import { isDesktopApp, openMail } from '../services/desktopApp.ts'
+import AboutVersion from './help/AboutVersion.vue'
+import HelpFaq from './help/HelpFaq.vue'
 
 /** Where users of the desktop app write with questions and bugs (the only address it may open). */
 export const SUPPORT_ADDRESS = 'support@billery.de'
@@ -57,6 +61,9 @@ export const SUPPORT_ADDRESS = 'support@billery.de'
  * installation, switches on "show it in every new browser session" (`/api/tour`). The demo shows
  * the tour in every session anyway, and SaaS keeps no tour state on the server.
  *
+ * Below: the frequently asked questions with the links to the documentation ({@link HelpFaq})
+ * and "Über diese Version" ({@link AboutVersion}: version, mode, licences; #18).
+ *
  * Feedback & Support: in the desktop app a mail to {@link SUPPORT_ADDRESS}; in a self-hosted
  * installation to the address its operator set (`BILLERY_SUPPORT_EMAIL`, with version and mode in
  * the subject), none without one. Not in the demo (its feedback form) and not in SaaS (the operator
@@ -64,6 +71,7 @@ export const SUPPORT_ADDRESS = 'support@billery.de'
  */
 export default {
   name: 'HelpSettings',
+  components: { AboutVersion, HelpFaq },
   data() {
     return {
       everySession: false,

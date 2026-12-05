@@ -187,6 +187,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/config",
           "GET /api/health",
           "GET /api/health/ready",
+          "GET /api/about/licenses",
           "GET /api/me",
           "GET /api/preferences",
           "PUT /api/preferences",

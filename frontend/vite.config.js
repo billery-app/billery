@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { keyboardZoomDiagnosticsPlugin } from './vite-plugins/keyboardZoomDiagnostics.js'
+import { thirdPartyLicensesPlugin } from './vite-plugins/thirdPartyLicenses.js'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,6 +12,8 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     keyboardZoomDiagnosticsPlugin(),
+    // third-party-licenses.json for Einstellungen → Hilfe (#18)
+    thirdPartyLicensesPlugin(fileURLToPath(new URL('.', import.meta.url))),
   ],
   resolve: {
     alias: {

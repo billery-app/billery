@@ -85,6 +85,13 @@ reports, **pushes both images to the GitHub container registry** and creates a *
 | `billery-<tag>-image-digest.txt`, `billery-saas-<tag>-image-digest.txt` | the digest of each pushed image (`ghcr.io/…@sha256:…`) |
 | `SHA256SUMS` | checksums of every file above (the build job's list, verified before the push, extended by the digest files) |
 
+The application carries its own component list as well: every Maven build (online; the plugin
+skips itself offline) writes the CycloneDX SBOM of the backend into the JAR
+(`META-INF/sbom/application.cdx.json`, `cyclonedx-maven-plugin` as configured by the Spring Boot
+parent), and the SPA build writes `third-party-licenses.json` (`vite-plugins/thirdPartyLicenses.js`,
+the production dependencies with their licences). Einstellungen → Hilfe → "Über diese Version"
+lists both (#18, `GET /api/about/licenses`).
+
 The job `build` (everything that runs third-party code: Maven plugins, the Docker build, Trivy) has a
 read-only token; the job `publish` is the only one with `contents: write` and `packages: write`, runs
 no build and only publishes what `build` made.

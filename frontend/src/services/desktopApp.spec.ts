@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canInstallUpdates, installUpdate, isDesktopApp, pickFolder, showInFolder } from './desktopApp.ts'
+import { canInstallUpdates, installUpdate, isDesktopApp, openProjectPage, pickFolder, showInFolder } from './desktopApp.ts'
 
 type TauriWindow = Window & { __TAURI__?: unknown }
 
@@ -22,6 +22,16 @@ describe('desktopApp', () => {
     expect(open).toHaveBeenCalledWith({ directory: true, multiple: false, defaultPath: 'D:\\alt', title: 'Ordner' })
     await showInFolder('C:\\Belege\\GoBD.zip')
     expect(revealItemInDir).toHaveBeenCalledWith('C:\\Belege\\GoBD.zip')
+  })
+
+  it('opens only the project\'s own pages in the browser (#18), nothing in a plain browser', async () => {
+    expect(await openProjectPage('https://github.com/billery-app/billery/blob/main/LICENSE')).toBe(false)
+    const openUrl = vi.fn().mockResolvedValue(undefined)
+    ;(window as TauriWindow).__TAURI__ = { dialog: { open: vi.fn() }, opener: { revealItemInDir: vi.fn(), openUrl } }
+    expect(await openProjectPage('https://github.com/billery-app/billery/blob/main/LICENSE')).toBe(true)
+    expect(await openProjectPage('https://github.com/billery-app/billery-evil/x')).toBe(false)
+    expect(await openProjectPage('https://example.com/')).toBe(false)
+    expect(openUrl).toHaveBeenCalledTimes(1)
   })
 
   it('treats a cancelled dialog as no folder', async () => {

@@ -18,7 +18,7 @@
           <div v-else-if="state.available" class="update-notice update-notice--new" data-testid="update-available">
             <p class="update-headline">{{ $t('updates.available', { version: state.latest }) }}</p>
             <p>
-              <a :href="state.releaseUrl" target="_blank" rel="noopener noreferrer">{{ $t('updates.releaseNotes') }}</a>
+              <a :href="state.releaseUrl" target="_blank" rel="noopener noreferrer" data-testid="update-release-notes" @click="openInApp($event, state.releaseUrl)">{{ $t('updates.releaseNotes') }}</a>
             </p>
             <template v-if="installable">
               <p class="muted">{{ $t('updates.desktopHint') }}</p>
@@ -63,7 +63,7 @@
 import { formatDateTime } from '../utils/format.ts'
 import updateService from '../services/updateService.js'
 import backupService from '../services/backupService.js'
-import { canInstallUpdates, installUpdate, isDesktopApp } from '../services/desktopApp.ts'
+import { canInstallUpdates, installUpdate, isDesktopApp, openProjectPage } from '../services/desktopApp.ts'
 import { session } from '../services/session.js'
 
 /** The update procedure for Docker installations (backup, pull, start, check). */
@@ -115,6 +115,13 @@ export default {
     }
   },
   methods: {
+    /** The release notes are on GitHub; the desktop window opens them through the opener plugin. */
+    async openInApp(event, url) {
+      if (isDesktopApp()) {
+        event.preventDefault()
+        await openProjectPage(url)
+      }
+    },
     /** @param {Event} event */
     inputChecked(event) {
       return /** @type {HTMLInputElement} */ (event.target).checked
