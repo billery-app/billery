@@ -276,3 +276,12 @@ the repo no longer holds a generated SVG for it. See
 - **Desktop shell** (`app-desktop/src/lib.rs`) has no automated test; CI
   does not even compile it. Run `cargo check` in `app-desktop/` after
   changes.
+
+## Implementation notes
+
+Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
+wrong. Class and file names are current as of the move; the code is the reference.
+
+- **Test DB:** `TestDatabaseConfig` sets up H2 in-memory with MariaDB compat mode (`jdbc:h2:mem:testdb;MODE=MariaDB`, test schema `src/test/resources/scheme-h2.sql`), or, when `POSTGRES_TEST_URL` is set, resets the `public` schema of that PostgreSQL, runs Flyway (`SchemaMigrator`) and applies `dummies-postgres.sql` (`clearData` then uses `TRUNCATE ... RESTART IDENTITY CASCADE`). Start a throwaway `postgres:17` for it; the database is wiped.
+
+**File sizes (#84):** a source file has at most 300 counted lines (blank and comment lines do not count, so documentation never does): `frontend/src/fileSizes.spec.js` and `backend/.../FileSizeTest`, each with a baseline of the larger files that may only shrink (`fileSizes.baseline.json`, `src/test/resources/file-sizes.baseline`). A file that shrank must lower its entry (`UPDATE_FILE_SIZE_BASELINE=1` with the test rewrites it). Cut a large file along its responsibilities (composable, util, presentational subcomponent; mapper, sub-service, one renderer per block type), never into `FooPart1` / `FooHelper`; CSS moved out of a component stays scoped (`<style scoped src>`) and checked (`colorLiterals.spec.js` covers every stylesheet but `tokens.css`).

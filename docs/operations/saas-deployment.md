@@ -237,3 +237,10 @@ a mapper for the audience (audience mapper, included in the access token), the `
 **Auth0, Entra ID, others**: a "single-page application" client with PKCE, an API (audience) so the access
 token is a JWT, and the e-mail claim added to the access token (a custom claim in Auth0, an optional claim in
 Entra). The issuer of Auth0 ends with a slash.
+
+## Implementation notes
+
+Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
+wrong. Class and file names are current as of the move; the code is the reference.
+
+- **SaaS deployment kit.** `deploy/saas/` (compose file, `.env.example`, `postgres/init/10-roles.sh`, optional Caddy, `check.sh`, `backup.sh` / `restore.sh` (one implementation for this kit and the self-host stack: the source comes from the running backend container, the destination from `BACKUP_*`, runbook `docs/operations/backup-restore.md`), `generate-secrets.sh`) runs the `billery-saas` image against **any** OpenID provider: the provider is three values in `.env` and nothing in the kit is provider-specific. The init script creates `billery_owner` (owner, no superuser, no `BYPASSRLS`: row-level security is not forced, so the owner migrates and dumps all tenants; installs from before V10 drop the attribute with `ALTER ROLE billery_owner NOBYPASSRLS` after the upgrade, `check.sh` warns), `billery_app` and `billery_login`; on a managed PostgreSQL the provider's admin runs `postgres/managed-roles.sql` instead (same roles, `CREATE` on `public`; `ManagedDatabaseTest`) (what the application connects as, bound by RLS) before the first start. `.github/workflows/saas-stack.yml` lints the scripts and starts the stack in CI with a mock provider (`deploy/saas/ci/`): `check.sh`, a journey with two users in two companies, a restart and a restored backup. Runbook: `docs/operations/saas-deployment.md`.
