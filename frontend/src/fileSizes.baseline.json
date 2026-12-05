@@ -11,7 +11,7 @@
   "utils/blockRegistry.ts": 641,
   "utils/guidedTour.ts": 349,
   "views/ArticlesServicesView.vue": 609,
-  "views/CustomerDetailView.vue": 521,
+  "views/CustomerDetailView.vue": 520,
   "views/DashboardView.vue": 760,
   "views/InvoicesView.vue": 578,
   "views/SearchView.vue": 346,

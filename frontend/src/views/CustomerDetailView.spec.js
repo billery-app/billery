@@ -28,7 +28,11 @@ const DOCUMENTS = [
   doc(5, 1, 8), // cancelled: not counted
   doc(6, 2, 3), // accepted offer
   doc(7, 2, 1), // draft offer
-  doc(8, 3, 3) // accepted cost calculation
+  doc(8, 3, 3), // accepted cost calculation
+  doc(9, 2, 2), // sent offer
+  doc(10, 2, 4), // rejected offer: done
+  doc(11, 2, 5), // converted offer: done
+  doc(12, 3, 8) // cancelled cost calculation: done
 ]
 
 function mountDetail() {
@@ -66,18 +70,19 @@ describe('CustomerDetailView', () => {
     expect(stat(wrapper, 0)).toBe('169,00 €') // 119 paid + 50 of the partly paid one
     expect(stat(wrapper, 1)).toBe('188,00 €') // 119 sent + 69 still open
     expect(stat(wrapper, 2)).toBe('3')
-    expect(stat(wrapper, 3)).toBe('1') // accepted offers
+    expect(stat(wrapper, 3)).toBe('3') // open (draft, sent) and accepted offers
     expect(stat(wrapper, 4)).toBe('1')
     expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-1', 'N-2', 'N-3'])
   })
 
-  it('switches between invoices, offers and cost calculations', async () => {
+  it('switches between invoices, offers and cost calculations, the offers still in play', async () => {
     const wrapper = mountDetail()
     await flushPromises()
     const tabs = wrapper.findAll('.tab-btn')
-    expect(tabs.map(tab => tab.text())).toEqual(['Rechnungen (3)', 'Angebote (1)', 'Kostenvoranschläge (1)'])
+    expect(tabs.map(tab => tab.text())).toEqual(['Rechnungen (3)', 'Angebote (3)', 'Kostenvoranschläge (1)'])
     await tabs[1].trigger('click')
-    expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-6'])
+    // open and accepted ones; rejected, converted and cancelled ones are done
+    expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-6', 'N-7', 'N-9'])
     await tabs[2].trigger('click')
     expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-8'])
   })
