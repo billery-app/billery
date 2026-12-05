@@ -207,7 +207,12 @@ class MasterDataControllersTest {
     assertEquals("", controller.getPrimaryOwner().getBody().getLogoUrl(), "no logo by default");
 
     for (String accepted :
-        new String[] {"/uploads/a.png", "https://billery.example.com/uploads/1/a.png?sig=x", ""}) {
+        new String[] {
+          "/uploads/a.png",
+          "http://127.0.0.1:8080/uploads/a.png",
+          "https://billery.example.com/uploads/1/a.png?sig=x",
+          ""
+        }) {
       controller.updateOwner(created.getId(), ownerWithLogo(" " + accepted + " "));
       assertEquals(accepted, controller.getPrimaryOwner().getBody().getLogoUrl());
     }
