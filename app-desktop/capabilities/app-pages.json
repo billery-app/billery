@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "app-pages",
-  "description": "The Billery pages the window shows (the bundled backend on 127.0.0.1:8080): pick a folder (backups, GoBD export), show a written file in the file manager, open a mail to support@billery.de (Einstellungen → Hilfe), and check for, download and install an update (verified against the public key in tauri.conf.json). Nothing else: no file access, no shell, no other dialogs.",
+  "description": "The Billery pages the window shows (the bundled backend on 127.0.0.1:8080): pick a folder (backups, GoBD export), show a written file in the file manager, open a mail to support@billery.de (Einstellungen → Hilfe) and the project's own pages on GitHub (documentation, licence, release notes), and check for, download and install an update (verified against the public key in tauri.conf.json). Nothing else: no file access, no shell, no other dialogs.",
   "windows": [
     "main"
   ],
@@ -18,6 +18,9 @@
       "allow": [
         {
           "url": "mailto:support@billery.de"
+        },
+        {
+          "url": "https://github.com/billery-app/billery/*"
         }
       ]
     },

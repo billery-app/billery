@@ -253,15 +253,23 @@
 import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam } from '../utils/route.js'
 import customerAPI from '../services/customerService.js'
-import articleAPI from '../services/articleService.js'
 import invoiceAPI from '../services/invoiceService.js'
 import CustomerCreateModal from '../components/CustomerCreateModal.vue'
 import DocumentViewModal from '../components/DocumentViewModal.vue'
 import ConvertModal from '../components/ConvertModal.vue'
 import { useDocumentType } from '../composables/useDocumentType.js'
-import { isAccepted as _isAccepted, isPaid, isOpenInvoice } from '../utils/documentStatus.ts'
+import { isAccepted as _isAccepted, isDraft, isPaid, isOpenInvoice, isSent } from '../utils/documentStatus.ts'
 import { isInvoice, isOffer, isCostCalc } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documentConversion.js'
+
+/**
+ * An offer or cost calculation that still matters for the customer: open (draft, sent) or
+ * accepted.
+ * @param {number} statusId
+ */
+function isInPlay(statusId) {
+  return isDraft(statusId) || isSent(statusId) || _isAccepted(statusId)
+}
 
 export default {
   name: 'CustomerDetailView',
@@ -270,8 +278,6 @@ export default {
     return {
       customer: null,
       invoices: [],
-      articles: [],
-      services: [],
       loading: false,
       error: null,
       activeTab: 'invoices',
@@ -299,17 +305,14 @@ export default {
         && (isOpenInvoice(inv.documentStatusId) || isPaid(inv.documentStatusId))
       )
     },
-    // Offers only: OFFER (2) — count only accepted
+    // Offers (2) still in play: open (draft, sent) or accepted; rejected, converted and
+    // cancelled ones are done
     offers() {
-      return this.invoices.filter(inv =>
-        isOffer(inv.documentTypeId) && _isAccepted(inv.documentStatusId)
-      )
+      return this.invoices.filter(inv => isOffer(inv.documentTypeId) && isInPlay(inv.documentStatusId))
     },
-    // Cost calculations only: COST_CALCULATION (3) — count only accepted
+    // Cost calculations (3), by the same rule
     costCalculations() {
-      return this.invoices.filter(inv =>
-        isCostCalc(inv.documentTypeId) && _isAccepted(inv.documentStatusId)
-      )
+      return this.invoices.filter(inv => isCostCalc(inv.documentTypeId) && isInPlay(inv.documentStatusId))
     },
     invoiceCount() {
       return this.trueInvoices.length
@@ -345,19 +348,15 @@ export default {
     async loadData() {
       this.loading = true
       try {
-        const [customerResponse, invoicesResponse, articlesResponse, servicesResponse] = await Promise.all([
+        const [customerResponse, invoicesResponse] = await Promise.all([
           customerAPI.getCustomer(this.customerId),
-          invoiceAPI.getInvoicesByCustomer(this.customerId),
-          articleAPI.getArticles(),
-          articleAPI.getServices()
+          invoiceAPI.getInvoicesByCustomer(this.customerId)
         ])
         this.customer = customerResponse.data
         this.invoices = invoicesResponse.data
         if (this.selectedInvoiceId) {
           this.selectedDocument = this.invoices.find(document => document.id === this.selectedInvoiceId) || this.selectedDocument
         }
-        this.articles = articlesResponse.data
-        this.services = servicesResponse.data
       } catch (err) {
         this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
       } finally {

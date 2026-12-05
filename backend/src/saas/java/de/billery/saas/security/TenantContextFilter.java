@@ -158,12 +158,13 @@ public class TenantContextFilter extends OncePerRequestFilter {
 
   /**
    * Requests that act for the user alone: reading one's tenants, signing up, accepting an
-   * invitation.
+   * invitation; and the licence list of "Über diese Version", which holds no company data.
    */
   private static boolean needsNoTenant(HttpServletRequest request) {
     String path = request.getRequestURI();
     return ME_PATH.equals(path)
         || "/api/preferences".equals(path)
+        || "/api/about/licenses".equals(path)
         || "/api/tenants".equals(path)
         || path.startsWith("/api/invitations/");
   }

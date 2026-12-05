@@ -356,6 +356,13 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
+            <!-- SBOM of the application in the JAR (META-INF/sbom/application.cdx.json, configured by
+                 the Spring Boot parent): the third-party licences of Einstellungen → Hilfe (#18) -->
+            <plugin>
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+            </plugin>
+
         </plugins>
     </build>
 

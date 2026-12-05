@@ -22,6 +22,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed } from 'vue'
+import { localToday } from '../utils/dates.ts'
 
 const { t } = useI18n()
 
@@ -40,7 +41,7 @@ const title = computed(() => {
 })
 
 const form = ref({
-  invoiceDate: new Date().toISOString().split('T')[0],
+  invoiceDate: localToday(),
   dueDate: ''
 })
 
@@ -49,7 +50,8 @@ const validationError = ref('')
 watch(() => props.visible, (val) => {
   if (val && props.source) {
     form.value = {
-      invoiceDate: new Date().toISOString().split('T')[0],
+      // the local day: toISOString() would give yesterday's date after midnight east of UTC
+      invoiceDate: localToday(),
       dueDate: props.source.dueDate || ''
     }
     validationError.value = ''

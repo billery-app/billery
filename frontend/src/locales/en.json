@@ -72,7 +72,7 @@
       },
       "help": {
         "title": "Help",
-        "description": "Start and repeat the introductory tour"
+        "description": "Tours, frequently asked questions, documentation and version"
       },
       "numbers": {
         "title": "Number ranges",
@@ -196,7 +196,7 @@
     "guidedText": "Walk through the whole workflow yourself – from company owner and first customer to article, linked service, offer and invoice draft. At the end you can permanently remove the practice data from the database.",
     "startGuided": "Start interactive steps",
     "templatesHeading": "Templates and editor",
-    "templatesText": "Five stops through your document templates: a new template, the default per document type, design and blocks, the preview with placeholders, the PDF preview. The tour opens a template in the editor for this.",
+    "templatesText": "Six stops through your document templates: a new template, the default per document type, design and blocks, your logo, the preview with placeholders, the PDF preview. The tour opens a template in the editor for this.",
     "startTemplates": "Start the templates tour",
     "loadFailed": "The tour setting could not be loaded.",
     "saveFailed": "The setting could not be saved.",
@@ -1798,5 +1798,72 @@
     "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _.",
     "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
     "saved": "Number ranges saved."
+  },
+  "about": {
+    "heading": "About this version",
+    "version": "Version",
+    "mode": "Mode",
+    "license": "Licence",
+    "licenseName": "GNU AGPL-3.0",
+    "source": "Source code",
+    "licenseText": "Billery is free software under the GNU Affero General Public License 3.0: you may read, change and share its source code. Billery uses components of other projects under their own licences.",
+    "showLicenses": "Licences of the components used",
+    "hideLicenses": "Hide licences",
+    "loading": "Loading …",
+    "filter": "Filter by name or licence",
+    "unavailable": "This list is not included in this version.",
+    "noLicense": "not stated",
+    "parts": {
+      "backend": "Server",
+      "frontend": "Interface"
+    },
+    "modes": {
+      "desktop": "Desktop app",
+      "saas": "Cloud",
+      "demo": "Demo",
+      "selfhost": "Self-host"
+    }
+  },
+  "faq": {
+    "heading": "Frequently asked questions",
+    "docsHeading": "Documentation",
+    "items": {
+      "issue": {
+        "q": "How do I issue an invoice?",
+        "a": "A new invoice starts as a draft without a number, which you can change freely. “Issue” gives it its invoice number and locks it; the service date must be filled in for that. Issued invoices can no longer be changed or deleted."
+      },
+      "correct": {
+        "q": "How do I correct an issued invoice?",
+        "a": "With “Cancel” in the invoice view. Billery then creates a credit note that cancels the original invoice. Afterwards you issue a new, correct invoice, for example as a copy of the old one."
+      },
+      "payment": {
+        "q": "How do I record a payment?",
+        "a": "In the invoice view with “Record a payment” (partial payments too) or “Mark paid” for the full open amount. The status follows by itself. A wrong payment is not deleted but reversed with a counter-entry."
+      },
+      "logo": {
+        "q": "How does my logo get onto the invoice?",
+        "a": "Under Settings → Document templates, open the template and upload the logo in the editor under “Tools → Design”. The logo belongs to the template: for offers and other document types, upload it to their template the same way."
+      },
+      "einvoice": {
+        "q": "Does Billery create e-invoices (XRechnung, ZUGFeRD)?",
+        "a": "Yes. Issued invoices get an embedded XRechnung in their PDF (ZUGFeRD), and in the invoice view you can also download the XRechnung as an XML file. If details are missing for it, for example in the company or customer data, Billery names them."
+      },
+      "export": {
+        "q": "What do the tax office or my tax adviser get?",
+        "a": "Under Settings → Data & export you create a GoBD export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
+      },
+      "backup": {
+        "q": "How do I back up my data?",
+        "a": "Under Settings → Backup: in the desktop app automatically on exit and with “Back up now”, encrypted if you like. On your own server installation, whoever runs the server makes the backups (see the documentation)."
+      },
+      "numbers": {
+        "q": "Can I change the prefix of my invoice numbers?",
+        "a": "Yes, under Settings → Number ranges, for every document type. The change applies to numbers given afterwards; numbers already given stay as they are."
+      }
+    },
+    "links": {
+      "docs": "Billery documentation (GitHub)",
+      "procedure": "Template for your procedure documentation (GoBD)"
+    }
   }
 }

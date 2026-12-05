@@ -660,4 +660,17 @@ class SaasApiTest extends SaasApiTestBase {
         get("/api/preferences", ben, null).json().get("tourSeen").asBoolean(),
         "another user still gets the tour");
   }
+
+  /**
+   * The licence list of "Über diese Version" (#18) holds no company data: any signed-in user reads
+   * it, with or without a company, nobody without a sign-in.
+   */
+  @Test
+  void theLicenceListNeedsASignInButNoCompany() throws Exception {
+    String nobody = token(idpA, "about-nobody", "about-nobody@example.com");
+    Reply list = get("/api/about/licenses", nobody, null);
+    assertEquals(200, list.status(), list.body());
+    assertTrue(list.json().get("components").isArray());
+    assertEquals(401, get("/api/about/licenses", null, null).status());
+  }
 }

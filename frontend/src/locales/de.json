@@ -72,7 +72,7 @@
       },
       "help": {
         "title": "Hilfe",
-        "description": "Einführungstour starten und wiederholen"
+        "description": "Touren, häufige Fragen, Dokumentation und Version"
       },
       "numbers": {
         "title": "Nummernkreise",
@@ -196,7 +196,7 @@
     "guidedText": "Gehen Sie den gesamten Ablauf selbst durch – vom Inhaber und ersten Kunden über Artikel, verknüpfte Leistung und Angebot bis zum Rechnungsentwurf. Am Ende können Sie die angelegten Testdaten auf Wunsch vollständig aus der Datenbank entfernen.",
     "startGuided": "Interaktive Schritte starten",
     "templatesHeading": "Vorlagen und Editor",
-    "templatesText": "Fünf Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
+    "templatesText": "Sechs Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Ihr Logo, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
     "startTemplates": "Vorlagen-Tour starten",
     "loadFailed": "Die Einstellung zur Tour konnte nicht geladen werden.",
     "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
@@ -1798,5 +1798,72 @@
     "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _.",
     "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
     "saved": "Nummernkreise gespeichert."
+  },
+  "about": {
+    "heading": "Über diese Version",
+    "version": "Version",
+    "mode": "Betriebsart",
+    "license": "Lizenz",
+    "licenseName": "GNU AGPL-3.0",
+    "source": "Quellcode",
+    "licenseText": "Billery ist freie Software unter der GNU Affero General Public License 3.0: Sie dürfen den Quellcode lesen, ändern und weitergeben. Billery verwendet Komponenten anderer Projekte unter deren eigenen Lizenzen.",
+    "showLicenses": "Lizenzen der verwendeten Komponenten",
+    "hideLicenses": "Lizenzen ausblenden",
+    "loading": "Wird geladen …",
+    "filter": "Nach Name oder Lizenz filtern",
+    "unavailable": "Diese Liste ist in dieser Version nicht enthalten.",
+    "noLicense": "keine Angabe",
+    "parts": {
+      "backend": "Server",
+      "frontend": "Oberfläche"
+    },
+    "modes": {
+      "desktop": "Desktop-App",
+      "saas": "Cloud",
+      "demo": "Demo",
+      "selfhost": "Self-Host"
+    }
+  },
+  "faq": {
+    "heading": "Häufige Fragen",
+    "docsHeading": "Dokumentation",
+    "items": {
+      "issue": {
+        "q": "Wie stelle ich eine Rechnung aus?",
+        "a": "Eine neue Rechnung ist zuerst ein Entwurf ohne Nummer, den Sie beliebig ändern können. Mit „Ausstellen“ erhält sie ihre Rechnungsnummer und wird festgeschrieben; dafür muss das Leistungsdatum angegeben sein. Ausgestellte Rechnungen lassen sich nicht mehr ändern oder löschen."
+      },
+      "correct": {
+        "q": "Wie korrigiere ich eine ausgestellte Rechnung?",
+        "a": "Über „Stornieren“ in der Rechnungsansicht. Billery legt dann eine Stornorechnung an, die die ursprüngliche Rechnung aufhebt. Danach stellen Sie eine neue, richtige Rechnung aus, zum Beispiel als Kopie der alten."
+      },
+      "payment": {
+        "q": "Wie erfasse ich eine Zahlung?",
+        "a": "In der Rechnungsansicht mit „Zahlung erfassen“ (auch Teilzahlungen) oder mit „Bezahlt“ für den vollen offenen Betrag. Der Status folgt daraus von selbst. Eine falsche Zahlung wird nicht gelöscht, sondern mit einer Gegenbuchung storniert."
+      },
+      "logo": {
+        "q": "Wie kommt mein Logo auf die Rechnung?",
+        "a": "Unter Einstellungen → Dokumentvorlagen öffnen Sie die Vorlage und laden das Logo im Editor unter „Werkzeuge → Design“ hoch. Das Logo gehört zur Vorlage: Für Angebote und andere Dokumenttypen laden Sie es in deren Vorlage ebenso hoch."
+      },
+      "einvoice": {
+        "q": "Kann Billery E-Rechnungen (XRechnung, ZUGFeRD)?",
+        "a": "Ja. Ausgestellte Rechnungen erhalten als PDF eine eingebettete XRechnung (ZUGFeRD), und in der Rechnungsansicht laden Sie die XRechnung auch als XML-Datei herunter. Fehlen dafür Angaben, etwa bei den Firmen- oder Kundendaten, nennt Billery sie."
+      },
+      "export": {
+        "q": "Was bekommt das Finanzamt oder meine Steuerberatung?",
+        "a": "Unter Einstellungen → Daten & Export erstellen Sie einen GoBD-Export für einen Zeitraum: eine ZIP-Datei mit allen Belegen als PDF, den Tabellen als CSV und einer Beschreibung im Format, das Prüfsoftware des Finanzamts einliest."
+      },
+      "backup": {
+        "q": "Wie sichere ich meine Daten?",
+        "a": "Unter Einstellungen → Datensicherung: in der Desktop-App automatisch beim Beenden und mit „Jetzt sichern“, auf Wunsch verschlüsselt. Bei einer eigenen Server-Installation sichert, wer den Server betreibt (siehe Dokumentation)."
+      },
+      "numbers": {
+        "q": "Kann ich das Kürzel meiner Rechnungsnummern ändern?",
+        "a": "Ja, unter Einstellungen → Nummernkreise, für jeden Dokumenttyp. Die Änderung gilt für Nummern, die danach vergeben werden; bereits vergebene Nummern bleiben, wie sie sind."
+      }
+    },
+    "links": {
+      "docs": "Dokumentation von Billery (GitHub)",
+      "procedure": "Vorlage für Ihre Verfahrensdokumentation (GoBD)"
+    }
   }
 }
