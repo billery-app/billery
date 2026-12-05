@@ -145,7 +145,7 @@
 import { computed, getCurrentInstance, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routeLocationKey } from 'vue-router'
-import { firstVisible } from '../utils/tour.js'
+import { firstVisible } from '../utils/tourStations.js'
 import {
   GUIDED_TASK_COUNT,
   cleanupGuidedTourData,

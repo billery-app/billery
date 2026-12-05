@@ -1927,7 +1927,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: string;
+                    [key: string]: unknown;
                 };
             };
         };

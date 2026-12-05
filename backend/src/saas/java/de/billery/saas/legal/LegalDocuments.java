@@ -127,10 +127,13 @@ public class LegalDocuments {
     return "";
   }
 
+  /** An https address with a host and without user information (the config is public). */
   private static boolean isHttpsWithHost(String value) {
     try {
       URI uri = new URI(value);
-      return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
+      return "https".equalsIgnoreCase(uri.getScheme())
+          && uri.getHost() != null
+          && uri.getRawUserInfo() == null;
     } catch (URISyntaxException e) {
       return false;
     }

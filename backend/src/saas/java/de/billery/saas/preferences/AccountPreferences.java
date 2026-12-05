@@ -9,10 +9,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * SaaS: the preferences of the signed-in user, in {@code app_user} ({@code
- * V11__user_language.sql}). Only ever the row of the user of the request ({@link
- * TenantContext#userId()}); {@code app_user} has no row-level security, the {@code WHERE id} is the
- * boundary.
+ * SaaS: the preferences of the signed-in user, in {@code app_user} ({@code V11__user_language.sql},
+ * {@code V12__user_tour_seen.sql}): the tour follows the person to every browser and device (#14).
+ * Only ever the row of the user of the request ({@link TenantContext#userId()}); {@code app_user}
+ * has no row-level security, the {@code WHERE id} is the boundary.
  */
 @Component
 @Profile("saas")
@@ -39,6 +39,23 @@ public class AccountPreferences implements UserPreferences {
   public void setLanguage(String language) {
     jdbc.sql("UPDATE app_user SET ui_language = :language WHERE id = :user")
         .param("language", language)
+        .param("user", currentUser())
+        .update();
+  }
+
+  @Override
+  public boolean tourSeen() {
+    return jdbc.sql("SELECT tour_seen FROM app_user WHERE id = :user")
+        .param("user", currentUser())
+        .query(Boolean.class)
+        .optional()
+        .orElse(false);
+  }
+
+  @Override
+  public void setTourSeen(boolean seen) {
+    jdbc.sql("UPDATE app_user SET tour_seen = :seen WHERE id = :user")
+        .param("seen", seen)
         .param("user", currentUser())
         .update();
   }

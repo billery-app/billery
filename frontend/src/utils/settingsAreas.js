@@ -247,8 +247,9 @@ export const SETTINGS_GROUPS = [
         get description() {
           return t('settings.areas.legal.description')
         },
-        // SaaS only, and only when the operator configured at least one page
-        available: () => isSaas() && !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
+        // only when the operator configured at least one page (#36: imprint and privacy policy also
+        // in self-host and the demo, `BILLERY_LEGAL_IMPRINT_URL` / `_PRIVACY_URL`)
+        available: () => !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
       },
       {
         id: 'help',

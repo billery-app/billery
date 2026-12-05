@@ -2,11 +2,13 @@ import { apiClient } from './baseService.js'
 import { applyLanguage, LANGUAGES } from '../i18n/index.js'
 
 /**
- * The user's own settings (`/api/preferences`, #15): the interface language. Self-host and desktop
- * keep them per installation, SaaS per user (no `X-Tenant-Id` needed).
+ * The user's own settings (`/api/preferences`): the interface language (#15) and whether the
+ * introductory tour was seen (#14; the SaaS reads it from here, self-host and desktop from
+ * `/api/tour`). Self-host and desktop keep them per installation, SaaS per user (no
+ * `X-Tenant-Id` needed).
  */
 const preferencesApi = {
-  /** @returns {Promise<{language: string|null}>} */
+  /** @returns {Promise<{language: string|null, tourSeen: boolean}>} */
   async get() {
     return (await apiClient.get('/preferences')).data
   },
@@ -17,6 +19,15 @@ const preferencesApi = {
    */
   async setLanguage(language) {
     return (await apiClient.put('/preferences', { language })).data
+  },
+
+  /**
+   * Stores that the user finished or skipped the introductory tour.
+   * @param {boolean} seen
+   * @returns {Promise<{language: string|null, tourSeen: boolean}>}
+   */
+  async setTourSeen(seen) {
+    return (await apiClient.put('/preferences', { tourSeen: seen })).data
   }
 }
 

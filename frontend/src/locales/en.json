@@ -248,6 +248,10 @@
         "title": "Design and blocks",
         "description": "In the tools, “Design” sets logo, colour, font and margins for the whole document. Under “Blöcke” (blocks) you arrange sender, lines, totals and footer by dragging and set up every block on its own."
       },
+      "logo": {
+        "title": "Your logo",
+        "description": "Upload your logo here (PNG, JPG or GIF). It then appears in the header of every document that uses this template; for offers and other document types, add it to their template the same way."
+      },
       "preview": {
         "title": "Preview and placeholders",
         "description": "The preview shows the template with sample data; a click on a block selects it. Texts contain placeholders such as “customer name” or “invoice number”: insert them with “+ Platzhalter” or {'@'}."

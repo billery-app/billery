@@ -1,6 +1,6 @@
 <template>
   <div class="design-panel">
-    <section class="design-section">
+    <section class="design-section" data-tour="editor-logo">
       <h3>{{ $t('design.logo') }}</h3>
       <div class="logo-row">
         <div class="logo-box" :class="{ empty: !design.logoUrl }">

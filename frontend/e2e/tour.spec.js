@@ -121,18 +121,19 @@ test('the templates tour opens the editor for its editor stations and closes it 
     'Ihre Dokumentvorlagen',
     'Eine Vorlage pro Dokumenttyp',
     'Design und Blöcke',
+    'Ihr Logo',
     'Vorschau und Platzhalter',
     'PDF-Vorschau und Speichern'
   ]
   for (const [index, title] of titles.entries()) {
     await expect(popover.locator('.driver-popover-title')).toHaveText(title)
     await expect(page.locator('.template-editor')).toHaveCount(index >= 2 ? 1 : 0)
+    // the logo station points at the logo box of the design tab
+    if (title === 'Ihr Logo') await expect(page.locator('[data-tour="editor-logo"]')).toBeVisible()
     if (index < titles.length - 1) await popover.getByRole('button', { name: 'Weiter' }).click()
   }
   // back from the editor to the list closes the editor (nothing was changed, no question)
-  await popover.getByRole('button', { name: 'Zurück' }).click()
-  await popover.getByRole('button', { name: 'Zurück' }).click()
-  await popover.getByRole('button', { name: 'Zurück' }).click()
+  for (let i = 0; i < titles.length - 2; i++) await popover.getByRole('button', { name: 'Zurück' }).click()
   await expect(popover.locator('.driver-popover-title')).toHaveText(titles[1])
   await expect(page.locator('.template-editor')).toHaveCount(0)
   await popover.getByRole('button', { name: 'Überspringen' }).click()

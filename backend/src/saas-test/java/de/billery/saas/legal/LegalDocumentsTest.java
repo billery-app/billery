@@ -48,6 +48,7 @@ class LegalDocumentsTest {
           "http://billery.example.com/i",
           "/impressum",
           "https:///x",
+          "https://user:geheim@billery.example.com/impressum",
           "kein url"
         }) {
       LegalDocuments legal = new LegalDocuments(bad, bad, "", "", "", "");

@@ -91,6 +91,10 @@ services:
       # Einstellungen → Hilfe offers a mail to this address for questions and bugs (your IT, your
       # service provider). Empty: no support card. A plain address only.
       BILLERY_SUPPORT_EMAIL: ${BILLERY_SUPPORT_EMAIL:-}
+      # Your imprint and privacy policy (https), linked under Einstellungen → Impressum &
+      # Datenschutz and, in a public demo, in its banner. Empty: no links.
+      BILLERY_LEGAL_IMPRINT_URL: ${BILLERY_LEGAL_IMPRINT_URL:-}
+      BILLERY_LEGAL_PRIVACY_URL: ${BILLERY_LEGAL_PRIVACY_URL:-}
       # Public demo only (docs/operations/demo.md): banner, tour every session, no mail.
       BILLERY_DEMO: ${BILLERY_DEMO:-false}
       # Demo data into an EMPTY database on start. Never for a real install.

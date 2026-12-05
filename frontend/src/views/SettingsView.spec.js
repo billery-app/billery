@@ -151,12 +151,14 @@ describe('SettingsView in SaaS mode', () => {
     expect(cardIds(mountWithRouter())).toContain('mail')
   })
 
-  it('shows Impressum & Datenschutz to every role once the operator configured a page, never in self-host', () => {
+  it('shows Impressum & Datenschutz to every role once the operator configured a page, in self-host too', () => {
     saasAs('READER')
     expect(cardIds(mountWithRouter())).not.toContain('legal')
     session.legal = { imprintUrl: 'https://billery.example.com/impressum', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
     expect(cardIds(mountWithRouter())).toContain('legal')
     session.mode = 'selfhost'
+    expect(cardIds(mountWithRouter())).toContain('legal')
+    session.legal = { ...session.legal, imprintUrl: '' }
     expect(cardIds(mountWithRouter())).not.toContain('legal')
   })
 

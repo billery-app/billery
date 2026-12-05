@@ -26,7 +26,8 @@
 import { session } from '../services/session.js'
 
 /**
- * Einstellungen → Impressum & Datenschutz (SaaS): the operator's imprint, privacy policy, terms and
+ * Einstellungen → Impressum & Datenschutz: the operator's imprint and privacy policy (every mode,
+ * #36: a public self-host such as the demo names its operator too) and, in SaaS, the terms and
  * AV-Vertrag (with their current versions), as configured with `BILLERY_LEGAL_*` (only `https`
  * addresses reach the app, `services/authService.js`). The pages live on the operator's website
  * and open in a new tab. In the settings rather than in the navigation, so the phone layout stays

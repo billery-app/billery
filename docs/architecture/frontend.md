@@ -148,17 +148,23 @@ element shows the station in the middle). "Überspringen" and the × end it at a
 `GET /api/config`) in every new browser session (`sessionStorage` marker), **self-host / desktop**
 once per installation and only while it holds no documents (`GET/PUT /api/tour`,
 `TourController`, `user_settings` `tour_seen` / `tour_every_session`), or in every session when
-"Tour bei jedem Start zeigen" is on; **SaaS** once per browser (`localStorage`, there is no tour
-endpoint). Einstellungen → Hilfe (`HelpSettings.vue`) starts it by hand and holds the switch
+"Tour bei jedem Start zeigen" is on; **SaaS** once per user (`tourSeen` of `GET/PUT
+/api/preferences`, `app_user.tour_seen`, saas migration `V12`; there is no tour endpoint). Every
+way out ("Überspringen", ×, Escape, the overlay, "Fertig", a follow-up tour) ends the tour through
+`startTour`'s own `stop()`, because driver.js reports `onDestroyed` only once a station's highlight
+animation has finished: a quick skip would otherwise go unrecorded and the company form after the
+first tour would not appear. `e2e/first-start.spec.js` walks the first start (language, tour, company
+data) with the reads answered as a fresh installation. Einstellungen → Hilfe (`HelpSettings.vue`) starts it by hand and holds the switch
 (self-host / desktop only); the demo banner has "Tour erneut starten". A second tour
-(`TEMPLATE_TOUR_STEPS`, `runTemplateTour`) explains templates and editor in five stations; it
+(`TEMPLATE_TOUR_STEPS`, `runTemplateTour`) explains templates and editor in six stations; it
 never starts by itself (Hilfe, "Kurz erklärt" on `/templates`, and "Vorlagen-Tour starten" in the
 last station of the introductory tour, `followUp` of `startTour`, which ends the first tour as
 seen) and stores nothing. Its stations
 have a `prepare` hook: the editor stations open an invoice template (`data-tour="template-edit"`,
 `data-document-type`), the list stations close the editor through its own "Abbrechen" (which asks
 before discarding changes); the tools station points to the "Werkzeuge" button where the sidebar
-is collapsed. The texts are constants:
+is collapsed; the logo station (`data-tour="editor-logo"` in `DesignPanel.vue`) opens that drawer
+(on a phone the tools tab) and waits for the logo box, and the preview station closes it again. The texts are constants:
 driver.js renders them as HTML. In the demo the "Per E-Mail" action and the account form of the
 mail settings are hidden (the server refuses them anyway). The e2e suite marks the tour as seen
 and stores German as the language in `e2e/global-setup.js` and tests the tour in

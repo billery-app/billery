@@ -56,4 +56,21 @@ class PreferencesControllerTest {
     assertEquals(400, preferences.update(Map.of()).getStatusCode().value());
     assertEquals("en", preferences.get().get("language"), "a refused value changes nothing");
   }
+
+  /** The tour state (#14): the same setting /api/tour keeps, so both answer alike. */
+  @Test
+  void storesTheTourStateAloneOrWithTheLanguage() {
+    assertEquals(false, preferences.get().get("tourSeen"));
+    var seen = preferences.update(Map.of("tourSeen", true));
+    assertEquals(200, seen.getStatusCode().value());
+    assertEquals(true, preferences.get().get("tourSeen"));
+    assertEquals(
+        "true",
+        TestWiring.settingsRepository().getSetting("tour_seen", "false"),
+        "/api/tour agrees");
+    preferences.update(Map.of("language", "en", "tourSeen", false));
+    assertEquals("en", preferences.get().get("language"));
+    assertEquals(false, preferences.get().get("tourSeen"));
+    assertEquals(400, preferences.update(Map.of("tourSeen", "yes")).getStatusCode().value());
+  }
 }

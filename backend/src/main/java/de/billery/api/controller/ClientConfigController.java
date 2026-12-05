@@ -46,11 +46,12 @@ public class ClientConfigController {
    * Returns the operating mode.
    *
    * @return {@code {"mode": "selfhost", "desktop": true|false, "demo": true|false, "version":
-   *     "0.2.0"|"dev", "supportEmail": "it@example.com"|""}}; {@code demo} is the public demo
-   *     (banner, tour in every session, mail switched off); {@code desktop} tells the SPA to show
-   *     the desktop-only settings (backups): the Spring profile {@code desktop} with an H2 file
-   *     database (the end-to-end tests run the profile on an in-memory database) and the window
-   *     token of the Tauri shell ({@code DESKTOP_UI_TOKEN})
+   *     "0.2.0"|"dev", "supportEmail": "it@example.com"|"", "legal": {"imprintUrl": …,
+   *     "privacyUrl": …}}}; {@code demo} is the public demo (banner, tour in every session, mail
+   *     switched off); {@code desktop} tells the SPA to show the desktop-only settings (backups):
+   *     the Spring profile {@code desktop} with an H2 file database (the end-to-end tests run the
+   *     profile on an in-memory database) and the window token of the Tauri shell ({@code
+   *     DESKTOP_UI_TOKEN})
    */
   @GetMapping("/api/config")
   public Map<String, Object> config() {
@@ -68,7 +69,32 @@ public class ClientConfigController {
         "version",
         version.version(),
         "supportEmail",
-        supportEmail());
+        supportEmail(),
+        "legal",
+        Map.of(
+            "imprintUrl", httpsUrl("BILLERY_LEGAL_IMPRINT_URL"),
+            "privacyUrl", httpsUrl("BILLERY_LEGAL_PRIVACY_URL")));
+  }
+
+  /**
+   * The operator's imprint or privacy page (#36), for a self-hosted installation that the public
+   * reaches, above all the demo: an absolute {@code https} address, otherwise empty (the link is
+   * then not shown). An address with user information ({@code https://user:pass@…}) is refused as
+   * well: {@code GET /api/config} is public and would hand out the credentials. Terms and
+   * AV-Vertrag are a SaaS matter ({@code saas.legal.LegalDocuments}).
+   */
+  private String httpsUrl(String variable) {
+    String value = environment.getProperty(variable, "").strip();
+    try {
+      java.net.URI uri = new java.net.URI(value);
+      boolean linkable =
+          "https".equalsIgnoreCase(uri.getScheme())
+              && uri.getHost() != null
+              && uri.getRawUserInfo() == null;
+      return linkable ? value : "";
+    } catch (java.net.URISyntaxException e) {
+      return "";
+    }
   }
 
   /**
