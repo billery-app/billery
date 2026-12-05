@@ -119,6 +119,15 @@ class ClientConfigControllerTest {
         Map.of("imprintUrl", "https://example.de/impressum", "privacyUrl", ""),
         new ClientConfigController(demo, NO_DEMO, VERSION).config().get("legal"),
         "only https addresses are linked");
+    MockEnvironment withCredentials =
+        new MockEnvironment()
+            .withProperty("BILLERY_LEGAL_IMPRINT_URL", "https://user:geheim@example.de/impressum");
+    assertEquals(
+        "",
+        ((Map<?, ?>)
+                new ClientConfigController(withCredentials, NO_DEMO, VERSION).config().get("legal"))
+            .get("imprintUrl"),
+        "credentials in the address never reach the public config");
   }
 
   @Test

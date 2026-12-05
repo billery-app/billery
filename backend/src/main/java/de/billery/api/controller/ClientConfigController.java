@@ -79,13 +79,19 @@ public class ClientConfigController {
   /**
    * The operator's imprint or privacy page (#36), for a self-hosted installation that the public
    * reaches, above all the demo: an absolute {@code https} address, otherwise empty (the link is
-   * then not shown). Terms and AV-Vertrag are a SaaS matter ({@code saas.legal.LegalDocuments}).
+   * then not shown). An address with user information ({@code https://user:pass@…}) is refused as
+   * well: {@code GET /api/config} is public and would hand out the credentials. Terms and
+   * AV-Vertrag are a SaaS matter ({@code saas.legal.LegalDocuments}).
    */
   private String httpsUrl(String variable) {
     String value = environment.getProperty(variable, "").strip();
     try {
       java.net.URI uri = new java.net.URI(value);
-      return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null ? value : "";
+      boolean linkable =
+          "https".equalsIgnoreCase(uri.getScheme())
+              && uri.getHost() != null
+              && uri.getRawUserInfo() == null;
+      return linkable ? value : "";
     } catch (java.net.URISyntaxException e) {
       return "";
     }

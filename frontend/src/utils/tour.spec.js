@@ -253,6 +253,26 @@ describe('startTour', () => {
     expect(onEnd).toHaveBeenCalledOnce()
   })
 
+  it('counts quick clicks from the station it is heading for, not the one driver.js still shows', async () => {
+    const fake = fakeDriver()
+    let release
+    const slow = () => new Promise(resolve => (release = resolve))
+    const steps = [
+      { route: null, element: 'a', popover: { title: '0', description: '' } },
+      { route: null, prepare: slow, element: 'b', popover: { title: '1', description: '' } },
+      { route: null, element: 'c', popover: { title: '2', description: '' } }
+    ]
+    startTour({ router: fakeRouter(), steps, createDriver: fake.create })
+    await flush()
+    fake.config.onNextClick() // station 1 prepares slowly; driver.js still reports 0
+    fake.config.onNextClick() // … so this one must lead to 2, not to 1 again
+    await flush()
+    release()
+    await flush()
+    expect(fake.index).toBe(2)
+    expect(fake.calls.filter(call => call[0] === 'moveTo')).toEqual([['moveTo', 2]])
+  })
+
   it('does not open a second tour while one runs', async () => {
     const fake = fakeDriver()
     const first = startTour({ router: fakeRouter(), createDriver: fake.create })

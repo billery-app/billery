@@ -162,12 +162,19 @@ export function startTour({
         )
       }
     },
-    onNextClick: () => go(tour.getActiveIndex() + 1),
-    onPrevClick: () => go(tour.getActiveIndex() - 1),
+    onNextClick: () => go(position + 1),
+    onPrevClick: () => go(position - 1),
     // ×, Escape and a click on the overlay: driver.js leaves the ending to this hook
     onDestroyStarted: stop,
     onDestroyed: end
   })
+
+  // The station the tour is on or on its way to. Opening a page or preparing a station takes a
+  // moment, in which driver.js still reports the previous one: counting from this instead, a quick
+  // second click on "Zurück" / "Weiter" goes one further instead of getting lost, and only the
+  // latest move shows its station (`moves`).
+  let position = 0
+  let moves = 0
 
   /** Opens the station's page if it is another one, then shows the station. */
   async function go(index) {
@@ -176,6 +183,8 @@ export function startTour({
       return
     }
     if (index < 0) return
+    position = index
+    const move = ++moves
     const target = steps[index].route
     if (target && !isCurrent(router, target)) {
       try {
@@ -185,6 +194,7 @@ export function startTour({
       }
     }
     if (steps[index].prepare) await steps[index].prepare()
+    if (move !== moves || ended) return // a later click took over, or the tour was ended meanwhile
     if (tour.isActive()) {
       tour.moveTo(index)
     } else {
