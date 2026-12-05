@@ -88,25 +88,16 @@ function resetMocks() {
 describe('DocumentViewModal — action bar of offers and cost calculations', () => {
   beforeEach(resetMocks)
 
-  it('offers sending or accepting a draft, but not cancelling it', async () => {
-    const wrapper = await open(OFFER, DRAFT)
+  // the next steps of an offer per status, and what is left for the "Mehr" menu
+  it.each([
+    ['a draft: send or accept, never cancel', DRAFT, ['Gesendet', 'Angenommen'], []],
+    ['a sent offer: accept or reject, cancel in the menu', SENT, ['Angenommen', 'Abgelehnt'], ['Stornieren']],
+    ['a rejected offer: still accept', REJECTED, ['Angenommen'], ['Stornieren']]
+  ])('offers for %s', async (_, status, expectedSteps, expectedMenu) => {
+    const wrapper = await open(OFFER, status)
 
-    expect(steps(wrapper)).toEqual(['Gesendet', 'Angenommen'])
-    expect(await menu(wrapper)).toEqual([])
-  })
-
-  it('offers accepting or rejecting a sent offer, cancelling it only in the menu', async () => {
-    const wrapper = await open(OFFER, SENT)
-
-    expect(steps(wrapper)).toEqual(['Angenommen', 'Abgelehnt'])
-    expect(await menu(wrapper)).toEqual(['Stornieren'])
-  })
-
-  it('lets a rejected offer still be accepted', async () => {
-    const wrapper = await open(OFFER, REJECTED)
-
-    expect(steps(wrapper)).toEqual(['Angenommen'])
-    expect(await menu(wrapper)).toEqual(['Stornieren'])
+    expect(steps(wrapper)).toEqual(expectedSteps)
+    expect(await menu(wrapper)).toEqual(expectedMenu)
   })
 
   it('makes converting the next step of an accepted document when the list allows it', async () => {
@@ -128,14 +119,12 @@ describe('DocumentViewModal — action bar of offers and cost calculations', () 
     expect(await menu(wrapper)).toEqual(['Stornieren'])
   })
 
-  it('offers nothing after conversion or cancellation', async () => {
-    for (const status of [CONVERTED, CANCELLED]) {
-      const wrapper = await open(OFFER, status)
+  it.each([['conversion', CONVERTED], ['cancellation', CANCELLED]])('offers nothing after %s', async (_, status) => {
+    const wrapper = await open(OFFER, status)
 
-      expect(steps(wrapper)).toEqual([])
-      expect(await menu(wrapper)).toEqual([])
-      expect(primaries(wrapper)).toEqual(['PDF'])
-    }
+    expect(steps(wrapper)).toEqual([])
+    expect(await menu(wrapper)).toEqual([])
+    expect(primaries(wrapper)).toEqual(['PDF'])
   })
 
   it('sends the accepted status and reports the backend message when a change is refused', async () => {

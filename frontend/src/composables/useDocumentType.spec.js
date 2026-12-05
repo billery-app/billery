@@ -36,74 +36,26 @@ describe('useDocumentType — applyStatusFilter', () => {
     expect(applyStatusFilter(invoices, '')).toBe(invoices)
   })
 
-  it('keeps only paid invoices for the "paid" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: PAID }),
-      makeInvoice({ id: 2, documentStatusId: SENT }),
-      makeInvoice({ id: 3, documentStatusId: DRAFT }),
-    ]
-    const result = applyStatusFilter(invoices, 'paid')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only draft invoices for the "draft" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: DRAFT }),
-      makeInvoice({ id: 2, documentStatusId: SENT }),
-      makeInvoice({ id: 3, documentStatusId: PAID }),
-    ]
-    const result = applyStatusFilter(invoices, 'draft')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only sent invoices for the "sent" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: SENT }),
-      makeInvoice({ id: 2, documentStatusId: DRAFT }),
-      makeInvoice({ id: 3, documentStatusId: PAID }),
-    ]
-    const result = applyStatusFilter(invoices, 'sent')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only overdue invoices for the "overdue" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: SENT, dueDate: isoDate(dayOffset(-3)) }),
-      makeInvoice({ id: 2, documentStatusId: SENT, dueDate: isoDate(dayOffset(7)) }),
-      makeInvoice({ id: 3, documentStatusId: SENT, dueDate: isoDate(dayOffset(-3)), paidDate: isoDate(dayOffset(-1)) }),
-    ]
-    const result = applyStatusFilter(invoices, 'overdue')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only accepted offers for the "accepted" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: ACCEPTED }),
-      makeInvoice({ id: 2, documentStatusId: SENT }),
-      makeInvoice({ id: 3, documentStatusId: REJECTED }),
-    ]
-    const result = applyStatusFilter(invoices, 'accepted')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only rejected offers for the "rejected" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: REJECTED }),
-      makeInvoice({ id: 2, documentStatusId: SENT }),
-      makeInvoice({ id: 3, documentStatusId: ACCEPTED }),
-    ]
-    const result = applyStatusFilter(invoices, 'rejected')
-    expect(result.map(inv => inv.id)).toEqual([1])
-  })
-
-  it('keeps only expired offers for the "expired" filter', () => {
-    const invoices = [
-      makeInvoice({ id: 1, documentStatusId: SENT, offerValidUntil: isoDate(dayOffset(-3)) }),
-      makeInvoice({ id: 2, documentStatusId: SENT, offerValidUntil: isoDate(dayOffset(7)) }),
-      makeInvoice({ id: 3, documentStatusId: ACCEPTED, offerValidUntil: isoDate(dayOffset(-3)) }),
-    ]
-    const result = applyStatusFilter(invoices, 'expired')
-    expect(result.map(inv => inv.id)).toEqual([1])
+  // Each filter keeps the first document and drops the other two.
+  it.each([
+    ['paid', [{ documentStatusId: PAID }, { documentStatusId: SENT }, { documentStatusId: DRAFT }]],
+    ['draft', [{ documentStatusId: DRAFT }, { documentStatusId: SENT }, { documentStatusId: PAID }]],
+    ['sent', [{ documentStatusId: SENT }, { documentStatusId: DRAFT }, { documentStatusId: PAID }]],
+    ['overdue', [
+      { documentStatusId: SENT, dueDate: isoDate(dayOffset(-3)) },
+      { documentStatusId: SENT, dueDate: isoDate(dayOffset(7)) },
+      { documentStatusId: SENT, dueDate: isoDate(dayOffset(-3)), paidDate: isoDate(dayOffset(-1)) }
+    ]],
+    ['accepted', [{ documentStatusId: ACCEPTED }, { documentStatusId: SENT }, { documentStatusId: REJECTED }]],
+    ['rejected', [{ documentStatusId: REJECTED }, { documentStatusId: SENT }, { documentStatusId: ACCEPTED }]],
+    ['expired', [
+      { documentStatusId: SENT, offerValidUntil: isoDate(dayOffset(-3)) },
+      { documentStatusId: SENT, offerValidUntil: isoDate(dayOffset(7)) },
+      { documentStatusId: ACCEPTED, offerValidUntil: isoDate(dayOffset(-3)) }
+    ]]
+  ])('keeps only the matching documents for the "%s" filter', (filter, documents) => {
+    const invoices = documents.map((fields, index) => makeInvoice({ id: index + 1, ...fields }))
+    expect(applyStatusFilter(invoices, filter).map(inv => inv.id)).toEqual([1])
   })
 
   it('returns the input array unchanged for an unknown filter value', () => {

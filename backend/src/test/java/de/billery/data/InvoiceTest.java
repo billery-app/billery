@@ -5,68 +5,25 @@ import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class InvoiceTest {
 
-  @Test
-  public void testTaxCalculation() {
-    // Eine Rechnung mit 19% Steuer erstellen
+  /**
+   * Net, tax and gross of an invoice from its net total and default rate (standard, reduced, none);
+   * the per-line amounts come from {@code VatCalculator}, see its tests.
+   */
+  @ParameterizedTest(name = "{0} net at {1} %: tax {2}, gross {3}")
+  @CsvSource({"100.00, 19, 19.00, 119.00", "50.00, 7, 3.50, 53.50", "200.00, 0, 0.00, 200.00"})
+  void taxAndGrossFollowTheRate(double net, double rate, double tax, double gross) {
     Invoice invoice = new Invoice();
-    invoice.setTotalPrice(bd(100.0)); // 100€ Nettobetrag
-    invoice.setTaxRate(bd(19)); // 19% Steuersatz
+    invoice.setTotalPrice(bd(net));
+    invoice.setTaxRate(bd(rate));
 
-    // Erwartete Werte
-    double expectedNetAmount = 100.0;
-    double expectedTaxAmount = 19.0; // 100 * 19 / 100
-    double expectedGrossAmount = 119.0; // 100 + 19
-
-    // Testen der Berechnungen
-    assertAmount(
-        expectedNetAmount,
-        invoice.getNetAmount(),
-        0.01,
-        "Nettobetrag sollte gleich totalPrice sein");
-    assertAmount(
-        expectedTaxAmount,
-        invoice.getTaxAmount(),
-        0.01,
-        "Steuerbetrag sollte 19€ bei 100€ Netto und 19% Steuersatz sein");
-    assertAmount(
-        expectedGrossAmount,
-        invoice.getGrossAmount(),
-        0.01,
-        "Bruttobetrag sollte 119€ bei 100€ Netto und 19% Steuersatz sein");
-  }
-
-  @Test
-  public void testTaxCalculationWithDifferentRate() {
-    // Eine Rechnung mit 7% Steuer erstellen (reduzierter Steuersatz)
-    Invoice invoice = new Invoice();
-    invoice.setTotalPrice(bd(50.0)); // 50€ Nettobetrag
-    invoice.setTaxRate(bd(7)); // 7% Steuersatz
-
-    // Erwartete Werte
-    double expectedNetAmount = 50.0;
-    double expectedTaxAmount = 3.5; // 50 * 7 / 100
-    double expectedGrossAmount = 53.5; // 50 + 3.5
-
-    // Testen der Berechnungen
-    assertAmount(expectedNetAmount, invoice.getNetAmount(), 0.01);
-    assertAmount(expectedTaxAmount, invoice.getTaxAmount(), 0.01);
-    assertAmount(expectedGrossAmount, invoice.getGrossAmount(), 0.01);
-  }
-
-  @Test
-  public void testZeroTax() {
-    // Eine Rechnung ohne Steuer
-    Invoice invoice = new Invoice();
-    invoice.setTotalPrice(bd(200.0)); // 200€ Nettobetrag
-    invoice.setTaxRate(bd(0.0)); // 0% Steuersatz
-
-    // Bei 0% Steuer sollten alle Beträge gleich sein
-    assertAmount(200.0, invoice.getNetAmount(), 0.01);
-    assertAmount(0.0, invoice.getTaxAmount(), 0.01);
-    assertAmount(200.0, invoice.getGrossAmount(), 0.01);
+    assertAmount(net, invoice.getNetAmount(), 0.01);
+    assertAmount(tax, invoice.getTaxAmount(), 0.01);
+    assertAmount(gross, invoice.getGrossAmount(), 0.01);
   }
 
   @Test

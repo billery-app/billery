@@ -42,8 +42,11 @@ on: `utils/blockRegistry.ts` (with the types `Block`, `BlockType`, `FieldDefinit
 `data/documentTypes.ts`. New modules are written in TypeScript; a JavaScript file is converted when
 it is changed anyway, the large Options API components last. Imports name the file with its
 extension, `.ts` included (`allowImportingTsExtensions`). Of the strict options, `noImplicitThis`,
-`strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on; `strictNullChecks` and
-`noImplicitAny` follow, then the spec files. Shared JSDoc types for components are in `src/types.js`
+`strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on for everything; the
+TypeScript modules are checked with the full `strict` mode as well (`tsconfig.strict.json`, the
+second half of `npm run typecheck`), so a new `.ts` module is strict from the start.
+`strictNullChecks` and `noImplicitAny` for the JavaScript and the components follow (about 550
+and 700 findings, most in the large components), then the spec files. Shared JSDoc types for components are in `src/types.js`
 (names pointing at the real types); `utils/dom.js`
 (`inputValue($event)`, `inputChecked($event)`) and `utils/route.js` (`param`, `numberParam`) give
 templates and views typed access to `$event.target` and the router's parameters. ESLint

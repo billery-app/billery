@@ -1,5 +1,6 @@
 package de.billery.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.web.multipart.MultipartFile;
 
 class FileSecurityServiceTest {
@@ -80,39 +83,26 @@ class FileSecurityServiceTest {
     assertTrue(service.validateArchive(docxWithExtraEntries(0, null), "docx").isValid());
   }
 
-  @Test
-  void acceptsEntryNamesContainingDoubleDotsInsideASegment() throws IOException {
-    byte[] archive = docxWithExtraEntries(0, "word/media/image..1.png");
+  @ParameterizedTest(name = "{0}: valid {1}")
+  @CsvSource({
+    "word/media/image..1.png, true", // two dots inside a name are no path step
+    "word/../../etc/passwd, false", // Zip Slip
+    "/etc/passwd, false" // absolute path
+  })
+  void entryNamesMustStayInsideTheArchive(String entryName, boolean valid) throws IOException {
+    byte[] archive = docxWithExtraEntries(0, entryName);
 
-    assertTrue(service.validateArchive(archive, "docx").isValid());
+    assertEquals(valid, service.validateArchive(archive, "docx").isValid());
   }
 
-  @Test
-  void rejectsZipSlipEntryNamesInOtherwiseValidDocx() throws IOException {
-    byte[] archive = docxWithExtraEntries(0, "word/../../etc/passwd");
+  @ParameterizedTest(name = "{0} extra entries: valid {1}")
+  @CsvSource({"-2, true", "-1, false"})
+  void theNumberOfEntriesIsLimited(int belowLimit, boolean valid) throws IOException {
+    // a minimal DOCX has two entries of its own
+    byte[] archive =
+        docxWithExtraEntries(FileSecurityService.MAX_ARCHIVE_ENTRIES + belowLimit, null);
 
-    assertFalse(service.validateArchive(archive, "docx").isValid());
-  }
-
-  @Test
-  void rejectsAbsolutePathEntryNamesInOtherwiseValidDocx() throws IOException {
-    byte[] archive = docxWithExtraEntries(0, "/etc/passwd");
-
-    assertFalse(service.validateArchive(archive, "docx").isValid());
-  }
-
-  @Test
-  void acceptsExactlyTheMaximumNumberOfEntries() throws IOException {
-    byte[] archive = docxWithExtraEntries(FileSecurityService.MAX_ARCHIVE_ENTRIES - 2, null);
-
-    assertTrue(service.validateArchive(archive, "docx").isValid());
-  }
-
-  @Test
-  void rejectsOneEntryMoreThanTheConfiguredLimit() throws IOException {
-    byte[] archive = docxWithExtraEntries(FileSecurityService.MAX_ARCHIVE_ENTRIES - 1, null);
-
-    assertFalse(service.validateArchive(archive, "docx").isValid());
+    assertEquals(valid, service.validateArchive(archive, "docx").isValid());
   }
 
   private byte[] docxWithExtraEntries(int fillerEntries, String namedEntry) throws IOException {

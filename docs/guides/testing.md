@@ -95,13 +95,17 @@ an edit in every test. `TestFixturesTest` pins the defaults the other tests rely
 
 ### Conventions
 
-- Call `TestDatabaseConfig.setupH2Database()` in `@BeforeAll` and
-  `TestDatabaseConfig.clearData()` in `@BeforeEach` for test isolation;
-  `resetDatabaseConfig()` in `@AfterAll`. Note that `clearData()` also
-  empties `invoice_template`, so tests that render PDFs must create the
+- A test class that uses the database carries `@TestDatabase` (`data/TestDatabase`, a JUnit
+  extension). It runs `setupH2Database()` before all tests, `clearData()` before each test
+  (`@TestDatabase(clearBeforeEach = false)` when the tests share their rows) and
+  `resetDatabaseConfig()` at the end. JUnit runs it before the class's own `@BeforeAll` /
+  `@BeforeEach`, so fixtures inserted there land in the prepared database. Note that
+  `clearData()` also empties `invoice_template`, so tests that render PDFs must create the
   templates they need.
-- Build objects with `TestWiring` **after** `setupH2Database()`: a
-  `JdbcClient` captures the DataSource that is current when it is created.
+- Build objects with `TestWiring` in `@BeforeAll` / `@BeforeEach` (after the extension set the
+  database up): a `JdbcClient` captures the DataSource that is current when it is created.
+- Cases that differ only in their data are one `@ParameterizedTest` (`@CsvSource`) or one
+  `it.each` table, not copies.
 - Amounts are `BigDecimal`: build them with `TestMoney.bd(...)` and compare
   with `TestMoney.assertAmount(...)` (numeric comparison). Never use
   `assertEquals` on two `BigDecimal`s, which also compares the scale
@@ -241,8 +245,8 @@ the repo no longer holds a generated SVG for it. See
    - **Repository** → `src/test/java/de/billery/repository/`
    - **Service** → `src/test/java/de/billery/service/`
 2. Create `XxxTest.java` next to the existing tests in that layer.
-3. Use `TestDatabaseConfig.setupH2Database()` if the test touches
-   the database, then get repositories / services from `TestWiring`.
+3. Annotate the class with `@TestDatabase` if the test touches the
+   database, then get repositories / services from `TestWiring`.
 4. Run with `mvn -Dtest=XxxTest test`.
 5. Run `mvn spotless:apply` to format.
 
