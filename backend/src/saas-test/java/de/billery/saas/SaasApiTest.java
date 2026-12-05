@@ -639,8 +639,8 @@ class SaasApiTest extends SaasApiTestBase {
   }
 
   /**
-   * The introductory tour starts once per person (#14), not once per browser: {@code tour_seen}
-   * in {@code app_user}, stored without {@code X-Tenant-Id} and never shared with another user.
+   * The introductory tour starts once per person (#14), not once per browser: {@code tour_seen} in
+   * {@code app_user}, stored without {@code X-Tenant-Id} and never shared with another user.
    */
   @Test
   void theTourStateIsStoredPerUser() throws Exception {

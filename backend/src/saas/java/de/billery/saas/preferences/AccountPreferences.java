@@ -9,11 +9,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * SaaS: the preferences of the signed-in user, in {@code app_user} ({@code
- * V11__user_language.sql}, {@code V12__user_tour_seen.sql}): the tour follows the person to every
- * browser and device (#14). Only ever the row of the user of the request ({@link
- * TenantContext#userId()}); {@code app_user} has no row-level security, the {@code WHERE id} is the
- * boundary.
+ * SaaS: the preferences of the signed-in user, in {@code app_user} ({@code V11__user_language.sql},
+ * {@code V12__user_tour_seen.sql}): the tour follows the person to every browser and device (#14).
+ * Only ever the row of the user of the request ({@link TenantContext#userId()}); {@code app_user}
+ * has no row-level security, the {@code WHERE id} is the boundary.
  */
 @Component
 @Profile("saas")
