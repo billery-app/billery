@@ -6,8 +6,6 @@ import de.billery.TestWiring;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentNumberSeriesRepository;
 import java.sql.Connection;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -17,24 +15,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * ({@code DbConfig.newTransactionManager}): commit, rollback of every repository write, nesting,
  * plain-JDBC code inside a transaction, and number reservations released on failure.
  */
+@TestDatabase
 class DatabaseTransactionTest {
 
   private CustomerRepository customers;
   private TransactionTemplate transactions;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clear() throws Exception {
-    TestDatabaseConfig.clearData();
     customers = TestWiring.customerRepository();
     transactions = TestWiring.transactions();
   }

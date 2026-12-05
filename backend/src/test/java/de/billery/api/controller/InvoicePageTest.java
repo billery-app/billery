@@ -15,7 +15,7 @@ import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.Database;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import java.math.BigDecimal;
@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -37,6 +35,7 @@ import org.springframework.http.ResponseEntity;
  * {@code GET /api/invoices/page}: the filters the document list used to apply in the browser, now
  * in SQL, plus paging, order and the 400 limits.
  */
+@TestDatabase
 class InvoicePageTest {
 
   private static final List<Integer> INVOICE_TAB =
@@ -55,19 +54,8 @@ class InvoicePageTest {
   private int acceptedOldOffer;
   private int offer2025;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fixture() throws Exception {
-    TestDatabaseConfig.clearData();
     InvoiceTemplate template = new InvoiceTemplate();
     template.setName("Default");
     template.setDocumentTypeId(1);

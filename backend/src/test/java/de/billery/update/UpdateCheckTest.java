@@ -10,7 +10,7 @@ import de.billery.TestWiring;
 import de.billery.api.controller.UpdateController;
 import de.billery.config.AppVersion;
 import de.billery.config.DemoMode;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -24,9 +24,7 @@ import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -35,6 +33,7 @@ import org.springframework.http.HttpStatus;
  * {@link UpdateCheck} and {@link UpdateController} (#54), against a local server in GitHub's place:
  * the comparison, the switches of operator and app, the cache and a failing answer.
  */
+@TestDatabase
 class UpdateCheckTest {
 
   private HttpServer github;
@@ -44,19 +43,8 @@ class UpdateCheckTest {
   private final AtomicReference<Instant> now =
       new AtomicReference<>(Instant.parse("2026-12-01T10:00:00Z"));
 
-  @BeforeAll
-  static void database() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void resetDatabase() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void start() throws Exception {
-    TestDatabaseConfig.clearData();
     answer.set(release("v0.4.0"));
     github = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     github.createContext(

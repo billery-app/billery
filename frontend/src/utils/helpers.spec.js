@@ -98,30 +98,26 @@ describe('helpers - Real Workflows', () => {
   })
 
   describe('deepClone', () => {
-    it('clones simple object', () => {
-      const original = { a: 1, b: 2 }
+    // a copy equal in value, never the same object
+    it.each([
+      ['a simple object', { a: 1, b: 2 }],
+      ['a nested object', { a: { b: { c: 1 } } }],
+      ['an array', [1, 2, [3, 4]]],
+      ['an empty object', {}],
+      ['an empty array', []],
+      ['arrays in objects', { items: [1, 2, 3] }],
+      ['date strings', { date: '2026-01-01T00:00:00.000Z' }]
+    ])('clones %s', (_, original) => {
       const cloned = deepClone(original)
-
       expect(cloned).toEqual(original)
       expect(cloned).not.toBe(original)
     })
 
-    it('clones nested object', () => {
-      const original = { a: { b: { c: 1 } } }
+    it('copies nested objects and arrays too', () => {
+      const original = { a: { b: { c: 1 } }, list: [1, [2]] }
       const cloned = deepClone(original)
-
-      expect(cloned.a.b.c).toBe(1)
-      expect(cloned).not.toBe(original)
       expect(cloned.a).not.toBe(original.a)
-    })
-
-    it('clones array', () => {
-      const original = [1, 2, [3, 4]]
-      const cloned = deepClone(original)
-
-      expect(cloned).toEqual(original)
-      expect(cloned).not.toBe(original)
-      expect(cloned[2]).not.toBe(original[2])
+      expect(cloned.list[1]).not.toBe(original.list[1])
     })
 
     it('clones primitive values', () => {
@@ -129,37 +125,6 @@ describe('helpers - Real Workflows', () => {
       expect(deepClone('string')).toBe('string')
       expect(deepClone(true)).toBe(true)
       expect(deepClone(null)).toBe(null)
-    })
-
-    it('handles empty object', () => {
-      const original = {}
-      const cloned = deepClone(original)
-
-      expect(cloned).toEqual({})
-      expect(cloned).not.toBe(original)
-    })
-
-    it('handles empty array', () => {
-      const original = []
-      const cloned = deepClone(original)
-
-      expect(cloned).toEqual([])
-      expect(cloned).not.toBe(original)
-    })
-
-    it('handles Date values', () => {
-      const original = { date: '2026-01-01T00:00:00.000Z' }
-      const cloned = deepClone(original)
-
-      expect(cloned.date).toBe(original.date)
-    })
-
-    it('preserves arrays in objects', () => {
-      const original = { items: [1, 2, 3] }
-      const cloned = deepClone(original)
-
-      expect(cloned.items).toEqual([1, 2, 3])
-      expect(cloned.items).not.toBe(original.items)
     })
   })
 })

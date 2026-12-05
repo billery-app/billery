@@ -1,5 +1,6 @@
 import templateAPI from '../services/templateService.js'
 import { normalizeBlocks, serializeBlocks } from './blockModel.ts'
+import type { Block } from './blockRegistry.ts'
 import { applyLogo } from './designActions.js'
 
 /**
@@ -29,7 +30,8 @@ export async function applyLogoToDefaultTemplates(url: string, api: TemplateApi 
   for (const { id } of defaults) {
     // the whole stored template goes back unchanged but for its blocks (PUT replaces every field)
     const { data: template } = await api.getTemplate(id)
-    const blocks = applyLogo(normalizeBlocks(template.blocks), url)
+    // applyLogo is JavaScript (designActions.js) and types its blocks as Object[]
+    const blocks = applyLogo(normalizeBlocks(template.blocks), url) as Block[]
     await api.updateTemplate(id, { ...template, blocks: JSON.stringify(serializeBlocks(blocks)) })
   }
   return defaults.length

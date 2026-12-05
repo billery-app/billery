@@ -7,12 +7,10 @@ import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.CustomerPageDto;
 import de.billery.data.Customer;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -21,6 +19,7 @@ import org.springframework.http.HttpStatus;
  * {@code GET /api/customers/page}: the search of the former in-browser customer filter in SQL,
  * paging, the two orders and the 400 limits.
  */
+@TestDatabase
 class CustomerPageTest {
 
   private CustomerController controller;
@@ -28,19 +27,8 @@ class CustomerPageTest {
   private int erika;
   private int anna;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void fixture() throws Exception {
-    TestDatabaseConfig.clearData();
     controller = TestWiring.customerController();
     max = customer("Max", "Zimmer", "Hauptstr.", "Berlin", "10115", "030 111", "max@zimmer.de");
     erika =

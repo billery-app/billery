@@ -9,7 +9,7 @@ import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import java.time.LocalDate;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.*;
  * source document, including each child's {@code parent_item_id} reference to its newly assigned
  * parent id.
  */
+@TestDatabase
 class DocumentServiceCloneTest {
 
   private static InvoiceRepository invoiceRepository;
@@ -31,20 +32,13 @@ class DocumentServiceCloneTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     invoiceRepository = TestWiring.invoiceRepository();
     customerRepository = TestWiring.customerRepository();
     documentService = TestWiring.documentService();
   }
 
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void clearData() throws Exception {
-    TestDatabaseConfig.clearData();
     Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
   }

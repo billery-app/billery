@@ -126,16 +126,23 @@ function findBlock(blocks: Block[], heading: string | null | undefined): Block |
   return createMissingBlock(blocks, name)
 }
 
+/** A new block of a registered type (`createBlock` answers null only for an unknown type). */
+function newBlock(type: string, extraData?: Record<string, unknown>): Block {
+  const block = createBlock(type, extraData)
+  if (!block) throw new Error(`unknown block type ${type}`)
+  return block
+}
+
 /** A block the file names but the preset lacks (an address block, notes …) is added before the footer. */
 function createMissingBlock(blocks: Block[], name: string): Block | null {
   for (const type of BLOCK_TYPES) {
     if (type.type === 'address') {
       for (const role of ['sender', 'receiver']) {
-        const block = createBlock('address', { role })
+        const block = newBlock('address', { role })
         if (normalize(blockExchangeName(block)) === name) return insertBeforeFooter(blocks, block)
       }
     } else if (normalize(type.exchangeName) === name && textFields(type.type).length) {
-      return insertBeforeFooter(blocks, createBlock(type.type))
+      return insertBeforeFooter(blocks, newBlock(type.type))
     }
   }
   return null
@@ -162,7 +169,7 @@ function matchField(fields: FieldDefinition[], line: string): { field: FieldDefi
  */
 function addFreeText(blocks: Block[], lines: string[]): void {
   let notes = blocks.find(b => b.type === 'notes')
-  if (!notes) notes = insertBeforeFooter(blocks, createBlock('notes'))
+  if (!notes) notes = insertBeforeFooter(blocks, newBlock('notes'))
   const text = lines.join('\n')
   const existing = String(notes.data.content || '').trim()
   notes.data.content = existing ? `${text}\n\n${existing}` : text

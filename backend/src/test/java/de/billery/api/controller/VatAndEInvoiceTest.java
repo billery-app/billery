@@ -12,7 +12,7 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import de.billery.repository.OwnerRepository;
 import de.billery.service.DocumentStateException;
 import java.io.ByteArrayInputStream;
@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import javax.xml.parsers.DocumentBuilderFactory;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -42,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
  * validator/validationtool-1.5.0-standalone.jar}) and configuration ({@code config/scenarios.xml})
  * from {@code XRechnung/} — see {@code docs/guides/testing.md}.
  */
+@TestDatabase
 class VatAndEInvoiceTest {
 
   private static final int INVOICE = 1;
@@ -52,19 +51,8 @@ class VatAndEInvoiceTest {
   private CustomerController customers;
   private int customerId;
 
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void freshData() throws Exception {
-    TestDatabaseConfig.clearData();
     for (int type = 1; type <= 4; type++) {
       InvoiceTemplate template = new InvoiceTemplate();
       template.setName("Default " + type);

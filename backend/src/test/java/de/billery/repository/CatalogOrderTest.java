@@ -6,13 +6,11 @@ import de.billery.TestWiring;
 import de.billery.data.Article;
 import de.billery.data.Equipment;
 import de.billery.data.Service;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.function.Function;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -21,6 +19,7 @@ import org.junit.jupiter.api.Test;
  * edited item moved to the end of the list; the test runs on PostgreSQL in the {@code postgres} CI
  * job.
  */
+@TestDatabase
 class CatalogOrderTest {
 
   private static ArticleRepository articles;
@@ -29,20 +28,9 @@ class CatalogOrderTest {
 
   @BeforeAll
   static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
     articles = TestWiring.articleRepository();
     services = TestWiring.serviceRepository();
     equipment = TestWiring.equipmentRepository();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
-  @BeforeEach
-  void clear() throws Exception {
-    TestDatabaseConfig.clearData();
   }
 
   @Test

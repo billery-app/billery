@@ -72,8 +72,8 @@ npx tauri dev            # dev run; window opens at http://127.0.0.1:8080
   (`frontend/src/fileSizes.baseline.json`, `backend/src/test/resources/file-sizes.baseline`) may
   only go down (`UPDATE_FILE_SIZE_BASELINE=1` lowers them). Cut along responsibilities, never into
   `FooPart1` / `FooHelper`.
-- **TypeScript (#39):** new frontend modules are `.ts`, imported with the extension; JSDoc types
-  are checked in JS / Vue. A lint suppression carries its reason (`-- …`).
+- **TypeScript (#39):** new frontend modules are `.ts`, imported with the extension, and fully
+  strict (`tsconfig.strict.json`); JSDoc types are checked in JS / Vue. A lint suppression carries its reason (`-- …`).
 - **A backend DTO change needs a regenerated `frontend/src/api/schema.d.ts` in the same PR**
   (`mvn -Pdesktop,openapi verify -DskipTests`, then `npm run api:types`); CI fails on a difference.
 - **No colour literals** outside `frontend/src/styles/tokens.css`; shared classes live in
@@ -87,7 +87,7 @@ npx tauri dev            # dev run; window opens at http://127.0.0.1:8080
 - JDBC repositories on `JdbcClient` (no JPA, no Spring Data); every call inside `run(...)`;
   `null` means not found, never failed.
 - Multi-statement writes use the injected `TransactionTemplate`, **not** `@Transactional` (tests
-  run without a Spring context). Tests build objects through `TestWiring` and test data through
+  run without a Spring context). Test classes on the database carry `@TestDatabase`; tests build objects through `TestWiring` and test data through
   `TestFixtures` (builders with defaults; never a new 25-argument `InvoiceDto` call).
 - No Bean Validation: controllers check input by hand.
 - Money is `BigDecimal` end to end; tax only from `tax/VatCalculator`; compare amounts with

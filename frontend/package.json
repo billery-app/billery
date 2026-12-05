@@ -14,7 +14,7 @@
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install --with-deps chromium",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.strict.json",
     "api:types": "openapi-typescript ../backend/target/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {

@@ -6,14 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestWiring;
 import de.billery.audit.NoAuditTrail;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.data.TestDatabase;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.stream.Stream;
 import java.util.zip.ZipInputStream;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +21,7 @@ import org.springframework.http.HttpStatus;
  * The desktop app's GoBD export into a folder (#22): only the app window may call it, the folder
  * must be usable, the ZIP lands complete under its final name and never overwrites a file.
  */
+@TestDatabase
 class DesktopExportControllerTest {
 
   private static final LocalDate FROM = LocalDate.of(2026, 1, 1);
@@ -32,19 +31,8 @@ class DesktopExportControllerTest {
 
   @TempDir Path folder;
 
-  @BeforeAll
-  static void setUpDatabase() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDownDatabase() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
-
   @BeforeEach
   void setUp() throws Exception {
-    TestDatabaseConfig.clearData();
     controller =
         new DesktopExportController(
             TestWiring.gobdExportService(), new NoAuditTrail(), new DesktopUiToken("fenster"));

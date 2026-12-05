@@ -416,7 +416,7 @@ export async function cleanupGuidedTourData(
     }
     return true
   } catch (error) {
-    const err = /** @type {{ response?: { data?: { message?: string } }, message?: string }} */ (error)
+    const err = error as { response?: { data?: { message?: string } }, message?: string } | null
     guidedTourState.cleanupError = err?.response?.data?.message || err?.message || 'cleanup-failed'
     return false
   } finally {

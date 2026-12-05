@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,21 +15,11 @@ import org.junit.jupiter.api.Test;
  * the document status is PAID (id = 6). The constraint is declared in {@code scheme-h2.sql} and
  * enforced on every INSERT and UPDATE.
  */
+@TestDatabase
 class InvoicePaidDateStatusCheckTest {
-
-  @BeforeAll
-  static void setup() throws Exception {
-    TestDatabaseConfig.setupH2Database();
-  }
-
-  @AfterAll
-  static void tearDown() {
-    TestDatabaseConfig.resetDatabaseConfig();
-  }
 
   @BeforeEach
   void clearInvoiceTable() throws SQLException {
-    TestDatabaseConfig.clearData();
     try (Connection conn = Database.getConnection();
         Statement stmt = conn.createStatement()) {
       stmt.execute(
