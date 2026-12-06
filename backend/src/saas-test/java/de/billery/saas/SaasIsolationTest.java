@@ -651,6 +651,9 @@ class SaasIsolationTest extends SaasApiTestBase {
         Attack.get(
             Kind.LIST, f -> "/api/export/gobd?from=2026-01-01&to=2026-12-31&documents=false"));
     a.put("GET /api/company/export", Attack.get(Kind.LIST, f -> "/api/company/export"));
+    a.put(
+        "POST /api/company/export",
+        new Attack(Kind.LIST, "POST", f -> "/api/company/export", f -> "{\"password\":\"\"}"));
     // tenant administration: members and invitations of another tenant
     a.put("GET /api/tenant/members", Attack.get(Kind.LIST, f -> "/api/tenant/members"));
     a.put("GET /api/tenant/invitations", Attack.get(Kind.LIST, f -> "/api/tenant/invitations"));
@@ -683,6 +686,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/upload",
           "POST /api/tenant/invitations",
           "POST /api/tenant/close",
+          "POST /api/company/import",
           "GET /api/tenant/legal",
           "POST /api/tenant/legal/accept",
           "POST /api/mail/accounts",

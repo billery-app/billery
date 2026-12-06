@@ -168,6 +168,7 @@ test('the company export is a complete ZIP with its manifest (#17, #76)', async 
   const problems = watch(page)
   await page.goto('/settings/export')
   await expect(page.getByTestId('company-export-button')).toBeVisible()
+  await expect(page.getByTestId('company-import-file')).toBeVisible()
   const response = await request.get('/api/company/export')
   expect(response.status()).toBe(200)
   const zip = await response.body()

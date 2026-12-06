@@ -25,11 +25,12 @@ public class RequestLimitFilter extends OncePerRequestFilter {
 
   /**
    * The requests that render or package documents: PDF, preview, XRechnung, sending by mail (which
-   * renders the PDF), export, import.
+   * renders the PDF), export, import, the company export and import (#17, #76).
    */
   static final Pattern HEAVY =
       Pattern.compile(
-          "^/api/(invoices/\\d+/(pdf|xrechnung|mail)|templates/preview|export/.*|documents/(export|import).*)$");
+          "^/api/(invoices/\\d+/(pdf|xrechnung|mail)|templates/preview|export/.*|documents/(export|import).*"
+              + "|company/(export|import))$");
 
   private final RequestLimits limits;
 

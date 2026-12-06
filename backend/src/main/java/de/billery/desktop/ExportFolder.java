@@ -49,9 +49,20 @@ final class ExportFolder {
    * @return {@code name.zip}, or {@code name (2).zip} … when that exists already
    */
   static Path freeName(Path folder, String name) {
-    Path candidate = folder.resolve(name + ".zip");
-    for (int n = 2; Files.exists(candidate); n++) {
-      candidate = folder.resolve(name + " (" + n + ").zip");
+    return freeName(folder, name, ".zip");
+  }
+
+  /**
+   * @param folder the folder
+   * @param name the file name without its extension
+   * @param extension e.g. {@code .zip}
+   * @return {@code name.ext}, or {@code name (2).ext} … when that exists already (also when a link
+   *     of that name points nowhere)
+   */
+  static Path freeName(Path folder, String name, String extension) {
+    Path candidate = folder.resolve(name + extension);
+    for (int n = 2; Files.exists(candidate, LinkOption.NOFOLLOW_LINKS); n++) {
+      candidate = folder.resolve(name + " (" + n + ")" + extension);
     }
     return candidate;
   }
@@ -70,13 +81,28 @@ final class ExportFolder {
    * @throws IOException if writing fails (the partial file is removed)
    */
   static Path write(Path folder, String name, Content content) throws IOException {
+    return write(folder, name, ".zip", content);
+  }
+
+  /**
+   * As {@link #write(Path, String, Content)}, with another extension (an encrypted export).
+   *
+   * @param folder the folder
+   * @param name the file name without its extension
+   * @param extension e.g. {@code .enc}
+   * @param content writes the file
+   * @return the written file
+   * @throws IOException if writing fails
+   */
+  static Path write(Path folder, String name, String extension, Content content)
+      throws IOException {
     Path partial = Files.createTempFile(folder, ".billery-export-", ".zip.part");
     boolean complete = false;
     try {
       try (OutputStream out = Files.newOutputStream(partial, LinkOption.NOFOLLOW_LINKS)) {
         content.writeTo(out);
       }
-      Path target = moveToFreeName(partial, folder, name);
+      Path target = moveToFreeName(partial, folder, name, extension);
       complete = true;
       return target;
     } finally {
@@ -87,9 +113,10 @@ final class ExportFolder {
   }
 
   /** Moves the finished file to the first free name; a name taken meanwhile is skipped. */
-  private static Path moveToFreeName(Path partial, Path folder, String name) throws IOException {
+  private static Path moveToFreeName(Path partial, Path folder, String name, String extension)
+      throws IOException {
     for (int attempt = 0; ; attempt++) {
-      Path target = freeName(folder, name);
+      Path target = freeName(folder, name, extension);
       try {
         // no REPLACE_EXISTING and no ATOMIC_MOVE (which may replace an existing file on POSIX)
         return Files.move(partial, target);

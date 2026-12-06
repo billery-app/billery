@@ -1,6 +1,7 @@
 package de.billery.portability;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -59,7 +60,51 @@ public final class CompanyFormat {
           "(?:https?://[^\\s\"'<>()]+?)?/uploads/(?:\\d+/)?([A-Za-z0-9][A-Za-z0-9._-]{0,200})"
               + "(?:\\?sig=[A-Za-z0-9_=-]+)?");
 
+  /**
+   * The references between the tables of a company: table to column to the table its ids point
+   * into. The import gives every row a new id and rewrites these columns. {@code
+   * invoice_item.item_id} points into {@code article} or {@code service} by the row's {@code
+   * item_type} ({@link #itemTarget}).
+   */
+  public static final Map<String, Map<String, String>> REFERENCES =
+      Map.of(
+          "service", Map.of("article_id", "article", "equipment_id", "equipment"),
+          "invoice",
+              Map.of(
+                  "customer_id", "customer",
+                  "version_group_id", "invoice",
+                  "parent_invoice_id", "invoice",
+                  "period_id", "invoice_period",
+                  "converted_to_invoice_id", "invoice",
+                  "template_id", "invoice_template",
+                  "cancels_invoice_id", "invoice"),
+          "invoice_period",
+              Map.of("parent_invoice_id", "invoice", "previous_period_id", "invoice_period"),
+          "invoice_item",
+              Map.of("invoice_id", "invoice", "parent_item_id", "invoice_item", "item_id", ""),
+          "payment", Map.of("invoice_id", "invoice", "reverses_payment_id", "payment"),
+          "document_history", Map.of("invoice_id", "invoice"));
+
+  /**
+   * Columns the import empties: who acted in the source (a user of another installation; in SaaS
+   * the column would otherwise default to the importing user, a false attribution).
+   */
+  public static final Set<String> FOREIGN_USER_COLUMNS = Set.of("performed_by");
+
   private CompanyFormat() {}
+
+  /**
+   * @param itemType {@code invoice_item.item_type}
+   * @return the table {@code item_id} points into, null for a free line (custom note)
+   */
+  public static String itemTarget(Object itemType) {
+    String type = String.valueOf(itemType).toUpperCase(java.util.Locale.ROOT);
+    return switch (type) {
+      case "ARTICLE" -> "article";
+      case "SERVICE" -> "service";
+      default -> null;
+    };
+  }
 
   /**
    * @param key a {@code user_settings} key

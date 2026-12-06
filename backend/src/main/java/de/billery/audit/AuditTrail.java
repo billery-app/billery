@@ -70,4 +70,11 @@ public interface AuditTrail {
    * @param problem null when it was complete, otherwise why it broke off
    */
   void companyExportFinished(String problem);
+
+  /**
+   * A company export was taken over into the (empty) active company (#76).
+   *
+   * @param summary what was imported (rows per table)
+   */
+  void companyImported(String summary);
 }

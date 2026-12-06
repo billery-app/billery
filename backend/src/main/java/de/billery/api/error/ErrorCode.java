@@ -55,6 +55,24 @@ public enum ErrorCode implements MessageCode {
       "cancel.notInvoice", "Nur Rechnungen werden mit einer Stornorechnung storniert."),
   CREDIT_NOTE_NOT_CLONABLE(
       "creditNote.notClonable", "Stornorechnungen können nicht dupliziert werden."),
+  COMPANY_IMPORT_DAMAGED(
+      "companyImport.damaged", "Der Firmen-Export ist beschädigt oder unvollständig ({detail})."),
+  COMPANY_IMPORT_NOT_AN_EXPORT(
+      "companyImport.notAnExport", "Die Datei ist kein Billery-Firmen-Export."),
+  COMPANY_IMPORT_NOT_EMPTY(
+      "companyImport.notEmpty",
+      "Die Firma enthält schon Daten. Ein Firmen-Export wird nur in eine leere Firma übernommen."),
+  COMPANY_IMPORT_PASSWORD_REQUIRED(
+      "companyImport.passwordRequired",
+      "Der Firmen-Export ist verschlüsselt. Bitte das Passwort angeben."),
+  COMPANY_IMPORT_TOO_LARGE(
+      "companyImport.tooLarge",
+      "Der Firmen-Export ist größer als {max} MB, die diese Installation annimmt."),
+  COMPANY_IMPORT_UNKNOWN_VERSION(
+      "companyImport.unknownVersion",
+      "Dieser Firmen-Export hat das Format {version}; diese Billery-Version liest Format {supported}. Bitte Billery aktualisieren."),
+  COMPANY_IMPORT_WRONG_PASSWORD(
+      "companyImport.wrongPassword", "Das Passwort ist falsch oder die Datei wurde verändert."),
   CREDIT_NOTE_ONLY_BY_CANCEL(
       "creditNote.onlyByCancel",
       "Stornorechnungen entstehen nur durch das Stornieren einer Rechnung."),

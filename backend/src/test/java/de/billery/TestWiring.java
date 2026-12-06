@@ -199,6 +199,21 @@ public final class TestWiring {
         new de.billery.config.AppVersion("1.2.3"));
   }
 
+  /**
+   * Returns a new {@link de.billery.portability.CompanyImportService}.
+   *
+   * @param storage where the imported files go
+   */
+  public static de.billery.portability.CompanyImportService companyImportService(
+      de.billery.storage.FileStorage storage) {
+    return new de.billery.portability.CompanyImportService(
+        new de.billery.repository.CompanyImportRepository(jdbcClient()),
+        settingsRepository(),
+        storage,
+        transactions(),
+        200L * 1024 * 1024);
+  }
+
   /** Returns new {@link ExportRuns} (own slots, as each export service had before). */
   public static ExportRuns exportRuns() {
     return new ExportRuns(invoiceRepository(), new DefaultCurrentTenant(), transactions());

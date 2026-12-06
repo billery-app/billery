@@ -1,11 +1,12 @@
 # Company export format
 
 The company export (#17, #76) holds everything a company has in Billery, in a form another
-Billery can take over: desktop app, self-hosted server or SaaS. Step 1 (this version) is the
-export. The import into an empty company follows; it will read exactly this format.
+Billery can take over: desktop app, self-hosted server or SaaS. The import takes it over into an
+empty company (see *Import* below).
 
 - **Where:** Settings → Daten & Export → Firmen-Export.
-  - Browser: `GET /api/company/export`.
+  - Browser: `GET /api/company/export`; encrypted with a password: `POST /api/company/export` with
+    `{"password": "…"}` (the password travels in the body, never in the address).
   - Desktop app: `POST /api/desktop/export/company` into a chosen folder.
 - **Who:** in SaaS the owner of the company only (`ManagerAccess.requireOwner`). Every export is
   recorded in the company's administration log before any data leaves (`COMPANY_EXPORT_REQUESTED`,
@@ -82,3 +83,70 @@ Logos are stored as addresses that depend on the installation:
 The exporter finds every such address in any text value (templates, company data, the frozen HTML
 of issued documents; `CompanyFormat.UPLOAD_ADDRESS`), adds each file once under `files/<name>` and
 lists the addresses. The import stores the files in its own storage and rewrites the addresses.
+
+## Encryption (optional)
+
+With a password the export is `Billery-Firmenexport_<date>.zip.enc` (`ExportCipher`). There is no
+key file, so any installation can open it with the password.
+
+The file starts with a header:
+
+| Bytes | Content |
+|---|---|
+| 8 | the magic `BLRYENC1` |
+| 16 | a random salt |
+| 4 | the PBKDF2-HMAC-SHA256 iteration count (600 000) |
+| 4 | a random nonce prefix |
+
+Then the ZIP follows in chunks of 1 MiB. Each chunk has:
+
+- a flag byte: `1` for the last chunk, otherwise `0`;
+- its length (4 bytes);
+- its AES-256-GCM ciphertext with the tag.
+
+The nonce is the prefix plus the chunk's index. The flag is the chunk's associated data, so a
+reordered, altered or cut-off file is refused instead of read in part. The last chunk is sealed only
+when the export is complete. Neither direction holds more than one chunk in memory.
+
+## Import
+
+- **Where:** Settings → Daten & Export → Firma übernehmen.
+- **How:** `POST /api/company/import` with the file itself as the body (`application/octet-stream`,
+  not a form). The password of an encrypted export goes Base64 of its UTF-8 bytes in
+  `X-Billery-Password`.
+- **Who and what is logged:** in SaaS the owner only; recorded as `COMPANY_IMPORTED` with the rows
+  per table.
+- **Into what:** an empty company only, that is no company data, customers, catalog, equipment,
+  documents or mail accounts. The starter templates and number series of a new company are
+  replaced. Otherwise the answer is 409 `companyImport.notEmpty`. Merging into a company with data
+  is out of scope (#76).
+
+The import runs in this order:
+
+1. **Receive and check** (`ImportArchive`), before anything is written:
+   - the upload goes into a temporary file, decrypted on the way, refused above
+     `COMPANY_IMPORT_MAX_BYTES` (413);
+   - the manifest must name `billery-company` and the known format version;
+   - every table and file must match its SHA-256;
+   - only the entries the manifest names are read, each with a size limit.
+
+   Refusals answer 400 with `companyImport.notAnExport`, `.unknownVersion`, `.passwordRequired`,
+   `.wrongPassword` or `.damaged`.
+2. **Files:** every contained upload is stored in this installation's storage. Each address that
+   named it, in any text value, is rewritten to the new address, the frozen HTML of issued documents
+   included. That is the only change to them.
+3. **Rows**, in one transaction (all or nothing), under the numbering lock, the emptiness checked
+   again:
+   - every row gets a new id, and references are rewritten (`CompanyFormat.REFERENCES`;
+     `invoice_item.item_id` by `item_type`);
+   - a reference to a later row (an offer to the invoice it became, an invoice to its period) is set
+     after all tables are in (`ImportIds`);
+   - columns this installation lacks are skipped and listed in the answer; values are converted to
+     the target's types (H2 ↔ PostgreSQL);
+   - `performed_by` of the history is left empty: it named a user of the other installation;
+   - company settings are merged; the number series come along, so the next number continues after
+     the moved documents and no number is given twice.
+
+The answer lists the rows per table, the files the export marked missing, and the skipped columns.
+Files stored before a failing transaction stay unused in the storage.
+

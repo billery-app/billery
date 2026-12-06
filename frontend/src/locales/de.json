@@ -671,7 +671,8 @@
       "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert",
       "COMPANY_EXPORT_REQUESTED": "Firmen-Export angefordert",
       "COMPANY_EXPORT_REFUSED": "Firmen-Export abgelehnt",
-      "COMPANY_EXPORTED": "Firmen-Export"
+      "COMPANY_EXPORTED": "Firmen-Export",
+      "COMPANY_IMPORTED": "Firmen-Export übernommen"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1786,6 +1787,15 @@
       "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
       "inUse": "Das Präfix „{prefix}“ tragen schon Dokumente eines anderen Typs; eine Nummer käme doppelt vor.",
       "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _."
+    },
+    "companyImport": {
+      "damaged": "Der Firmen-Export ist beschädigt oder unvollständig ({detail}).",
+      "notAnExport": "Die Datei ist kein Billery-Firmen-Export.",
+      "notEmpty": "Die Firma enthält schon Daten. Ein Firmen-Export wird nur in eine leere Firma übernommen.",
+      "passwordRequired": "Der Firmen-Export ist verschlüsselt. Bitte das Passwort angeben.",
+      "tooLarge": "Der Firmen-Export ist größer als {max} MB, die diese Installation annimmt.",
+      "unknownVersion": "Dieser Firmen-Export hat das Format {version}; diese Billery-Version liest Format {supported}. Bitte Billery aktualisieren.",
+      "wrongPassword": "Das Passwort ist falsch oder die Datei wurde verändert."
     }
   },
   "upload": {
@@ -1885,6 +1895,20 @@
     "toFolder": "Firmen-Export in Ordner speichern",
     "exporting": "Wird exportiert …",
     "incomplete": "Der Export ist unterwegs abgebrochen und wurde nicht gespeichert. Bitte erneut versuchen.",
-    "failed": "Der Firmen-Export ist fehlgeschlagen: {reason}"
+    "failed": "Der Firmen-Export ist fehlgeschlagen: {reason}",
+    "password": "Passwort (optional)",
+    "passwordRepeat": "Passwort wiederholen",
+    "passwordHint": "Mit Passwort wird der Export verschlüsselt (AES-256). Ohne das Passwort lässt er sich nicht mehr öffnen; es wird nirgends gespeichert.",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein."
+  },
+  "companyImport": {
+    "heading": "Firma übernehmen",
+    "description": "Übernimmt einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
+    "password": "Passwort des Exports",
+    "import": "Firma übernehmen",
+    "importing": "Wird übernommen …",
+    "confirm": "Den Firmen-Export jetzt in diese Firma übernehmen? Danach lädt Billery neu.",
+    "done": "Übernommen: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
+    "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
   }
 }
