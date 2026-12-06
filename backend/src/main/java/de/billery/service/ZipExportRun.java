@@ -16,16 +16,6 @@ import org.springframework.transaction.TransactionTimedOutException;
  */
 public final class ZipExportRun implements AutoCloseable {
 
-  /** Writes the entries of the ZIP. */
-  @FunctionalInterface
-  public interface ZipBody {
-    /**
-     * @param zip the archive; the run finishes it
-     * @throws IOException if writing fails
-     */
-    void write(ZipOutputStream zip) throws IOException;
-  }
-
   private final ExportRuns runs;
   private final int tenant;
   private final TransactionStatus snapshot;
@@ -113,5 +103,15 @@ public final class ZipExportRun implements AutoCloseable {
         }
       }
     }
+  }
+
+  /** Writes the entries of the ZIP. */
+  @FunctionalInterface
+  public interface ZipBody {
+    /**
+     * @param zip the archive; the run finishes it
+     * @throws IOException if writing fails
+     */
+    void write(ZipOutputStream zip) throws IOException;
   }
 }

@@ -5,12 +5,7 @@ import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.service.GobdExportService;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,11 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
  * The GoBD export of the desktop app into a folder the user picked (#22): the same export as {@code
  * GET /api/export/gobd} ({@link GobdExportService}), written straight into a file instead of a
  * browser download, because the app window has no download folder of its own. Desktop only, with
- * the window's per-launch secret ({@link DesktopUiToken}) like the backups.
- *
- * <p>The ZIP is written as {@code <name>.zip.part} and renamed when it is complete, so a cut-off
- * export never lies in the folder under the final name; an existing file is never overwritten (the
- * next free name {@code … (2).zip} is used).
+ * the window's per-launch secret ({@link DesktopUiToken}) like the backups. The file is written
+ * through {@link ExportFolder} (never overwritten, never left half-written).
  */
 @RestController
 @Profile("desktop")
@@ -92,7 +84,7 @@ public class DesktopExportController {
       return ResponseEntity.badRequest()
           .body(ErrorBody.from(ErrorCode.EXPORT_PERIOD_INVALID.with()));
     }
-    Path folder = folder(request.directory());
+    Path folder = ExportFolder.folder(request.directory());
     if (folder == null) {
       return ResponseEntity.badRequest()
           .body(
@@ -110,50 +102,16 @@ public class DesktopExportController {
       throw e;
     }
     int count = export.documentCount();
-    Path target = freeName(folder, "GoBD-Export_" + start + "_" + end);
-    Path partial = target.resolveSibling(target.getFileName() + ".part");
+    Path target;
     boolean complete = false;
-    try (export;
-        OutputStream out = Files.newOutputStream(partial)) {
-      export.writeTo(out);
+    try (export) {
+      target = ExportFolder.write(folder, "GoBD-Export_" + start + "_" + end, export::writeTo);
       complete = true;
     } finally {
       auditTrail.gobdExportFinished(start, end, documents, count, complete ? null : "abgebrochen");
-      if (!complete) {
-        Files.deleteIfExists(partial);
-      }
     }
-    move(partial, target);
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("path", target.toString());
     return ResponseEntity.ok(body);
-  }
-
-  /** The folder when it is absolute, exists and is writable; null otherwise. */
-  private static Path folder(String directory) {
-    if (directory == null || directory.isBlank()) {
-      return null;
-    }
-    Path path = Paths.get(directory.strip());
-    return path.isAbsolute() && Files.isDirectory(path) && Files.isWritable(path)
-        ? path.toAbsolutePath()
-        : null;
-  }
-
-  /** {@code name.zip}, or {@code name (2).zip} … when that exists already. */
-  static Path freeName(Path folder, String name) {
-    Path candidate = folder.resolve(name + ".zip");
-    for (int n = 2; Files.exists(candidate); n++) {
-      candidate = folder.resolve(name + " (" + n + ").zip");
-    }
-    return candidate;
-  }
-
-  private static void move(Path partial, Path target) throws IOException {
-    try {
-      Files.move(partial, target, StandardCopyOption.ATOMIC_MOVE);
-    } catch (AtomicMoveNotSupportedException e) {
-      Files.move(partial, target);
-    }
   }
 }

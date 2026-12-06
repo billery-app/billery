@@ -184,6 +184,21 @@ public final class TestWiring {
         exportRuns());
   }
 
+  /**
+   * Returns a new {@link de.billery.portability.CompanyExportService}.
+   *
+   * @param storage where the uploaded files are read from
+   * @param runs the export runs it shares (with a GoBD export, to test the slot)
+   */
+  public static de.billery.portability.CompanyExportService companyExportService(
+      de.billery.storage.FileStorage storage, ExportRuns runs) {
+    return new de.billery.portability.CompanyExportService(
+        new de.billery.repository.CompanyDataRepository(jdbcClient()),
+        storage,
+        runs,
+        new de.billery.config.AppVersion("1.2.3"));
+  }
+
   /** Returns new {@link ExportRuns} (own slots, as each export service had before). */
   public static ExportRuns exportRuns() {
     return new ExportRuns(invoiceRepository(), new DefaultCurrentTenant(), transactions());

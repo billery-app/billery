@@ -1,0 +1,84 @@
+<template>
+  <section v-if="allowed" class="settings-section" data-testid="company-export">
+    <div class="card export-panel">
+      <h3 class="export-heading">{{ $t('companyExport.heading') }}</h3>
+      <p class="export-description">{{ $t('companyExport.description') }}</p>
+      <div>
+        <button class="btn btn-secondary" :disabled="exporting" data-testid="company-export-button" @click="run">
+          {{ exporting ? $t('companyExport.exporting') : (desktop ? $t('companyExport.toFolder') : $t('companyExport.download')) }}
+        </button>
+      </div>
+      <p v-if="error" class="export-error" role="alert">{{ error }}</p>
+      <p v-if="savedPath" class="export-saved" role="status" data-testid="company-export-saved">
+        {{ $t('gobd.saved', { path: savedPath }) }}
+        <button type="button" class="btn btn-small btn-outline" @click="showInFolder(savedPath)">{{ $t('common.showInFolder') }}</button>
+      </p>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import companyExport from '../services/companyExportService.ts'
+import { isCompleteZip } from '../services/exportService.js'
+import { isDesktopApp, pickFolder, showInFolder } from '../services/desktopApp.ts'
+import { activeRole, isSaas } from '../services/session.js'
+import { localToday } from '../utils/dates.ts'
+import { saveBlob } from '../utils/saveDownload.ts'
+
+/**
+ * The company export (#17, #76) under Settings → Daten & Export: everything the company holds,
+ * in one ZIP that another Billery (desktop, self-host or SaaS) can take over. The server streams
+ * it; a download that broke off on the way is not saved. In SaaS only the owner sees it.
+ */
+const props = withDefaults(defineProps<{ api?: typeof companyExport }>(), { api: () => companyExport })
+
+const { t } = useI18n()
+const desktop = isDesktopApp()
+const allowed = computed(() => !isSaas() || activeRole() === 'OWNER')
+const exporting = ref(false)
+const error = ref('')
+const savedPath = ref('')
+let lastFolder: string | undefined
+
+async function run(): Promise<void> {
+  exporting.value = true
+  error.value = ''
+  savedPath.value = ''
+  try {
+    if (desktop) {
+      const folder = await pickFolder(lastFolder, t('gobd.chooseFolder'))
+      if (!folder) return
+      lastFolder = folder
+      savedPath.value = await props.api.toFolder(folder)
+      return
+    }
+    const zip = await props.api.download()
+    if (!(await isCompleteZip(zip))) {
+      error.value = t('companyExport.incomplete')
+      return
+    }
+    saveBlob(zip, `Billery-Firmenexport_${localToday()}.zip`)
+  } catch (err) {
+    error.value = t('companyExport.failed', { reason: (err as Error).message })
+  } finally {
+    exporting.value = false
+  }
+}
+</script>
+
+<style scoped>
+.export-heading { margin: 0 0 var(--space-2); font-size: 1rem; }
+.export-description { margin: 0 0 12px; color: var(--color-text-muted); font-size: 0.95em; }
+.export-error { color: var(--color-danger); margin: 10px 0 0; }
+.export-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 10px 0 0;
+  color: var(--color-success-hover);
+  overflow-wrap: anywhere;
+}
+</style>

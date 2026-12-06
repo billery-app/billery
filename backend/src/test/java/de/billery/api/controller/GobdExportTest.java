@@ -269,6 +269,21 @@ class GobdExportTest {
     boolean failRequests;
 
     @Override
+    public void companyExportRequested() {
+      events.add("company-requested");
+    }
+
+    @Override
+    public void companyExportRefused(String reason) {
+      events.add("company-refused");
+    }
+
+    @Override
+    public void companyExportFinished(String problem) {
+      events.add("company-finished");
+    }
+
+    @Override
     public void gobdExportRequested(LocalDate from, LocalDate to, boolean withFiles) {
       if (failRequests) {
         throw new IllegalStateException("audit log unavailable");

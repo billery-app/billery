@@ -4,6 +4,11 @@
 > **Scope:** how the data is backed up, how to set it up and how to get it back. The desktop app
 > is not covered: back up its app-data folder while the app is closed.
 
+Besides these backups of the whole installation, every company can download its own **company
+export** under Settings → Daten & Export: all of its data and files in a documented format
+([`../reference/company-export.md`](../reference/company-export.md)). That is what a single company
+keeps for itself or takes to another installation; it does not replace the backup of the server.
+
 ## What is backed up
 
 | Data | Where it is | In the backup |

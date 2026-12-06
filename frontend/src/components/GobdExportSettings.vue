@@ -30,6 +30,7 @@
 <script>
 import exportAPI, { isCompleteZip } from '../services/exportService.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../services/desktopApp.ts'
+import { saveBlob } from '../utils/saveDownload.ts'
 
 /**
  * The GoBD export (Settings → Daten & Export): a period, whether the PDFs and e-invoices go into
@@ -83,14 +84,7 @@ export default {
           this.exportError = this.$t('gobd.incomplete')
           return
         }
-        const url = window.URL.createObjectURL(zip)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `GoBD-Export_${this.exportFrom}_${this.exportTo}.zip`
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        window.URL.revokeObjectURL(url)
+        saveBlob(zip, `GoBD-Export_${this.exportFrom}_${this.exportTo}.zip`)
       } catch (err) {
         this.exportError = this.$t('gobd.failed', { reason: err.message })
       } finally {

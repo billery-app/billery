@@ -24,4 +24,19 @@ public class NoAuditTrail implements AuditTrail {
       LocalDate from, LocalDate to, boolean withFiles, int documents, String problem) {
     // nothing to record
   }
+
+  @Override
+  public void companyExportRequested() {
+    // one user: nothing to record
+  }
+
+  @Override
+  public void companyExportRefused(String reason) {
+    // one user: nothing to record
+  }
+
+  @Override
+  public void companyExportFinished(String problem) {
+    // one user: nothing to record
+  }
 }

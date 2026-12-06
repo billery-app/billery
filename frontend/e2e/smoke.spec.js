@@ -164,6 +164,19 @@ test('the help page answers questions and lists the licences of both builds (#18
   expect(problems).toEqual([])
 })
 
+test('the company export is a complete ZIP with its manifest (#17, #76)', async ({ page, request }) => {
+  const problems = watch(page)
+  await page.goto('/settings/export')
+  await expect(page.getByTestId('company-export-button')).toBeVisible()
+  const response = await request.get('/api/company/export')
+  expect(response.status()).toBe(200)
+  const zip = await response.body()
+  // a complete archive ends with its end-of-central-directory record and names its manifest
+  expect(zip.subarray(zip.length - 22, zip.length - 18).toString('hex')).toBe('504b0506')
+  expect(zip.includes(Buffer.from('manifest.json'))).toBe(true)
+  expect(problems).toEqual([])
+})
+
 test('the equipment amortisation opens the usage dialog', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/articles-services')

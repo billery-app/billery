@@ -668,7 +668,10 @@
       "GOBD_EXPORT_REFUSED": "GoBD export refused",
       "GOBD_EXPORTED": "GoBD export",
       "LEGAL_ACCEPTED": "Terms and data processing agreement accepted",
-      "LEGAL_NOTIFIED": "Told about new contract documents"
+      "LEGAL_NOTIFIED": "Told about new contract documents",
+      "COMPANY_EXPORT_REQUESTED": "Company export requested",
+      "COMPANY_EXPORT_REFUSED": "Company export refused",
+      "COMPANY_EXPORTED": "Company export"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1874,5 +1877,14 @@
       "docs": "Billery documentation (GitHub)",
       "procedure": "Template for your procedure documentation (GoBD)"
     }
+  },
+  "companyExport": {
+    "heading": "Company export",
+    "description": "All of your company's data in one file: master data, documents as issued, payments, history, templates, settings and uploaded files. Use it to back up your company or to move it to another Billery installation (desktop, server or cloud). Mail account passwords are not included.",
+    "download": "Download company export",
+    "toFolder": "Save company export to a folder",
+    "exporting": "Exporting …",
+    "incomplete": "The export broke off on the way and was not saved. Please try again.",
+    "failed": "The company export failed: {reason}"
   }
 }

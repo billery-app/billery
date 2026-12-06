@@ -179,7 +179,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
 
   /** Closing the tenant: the owner. */
   private static final Set<String> OWNER_ONLY =
-      Set.of("POST /api/tenant/close", "POST /api/tenant/legal/accept");
+      Set.of("POST /api/tenant/close", "POST /api/tenant/legal/accept", "GET /api/company/export");
 
   /** Endpoints that act for the signed-in user alone: no tenant, so no role. */
   private static final Set<String> NO_ROLE =
