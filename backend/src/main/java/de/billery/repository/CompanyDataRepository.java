@@ -16,6 +16,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class CompanyDataRepository extends BaseRepository {
 
+  /** Rows the driver fetches at a time: one table never sits in memory as a whole. */
+  static final int FETCH_SIZE = 500;
+
   private final JdbcClient jdbc;
 
   /**
@@ -49,7 +52,10 @@ public class CompanyDataRepository extends BaseRepository {
     run(
         "read " + table.name() + " for the company export",
         () -> {
+          // A positive fetch size makes PostgreSQL stream the rows through a cursor (the export
+          // runs in a transaction); without it the driver would load the whole table first.
           jdbc.sql("SELECT * FROM " + table.name() + " ORDER BY " + table.orderBy())
+              .withFetchSize(FETCH_SIZE)
               .query((RowCallbackHandler) handler::handle);
           return null;
         });
