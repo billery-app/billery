@@ -21,8 +21,8 @@ import de.billery.service.DocumentPdfService;
 import de.billery.service.EInvoiceService;
 import de.billery.service.ExportBusyException;
 import de.billery.service.ExportLimitException;
+import de.billery.service.ExportRuns;
 import de.billery.service.GobdExportService;
-import de.billery.tenant.DefaultCurrentTenant;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -407,8 +407,7 @@ class GobdExportTest {
             TestWiring.customerRepository(),
             eInvoices,
             pdfs,
-            new DefaultCurrentTenant(),
-            TestWiring.transactions());
+            TestWiring.exportRuns());
     service.configureLimits(10_000, 10_000, BIG, 3_660, 1, 30);
     return service;
   }
@@ -601,8 +600,8 @@ class GobdExportTest {
             TestWiring.customerRepository(),
             TestWiring.eInvoiceService(),
             TestWiring.documentPdfService(),
-            () -> tenant[0],
-            TestWiring.transactions());
+            new ExportRuns(
+                TestWiring.invoiceRepository(), () -> tenant[0], TestWiring.transactions()));
     service.configureLimits(10, 10, BIG, 3_660, 2, 30);
 
     GobdExportService.PreparedExport first = service.prepare(JAN_1, DEC_31, false);

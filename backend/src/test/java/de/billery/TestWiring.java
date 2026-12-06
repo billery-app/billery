@@ -35,6 +35,7 @@ import de.billery.service.DocumentNumberService;
 import de.billery.service.DocumentPdfService;
 import de.billery.service.DocumentService;
 import de.billery.service.EInvoiceService;
+import de.billery.service.ExportRuns;
 import de.billery.service.GobdExportService;
 import de.billery.service.InvoiceLifecycleService;
 import de.billery.service.MailAccountService;
@@ -180,8 +181,12 @@ public final class TestWiring {
         customerRepository(),
         eInvoiceService(),
         documentPdfService(),
-        new DefaultCurrentTenant(),
-        transactions());
+        exportRuns());
+  }
+
+  /** Returns new {@link ExportRuns} (own slots, as each export service had before). */
+  public static ExportRuns exportRuns() {
+    return new ExportRuns(invoiceRepository(), new DefaultCurrentTenant(), transactions());
   }
 
   /** Returns a new {@link DocumentPdfService}. */
