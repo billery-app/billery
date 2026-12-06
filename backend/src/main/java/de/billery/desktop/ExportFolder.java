@@ -2,17 +2,18 @@ package de.billery.desktop;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 
 /**
  * A folder the desktop app writes an export into (GoBD export, company export): the window has no
- * download folder of its own. The ZIP is written as {@code <name>.zip.part} and renamed when it is
- * complete, so a cut-off export never lies in the folder under the final name; an existing file is
- * never overwritten (the next free name {@code … (2).zip} is used).
+ * download folder of its own. The ZIP is written into a temporary file of its own and renamed when
+ * it is complete, so a cut-off export never lies in the folder under the final name; an existing
+ * file, or one a link points to, is never overwritten (the next free name {@code … (2).zip} is
+ * used).
  */
 final class ExportFolder {
 
@@ -56,7 +57,11 @@ final class ExportFolder {
   }
 
   /**
-   * Writes the export as {@code .part} and gives it its final name only when it is complete.
+   * Writes the export into a new temporary file and gives it its final name only when it is
+   * complete. The temporary file gets a random name and is created exclusively ({@code
+   * createTempFile}: never an existing file, never through a symbolic link someone put into the
+   * folder); the final move never replaces a file (a name taken in the meantime moves on to the
+   * next free one).
    *
    * @param folder the folder
    * @param name the file name without {@code .zip}
@@ -65,22 +70,34 @@ final class ExportFolder {
    * @throws IOException if writing fails (the partial file is removed)
    */
   static Path write(Path folder, String name, Content content) throws IOException {
-    Path target = freeName(folder, name);
-    Path partial = target.resolveSibling(target.getFileName() + ".part");
+    Path partial = Files.createTempFile(folder, ".billery-export-", ".zip.part");
     boolean complete = false;
-    try (OutputStream out = Files.newOutputStream(partial)) {
-      content.writeTo(out);
+    try {
+      try (OutputStream out = Files.newOutputStream(partial, LinkOption.NOFOLLOW_LINKS)) {
+        content.writeTo(out);
+      }
+      Path target = moveToFreeName(partial, folder, name);
       complete = true;
+      return target;
     } finally {
       if (!complete) {
         Files.deleteIfExists(partial);
       }
     }
-    try {
-      Files.move(partial, target, StandardCopyOption.ATOMIC_MOVE);
-    } catch (AtomicMoveNotSupportedException e) {
-      Files.move(partial, target);
+  }
+
+  /** Moves the finished file to the first free name; a name taken meanwhile is skipped. */
+  private static Path moveToFreeName(Path partial, Path folder, String name) throws IOException {
+    for (int attempt = 0; ; attempt++) {
+      Path target = freeName(folder, name);
+      try {
+        // no REPLACE_EXISTING and no ATOMIC_MOVE (which may replace an existing file on POSIX)
+        return Files.move(partial, target);
+      } catch (FileAlreadyExistsException e) {
+        if (attempt >= 100) {
+          throw e;
+        }
+      }
     }
-    return target;
   }
 }
