@@ -12,6 +12,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -51,6 +53,32 @@ public class CompanyExportController {
    */
   @GetMapping("/api/company/export")
   public void export(HttpServletResponse response) throws IOException {
+    export(null, response);
+  }
+
+  /**
+   * Body of the encrypted export.
+   *
+   * @param password the password the export is encrypted with (empty: none)
+   */
+  public record ExportRequest(String password) {}
+
+  /**
+   * The company export, encrypted with a password ({@code Billery-Firmenexport_<date>.zip.enc}).
+   * The password travels in the body, never in the address (which ends up in logs).
+   *
+   * @param request the password
+   * @param response receives the export
+   * @throws IOException if the client goes away
+   */
+  @PostMapping("/api/company/export")
+  public void exportEncrypted(@RequestBody ExportRequest request, HttpServletResponse response)
+      throws IOException {
+    String password = request == null ? null : request.password();
+    export(password == null || password.isEmpty() ? null : password.toCharArray(), response);
+  }
+
+  private void export(char[] password, HttpServletResponse response) throws IOException {
     access.requireOwner();
     auditTrail.companyExportRequested();
     ZipExportRun run;
@@ -63,11 +91,15 @@ public class CompanyExportController {
     boolean complete = false;
     String problem = "abgebrochen";
     try (run) {
-      response.setContentType("application/zip");
+      boolean encrypted = password != null;
+      response.setContentType(encrypted ? "application/octet-stream" : "application/zip");
       response.setHeader(
           HttpHeaders.CONTENT_DISPOSITION,
-          "attachment; filename=\"Billery-Firmenexport_" + LocalDate.now() + ".zip\"");
-      exports.writeTo(run, response.getOutputStream());
+          "attachment; filename=\"Billery-Firmenexport_"
+              + LocalDate.now()
+              + (encrypted ? ".zip.enc" : ".zip")
+              + "\"");
+      exports.writeTo(run, response.getOutputStream(), password);
       complete = true;
     } catch (ExportLimitException e) {
       problem = e.getMessage();

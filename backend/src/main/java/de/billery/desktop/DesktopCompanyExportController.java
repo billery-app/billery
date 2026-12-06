@@ -52,8 +52,17 @@ public class DesktopCompanyExportController {
    * Body of the request.
    *
    * @param directory the absolute folder the ZIP is written into
+   * @param password the password the export is encrypted with (empty or null: none)
    */
-  public record FolderRequest(String directory) {}
+  public record FolderRequest(String directory, String password) {
+
+    /**
+     * @param directory the absolute folder the ZIP is written into
+     */
+    public FolderRequest(String directory) {
+      this(directory, null);
+    }
+  }
 
   /**
    * Writes the company export into the folder.
