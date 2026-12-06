@@ -106,6 +106,8 @@ npx tauri dev            # dev run; window opens at http://127.0.0.1:8080
 - A new tenant table needs `tenant_id`, composite foreign keys and row-level security without
   `FORCE` ([`multi-tenancy.md`](./docs/architecture/multi-tenancy.md)); repositories never
   mention `tenant_id`.
+- A new table of the company goes into `CompanyFormat.TABLES` (the company export, #17 / #76,
+  [`company-export.md`](./docs/reference/company-export.md)); `CompanyExportTest` fails otherwise.
 - `LOAD_DEMO_DATA=true` only for development: `dummies.sql` also seeds number counters.
 
 **Documents and templates (GoBD)**

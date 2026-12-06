@@ -668,7 +668,10 @@
       "GOBD_EXPORT_REFUSED": "GoBD-Export abgelehnt",
       "GOBD_EXPORTED": "GoBD-Export",
       "LEGAL_ACCEPTED": "AGB und AV-Vertrag akzeptiert",
-      "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert"
+      "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert",
+      "COMPANY_EXPORT_REQUESTED": "Firmen-Export angefordert",
+      "COMPANY_EXPORT_REFUSED": "Firmen-Export abgelehnt",
+      "COMPANY_EXPORTED": "Firmen-Export"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1874,5 +1877,14 @@
       "docs": "Dokumentation von Billery (GitHub)",
       "procedure": "Vorlage für Ihre Verfahrensdokumentation (GoBD)"
     }
+  },
+  "companyExport": {
+    "heading": "Firmen-Export",
+    "description": "Alle Daten Ihrer Firma in einer Datei: Stammdaten, Dokumente mit ihrem ausgestellten Stand, Zahlungen, Historie, Vorlagen, Einstellungen und hochgeladene Dateien. Damit sichern Sie Ihre Firma oder ziehen sie in eine andere Billery-Installation um (Desktop, Server oder Cloud). Passwörter von Mail-Konten sind nicht enthalten.",
+    "download": "Firmen-Export herunterladen",
+    "toFolder": "Firmen-Export in Ordner speichern",
+    "exporting": "Wird exportiert …",
+    "incomplete": "Der Export ist unterwegs abgebrochen und wurde nicht gespeichert. Bitte erneut versuchen.",
+    "failed": "Der Firmen-Export ist fehlgeschlagen: {reason}"
   }
 }

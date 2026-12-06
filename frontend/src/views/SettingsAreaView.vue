@@ -13,7 +13,7 @@
 import { findArea } from '../utils/settingsAreas.js'
 import AccountSettings from '../components/AccountSettings.vue'
 import BackupSettings from '../components/BackupSettings.vue'
-import GobdExportSettings from '../components/GobdExportSettings.vue'
+import ExportSettings from '../components/ExportSettings.vue'
 import HelpSettings from '../components/HelpSettings.vue'
 import LanguageSettings from '../components/LanguageSettings.vue'
 import LegalSettings from '../components/LegalSettings.vue'
@@ -27,7 +27,7 @@ const COMPONENTS = {
   account: AccountSettings,
   team: TeamSettings,
   numbers: NumberPrefixSettings,
-  export: GobdExportSettings,
+  export: ExportSettings,
   backup: BackupSettings,
   mail: MailSettings,
   language: LanguageSettings,

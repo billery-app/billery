@@ -16,9 +16,7 @@ import de.billery.repository.PaymentRepository;
 import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
-import de.billery.tenant.CurrentTenant;
 import java.io.BufferedWriter;
-import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -30,7 +28,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,12 +38,6 @@ import java.util.zip.ZipOutputStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.TransactionTimedOutException;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Data export for a tax audit (Datenzugriff nach §147 Abs. 6 AO, "Z3"): every issued invoice and
@@ -83,18 +74,11 @@ public class GobdExportService {
   private final DocumentStrategyRegistry registry = new DocumentStrategyRegistry();
   private final EInvoiceService eInvoiceService;
   private final DocumentPdfService documentPdfService;
-  private final CurrentTenant currentTenant;
-  private final PlatformTransactionManager transactionManager;
-
-  /** The tenants with an export under way; guarded by {@code this}. */
-  private final Set<Integer> exportingTenants = new HashSet<>();
+  private final ExportRuns runs;
 
   private int maxDocuments = 10_000;
   private int maxDocumentsWithFiles = 5_000;
-  private long maxOutputBytes = 1024L * 1024 * 1024;
   private int maxPeriodDays = 3_660;
-  private int maxConcurrentExports = 2;
-  private Duration maxDuration = Duration.ofMinutes(30);
 
   /**
    * Creates the service.
@@ -105,8 +89,7 @@ public class GobdExportService {
    * @param customerRepository reads the customer master data
    * @param eInvoiceService produces the XRechnung of each document
    * @param documentPdfService renders the PDF of each document (ZUGFeRD where possible)
-   * @param currentTenant whose export it is (one at a time per tenant)
-   * @param transactions whose transaction manager holds one database snapshot per export
+   * @param runs slots, snapshot, export lock and the shared limits of every streamed export
    */
   public GobdExportService(
       InvoiceRepository invoiceRepository,
@@ -115,16 +98,14 @@ public class GobdExportService {
       CustomerRepository customerRepository,
       EInvoiceService eInvoiceService,
       DocumentPdfService documentPdfService,
-      CurrentTenant currentTenant,
-      TransactionTemplate transactions) {
+      ExportRuns runs) {
     this.invoiceRepository = invoiceRepository;
     this.paymentRepository = paymentRepository;
     this.historyRepository = historyRepository;
     this.customerRepository = customerRepository;
     this.eInvoiceService = eInvoiceService;
     this.documentPdfService = documentPdfService;
-    this.currentTenant = currentTenant;
-    this.transactionManager = transactions.getTransactionManager();
+    this.runs = runs;
   }
 
   /**
@@ -155,10 +136,9 @@ public class GobdExportService {
       @Value("${export.max-duration-minutes:30}") int maxDurationMinutes) {
     this.maxDocuments = maxDocuments;
     this.maxDocumentsWithFiles = maxDocumentsWithFiles;
-    this.maxOutputBytes = maxOutputBytes;
     this.maxPeriodDays = maxPeriodDays;
-    this.maxConcurrentExports = maxConcurrentExports;
-    this.maxDuration = Duration.ofMinutes(maxDurationMinutes);
+    // the limits every streamed export shares (the company export too)
+    runs.configure(maxOutputBytes, maxConcurrentExports, Duration.ofMinutes(maxDurationMinutes));
   }
 
   /**
@@ -168,7 +148,7 @@ public class GobdExportService {
    * @param maxDuration longest time one export may take from {@link #prepare} on, transfer included
    */
   public void limitDuration(Duration maxDuration) {
-    this.maxDuration = maxDuration;
+    runs.limitDuration(maxDuration);
   }
 
   /**
@@ -191,72 +171,15 @@ public class GobdExportService {
     if (from.plusDays(maxPeriodDays).isBefore(to)) {
       throw new ExportLimitException(ErrorCode.EXPORT_PERIOD_TOO_LONG.with("max", maxPeriodDays));
     }
-    int tenant = takeSlot();
-    long deadline = System.nanoTime() + maxDuration.toNanos();
-    TransactionStatus snapshot;
+    ZipExportRun run = runs.start("GoBD export");
     try {
-      snapshot = transactionManager.getTransaction(snapshotDefinition(maxDuration));
-    } catch (RuntimeException e) {
-      releaseSlot(tenant);
-      throw e;
-    }
-    try {
-      if (!invoiceRepository.tryLockForExport(tenant)) {
-        throw new ExportBusyException(ErrorCode.EXPORT_ALREADY_RUNNING.with());
-      }
       List<Invoice> documents = documentsIn(from, to);
       checkDocumentCount(documents.size(), includeDocuments);
-      return new PreparedExport(tenant, snapshot, deadline, from, to, includeDocuments, documents);
+      return new PreparedExport(run, from, to, includeDocuments, documents);
     } catch (RuntimeException e) {
-      end(snapshot, tenant);
+      run.close();
       throw e;
     }
-  }
-
-  /** Ends the export's snapshot (it only read; this also frees the export lock) and its slot. */
-  private void end(TransactionStatus snapshot, int tenant) {
-    try {
-      if (!snapshot.isCompleted()) {
-        transactionManager.rollback(snapshot);
-      }
-    } finally {
-      releaseSlot(tenant);
-    }
-  }
-
-  /**
-   * The export's transaction: read-only, {@code REPEATABLE READ} (one snapshot for every table and
-   * file) and with the export's time limit as timeout, so every query gets the remaining time as
-   * its query timeout and none can hold the snapshot past the deadline.
-   */
-  private static TransactionDefinition snapshotDefinition(Duration maxDuration) {
-    DefaultTransactionDefinition definition = new DefaultTransactionDefinition();
-    definition.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
-    definition.setReadOnly(true);
-    definition.setTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, maxDuration.toSeconds())));
-    definition.setName("GoBD export");
-    return definition;
-  }
-
-  /** The refusal when the export took longer than allowed. */
-  static ExportLimitException tooLong() {
-    return new ExportLimitException(ErrorCode.EXPORT_TOO_SLOW.with());
-  }
-
-  private synchronized int takeSlot() {
-    int tenant = currentTenant.tenantId();
-    if (exportingTenants.contains(tenant)) {
-      throw new ExportBusyException(ErrorCode.EXPORT_ALREADY_RUNNING.with());
-    }
-    if (exportingTenants.size() >= maxConcurrentExports) {
-      throw new ExportBusyException(ErrorCode.EXPORT_TOO_MANY.with());
-    }
-    exportingTenants.add(tenant);
-    return tenant;
-  }
-
-  private synchronized void releaseSlot(int tenant) {
-    exportingTenants.remove(tenant);
   }
 
   /**
@@ -264,27 +187,19 @@ public class GobdExportService {
    * the ZIP: only one document's files and one chunk of rows are in memory at a time.
    */
   public final class PreparedExport implements AutoCloseable {
-    private final int tenant;
-    private final TransactionStatus snapshot;
-    private final long deadline;
+    private final ZipExportRun run;
     private final LocalDate from;
     private final LocalDate to;
     private final boolean includeDocuments;
     private final List<Invoice> documents;
-    private ExportSender sender;
-    private boolean closed;
 
     private PreparedExport(
-        int tenant,
-        TransactionStatus snapshot,
-        long deadline,
+        ZipExportRun run,
         LocalDate from,
         LocalDate to,
         boolean includeDocuments,
         List<Invoice> documents) {
-      this.tenant = tenant;
-      this.snapshot = snapshot;
-      this.deadline = deadline;
+      this.run = run;
       this.from = from;
       this.to = to;
       this.includeDocuments = includeDocuments;
@@ -311,34 +226,15 @@ public class GobdExportService {
      *     allowed (it breaks off)
      */
     public void writeTo(OutputStream out) throws IOException {
-      if (sender != null || closed) {
-        throw new IllegalStateException("An export is written once");
-      }
-      sender = new ExportSender(out, deadline);
-      CuttableStream guard = new CuttableStream(sender, maxOutputBytes, deadline);
-      // Closing releases the deflater; it does not close out.
-      try (ZipOutputStream zip = new ZipOutputStream(guard, StandardCharsets.UTF_8)) {
-        boolean complete = false;
-        try {
-          withinTimeLimit(
-              () -> {
-                writeTables(zip, documents);
-                put(zip, "index.xml", GobdIndex.xml(from, to).getBytes(StandardCharsets.UTF_8));
-                if (includeDocuments) {
-                  addDocuments(zip, documents);
-                }
-                zip.finish();
-              });
-          complete = true;
-        } finally {
-          if (!complete) {
-            guard.cut(); // before the close: no central directory reaches the client
-          }
-        }
-      }
-      // Everything is read: give the snapshot and its connection back before the transfer ends.
-      transactionManager.rollback(snapshot);
-      sender.finish();
+      run.writeTo(
+          out,
+          zip -> {
+            writeTables(zip, documents);
+            put(zip, "index.xml", GobdIndex.xml(from, to).getBytes(StandardCharsets.UTF_8));
+            if (includeDocuments) {
+              addDocuments(zip, documents);
+            }
+          });
     }
 
     /**
@@ -346,19 +242,8 @@ public class GobdExportService {
      * is done with the client's stream (once). Call it on the thread that prepared the export.
      */
     @Override
-    // The sender outlives writeTo on purpose: it is closed only after the snapshot and the slot.
-    @SuppressWarnings("PMD.UseTryWithResources")
     public void close() {
-      if (!closed) {
-        closed = true;
-        try {
-          end(snapshot, tenant);
-        } finally {
-          if (sender != null) {
-            sender.close();
-          }
-        }
-      }
+      run.close();
     }
   }
 
@@ -644,26 +529,6 @@ public class GobdExportService {
     }
   }
 
-  /**
-   * Runs the export's work, presenting the end of its snapshot's time (a query after the deadline)
-   * like every other overrun of the time limit.
-   */
-  private static <T extends Exception> void withinTimeLimit(ThrowingRunnable<T> work) throws T {
-    try {
-      work.run();
-    } catch (TransactionTimedOutException e) {
-      ExportLimitException tooLong = tooLong();
-      tooLong.initCause(e);
-      throw tooLong;
-    }
-  }
-
-  /** A piece of work that may throw a checked exception. */
-  @FunctionalInterface
-  private interface ThrowingRunnable<T extends Exception> {
-    void run() throws T;
-  }
-
   private static void addItems(
       Writer out, String number, List<InvoiceItem> items, String parent, AtomicInteger counter)
       throws IOException {
@@ -731,69 +596,5 @@ public class GobdExportService {
     zip.putNextEntry(new ZipEntry(name));
     zip.write(content);
     zip.closeEntry();
-  }
-
-  /**
-   * Passes the ZIP to the client until {@link #cut()}; from then on it drops every byte, so closing
-   * the ZIP after a failure releases its resources without completing the archive. Refuses to send
-   * more than the output limit and anything after the deadline. Never closes the client's stream
-   * (the container does).
-   */
-  private static final class CuttableStream extends FilterOutputStream {
-    private final long limit;
-    private final long deadline;
-    private long sent;
-    private boolean dropping;
-
-    private CuttableStream(OutputStream out, long limit, long deadline) {
-      super(out);
-      this.limit = limit;
-      this.deadline = deadline;
-    }
-
-    private void count(long bytes) {
-      if (System.nanoTime() - deadline > 0) {
-        dropping = true;
-        throw tooLong();
-      }
-      sent += bytes;
-      if (sent > limit) {
-        dropping = true;
-        throw new ExportLimitException(
-            ErrorCode.EXPORT_TOO_LARGE.with("max", limit / (1024 * 1024)));
-      }
-    }
-
-    private void cut() {
-      dropping = true;
-    }
-
-    @Override
-    public void write(int b) throws IOException {
-      if (!dropping) {
-        count(1);
-        out.write(b);
-      }
-    }
-
-    @Override
-    public void write(byte[] b, int off, int len) throws IOException {
-      if (!dropping) {
-        count(len);
-        out.write(b, off, len);
-      }
-    }
-
-    @Override
-    public void flush() throws IOException {
-      if (!dropping) {
-        out.flush();
-      }
-    }
-
-    @Override
-    public void close() {
-      // the container closes the response stream
-    }
   }
 }

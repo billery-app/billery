@@ -27,7 +27,7 @@
 |------|----------|-------|
 | Business data of a tenant | company master data (`owner`), customers, catalog (articles, services, equipment), documents with lines, periods, payments and history, templates, number series, settings | the PostgreSQL database, every row tagged with its `tenant_id` |
 | Uploaded files | logos used in templates | the upload directory of the backend, one directory per tenant: `<upload dir>/<tenant id>/` (the `uploads` volume in the kit), or with `BILLERY_FILES_STORE=s3` a private bucket, prefix `<tenant id>/` |
-| Team data of a tenant | members and roles (`tenant_member`), invitations with the invited address (`tenant_invitation`), the administration log with addresses and roles and the GoBD exports (each request before any data goes out, then its refusal or the sent export with period, number of documents, with or without files, complete or broken off; who), the acceptance of the terms and the AV-Vertrag (which versions, who, when) and the notices about new versions (`tenant_audit`) | the database |
+| Team data of a tenant | members and roles (`tenant_member`), invitations with the invited address (`tenant_invitation`), the administration log with addresses and roles and the GoBD exports and company exports (each request before any data goes out, then its refusal or the sent export, for GoBD with period, number of documents, with or without files; complete or broken off; who), the acceptance of the terms and the AV-Vertrag (which versions, who, when) and the notices about new versions (`tenant_audit`) | the database |
 | Sign-ins | per user, company and session at the identity provider: time, the company, the source IP address and a SHA-256 of issuer, subject and the session's `auth_time` / `sid` (never a token) (`sign_in_log`). **Only the operator reads them**; the application can only insert, and the companies' owners and administrators do not see them | the database, 90 days |
 | Accounts | e-mail address, display name, creation time, interface language and whether the introductory tour was seen (`app_user`); the provider's issuer and subject per sign-in identity (`user_identity`) | the database, not tenant-specific: one person can belong to several companies |
 | Credentials | passwords, second factors, social logins, sign-in times | **only at the identity provider.** The application stores no password and keeps the access token in the browser's memory only |
@@ -92,9 +92,13 @@ Every member of a tenant, whatever the role, can export in the application:
   The ZIP is streamed while it is produced. One export holds at most 10 000 documents, 5 000 when
   the files are included, and 1 GiB; larger archives are exported year by year. Limits: [`../reference/env-vars.md`](../reference/env-vars.md).
 - Each document as **PDF** and each invoice as **XRechnung**.
+- **Company export** (owner only, `GET /api/company/export`, #17 / #76): every table of the company
+  as JSON Lines plus the uploaded files it refers to, in the documented format
+  [`../reference/company-export.md`](../reference/company-export.md), so the company can move to
+  another installation. Mail passwords and the team data stay behind. Recorded in the administration
+  log like the GoBD export (`COMPANY_EXPORT_REQUESTED`, `COMPANY_EXPORTED` / `_REFUSED`).
 
-**Not in any export:** the templates and logos, the catalog (articles, services, equipment), the
-settings and number series, the member list and the administration log. They are visible in the
+**Not in any export:** the member list and the administration log. They are visible in the
 application as long as the tenant exists. The operator does not produce exports by hand from the
 database; a customer who lost access is helped by restoring a member, not by a dump.
 

@@ -243,7 +243,7 @@ final class ExportSender extends OutputStream {
   /** The deadline passed: nothing more goes to the client. */
   private ExportLimitException tooLate() {
     dropping = true;
-    return GobdExportService.tooLong();
+    return ZipExportRun.tooLong();
   }
 
   /** The producer was interrupted: keeps the flag, drops the rest and reports it as I/O failure. */
