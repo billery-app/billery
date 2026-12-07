@@ -109,17 +109,7 @@
           <p>{{ doc.notes }}</p>
         </div>
 
-        <details v-if="history.length" class="history-section">
-          <summary>{{ $t('view.history', { count: history.length }) }}</summary>
-          <ol class="history-list">
-            <li v-for="h in history" :key="h.id" class="history-entry">
-              <time class="history-date" :datetime="h.actionDate">{{ formatDateTime(h.actionDate) }}</time>
-              <span class="history-action">{{ historyLabel(h.action) }}</span>
-              <span class="history-details">{{ historyDetails(h) }}</span>
-              <span v-if="h.performedByName" class="history-actor">{{ h.performedByName }}</span>
-            </li>
-          </ol>
-        </details>
+        <DocumentHistory :entries="history" :document-type-id="doc.documentTypeId" />
       </div>
 
       <!--
@@ -277,7 +267,7 @@
 </template>
 
 <script setup>
-import { formatCurrency, formatDate, formatDateTime, formatNumber } from '../utils/format.ts'
+import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
 import invoiceAPI from '../services/invoiceService.js'
@@ -287,6 +277,7 @@ import { isInvoice, isCreditNote } from '../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../utils/vat.ts'
 import SendMailModal from './SendMailModal.vue'
 import DocumentPayments from './DocumentPayments.vue'
+import DocumentHistory from './DocumentHistory.vue'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { localToday } from '../utils/dates.ts'
 import { activeRole, isSaas, session } from '../services/session.js'
@@ -415,29 +406,6 @@ const openAmount = computed(() => {
   const open = (doc.value.grossAmount || 0) - (doc.value.paidAmount || 0)
   return Math.max(0, Math.round(open * 100) / 100)
 })
-
-/** The actions of the document history; their names are in the message files (`view.historyActions`). */
-const HISTORY_ACTIONS = ['CREATED', 'UPDATED', 'ISSUED', 'STATUS_CHANGED', 'PAYMENT_RECORDED', 'PAYMENT_REVERSED', 'CANCELLED', 'MAIL_SENT']
-
-/**
- * The German name of a history action; an action this version does not know never shows its key.
- * @param {string} action - `document_history.action`
- * @returns {string} - the label
- */
-function historyLabel(action) {
-  return HISTORY_ACTIONS.includes(action) ? t(`view.historyActions.${action}`) : t('team.audit.other')
-}
-
-/**
- * The details of a history entry. Entries are never rewritten (GoBD), so older status changes still
- * hold only the id of the new status (`Status 3`); those are shown with the status name.
- * @param {{notes: ?string}} entry - the history entry
- * @returns {?string} - the text to show, empty if there is none
- */
-function historyDetails(entry) {
-  const legacyStatus = /^Status (\d+)$/.exec(entry.notes || '')
-  return legacyStatus ? statusText(doc.value.documentTypeId, Number(legacyStatus[1])) : entry.notes
-}
 
 /** Today in the user's time zone (not the UTC day). */
 function today() {
@@ -984,68 +952,6 @@ async function cloneDocument() {
   margin: 8px 0 0;
   font-size: 0.85em;
   color: var(--color-text-muted);
-}
-
-.history-section {
-  margin-bottom: 24px;
-}
-
-.history-section summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--color-text-strong);
-}
-
-.history-list {
-  list-style: none;
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  font-size: 0.9em;
-}
-
-.history-entry {
-  position: relative;
-  display: grid;
-  grid-template-columns: 10em 10em minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) 0 var(--space-1) var(--space-4);
-  border-left: 2px solid var(--color-border);
-}
-
-.history-entry::before {
-  content: '';
-  position: absolute;
-  left: -5px;
-  top: 0.7em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-}
-
-.history-date {
-  color: var(--color-text-muted);
-}
-
-.history-action {
-  font-weight: 600;
-  color: var(--color-text-strong);
-}
-
-.history-actor {
-  color: var(--color-text-muted);
-}
-
-.history-details {
-  color: var(--color-text);
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 760px) {
-  .history-entry {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
 }
 
 .items-section {

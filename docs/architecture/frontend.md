@@ -279,41 +279,11 @@ restores the captured scale. Moving between fields preserves that baseline.
 Editable controls in the document and line-item editors use a 16px font at
 widths up to 800px, avoiding iOS Safari's common automatic focus-zoom trigger;
 the viewport reset handling remains as a fallback for browser-specific zoom.
-
-### Mobile keyboard zoom diagnostics
-
-In the Vite development build, append `?keyboardZoomDebug=1` (for example,
-`/invoices?keyboardZoomDebug=1`) and open the document editor to show the
-keyboard-zoom panel. It reports the live visual viewport, focus baseline, and
-viewport metadata. **Start simulation**, **Keyboard open**, and **Keyboard
-close** feed synthetic viewport heights through the same keyboard detection
-and reset handler used by real viewport resize events. When the browser exposes
-the VirtualKeyboard API, its `geometrychange` event directly confirms keyboard
-open/close; the visual-viewport resize handler is the fallback and waits for
-viewport expansion to settle before requesting a reset. This verifies that the
-application detects the close and requests a reset. The temporary scale
-constraint remains in place for 600ms before the original viewport metadata is
-restored, allowing time for iOS Safari to apply the change. This does not emulate
-the browser's native on-screen keyboard or prove that a particular mobile
-browser honors the viewport metadata change.
-
-The same opt-in panel buffers up to 250 diagnostic events in memory. It records
-the keyboard/focus/resize/reset handler names and timings, browser and screen
-dimensions, visual viewport scale and offsets, active control type and rendered
-rect/font size, document/editor region rects and scroll sizes, VirtualKeyboard
-API availability/geometry, and viewport metadata. It never reads form values,
-invoice/customer data, or identifiers. Nothing is sent until **Send
-diagnostics** is tapped. That button posts the bounded, sanitized log to the
-same-origin Vite development server at `/__keyboard-zoom-logs`. The server
-appends each complete session as one JSON line to
-`frontend/logs/keyboard-zoom-diagnostics.jsonl` and prints only the file path
-and event count to the terminal. This log directory is git-ignored. To test
-from an iPhone on the same network, run `npm run dev -- --host 0.0.0.0`, open
-the Vite server's LAN address with `?keyboardZoomDebug=1`, reproduce the
-keyboard close, then tap **Send diagnostics**. Upload or share the logfile
-instead of copying the large terminal output. The receiver rejects cross-origin
-requests and payloads larger than 128 KiB. The panel and receiver are
-development-only and are absent from production builds.
+That handling is `composables/useMobileKeyboardZoom.ts`: it detects the keyboard
+by the VirtualKeyboard API's `geometrychange` where available, otherwise by the
+visual viewport shrinking and growing again by 100px (a close counts once it
+settled for 160ms), and pins the viewport meta to the captured scale for 600ms
+before restoring the app's settings, so pinch zoom stays available.
 
 ## Router
 
@@ -708,6 +678,11 @@ rows:
   `role="menuitem"`): it opens upward, focuses the first entry, the arrow
   keys, Home and End move, Escape closes it with the focus back on the
   button, a click outside closes it.
+- **History:** `DocumentHistory.vue` lists the entries (date, action, details,
+  in SaaS the user); an action's label comes from `view.historyActions.<ACTION>`
+  if the message files have it, otherwise "Sonstige Änderung", so a new action
+  (such as `IMPORTED`, #76) needs only its texts. Older status entries holding
+  `Status <id>` show the status name.
 - **Payments:** the table is `DocumentPayments.vue` (shows, strikes through
   reversals, emits `reverse`); the view asks and reverses. "Bezahlt" with one
   click lives outside the view: `QuickPayButton.vue` (shown only for an

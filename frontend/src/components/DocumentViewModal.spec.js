@@ -433,6 +433,12 @@ describe('DocumentViewModal — history', () => {
     expect(rows[0].get('.history-action').text()).toBe('Per E-Mail gesendet')
   })
 
+  it('names a document taken over from a company export (#76)', async () => {
+    const rows = await openWithHistory([entry(1, 'IMPORTED', 'Aus einem Firmen-Export übernommen')])
+
+    expect(rows[0].get('.history-action').text()).toBe('Aus Firmen-Export übernommen')
+  })
+
   it('never shows the key of an unknown action', async () => {
     const rows = await openWithHistory([entry(1, 'SOMETHING_NEW', null)])
 
