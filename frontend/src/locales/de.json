@@ -1055,7 +1055,8 @@
       "PAYMENT_RECORDED": "Zahlung erfasst",
       "PAYMENT_REVERSED": "Zahlung storniert",
       "CANCELLED": "Storniert",
-      "MAIL_SENT": "Per E-Mail gesendet"
+      "MAIL_SENT": "Per E-Mail gesendet",
+      "IMPORTED": "Aus Firmen-Export übernommen"
     }
   },
   "docForm": {

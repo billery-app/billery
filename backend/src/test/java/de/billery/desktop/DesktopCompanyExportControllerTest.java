@@ -79,6 +79,18 @@ class DesktopCompanyExportControllerTest {
     }
   }
 
+  @Test
+  void aPasswordEncryptsTheExportInTheFolder() throws Exception {
+    var response =
+        controller.exportToFolder(
+            "fenster",
+            new DesktopCompanyExportController.FolderRequest(folder.toString(), "geheim"));
+    Path file = written(response.getBody());
+    assertTrue(file.getFileName().toString().endsWith(".zip.enc"), file.toString());
+    byte[] head = java.util.Arrays.copyOf(Files.readAllBytes(file), 8);
+    assertTrue(de.billery.portability.ExportCipher.isEncrypted(head), "encrypted, not a plain ZIP");
+  }
+
   private static Path written(Object body) {
     return Path.of((String) ((Map<?, ?>) body).get("path"));
   }

@@ -3,6 +3,7 @@ package de.billery.portability;
 import com.fasterxml.jackson.databind.JsonNode;
 import de.billery.api.error.ErrorCode;
 import de.billery.repository.CompanyImportRepository;
+import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.UserSettingsRepository;
 import de.billery.service.BadRequestException;
 import de.billery.service.DocumentStateException;
@@ -27,12 +28,18 @@ import org.springframework.transaction.support.TransactionTemplate;
  * set once that row exists ({@link ImportIds}). Issued documents keep their number, frozen HTML and
  * party snapshot; only the addresses of uploaded files inside them are rewritten to this
  * installation's storage. The number series come along, so no number is ever given twice.
+ *
+ * <p>The checksums of the export protect against damage, not against an export someone wrote by
+ * hand: no installation can prove what another one did. So every imported document gets an {@code
+ * IMPORTED} entry in its history, and the administration log records the import (SaaS): what came
+ * from elsewhere stays recognisable, in the application and in the GoBD export.
  */
 @Service
 public class CompanyImportService {
 
   private final CompanyImportRepository rows;
   private final UserSettingsRepository settings;
+  private final DocumentHistoryRepository history;
   private final FileStorage storage;
   private final TransactionTemplate transactions;
   private final long maxBytes;
@@ -40,6 +47,7 @@ public class CompanyImportService {
   /**
    * @param rows writes the tables
    * @param settings the company settings and the numbering lock
+   * @param history marks every imported document as imported
    * @param storage where the uploaded files go
    * @param transactions one transaction for the whole import
    * @param maxBytes the largest export accepted ({@code company-import.max-bytes})
@@ -47,11 +55,13 @@ public class CompanyImportService {
   public CompanyImportService(
       CompanyImportRepository rows,
       UserSettingsRepository settings,
+      DocumentHistoryRepository history,
       FileStorage storage,
       TransactionTemplate transactions,
       @Value("${company-import.max-bytes:209715200}") long maxBytes) {
     this.rows = rows;
     this.settings = settings;
+    this.history = history;
     this.storage = storage;
     this.transactions = transactions;
     this.maxBytes = maxBytes;
@@ -164,6 +174,12 @@ public class CompanyImportService {
     ids.resolveLater(
         rows::setReference,
         detail -> new BadRequestException(ErrorCode.COMPANY_IMPORT_DAMAGED.with("detail", detail)));
+    // Provenance, not proof: another installation made these documents. The entry (by the
+    // importing user, now) says so in each document's history and in the GoBD export.
+    String note = "Aus einem Firmen-Export übernommen (" + archive.source() + ")";
+    for (int document : ids.newIds("invoice")) {
+      history.log(document, DocumentHistoryRepository.ACTION_IMPORTED, note);
+    }
     return new Report(counts, 0, List.copyOf(skipped));
   }
 

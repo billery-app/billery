@@ -65,6 +65,14 @@ final class ImportIds {
     return values;
   }
 
+  /**
+   * @param table a table
+   * @return the new ids of its imported rows
+   */
+  java.util.Collection<Integer> newIds(String table) {
+    return ids.getOrDefault(table, Map.of()).values();
+  }
+
   /** Records the new id of the row {@link #prepare} was last called for. */
   void inserted(String table, Object oldId, int newId) {
     int old = asInt(oldId);

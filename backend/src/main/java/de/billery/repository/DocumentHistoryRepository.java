@@ -43,6 +43,12 @@ public class DocumentHistoryRepository extends BaseRepository {
   /** The document was sent to the customer by mail (recipients, subject, account, attachments). */
   public static final String ACTION_MAIL_SENT = "MAIL_SENT";
 
+  /**
+   * The document came from a company export (#76): its number, state and earlier history were made
+   * by another installation; this entry says so (source version and export time in the notes).
+   */
+  public static final String ACTION_IMPORTED = "IMPORTED";
+
   /** Maps a {@code document_history} row. */
   private static final RowMapper<DocumentHistoryEntry> ENTRY_MAPPER =
       (rs, rowNum) ->

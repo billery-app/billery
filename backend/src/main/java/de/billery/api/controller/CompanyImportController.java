@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompanyImportController {
 
   /** Header with the password of an encrypted export, Base64 of its UTF-8 bytes. */
-  public static final String PASSWORD_HEADER = "X-Billery-Password";
+  public static final String UNLOCK_HEADER = "X-Billery-Password";
 
   private final CompanyImportService imports;
   private final AuditTrail auditTrail;
@@ -56,7 +56,7 @@ public class CompanyImportController {
    */
   @PostMapping("/api/company/import")
   public CompanyImportService.Report importCompany(
-      @RequestHeader(value = PASSWORD_HEADER, required = false) String password,
+      @RequestHeader(value = UNLOCK_HEADER, required = false) String password,
       HttpServletRequest request)
       throws IOException {
     access.requireOwner();

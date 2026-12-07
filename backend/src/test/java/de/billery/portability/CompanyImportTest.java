@@ -121,6 +121,11 @@ class CompanyImportTest {
     assertEquals(
         invoice.getId(), credit.getCancelsInvoiceId(), "the credit note cancels the moved invoice");
     assertFalse(invoice.getRenderedHtml().isEmpty(), "the frozen snapshot moved along");
+    var entries = TestWiring.historyRepository().findByInvoiceId(invoice.getId());
+    assertEquals(
+        "IMPORTED",
+        entries.get(entries.size() - 1).action(),
+        "what came from elsewhere stays recognisable");
 
     var payments = TestWiring.paymentRepository().findByInvoiceId(invoice.getId());
     assertEquals(2, payments.size());

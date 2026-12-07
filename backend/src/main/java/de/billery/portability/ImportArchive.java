@@ -41,7 +41,14 @@ final class ImportArchive implements AutoCloseable {
 
   static final long MAX_TABLE = 2L * 1024 * 1024 * 1024;
 
-  private static final ObjectMapper JSON = new ObjectMapper();
+  /** The longest table row (one JSON line) the import reads; a frozen document is far smaller. */
+  static final int MAX_LINE = 16 * 1024 * 1024;
+
+  /** Decimals stay exact even when a crafted export writes them as JSON numbers. */
+  private static final ObjectMapper JSON =
+      new ObjectMapper()
+          .enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+
   private static final byte[] ZIP = {'P', 'K', 3, 4};
 
   private final Path temp;
@@ -203,13 +210,39 @@ final class ImportArchive implements AutoCloseable {
       try (BufferedReader lines =
           new BufferedReader(
               new InputStreamReader(zip.getInputStream(file), StandardCharsets.UTF_8))) {
-        for (String line = lines.readLine(); line != null; line = lines.readLine()) {
+        for (String line = nextLine(lines); line != null; line = nextLine(lines)) {
           if (!line.isBlank()) {
             row.accept(JSON.readValue(line, LinkedHashMap.class));
           }
         }
       }
     }
+  }
+
+  /**
+   * @return where the export came from, for the history of the imported documents: the Billery
+   *     version that wrote it and when
+   */
+  String source() {
+    return "Billery "
+        + manifest.path("appVersion").asText("?")
+        + ", Export vom "
+        + manifest.path("createdAt").asText("?");
+  }
+
+  /** One line, at most {@link #MAX_LINE} characters (a longer one is refused, never buffered). */
+  private static String nextLine(BufferedReader in) throws IOException {
+    StringBuilder line = new StringBuilder();
+    for (int c = in.read(); c >= 0; c = in.read()) {
+      if (c == '\n') {
+        return line.toString();
+      }
+      if (line.length() >= MAX_LINE) {
+        throw damaged("a table row is longer than " + MAX_LINE / (1024 * 1024) + " MB", null);
+      }
+      line.append((char) c);
+    }
+    return line.isEmpty() ? null : line.toString();
   }
 
   /**

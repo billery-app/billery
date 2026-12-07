@@ -209,6 +209,7 @@ public final class TestWiring {
     return new de.billery.portability.CompanyImportService(
         new de.billery.repository.CompanyImportRepository(jdbcClient()),
         settingsRepository(),
+        historyRepository(),
         storage,
         transactions(),
         200L * 1024 * 1024);

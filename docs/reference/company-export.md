@@ -147,6 +147,17 @@ The import runs in this order:
    - company settings are merged; the number series come along, so the next number continues after
      the moved documents and no number is given twice.
 
+Every imported document then gets an `IMPORTED` entry in its history (by the importing user, at
+the time of the import, naming the source version and the export time).
+
+**Provenance, not proof.** The checksums protect against damage, not against an export written by
+hand: no installation can prove what another one did. The `IMPORTED` entry keeps the origin visible
+in the application and in the GoBD export (`historie.csv`), and the Verfahrensdokumentation tells
+the business to keep the export file.
+
+**Limits:** one table row (a JSON line) is read up to 16 MB, never buffered beyond that.
+Decimals written as JSON numbers stay exact (`BigDecimal`).
+
 The answer lists the rows per table, the files the export marked missing, and the skipped columns.
 Files stored before a failing transaction stay unused in the storage.
 

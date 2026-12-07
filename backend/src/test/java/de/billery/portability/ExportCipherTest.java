@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.Arrays;
-import java.util.Random;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +26,7 @@ class ExportCipherTest {
   @BeforeAll
   static void encryptOnce() throws IOException {
     plain = new byte[2 * ExportCipher.CHUNK + 12_345];
-    new Random(7).nextBytes(plain);
+    new SecureRandom().nextBytes(plain);
     sealed = encrypt(plain);
   }
 

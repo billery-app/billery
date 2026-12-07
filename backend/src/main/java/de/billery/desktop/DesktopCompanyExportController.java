@@ -95,12 +95,20 @@ public class DesktopCompanyExportController {
       auditTrail.companyExportRefused(e.getMessage());
       throw e;
     }
+    char[] password =
+        request.password() == null || request.password().isEmpty()
+            ? null
+            : request.password().toCharArray();
+    String name = "Billery-Firmenexport_" + LocalDate.now();
     Path target;
     boolean complete = false;
     try (run) {
       target =
           ExportFolder.write(
-              folder, "Billery-Firmenexport_" + LocalDate.now(), out -> exports.writeTo(run, out));
+              folder,
+              name,
+              password == null ? ".zip" : ".zip.enc",
+              out -> exports.writeTo(run, out, password));
       complete = true;
     } finally {
       auditTrail.companyExportFinished(complete ? null : "abgebrochen");
