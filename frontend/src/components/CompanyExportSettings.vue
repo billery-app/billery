@@ -3,6 +3,17 @@
     <div class="card export-panel">
       <h3 class="export-heading">{{ $t('companyExport.heading') }}</h3>
       <p class="export-description">{{ $t('companyExport.description') }}</p>
+      <div class="export-password">
+        <label>
+          {{ $t('companyExport.password') }}
+          <input v-model="password" type="password" autocomplete="new-password" class="form-control" data-testid="company-export-password" />
+        </label>
+        <label v-if="password">
+          {{ $t('companyExport.passwordRepeat') }}
+          <input v-model="repeat" type="password" autocomplete="new-password" class="form-control" data-testid="company-export-repeat" />
+        </label>
+        <p class="export-hint">{{ $t('companyExport.passwordHint') }}</p>
+      </div>
       <div>
         <button class="btn btn-secondary" :disabled="exporting" data-testid="company-export-button" @click="run">
           {{ exporting ? $t('companyExport.exporting') : (desktop ? $t('companyExport.toFolder') : $t('companyExport.download')) }}
@@ -40,9 +51,15 @@ const allowed = computed(() => !isSaas() || activeRole() === 'OWNER')
 const exporting = ref(false)
 const error = ref('')
 const savedPath = ref('')
+const password = ref('')
+const repeat = ref('')
 let lastFolder: string | undefined
 
 async function run(): Promise<void> {
+  if (password.value && password.value !== repeat.value) {
+    error.value = t('companyExport.passwordMismatch')
+    return
+  }
   exporting.value = true
   error.value = ''
   savedPath.value = ''
@@ -51,15 +68,17 @@ async function run(): Promise<void> {
       const folder = await pickFolder(lastFolder, t('gobd.chooseFolder'))
       if (!folder) return
       lastFolder = folder
-      savedPath.value = await props.api.toFolder(folder)
+      savedPath.value = await props.api.toFolder(folder, password.value)
       return
     }
-    const zip = await props.api.download()
-    if (!(await isCompleteZip(zip))) {
+    const file = await props.api.download(password.value)
+    // an unencrypted export must end with its ZIP directory; an encrypted one is checked when it
+    // is opened (its last chunk is sealed only when the export was complete)
+    if (!password.value && !(await isCompleteZip(file))) {
       error.value = t('companyExport.incomplete')
       return
     }
-    saveBlob(zip, `Billery-Firmenexport_${localToday()}.zip`)
+    saveBlob(file, `Billery-Firmenexport_${localToday()}${password.value ? '.zip.enc' : '.zip'}`)
   } catch (err) {
     error.value = t('companyExport.failed', { reason: (err as Error).message })
   } finally {
@@ -72,6 +91,9 @@ async function run(): Promise<void> {
 .export-heading { margin: 0 0 var(--space-2); font-size: 1rem; }
 .export-description { margin: 0 0 12px; color: var(--color-text-muted); font-size: 0.95em; }
 .export-error { color: var(--color-danger); margin: 10px 0 0; }
+.export-password { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: flex-end; margin-bottom: var(--space-3); }
+.export-password label { display: flex; flex-direction: column; gap: var(--space-1); }
+.export-hint { flex-basis: 100%; margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
 .export-saved {
   display: flex;
   flex-wrap: wrap;

@@ -69,6 +69,9 @@ public class TenantAuditLog {
   /** A company export was sent (complete or broken off). */
   public static final String COMPANY_EXPORTED = "COMPANY_EXPORTED";
 
+  /** A company export was taken over into the company (#76). */
+  public static final String COMPANY_IMPORTED = "COMPANY_IMPORTED";
+
   /** How many entries {@link #list()} returns at most, newest first. */
   static final int MAX_ENTRIES = 200;
 

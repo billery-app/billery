@@ -1,0 +1,86 @@
+package de.billery.saas;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Moving a company inside the SaaS (#76), over HTTP against PostgreSQL: the owner exports company A
+ * and imports it into a new, empty company B. B then holds A's data with logo addresses of its own
+ * (signed for B); A is unchanged; a second import into B is refused.
+ */
+class SaasCompanyMoveTest extends SaasApiTestBase {
+
+  @Test
+  void anOwnerMovesACompanyIntoANewOne() throws Exception {
+    String owner = token(idpA, "move-owner", "move@example.com");
+    int a = created(owner, "Umzug Alt GmbH");
+    String logo = upload(owner, a, PNG).json().get("url").asText();
+    assertEquals(
+        200,
+        call(
+                "POST",
+                "/api/owners",
+                owner,
+                a,
+                "{\"firstName\":\"Mia\",\"lastName\":\"Umzug\",\"companyName\":\"Umzug Alt GmbH\","
+                    + "\"logoUrl\":\""
+                    + logo
+                    + "\"}")
+            .status());
+    assertEquals(
+        200,
+        call(
+                "POST",
+                "/api/customers",
+                owner,
+                a,
+                "{\"firstName\":\"Kunde\",\"lastName\":\"Umzugstest\",\"postalCode\":\"1\","
+                    + "\"city\":\"O\",\"street\":\"W\",\"houseNumber\":1}")
+            .status());
+
+    HttpResponse<byte[]> export = request("GET", "/api/company/export", owner, a, null);
+    assertEquals(200, export.statusCode());
+
+    int b = created(owner, "Umzug Neu GmbH");
+    HttpResponse<byte[]> imported = request("POST", "/api/company/import", owner, b, export.body());
+    assertEquals(200, imported.statusCode(), new String(imported.body()));
+
+    assertTrue(get("/api/customers/page?page=0&size=20", owner, b).body().contains("Umzugstest"));
+    String moved = get("/api/owners/primary", owner, b).json().get("logoUrl").asText();
+    assertTrue(moved.startsWith("/uploads/" + b + "/"), moved);
+    assertArrayEquals(PNG, fetch("http://localhost:" + port + moved).body(), "B's own copy");
+    assertEquals(logo, get("/api/owners/primary", owner, a).json().get("logoUrl").asText());
+
+    assertEquals(409, request("POST", "/api/company/import", owner, b, export.body()).statusCode());
+  }
+
+  private int created(String token, String name) throws Exception {
+    Reply reply = call("POST", "/api/tenants", token, null, "{\"name\":\"" + name + "\"}");
+    assertEquals(201, reply.status(), reply.body());
+    return reply.json().get("tenantId").asInt();
+  }
+
+  private HttpResponse<byte[]> request(
+      String method, String path, String token, int tenant, byte[] body) throws Exception {
+    String origin = "http://localhost:" + port;
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create(origin + path))
+            .header("Origin", origin)
+            .header("Authorization", "Bearer " + token)
+            .header("X-Tenant-Id", Integer.toString(tenant))
+            .header("Content-Type", "application/octet-stream");
+    request.method(
+        method,
+        body == null
+            ? HttpRequest.BodyPublishers.noBody()
+            : HttpRequest.BodyPublishers.ofByteArray(body));
+    return java.net.http.HttpClient.newHttpClient()
+        .send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+  }
+}

@@ -1,0 +1,249 @@
+package de.billery.portability;
+
+import static de.billery.TestMoney.bd;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.billery.TestFixtures;
+import de.billery.TestWiring;
+import de.billery.api.dto.StatusChangeRequest;
+import de.billery.data.InvoiceTemplate;
+import de.billery.data.Owner;
+import de.billery.data.TestDatabase;
+import de.billery.data.TestDatabaseConfig;
+import de.billery.service.BadRequestException;
+import de.billery.service.DocumentStateException;
+import de.billery.service.ZipExportRun;
+import de.billery.storage.LocalFileStorage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Moving a company (#76): export, empty database, import, and the company is the same. */
+@TestDatabase
+class CompanyImportTest {
+
+  @TempDir Path uploads;
+
+  private LocalFileStorage storage;
+  private CompanyImportService imports;
+  private String invoiceNumber;
+  private String creditNoteNumber;
+
+  @BeforeEach
+  void company() throws Exception {
+    storage = new LocalFileStorage(uploads);
+    imports = TestWiring.companyImportService(storage);
+    String logo = "http://127.0.0.1:8080" + storage.save(new byte[] {7, 7, 7}, "png");
+    InvoiceTemplate template = new InvoiceTemplate();
+    template.setName("Rechnung");
+    template.setDocumentTypeId(1);
+    template.setDefault(true);
+    template.setBlocks(
+        "[{\"id\":\"h\",\"type\":\"header\",\"order\":0,\"data\":{\"logoUrl\":\""
+            + logo
+            + "\"},\"config\":{}},{\"id\":\"t\",\"type\":\"totals\",\"order\":1,\"data\":{},\"config\":{}}]");
+    TestWiring.templateRepository().save(template);
+    Owner owner = TestFixtures.owner();
+    owner.setLogoUrl(logo);
+    TestWiring.ownerRepository().save(owner);
+    int customer = TestWiring.customerRepository().save(TestFixtures.customer()).getId();
+    var invoices = TestWiring.invoiceController();
+    var line = TestFixtures.line("Beratung", bd(2), bd(100.5)).build();
+    int invoice =
+        invoices.createInvoice(TestFixtures.invoiceDto(customer).items(List.of(line)).build()).id();
+    invoices.updateInvoiceStatus(invoice, new StatusChangeRequest(2, null, null));
+    var payment =
+        TestWiring.lifecycleService()
+            .recordPayment(invoice, LocalDate.now(), bd(50), "Überweisung", "", "");
+    TestWiring.lifecycleService().reversePayment(invoice, payment.id());
+    var credit = TestWiring.lifecycleService().cancel(invoice);
+    int offer =
+        invoices
+            .createInvoice(
+                TestFixtures.invoiceDto(customer).documentTypeId(2).items(List.of(line)).build())
+            .id();
+    int converted =
+        invoices.createInvoice(TestFixtures.invoiceDto(customer).items(List.of(line)).build()).id();
+    // the offer points at an invoice written after it: a reference the import sets later
+    TestWiring.invoiceRepository().setConvertedToInvoiceId(offer, converted);
+    TestWiring.settingsRepository().updateSetting("prefix_offer", "ANG");
+    invoiceNumber = TestWiring.invoiceRepository().findById(invoice).getDocumentNumber();
+    creditNoteNumber = TestWiring.invoiceRepository().findById(credit.getId()).getDocumentNumber();
+  }
+
+  private byte[] export(String password) throws IOException {
+    CompanyExportService service =
+        TestWiring.companyExportService(storage, TestWiring.exportRuns());
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (ZipExportRun run = service.prepare()) {
+      service.writeTo(run, out, password == null ? null : password.toCharArray());
+    }
+    return out.toByteArray();
+  }
+
+  private CompanyImportService.Report importInto(byte[] export, String password)
+      throws IOException {
+    return imports.importCompany(
+        new ByteArrayInputStream(export), password == null ? null : password.toCharArray());
+  }
+
+  @Test
+  void aMovedCompanyIsTheSameCompany() throws Exception {
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+
+    CompanyImportService.Report report = importInto(export, null);
+
+    assertEquals(4, report.rows().get("invoice"), report.toString());
+    assertEquals(2, report.rows().get("payment"));
+    var all = TestWiring.invoiceRepository().findAll();
+    var invoice =
+        all.stream()
+            .filter(i -> invoiceNumber.equals(i.getDocumentNumber()))
+            .findFirst()
+            .orElseThrow();
+    var credit =
+        all.stream()
+            .filter(i -> creditNoteNumber.equals(i.getDocumentNumber()))
+            .findFirst()
+            .orElseThrow();
+    assertEquals(
+        invoice.getId(), credit.getCancelsInvoiceId(), "the credit note cancels the moved invoice");
+    assertFalse(invoice.getRenderedHtml().isEmpty(), "the frozen snapshot moved along");
+    var entries = TestWiring.historyRepository().findByInvoiceId(invoice.getId());
+    assertEquals(
+        "IMPORTED",
+        entries.get(entries.size() - 1).action(),
+        "what came from elsewhere stays recognisable");
+
+    var payments = TestWiring.paymentRepository().findByInvoiceId(invoice.getId());
+    assertEquals(2, payments.size());
+    assertEquals(payments.get(0).id(), payments.get(1).reversesPaymentId());
+
+    var offer = all.stream().filter(i -> i.getDocumentTypeId() == 2).findFirst().orElseThrow();
+    var target = TestWiring.invoiceRepository().findById(offer.getConvertedToInvoiceId());
+    assertEquals(1, target.getDocumentTypeId(), "a reference to a later row is set afterwards");
+
+    Owner owner = TestWiring.ownerRepository().findOwner();
+    assertTrue(owner.getLogoUrl().startsWith("/uploads/"), owner.getLogoUrl());
+    assertArrayEquals(new byte[] {7, 7, 7}, storage.read(owner.getLogoUrl()).orElseThrow());
+    String blocks = TestWiring.templateRepository().findAll().get(0).getBlocks();
+    assertTrue(blocks.contains(owner.getLogoUrl()), "the template names the moved logo");
+    assertEquals("ANG", TestWiring.settingsRepository().getPrefixForDocumentType(2));
+    // numbering goes on after the moved documents: no number twice
+    String next = TestWiring.documentNumberService().generateDocumentNumber(1);
+    assertNotEquals(invoiceNumber, next);
+    assertTrue(next.compareTo(invoiceNumber) > 0, next + " after " + invoiceNumber);
+  }
+
+  @Test
+  void anAddressOfAFileTheExportLacksIsDropped() throws Exception {
+    try (var files = java.nio.file.Files.list(uploads)) {
+      for (Path file : files.toList()) {
+        java.nio.file.Files.delete(file); // the logo is gone before the export
+      }
+    }
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+
+    assertEquals(1, importInto(export, null).missingFiles());
+
+    String logo = TestWiring.ownerRepository().findOwner().getLogoUrl();
+    assertTrue(logo == null || logo.isEmpty(), "no link back to the old installation: " + logo);
+    String blocks = TestWiring.templateRepository().findAll().get(0).getBlocks();
+    assertFalse(blocks.contains("/uploads/"), blocks);
+  }
+
+  @Test
+  void aFailedImportLeavesNoFilesBehind() throws Exception {
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+    long before = fileCount();
+    org.springframework.transaction.support.TransactionTemplate failing =
+        new org.springframework.transaction.support.TransactionTemplate() {
+          @Override
+          public <T> T execute(
+              org.springframework.transaction.support.TransactionCallback<T> action) {
+            return TestWiring.transactions()
+                .execute(
+                    status -> {
+                      action.doInTransaction(status);
+                      throw new IllegalStateException("the commit failed");
+                    });
+          }
+        };
+    CompanyImportService broken =
+        new CompanyImportService(
+            new de.billery.repository.CompanyImportRepository(TestWiring.jdbcClient()),
+            TestWiring.settingsRepository(),
+            TestWiring.historyRepository(),
+            storage,
+            failing,
+            200L * 1024 * 1024);
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> broken.importCompany(new ByteArrayInputStream(export), null));
+
+    assertEquals(before, fileCount(), "the moved logo was removed again");
+    assertTrue(TestWiring.invoiceRepository().findAll().isEmpty());
+  }
+
+  private long fileCount() throws IOException {
+    try (var files = java.nio.file.Files.list(uploads)) {
+      return files.count();
+    }
+  }
+
+  @Test
+  void onlyAnEmptyCompanyTakesAnExportOver() throws Exception {
+    byte[] export = export(null);
+    assertThrows(DocumentStateException.class, () -> importInto(export, null));
+    assertEquals(4, TestWiring.invoiceRepository().findAll().size(), "nothing was added");
+  }
+
+  @Test
+  void anEncryptedExportNeedsItsPassword() throws Exception {
+    byte[] export = export("geheim 123");
+    TestDatabaseConfig.clearData();
+    assertEquals("companyImport.passwordRequired", code(() -> importInto(export, null)));
+    assertEquals("companyImport.wrongPassword", code(() -> importInto(export, "falsch")));
+    assertEquals(4, importInto(export, "geheim 123").rows().get("invoice"));
+  }
+
+  @Test
+  void aDamagedOrForeignFileIsRefusedBeforeAnythingIsWritten() throws Exception {
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+    byte[] altered = export.clone();
+    altered[altered.length / 3] ^= 0x40;
+    String damaged = code(() -> importInto(altered, null));
+    assertTrue(
+        damaged.equals("companyImport.damaged") || damaged.equals("companyImport.notAnExport"),
+        damaged);
+    assertEquals(
+        "companyImport.notAnExport", code(() -> importInto("keine Datei".getBytes(), null)));
+    assertTrue(TestWiring.invoiceRepository().findAll().isEmpty());
+  }
+
+  private static String code(ThrowingCall call) {
+    BadRequestException refused = assertThrows(BadRequestException.class, call::run);
+    return refused.userMessage().code().code();
+  }
+
+  @FunctionalInterface
+  private interface ThrowingCall {
+    void run() throws Exception;
+  }
+}

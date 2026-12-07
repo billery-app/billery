@@ -39,4 +39,9 @@ public class NoAuditTrail implements AuditTrail {
   public void companyExportFinished(String problem) {
     // one user: nothing to record
   }
+
+  @Override
+  public void companyImported(String summary) {
+    // one user: nothing to record
+  }
 }

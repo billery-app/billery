@@ -10,3 +10,5 @@ a6618cc6ab0cf526173e7964e732314a57e843f3:frontend/src/services/desktopToken.spec
 # Throw-away test passwords in commit c077e04 of PR #40 (the test builds them at run time since):
 c077e040db570458fdaed38b50e2e894b6140feb:backend/src/saas-test/java/de/billery/saas/db/ManagedDatabaseTest.java:hashicorp-tf-password:46
 c077e040db570458fdaed38b50e2e894b6140feb:backend/src/saas-test/java/de/billery/saas/db/ManagedDatabaseTest.java:hashicorp-tf-password:47
+# The name of a request header ("X-Billery-Password"), not a password; renamed to UNLOCK_HEADER since (PR #101):
+093ca9da2e7a945aa726fe02a01d7ac955317f58:backend/src/main/java/de/billery/api/controller/CompanyImportController.java:hashicorp-tf-password:30

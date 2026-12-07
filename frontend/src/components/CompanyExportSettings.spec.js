@@ -50,9 +50,25 @@ describe('CompanyExportSettings (#17, #76)', () => {
     const wrapper = mount(CompanyExportSettings, { props: { api } })
     await wrapper.get('[data-testid="company-export-button"]').trigger('click')
     await flushPromises()
-    expect(api.toFolder).toHaveBeenCalledWith('/home/erika/Sicherungen')
+    expect(api.toFolder).toHaveBeenCalledWith('/home/erika/Sicherungen', '')
     expect(api.download).not.toHaveBeenCalled()
     expect(wrapper.get('[data-testid="company-export-saved"]').text()).toContain('Billery-Firmenexport.zip')
+  })
+
+  it('encrypts with a confirmed password and names the file accordingly', async () => {
+    const api = { download: vi.fn().mockResolvedValue(new Blob(['BLRYENC1...'])), toFolder: vi.fn() }
+    const wrapper = mount(CompanyExportSettings, { props: { api } })
+    await wrapper.get('[data-testid="company-export-password"]').setValue('geheim')
+    await wrapper.get('[data-testid="company-export-repeat"]').setValue('geheimer')
+    await wrapper.get('[data-testid="company-export-button"]').trigger('click')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Die Passwörter stimmen nicht überein.')
+    expect(api.download).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-testid="company-export-repeat"]').setValue('geheim')
+    await wrapper.get('[data-testid="company-export-button"]').trigger('click')
+    await flushPromises()
+    expect(api.download).toHaveBeenCalledWith('geheim')
+    expect(saveBlob.mock.calls[0][1]).toMatch(/\.zip\.enc$/)
   })
 
   it('is only offered to the owner in SaaS', () => {

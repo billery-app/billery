@@ -1,4 +1,5 @@
 548 src/main/java/de/billery/api/controller/InvoiceController.java
+308 src/main/java/de/billery/api/error/ErrorCode.java
 372 src/main/java/de/billery/data/Invoice.java
 381 src/main/java/de/billery/desktop/BackupArchive.java
 500 src/main/java/de/billery/desktop/DesktopBackupService.java

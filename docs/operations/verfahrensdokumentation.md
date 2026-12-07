@@ -94,6 +94,20 @@ Verlassen von Mitgliedern, Anlegen und Schließen des Unternehmens) stehen mit
 Zeitpunkt, ausführendem Benutzer und Betroffenem in einem eigenen Protokoll
 (Einstellungen → Team & Zugriff, für Inhaber und Administratoren).
 
+**Übernommene Belege.** Ein Unternehmen kann mit dem Firmen-Export von einer
+Billery-Installation in eine andere umziehen (Desktop, eigener Server, SaaS;
+Einstellungen → Daten & Export). Die Übernahme ist nur in ein leeres
+Unternehmen möglich. Belege behalten dabei Nummer, eingefrorenen Stand,
+Zahlungen und ihr Änderungsprotokoll; nur die Adressen hochgeladener Logos im
+eingefrorenen Stand werden auf den neuen Speicherort umgeschrieben. Jeder
+übernommene Beleg erhält im Änderungsprotokoll den Eintrag „Aus
+Firmen-Export übernommen“ mit der Billery-Version und dem Zeitpunkt des
+Exports. Was vor diesem Eintrag steht, hat die frühere Installation
+protokolliert: Billery kann nicht prüfen, ob eine Export-Datei unverändert aus
+einer anderen Installation stammt (ihre Prüfsummen schützen nur vor
+Beschädigung). Das Unternehmen bewahrt die Export-Datei daher auf und hält den
+Umzug in Teil 2 fest.
+
 Die Anwendung kann Protokolleinträge nur anlegen und lesen, nicht ändern; das
 setzt die Datenbank über Berechtigungen durch. Das ist **kein**
 manipulationssicheres Protokoll: Der Betreiber der Datenbank kann Einträge

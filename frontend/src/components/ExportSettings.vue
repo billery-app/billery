@@ -2,14 +2,19 @@
   <div class="export-settings">
     <GobdExportSettings />
     <CompanyExportSettings />
+    <CompanyImportSettings />
   </div>
 </template>
 
 <script setup lang="ts">
 import GobdExportSettings from './GobdExportSettings.vue'
 import CompanyExportSettings from './CompanyExportSettings.vue'
+import CompanyImportSettings from './CompanyImportSettings.vue'
 
-/** Settings → Daten & Export: the GoBD export for the tax audit and the company export (#17, #76). */
+/**
+ * Settings → Daten & Export: the GoBD export for the tax audit, and the company export and its
+ * import (#17, #76).
+ */
 </script>
 
 <style scoped>

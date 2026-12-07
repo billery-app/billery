@@ -671,7 +671,8 @@
       "LEGAL_NOTIFIED": "Told about new contract documents",
       "COMPANY_EXPORT_REQUESTED": "Company export requested",
       "COMPANY_EXPORT_REFUSED": "Company export refused",
-      "COMPANY_EXPORTED": "Company export"
+      "COMPANY_EXPORTED": "Company export",
+      "COMPANY_IMPORTED": "Company export imported"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1054,7 +1055,8 @@
       "PAYMENT_RECORDED": "Payment recorded",
       "PAYMENT_REVERSED": "Payment reversed",
       "CANCELLED": "Cancelled",
-      "MAIL_SENT": "Sent by email"
+      "MAIL_SENT": "Sent by email",
+      "IMPORTED": "Taken over from a company export"
     }
   },
   "docForm": {
@@ -1786,6 +1788,15 @@
       "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
       "inUse": "Documents of another type already carry the prefix “{prefix}”; a number could be given twice.",
       "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _."
+    },
+    "companyImport": {
+      "damaged": "The company export is damaged or incomplete ({detail}).",
+      "notAnExport": "The file is not a Billery company export.",
+      "notEmpty": "The company already holds data. A company export is only taken over into an empty company.",
+      "passwordRequired": "The company export is encrypted. Please enter its password.",
+      "tooLarge": "The company export is larger than the {max} MB this installation accepts.",
+      "unknownVersion": "This company export has format {version}; this version of Billery reads format {supported}. Please update Billery.",
+      "wrongPassword": "The password is wrong or the file was altered."
     }
   },
   "upload": {
@@ -1885,6 +1896,20 @@
     "toFolder": "Save company export to a folder",
     "exporting": "Exporting …",
     "incomplete": "The export broke off on the way and was not saved. Please try again.",
-    "failed": "The company export failed: {reason}"
+    "failed": "The company export failed: {reason}",
+    "password": "Password (optional)",
+    "passwordRepeat": "Repeat password",
+    "passwordHint": "With a password the export is encrypted (AES-256). It cannot be opened without the password, which is stored nowhere.",
+    "passwordMismatch": "The passwords do not match."
+  },
+  "companyImport": {
+    "heading": "Take a company over",
+    "description": "Takes a company export over into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
+    "password": "Password of the export",
+    "import": "Take the company over",
+    "importing": "Taking over …",
+    "confirm": "Take the company export over into this company now? Billery reloads afterwards.",
+    "done": "Taken over: {documents} documents, {customers} customers. Billery is reloading …",
+    "failed": "Taking the company over failed: {reason}"
   }
 }

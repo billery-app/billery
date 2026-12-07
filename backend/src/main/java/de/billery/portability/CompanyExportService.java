@@ -76,7 +76,27 @@ public class CompanyExportService {
    * @throws IOException if writing fails
    */
   public void writeTo(ZipExportRun run, OutputStream out) throws IOException {
-    run.writeTo(out, this::write);
+    writeTo(run, out, null);
+  }
+
+  /**
+   * Writes the export, encrypted with the password when one is given ({@link ExportCipher}: the
+   * last chunk is sealed only when the ZIP is complete, so a cut-off export cannot be opened).
+   *
+   * @param run from {@link #prepare()}
+   * @param out where the export goes
+   * @param password the password, null or empty for an unencrypted ZIP
+   * @throws IOException if writing fails
+   */
+  @SuppressWarnings("PMD.UseVarargs") // a password, not a list of arguments
+  public void writeTo(ZipExportRun run, OutputStream out, char[] password) throws IOException {
+    if (password == null || password.length == 0) {
+      run.writeTo(out, this::write);
+      return;
+    }
+    ExportCipher.Sealing sealed = ExportCipher.encrypting(out, password);
+    run.writeTo(sealed, this::write);
+    sealed.finish();
   }
 
   private void write(ZipOutputStream zip) throws IOException {

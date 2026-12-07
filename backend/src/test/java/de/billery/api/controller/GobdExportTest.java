@@ -284,6 +284,11 @@ class GobdExportTest {
     }
 
     @Override
+    public void companyImported(String summary) {
+      // not part of this test
+    }
+
+    @Override
     public void gobdExportRequested(LocalDate from, LocalDate to, boolean withFiles) {
       if (failRequests) {
         throw new IllegalStateException("audit log unavailable");

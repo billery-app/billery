@@ -71,4 +71,9 @@ public class TenantAuditTrail implements AuditTrail {
         TenantAuditLog.COMPANY_EXPORTED,
         problem == null ? "vollständig" : "abgebrochen: " + problem);
   }
+
+  @Override
+  public void companyImported(String summary) {
+    log.record(TenantAuditLog.COMPANY_IMPORTED, summary);
+  }
 }

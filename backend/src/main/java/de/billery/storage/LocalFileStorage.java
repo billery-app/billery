@@ -37,7 +37,7 @@ public class LocalFileStorage implements FileStorage {
   @Override
   public String save(byte[] content, String extension) throws IOException {
     Files.createDirectories(directory);
-    String name = UUID.randomUUID() + "." + extension;
+    String name = UUID.randomUUID() + "." + FileStorage.safeExtension(extension);
     Files.write(directory.resolve(name), content);
     return "/uploads/" + name;
   }
@@ -46,5 +46,13 @@ public class LocalFileStorage implements FileStorage {
   public Optional<byte[]> read(String uri) throws IOException {
     Path file = RestrictedUserAgent.resolveUpload(directory, uri);
     return file == null ? Optional.empty() : Optional.of(Files.readAllBytes(file));
+  }
+
+  @Override
+  public void delete(String uri) throws IOException {
+    Path file = RestrictedUserAgent.resolveUpload(directory, uri);
+    if (file != null) {
+      Files.deleteIfExists(file);
+    }
   }
 }

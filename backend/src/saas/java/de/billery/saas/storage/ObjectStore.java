@@ -32,4 +32,12 @@ public interface ObjectStore {
    * @throws IOException if the store cannot be read (unreachable, refused)
    */
   Optional<InputStream> open(String key) throws IOException;
+
+  /**
+   * Deletes an object; a missing one is no error.
+   *
+   * @param key {@code <tenantId>/<name>}
+   * @throws IOException if the store cannot be written
+   */
+  void delete(String key) throws IOException;
 }

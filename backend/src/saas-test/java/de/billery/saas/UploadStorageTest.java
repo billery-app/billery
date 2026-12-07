@@ -124,6 +124,26 @@ class UploadStorageTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("stores")
+  void deletingRemovesOnlyAFileOfTheActiveTenant(String kind, Function<Path, ObjectStore> store)
+      throws Exception {
+    TenantFileStorage storage = storage(store.apply(dir));
+    TenantContext.set(2, "other");
+    String foreign = storage.save(PNG, "png");
+    TenantContext.set(1, "user");
+    String own = storage.save(PNG, "png");
+
+    storage.delete(foreign);
+    storage.delete("/uploads/1/..");
+    storage.delete(own);
+
+    assertTrue(storage.read(own).isEmpty(), "the own file is gone");
+    storage.delete(own); // a second time is no error
+    TenantContext.set(2, "other");
+    assertArrayEquals(PNG, storage.read(foreign).orElseThrow(), "tenant 2's file stays");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("stores")
   void theRendererReadsOnlyFilesOfTheActiveTenant(String kind, Function<Path, ObjectStore> store)
       throws Exception {
     TenantFileStorage storage = storage(store.apply(dir));
