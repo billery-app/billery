@@ -158,7 +158,7 @@ final class ImportArchive implements AutoCloseable {
         || manifest.path("files").size() > MAX_FILES) {
       throw damaged("more tables or files than an export holds", null);
     }
-    long[] total = {0};
+    java.util.concurrent.atomic.AtomicLong total = new java.util.concurrent.atomic.AtomicLong();
     for (JsonNode table : manifest.path("tables")) {
       verify(zip, table.path("file").asText(), table.path("sha256").asText(), MAX_TABLE, total);
     }
@@ -176,7 +176,12 @@ final class ImportArchive implements AutoCloseable {
     return manifest;
   }
 
-  private static void verify(ZipFile zip, String name, String expected, long max, long[] total)
+  private static void verify(
+      ZipFile zip,
+      String name,
+      String expected,
+      long max,
+      java.util.concurrent.atomic.AtomicLong total)
       throws IOException {
     ZipEntry entry = name.isEmpty() ? null : zip.getEntry(name);
     if (entry == null) {
@@ -188,8 +193,7 @@ final class ImportArchive implements AutoCloseable {
       byte[] buffer = new byte[64 * 1024];
       for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
         read += n;
-        total[0] += n;
-        if (read > max || total[0] > MAX_TOTAL) {
+        if (read > max || total.addAndGet(n) > MAX_TOTAL) {
           throw damaged(name + " is too large", null);
         }
       }
