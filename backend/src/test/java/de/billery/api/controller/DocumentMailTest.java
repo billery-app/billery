@@ -12,7 +12,6 @@ import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.DocumentHistoryEntry;
-import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.data.TestDatabase;
 import de.billery.mail.CompanyMailSender;
@@ -63,14 +62,7 @@ class DocumentMailTest {
 
   @BeforeEach
   void fresh() throws Exception {
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(BLOCKS);
     saveOwner();
     invoices = TestWiring.invoiceController();
     customerId =
@@ -347,23 +339,9 @@ class DocumentMailTest {
   private static void saveOwner() {
     OwnerRepository owners = TestWiring.ownerRepository();
     owners.findAll().forEach(o -> owners.delete(o.getId()));
-    owners.save(
-        new Owner(
-            0,
-            "Erika",
-            "Muster",
-            "Muster & Partner",
-            "GmbH",
-            "12345",
-            "Ort",
-            "Weg",
-            1,
-            "",
-            "",
-            "",
-            "DE1",
-            "DE02120300000000202051",
-            false));
+    Owner owner = TestFixtures.owner();
+    owner.setCompanyName("Muster & Partner");
+    owners.save(owner);
   }
 
   private static final String BLOCKS =

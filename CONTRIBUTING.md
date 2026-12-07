@@ -31,11 +31,21 @@ described in [`SECURITY.md`](./SECURITY.md).
   throwaway PostgreSQL (`POSTGRES_TEST_URL`, `mvn -Psaas verify`). See
   [`docs/guides/testing.md`](./docs/guides/testing.md).
 - Add tests. A check that refuses something also needs a test showing that valid input still
-  passes.
+  passes, with a realistic input. If existing tests fail after your change and you edit them to
+  fit, first decide whether the change or the test is wrong.
+- **Exercise the change in the running app**, not only in unit tests: use the affected feature and
+  the ones next to it. A change that touches every request or response (filters, headers, error
+  handling, configuration, dependencies) can break any screen, so check the main flows (PDF
+  preview and download, import and export, saving a document). A green CI only proves what the
+  tests cover.
+- Look for what the change can break outside the diff: search for callers and consumers (frontend,
+  desktop shell, tests, docs).
+- State in the pull request what was verified and what was not.
 - Update the documentation in the same pull request when your change alters a documented fact
   (commands, environment variables, architecture). Stale docs are treated as a bug.
 - Keep pull requests focused, and push your fixes for one review round together. Each push
-  restarts every workflow, and the project's Actions minutes are limited.
+  restarts every workflow, and the project's Actions minutes are limited
+  ([CI budget](./docs/operations/ci.md#ci-budget)).
 
 ## What a pull request needs before merging
 

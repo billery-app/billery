@@ -1,27 +1,22 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.InvoiceDto;
-import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.InvoicePageDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
 import de.billery.api.error.UserMessage;
-import de.billery.data.Customer;
 import de.billery.data.DatabaseException;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceItem;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentStrategyRegistry;
 import de.billery.document.DocumentType;
 import de.billery.document.DocumentTypeStrategy;
 import de.billery.pdf.MissingConfigurationException;
-import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.DocumentNumberSeriesRepository;
 import de.billery.repository.InvoiceListQuery;
 import de.billery.repository.InvoiceRepository;
-import de.billery.repository.PaymentRepository;
 import de.billery.repository.UserSettingsRepository;
 import de.billery.service.ActorNames;
 import de.billery.service.DocumentNotFoundException;
@@ -33,14 +28,8 @@ import de.billery.service.InvalidStatusChangeException;
 import de.billery.service.InvoiceLifecycleService;
 import de.billery.statistics.InvoiceStatistics;
 import de.billery.statistics.InvoiceStatisticsService;
-import de.billery.tax.TaxTreatment;
-import de.billery.tax.VatBreakdown;
-import de.billery.tax.VatCalculator;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -58,8 +47,6 @@ import org.springframework.web.bind.annotation.*;
 public class InvoiceController {
 
   private final InvoiceRepository invoiceRepository;
-  private final CustomerRepository customerRepository;
-  private final PaymentRepository paymentRepository;
   private final DocumentHistoryRepository historyRepository;
   private final DocumentPdfService documentPdfService;
   private final DocumentService documentService;
@@ -70,6 +57,7 @@ public class InvoiceController {
   private final UserSettingsRepository settingsRepository;
   private final InvoiceStatisticsService statisticsService;
   private final ActorNames actorNames;
+  private final InvoiceDtoMapper dtos;
   private static final Logger logger = Logger.getLogger(InvoiceController.class.getName());
 
   /** Default page size of {@link #getInvoicePage}. */
@@ -97,8 +85,6 @@ public class InvoiceController {
    * Creates the controller.
    *
    * @param invoiceRepository the document repository
-   * @param customerRepository reads the customer names for the DTOs
-   * @param paymentRepository lists the payments of a document
    * @param historyRepository the audit trail
    * @param documentPdfService renders the PDF downloads (ZUGFeRD for issued invoices)
    * @param documentService creates, updates and clones documents
@@ -109,11 +95,10 @@ public class InvoiceController {
    * @param settingsRepository reads the number prefixes
    * @param statisticsService the statistics endpoint
    * @param actorNames names the users of history rows (SaaS); none in self-host
+   * @param dtos turns documents into the DTOs the SPA receives
    */
   public InvoiceController(
       InvoiceRepository invoiceRepository,
-      CustomerRepository customerRepository,
-      PaymentRepository paymentRepository,
       DocumentHistoryRepository historyRepository,
       DocumentPdfService documentPdfService,
       DocumentService documentService,
@@ -123,10 +108,9 @@ public class InvoiceController {
       DocumentNumberSeriesRepository seriesRepository,
       UserSettingsRepository settingsRepository,
       InvoiceStatisticsService statisticsService,
-      ActorNames actorNames) {
+      ActorNames actorNames,
+      InvoiceDtoMapper dtos) {
     this.invoiceRepository = invoiceRepository;
-    this.customerRepository = customerRepository;
-    this.paymentRepository = paymentRepository;
     this.historyRepository = historyRepository;
     this.documentPdfService = documentPdfService;
     this.documentService = documentService;
@@ -137,6 +121,7 @@ public class InvoiceController {
     this.settingsRepository = settingsRepository;
     this.statisticsService = statisticsService;
     this.actorNames = actorNames;
+    this.dtos = dtos;
   }
 
   /**
@@ -189,7 +174,7 @@ public class InvoiceController {
         invoiceRepository.findPage(query, page * size, size); // at most 10 000 × 200
     return ResponseEntity.ok(
         new InvoicePageDto(
-            convertPageToDto(invoices),
+            dtos.page(invoices),
             page,
             size,
             invoiceRepository.count(query),
@@ -255,7 +240,7 @@ public class InvoiceController {
     if (invoice == null) {
       return ResponseEntity.notFound().build();
     }
-    return ResponseEntity.ok(convertToDto(invoice));
+    return ResponseEntity.ok(dtos.one(invoice));
   }
 
   @GetMapping("/next-number")
@@ -270,15 +255,13 @@ public class InvoiceController {
 
   @GetMapping("/by-customer/{customerId}")
   public List<InvoiceDto> getInvoicesByCustomer(@PathVariable Integer customerId) {
-    return convertAllToDto(
-        invoiceRepository.findByCustomerId(customerId),
-        invoiceRepository.findItemsGroupedByInvoiceForCustomer(customerId));
+    return dtos.forCustomer(customerId);
   }
 
   @PostMapping
   public InvoiceDto createInvoice(@RequestBody InvoiceDto dto) {
     Invoice invoice = documentService.createDocument(dto);
-    return convertToDto(invoice);
+    return dtos.one(invoice);
   }
 
   @PutMapping("/{id}")
@@ -288,7 +271,7 @@ public class InvoiceController {
     if (updated == null) {
       return ResponseEntity.notFound().build();
     }
-    return ResponseEntity.ok(convertToDto(updated));
+    return ResponseEntity.ok(dtos.one(updated));
   }
 
   @PostMapping("/{id}/clone")
@@ -299,7 +282,7 @@ public class InvoiceController {
       if (cloned == null) {
         return ResponseEntity.notFound().build();
       }
-      return ResponseEntity.ok(convertToDto(cloned));
+      return ResponseEntity.ok(dtos.one(cloned));
     } catch (IllegalArgumentException e) {
       return ResponseEntity.badRequest().build();
     }
@@ -334,7 +317,7 @@ public class InvoiceController {
         invoice.getDocumentTypeId() == DocumentType.OFFER
             || invoice.getDocumentTypeId() == DocumentType.COST_CALCULATION;
     if (quote && newStatus == current) {
-      return ResponseEntity.ok(convertToDto(invoice));
+      return ResponseEntity.ok(dtos.one(invoice));
     }
     if (!strategy.isValidTransition(current, newStatus)) {
       if (quote) {
@@ -367,7 +350,7 @@ public class InvoiceController {
           DocumentHistoryRepository.ACTION_STATUS_CHANGED,
           DocumentStatus.transitionNote(current, newStatus));
     }
-    return ResponseEntity.ok(convertToDto(invoiceRepository.findById(id)));
+    return ResponseEntity.ok(dtos.one(invoiceRepository.findById(id)));
   }
 
   /** Explains a refused offer / cost calculation status change and names what is possible. */
@@ -407,7 +390,7 @@ public class InvoiceController {
    */
   @PostMapping("/{id}/cancel")
   public InvoiceDto cancelInvoice(@PathVariable Integer id) {
-    return convertToDto(lifecycleService.cancel(id));
+    return dtos.one(lifecycleService.cancel(id));
   }
 
   /**
@@ -528,205 +511,11 @@ public class InvoiceController {
     }
   }
 
-  /**
-   * Converts one document, loading its customer, items, payments and credit note individually. List
-   * endpoints use {@link #convertAllToDto} instead.
-   */
-  private InvoiceDto convertToDto(Invoice invoice) {
-    BigDecimal paidAmount =
-        hasPayments(invoice)
-            ? lifecycleService.paidAmount(invoice.getId())
-            : BigDecimal.ZERO.setScale(2);
-    return toDto(
-        invoice,
-        customerName(customerRepository.findById(invoice.getCustomerId())),
-        invoiceRepository.findItemsByInvoiceId(invoice.getId()),
-        paidAmount,
-        creditNoteIdOf(invoice));
-  }
-
-  /**
-   * Converts a list of documents with a fixed number of queries (customers, payment sums, credit
-   * notes; the items are passed in) instead of several queries per document — the document list has
-   * well over a thousand rows.
-   *
-   * @param invoices the documents to convert
-   * @param itemsByInvoice document id → root items, covering at least {@code invoices}
-   * @return the DTOs in the order of {@code invoices}
-   */
-  private List<InvoiceDto> convertAllToDto(
-      List<Invoice> invoices, Map<Integer, List<InvoiceItem>> itemsByInvoice) {
-    return convertAllToDto(
-        invoices,
-        itemsByInvoice,
-        customerRepository.findAll(),
-        paymentRepository.sumsByInvoice(),
-        invoiceRepository.findCreditNoteIdsByCancelledInvoice());
-  }
-
-  /**
-   * Converts one page of documents; every query is restricted to the page's documents and
-   * customers, so the cost depends on the page size, not on the number of stored documents.
-   */
-  private List<InvoiceDto> convertPageToDto(List<Invoice> invoices) {
-    List<Integer> ids = invoices.stream().map(Invoice::getId).toList();
-    List<Integer> customerIds = invoices.stream().map(Invoice::getCustomerId).distinct().toList();
-    return convertAllToDto(
-        invoices,
-        invoiceRepository.findItemsGroupedByInvoiceIds(ids),
-        customerRepository.findByIds(customerIds),
-        paymentRepository.sumsByInvoiceIds(ids),
-        invoiceRepository.findCreditNoteIdsForInvoices(ids));
-  }
-
-  /** The shared conversion; the callers decide how much related data to load. */
-  private List<InvoiceDto> convertAllToDto(
-      List<Invoice> invoices,
-      Map<Integer, List<InvoiceItem>> itemsByInvoice,
-      List<Customer> customers,
-      Map<Integer, BigDecimal> paidByInvoice,
-      Map<Integer, Integer> creditNotes) {
-    Map<Integer, String> customerNames = new HashMap<>();
-    for (Customer customer : customers) {
-      customerNames.put(customer.getId(), customerName(customer));
-    }
-    BigDecimal zero = BigDecimal.ZERO.setScale(2);
-
-    List<InvoiceDto> result = new ArrayList<>(invoices.size());
-    for (Invoice invoice : invoices) {
-      BigDecimal paidAmount =
-          hasPayments(invoice) ? paidByInvoice.getOrDefault(invoice.getId(), zero) : zero;
-      Integer cancelledBy = isCancelledInvoice(invoice) ? creditNotes.get(invoice.getId()) : null;
-      result.add(
-          toDto(
-              invoice,
-              customerNames.getOrDefault(invoice.getCustomerId(), ""),
-              itemsByInvoice.getOrDefault(invoice.getId(), List.of()),
-              paidAmount,
-              cancelledBy));
-    }
-    return result;
-  }
-
-  /** "First Last" of a customer, or {@code ""} when there is none. */
-  private static String customerName(Customer customer) {
-    if (customer == null) {
-      return "";
-    }
-    String firstName = customer.getFirstName() != null ? customer.getFirstName() : "";
-    String lastName = customer.getLastName() != null ? customer.getLastName() : "";
-    return firstName + " " + lastName;
-  }
-
-  /** Only issued invoice types carry payments; drafts and offers always show 0. */
-  private static boolean hasPayments(Invoice invoice) {
-    return DocumentType.isInvoice(invoice.getDocumentTypeId())
-        && invoice.getDocumentStatusId() != DocumentStatus.DRAFT;
-  }
-
-  /** Only a cancelled invoice type can have a credit note pointing at it. */
-  private static boolean isCancelledInvoice(Invoice invoice) {
-    return invoice.getDocumentStatusId() == DocumentStatus.CANCELLED
-        && DocumentType.isInvoice(invoice.getDocumentTypeId());
-  }
-
-  /** Builds the DTO from a document and its already loaded related data. */
-  private InvoiceDto toDto(
-      Invoice invoice,
-      String customerName,
-      List<InvoiceItem> items,
-      BigDecimal paidAmount,
-      Integer cancelledBy) {
-    List<InvoiceItemDto> itemDtos = convertItemsToDto(items);
-
-    LocalDate invoiceDate =
-        invoice.getInvoiceDate() != null && !invoice.getInvoiceDate().isEmpty()
-            ? LocalDate.parse(invoice.getInvoiceDate())
-            : null;
-    LocalDate dueDate =
-        invoice.getDueDate() != null && !invoice.getDueDate().isEmpty()
-            ? LocalDate.parse(invoice.getDueDate())
-            : null;
-    LocalDate workStartDate =
-        invoice.getWorkStartDate() != null && !invoice.getWorkStartDate().isEmpty()
-            ? LocalDate.parse(invoice.getWorkStartDate())
-            : null;
-    LocalDate workEndDate =
-        invoice.getWorkEndDate() != null && !invoice.getWorkEndDate().isEmpty()
-            ? LocalDate.parse(invoice.getWorkEndDate())
-            : null;
-    TaxTreatment treatment = TaxTreatment.parse(invoice.getTaxTreatment());
-    VatBreakdown vat = VatCalculator.calculate(items, treatment);
-
-    return new InvoiceDto(
-        invoice.getId(),
-        invoice.getCustomerId(),
-        customerName,
-        invoice.getFormattedInvoiceNumber(),
-        invoice.getDocumentStatusId(),
-        invoiceDate,
-        dueDate,
-        vat.net(),
-        invoice.getTaxRate(),
-        vat.tax(),
-        vat.gross(),
-        invoice.getPaidDateAsLocalDate(),
-        invoice.getNotes(),
-        invoice.getDocumentTypeId(),
-        itemDtos,
-        invoice.isArchived(),
-        workStartDate,
-        workEndDate,
-        invoice.getTemplateId(),
-        paidAmount,
-        invoice.getCancelsInvoiceId() > 0 ? invoice.getCancelsInvoiceId() : null,
-        cancelledBy,
-        treatment.name(),
-        invoice.getTaxExemptionReason(),
-        vat.groups());
-  }
-
-  /** The id of the credit note that cancelled this invoice, or {@code null}. */
-  private Integer creditNoteIdOf(Invoice invoice) {
-    if (!isCancelledInvoice(invoice)) {
-      return null;
-    }
-    Invoice creditNote = invoiceRepository.findCreditNoteFor(invoice.getId());
-    return creditNote == null ? null : creditNote.getId();
-  }
-
   private Invoice requireDocument(int id) {
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
       throw new DocumentNotFoundException(id);
     }
     return invoice;
-  }
-
-  private List<InvoiceItemDto> convertItemsToDto(List<InvoiceItem> items) {
-    List<InvoiceItemDto> result = new ArrayList<>();
-    for (InvoiceItem item : items) {
-      List<InvoiceItemDto> children = new ArrayList<>();
-      List<InvoiceItem> itemChildren = item.getChildren();
-      if (itemChildren != null && !itemChildren.isEmpty()) {
-        children = convertItemsToDto(itemChildren);
-      }
-      result.add(
-          new InvoiceItemDto(
-              item.getId(),
-              item.getInvoiceId(),
-              item.getItemType(),
-              item.getItemId(),
-              item.getItemName(),
-              item.getItemDescription(),
-              item.getUnit(),
-              item.getQuantity(),
-              item.getUnitPrice(),
-              item.getTotalPrice(),
-              item.getParentItemId() > 0 ? item.getParentItemId() : null,
-              children,
-              item.getTaxRatePercent()));
-    }
-    return result;
   }
 }

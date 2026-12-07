@@ -234,8 +234,6 @@ public final class TestWiring {
   public static InvoiceController invoiceController() {
     return new InvoiceController(
         invoiceRepository(),
-        customerRepository(),
-        paymentRepository(),
         historyRepository(),
         documentPdfService(),
         documentService(),
@@ -245,7 +243,9 @@ public final class TestWiring {
         seriesRepository(),
         settingsRepository(),
         statisticsService(),
-        new de.billery.service.NoActorNames());
+        new de.billery.service.NoActorNames(),
+        new de.billery.api.controller.InvoiceDtoMapper(
+            invoiceRepository(), customerRepository(), paymentRepository(), lifecycleService()));
   }
 
   /** Returns a new {@link de.billery.numbering.NumberPrefixService}. */

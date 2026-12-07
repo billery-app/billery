@@ -9,11 +9,15 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.mock.web.MockMultipartFile;
 
 /**
@@ -58,17 +62,78 @@ class DocumentConversionServiceTest {
     assertTrue(entries(SERVICE.exportToOdt(TEMPLATE)).contains("content.xml"));
   }
 
-  @Test
-  void aDocxExportedByTheAppImportsWithItsHeadingsAndVariables() throws Exception {
-    ExchangeDocument imported = importFile("vorlage.docx", SERVICE.exportToDocx(TEMPLATE));
+  static Stream<Arguments> exportedFormats() throws Exception {
+    return Stream.of(
+        Arguments.of("vorlage.docx", SERVICE.exportToDocx(TEMPLATE)),
+        Arguments.of("vorlage.odt", SERVICE.exportToOdt(TEMPLATE)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("exportedFormats")
+  void aFileExportedByTheAppImportsWithItsHeadingsAndVariables(String name, byte[] file)
+      throws Exception {
+    ExchangeDocument imported = importFile(name, file);
 
     assertEquals("vorlage", imported.name());
     assertEquals(TEMPLATE, imported.sections());
   }
 
-  @Test
-  void anOdtExportedByTheAppImportsWithItsHeadingsAndVariables() throws Exception {
-    assertEquals(TEMPLATE, importFile("vorlage.odt", SERVICE.exportToOdt(TEMPLATE)).sections());
+  /** 10 000 nested elements: well inside the ZIP limits, far beyond the allowed depth. */
+  static Stream<Arguments> deeplyNested() throws Exception {
+    String odt =
+        "<text:p>"
+            + "<text:span>".repeat(10_000)
+            + "x"
+            + "</text:span>".repeat(10_000)
+            + "</text:p>";
+    String docx =
+        "<w:p>"
+            + "<w:sdt><w:sdtContent>".repeat(10_000)
+            + "<w:r><w:t>x</w:t></w:r>"
+            + "</w:sdtContent></w:sdt>".repeat(10_000)
+            + "</w:p>";
+    return Stream.of(
+        Arguments.of("odt", odtWithContent(odtContent(odt), true)),
+        Arguments.of("docx", docx(docx, true)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("deeplyNested")
+  void aDeeplyNestedFileIsRefusedInsteadOfOverflowingTheStack(String extension, byte[] file) {
+    assertTrue(
+        new FileSecurityService().validateArchive(file, extension).isValid(),
+        "passes the zip checks");
+
+    IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class, () -> importFile("tief." + extension, file));
+    assertTrue(rootCause(e).getMessage().contains("nested"), rootCause(e).toString());
+  }
+
+  /** A deleted IBAN under change tracking, in LibreOffice's and in Word's markup. */
+  static Stream<Arguments> trackedChanges() throws Exception {
+    // LibreOffice keeps deleted paragraphs with "track changes" on under text:tracked-changes.
+    String odt =
+        "<text:tracked-changes><text:changed-region text:id=\"ct1\"><text:deletion>"
+            + "<office:change-info><dc:creator>X</dc:creator><dc:date>2026-10-01T10:00:00</dc:date></office:change-info>"
+            + "<text:p>Gelöschte IBAN DE00 1234</text:p></text:deletion></text:changed-region>"
+            + "</text:tracked-changes>"
+            + "<text:p>Rechnung<text:change text:change-id=\"ct1\"/> für {{kunde}}</text:p>";
+    String docx =
+        "<w:p><w:r><w:t xml:space=\"preserve\">Rechnung </w:t></w:r>"
+            + "<w:del w:id=\"1\" w:author=\"X\"><w:r><w:delText>Gelöschte IBAN DE00 1234 </w:delText></w:r></w:del>"
+            + "<w:ins w:id=\"2\" w:author=\"X\"><w:r><w:t xml:space=\"preserve\">für </w:t></w:r></w:ins>"
+            + "<w:r><w:t>{{kunde}}</w:t></w:r></w:p>";
+    return Stream.of(
+        Arguments.of("aenderungen.odt", odt(odt)),
+        Arguments.of("aenderungen.docx", docx(docx, false)));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("trackedChanges")
+  void deletedTextFromChangeTrackingIsNotImported(String name, byte[] file) throws Exception {
+    assertEquals(
+        List.of(new DocumentSection(null, List.of("Rechnung für {{kunde}}"))),
+        importFile(name, file).sections());
   }
 
   @Test
@@ -211,23 +276,6 @@ class DocumentConversionServiceTest {
   }
 
   @Test
-  void aDeeplyNestedOdtIsRefusedInsteadOfOverflowingTheStack() throws Exception {
-    String body =
-        "<text:p>"
-            + "<text:span>".repeat(10_000)
-            + "x"
-            + "</text:span>".repeat(10_000)
-            + "</text:p>";
-    byte[] odt = odtWithContent(odtContent(body), true);
-    assertTrue(
-        new FileSecurityService().validateArchive(odt, "odt").isValid(), "passes the zip checks");
-
-    IllegalArgumentException e =
-        assertThrows(IllegalArgumentException.class, () -> importFile("tief.odt", odt));
-    assertTrue(rootCause(e).getMessage().contains("nested"), rootCause(e).toString());
-  }
-
-  @Test
   void anOdtNestedJustBelowTheLimitIsStillImported() throws Exception {
     // office:document-content, office:body, office:text and text:p take 4 of the allowed levels.
     int spans = DocumentConversionService.MAX_ODT_DEPTH - 4;
@@ -249,51 +297,6 @@ class DocumentConversionServiceTest {
         assertThrows(
             IllegalArgumentException.class, () -> DocumentConversionService.checkXmlParts(odt2));
     assertTrue(e.getMessage().contains("nested"), e.getMessage());
-  }
-
-  @Test
-  void aDeeplyNestedDocxIsRefusedInsteadOfOverflowingTheStack() throws Exception {
-    String body =
-        "<w:p>"
-            + "<w:sdt><w:sdtContent>".repeat(10_000)
-            + "<w:r><w:t>x</w:t></w:r>"
-            + "</w:sdtContent></w:sdt>".repeat(10_000)
-            + "</w:p>";
-    byte[] docx = docx(body, true);
-    assertTrue(
-        new FileSecurityService().validateArchive(docx, "docx").isValid(), "passes the zip checks");
-
-    IllegalArgumentException e =
-        assertThrows(IllegalArgumentException.class, () -> importFile("tief.docx", docx));
-    assertTrue(rootCause(e).getMessage().contains("nested"), rootCause(e).toString());
-  }
-
-  @Test
-  void deletedTextFromChangeTrackingIsNotImportedFromAnOdt() throws Exception {
-    // LibreOffice keeps deleted paragraphs with "track changes" on under text:tracked-changes.
-    String body =
-        "<text:tracked-changes><text:changed-region text:id=\"ct1\"><text:deletion>"
-            + "<office:change-info><dc:creator>X</dc:creator><dc:date>2026-10-01T10:00:00</dc:date></office:change-info>"
-            + "<text:p>Gelöschte IBAN DE00 1234</text:p></text:deletion></text:changed-region>"
-            + "</text:tracked-changes>"
-            + "<text:p>Rechnung<text:change text:change-id=\"ct1\"/> für {{kunde}}</text:p>";
-
-    assertEquals(
-        List.of(new DocumentSection(null, List.of("Rechnung für {{kunde}}"))),
-        importFile("aenderungen.odt", odt(body)).sections());
-  }
-
-  @Test
-  void deletedTextFromChangeTrackingIsNotImportedFromADocx() throws Exception {
-    String body =
-        "<w:p><w:r><w:t xml:space=\"preserve\">Rechnung </w:t></w:r>"
-            + "<w:del w:id=\"1\" w:author=\"X\"><w:r><w:delText>Gelöschte IBAN DE00 1234 </w:delText></w:r></w:del>"
-            + "<w:ins w:id=\"2\" w:author=\"X\"><w:r><w:t xml:space=\"preserve\">für </w:t></w:r></w:ins>"
-            + "<w:r><w:t>{{kunde}}</w:t></w:r></w:p>";
-
-    assertEquals(
-        List.of(new DocumentSection(null, List.of("Rechnung für {{kunde}}"))),
-        importFile("aenderungen.docx", docx(body, false)).sections());
   }
 
   @Test
