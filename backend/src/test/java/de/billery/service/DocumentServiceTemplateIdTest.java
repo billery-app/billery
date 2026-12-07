@@ -8,7 +8,6 @@ import de.billery.api.controller.InvoiceTemplateController.CloneForDocumentReque
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.Owner;
 import de.billery.data.TestDatabase;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.CustomerRepository;
@@ -52,11 +51,7 @@ class DocumentServiceTemplateIdTest {
     Customer customer = TestFixtures.customer();
     customerId = customerRepository.save(customer).getId();
     // Rendering requires configured company data (there is no placeholder owner).
-    TestWiring.ownerRepository()
-        .save(
-            new Owner(
-                0, "Max", "Muster", "Firma", "GmbH", "12345", "Ort", "Weg", 1, "", "", "", "", "",
-                false));
+    TestWiring.ownerRepository().save(TestFixtures.owner());
   }
 
   @Test

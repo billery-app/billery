@@ -13,8 +13,6 @@ import de.billery.api.dto.InvoicePageDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.Database;
-import de.billery.data.InvoiceTemplate;
-import de.billery.data.Owner;
 import de.billery.data.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
@@ -56,31 +54,8 @@ class InvoicePageTest {
 
   @BeforeEach
   void fixture() throws Exception {
-    InvoiceTemplate template = new InvoiceTemplate();
-    template.setName("Default");
-    template.setDocumentTypeId(1);
-    template.setDefault(true);
-    template.setBlocks(
-        "[{\"id\":\"t\",\"type\":\"totals\",\"order\":0,\"data\":{},\"config\":{}}]");
-    TestWiring.templateRepository().save(template);
-    TestWiring.ownerRepository()
-        .save(
-            new Owner(
-                0,
-                "Erika",
-                "Muster",
-                "Muster GmbH",
-                "GmbH",
-                "12345",
-                "Ort",
-                "Weg",
-                1,
-                "030 1",
-                "info@muster.de",
-                "",
-                "DE987654321",
-                "DE02120300000000202051",
-                false));
+    TestFixtures.saveDefaultTemplate(1, "Default", TestFixtures.TOTALS_BLOCKS);
+    TestWiring.ownerRepository().save(TestFixtures.owner());
     max = customer("Max", "Kunde");
     erika = customer("Erika", "100%_Muster");
     controller = TestWiring.invoiceController();

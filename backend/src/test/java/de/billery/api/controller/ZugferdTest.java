@@ -12,7 +12,6 @@ import de.billery.TestWiring;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.InvoiceTemplate;
 import de.billery.data.TestDatabase;
 import de.billery.pdf.FacturXEmbedder;
 import java.io.ByteArrayInputStream;
@@ -229,14 +228,7 @@ class ZugferdTest {
 
   @BeforeEach
   void freshData() throws Exception {
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(BLOCKS);
     controller = TestWiring.invoiceController();
     customers = TestWiring.customerController();
     customerId = customers.createCustomer(customer("DE123456789", "04011000-12345-67")).getId();

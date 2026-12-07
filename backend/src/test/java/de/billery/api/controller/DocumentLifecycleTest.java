@@ -15,7 +15,6 @@ import de.billery.api.dto.StatusChangeRequest;
 import de.billery.data.DatabaseException;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.Owner;
 import de.billery.data.Payment;
 import de.billery.data.TestDatabase;
 import de.billery.pdf.MissingConfigurationException;
@@ -60,14 +59,7 @@ class DocumentLifecycleTest {
   @BeforeEach
   void freshData() throws Exception {
     // clearData() empties the template table; restore one default per type.
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(DEFAULT_BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(DEFAULT_BLOCKS);
     controller = TestWiring.invoiceController();
     customerId =
         TestWiring.customerController()
@@ -724,23 +716,7 @@ class DocumentLifecycleTest {
   private static void saveOwner(boolean smallBusiness) {
     OwnerRepository owners = TestWiring.ownerRepository();
     owners.findAll().forEach(o -> owners.delete(o.getId()));
-    owners.save(
-        new Owner(
-            0,
-            "Erika",
-            "Muster",
-            "Muster & Partner",
-            "GmbH",
-            "12345",
-            "Ort",
-            "Weg",
-            1,
-            "",
-            "",
-            "",
-            "DE1",
-            "DE02120300000000202051",
-            smallBusiness));
+    owners.save(TestFixtures.owner(smallBusiness));
   }
 
   /**
