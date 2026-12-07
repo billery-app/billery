@@ -124,9 +124,7 @@ public class CompanyImportService {
         missing++;
         continue;
       }
-      String name = file.path("name").asText();
-      String extension = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1) : "bin";
-      String stored = storage.save(archive.content(file), extension);
+      String stored = storage.save(archive.content(file), extensionOf(file.path("name").asText()));
       for (JsonNode address : file.path("addresses")) {
         addresses.put(address.asText(), stored);
       }
@@ -181,6 +179,17 @@ public class CompanyImportService {
       history.log(document, DocumentHistoryRepository.ACTION_IMPORTED, note);
     }
     return new Report(counts, 0, List.copyOf(skipped));
+  }
+
+  /**
+   * The extension of an exported file name, when it is a plain one ({@code png}); anything else (a
+   * path a hand-written export put there) stores the file as {@code bin}.
+   */
+  static String extensionOf(String name) {
+    String extension = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1) : "";
+    return extension.matches("[A-Za-z0-9]{1,10}")
+        ? extension.toLowerCase(java.util.Locale.ROOT)
+        : "bin";
   }
 
   /** Replaces every address of an imported file (longest first) with its new address. */

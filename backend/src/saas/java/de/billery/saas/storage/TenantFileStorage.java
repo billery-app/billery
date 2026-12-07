@@ -54,7 +54,7 @@ public class TenantFileStorage implements FileStorage {
     if (tenant == null) {
       throw new IllegalStateException("No tenant is active");
     }
-    String name = UUID.randomUUID() + "." + extension;
+    String name = UUID.randomUUID() + "." + FileStorage.safeExtension(extension);
     store.put(key(tenant, name), content);
     return "/uploads/" + tenant + "/" + name + "?sig=" + signer.sign(tenant, name);
   }

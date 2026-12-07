@@ -36,4 +36,19 @@ public interface FileStorage {
    * @throws IOException if the storage cannot be read
    */
   Optional<byte[]> read(String uri) throws IOException;
+
+  /**
+   * Refuses a file extension that could be more than an extension (a path, a separator): every
+   * storage builds the stored name as {@code <random>.<extension>}.
+   *
+   * @param extension the extension without the dot
+   * @return the extension
+   * @throws IllegalArgumentException unless it is 1 to 10 letters or digits
+   */
+  static String safeExtension(String extension) {
+    if (extension == null || !extension.matches("[A-Za-z0-9]{1,10}")) {
+      throw new IllegalArgumentException("not a file extension: " + extension);
+    }
+    return extension;
+  }
 }

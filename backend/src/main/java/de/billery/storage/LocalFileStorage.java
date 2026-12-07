@@ -37,7 +37,7 @@ public class LocalFileStorage implements FileStorage {
   @Override
   public String save(byte[] content, String extension) throws IOException {
     Files.createDirectories(directory);
-    String name = UUID.randomUUID() + "." + extension;
+    String name = UUID.randomUUID() + "." + FileStorage.safeExtension(extension);
     Files.write(directory.resolve(name), content);
     return "/uploads/" + name;
   }
