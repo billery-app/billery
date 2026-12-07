@@ -26,13 +26,19 @@ class ImportArchiveTest {
 
   /** A one-table export whose manifest names the table with its real checksum. */
   private static byte[] export(String invoiceLines) throws Exception {
+    return export(invoiceLines, "[]");
+  }
+
+  private static byte[] export(String invoiceLines, String files) throws Exception {
     byte[] table = invoiceLines.getBytes(StandardCharsets.UTF_8);
     String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(table));
     String manifest =
         "{\"format\":\"billery-company\",\"formatVersion\":1,\"tables\":[{\"name\":\"invoice\","
             + "\"file\":\"tables/invoice.jsonl\",\"rows\":1,\"sha256\":\""
             + sha
-            + "\"}],\"files\":[]}";
+            + "\"}],\"files\":"
+            + files
+            + "}";
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
       zip.putNextEntry(new ZipEntry("tables/invoice.jsonl"));
@@ -66,5 +72,30 @@ class ImportArchiveTest {
     String huge = "{\"notes\":\"" + "x".repeat(ImportArchive.MAX_LINE + 10) + "\"}\n";
     BadRequestException refused = assertThrows(BadRequestException.class, () -> rows(export(huge)));
     assertEquals("companyImport.damaged", refused.userMessage().code().code());
+  }
+
+  @Test
+  void anAddressThatIsNoUploadIsRefused() throws Exception {
+    // an empty address would otherwise be "replaced" between every character of a text
+    for (String address : new String[] {"", "/etc/passwd", "https://example.com/x.png"}) {
+      String files = "[{\"name\":\"a.png\",\"addresses\":[\"" + address + "\"],\"missing\":true}]";
+      BadRequestException refused =
+          assertThrows(BadRequestException.class, () -> rows(export("{\"id\":1}\n", files)));
+      assertEquals("companyImport.damaged", refused.userMessage().code().code(), address);
+    }
+  }
+
+  @Test
+  void anExportListingMoreFilesThanAllowedIsRefused() throws Exception {
+    StringBuilder files = new StringBuilder("[");
+    for (int i = 0; i <= ImportArchive.MAX_FILES; i++) {
+      files
+          .append(i == 0 ? "" : ",")
+          .append("{\"name\":\"f")
+          .append(i)
+          .append(".png\",\"missing\":true}");
+    }
+    String list = files.append(']').toString();
+    assertThrows(BadRequestException.class, () -> rows(export("{\"id\":1}\n", list)));
   }
 }

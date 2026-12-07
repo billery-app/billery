@@ -41,6 +41,12 @@ final class ImportArchive implements AutoCloseable {
 
   static final long MAX_TABLE = 2L * 1024 * 1024 * 1024;
 
+  /** All entries together, unpacked: a small archive cannot expand without bound while checked. */
+  static final long MAX_TOTAL = 4L * 1024 * 1024 * 1024;
+
+  /** The most uploaded files an export may list. */
+  static final int MAX_FILES = 10_000;
+
   /** The longest table row (one JSON line) the import reads; a frozen document is far smaller. */
   static final int MAX_LINE = 16 * 1024 * 1024;
 
@@ -148,18 +154,29 @@ final class ImportArchive implements AutoCloseable {
           ErrorCode.COMPANY_IMPORT_UNKNOWN_VERSION.with(
               "version", version, "supported", CompanyFormat.VERSION));
     }
+    if (manifest.path("tables").size() > CompanyFormat.TABLES.size()
+        || manifest.path("files").size() > MAX_FILES) {
+      throw damaged("more tables or files than an export holds", null);
+    }
+    long[] total = {0};
     for (JsonNode table : manifest.path("tables")) {
-      verify(zip, table.path("file").asText(), table.path("sha256").asText(), MAX_TABLE);
+      verify(zip, table.path("file").asText(), table.path("sha256").asText(), MAX_TABLE, total);
     }
     for (JsonNode file : manifest.path("files")) {
+      for (JsonNode address : file.path("addresses")) {
+        // only real upload addresses: the import rewrites them in every text value
+        if (!CompanyFormat.UPLOAD_ADDRESS.matcher(address.asText()).matches()) {
+          throw damaged("a file names an address that is no upload", null);
+        }
+      }
       if (!file.path("missing").asBoolean(false)) {
-        verify(zip, file.path("file").asText(), file.path("sha256").asText(), MAX_FILE);
+        verify(zip, file.path("file").asText(), file.path("sha256").asText(), MAX_FILE, total);
       }
     }
     return manifest;
   }
 
-  private static void verify(ZipFile zip, String name, String expected, long max)
+  private static void verify(ZipFile zip, String name, String expected, long max, long[] total)
       throws IOException {
     ZipEntry entry = name.isEmpty() ? null : zip.getEntry(name);
     if (entry == null) {
@@ -171,7 +188,8 @@ final class ImportArchive implements AutoCloseable {
       byte[] buffer = new byte[64 * 1024];
       for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
         read += n;
-        if (read > max) {
+        total[0] += n;
+        if (read > max || total[0] > MAX_TOTAL) {
           throw damaged(name + " is too large", null);
         }
       }

@@ -155,7 +155,12 @@ hand: no installation can prove what another one did. The `IMPORTED` entry keeps
 in the application and in the GoBD export (`historie.csv`), and the Verfahrensdokumentation tells
 the business to keep the export file.
 
-**Limits:** one table row (a JSON line) is read up to 16 MB, never buffered beyond that.
+**Limits:**
+- one table row (a JSON line) is read up to 16 MB and never buffered beyond that;
+- a table unpacks to at most 2 GB, a file to at most 16 MB, and all entries together to 4 GB;
+- an export lists at most 10 000 files;
+- every listed file address must be a real upload address (`CompanyFormat.UPLOAD_ADDRESS`), so the
+  rewriting cannot touch anything else.
 Decimals written as JSON numbers stay exact (`BigDecimal`).
 
 The answer lists the rows per table, the files the export marked missing, and the skipped columns.
