@@ -98,7 +98,9 @@ Every member of a tenant, whatever the role, can export in the application:
   another installation. Mail passwords and the team data stay behind. Recorded in the administration
   log like the GoBD export (`COMPANY_EXPORT_REQUESTED`, `COMPANY_EXPORTED` / `_REFUSED`). Optionally
   encrypted with a password. The owner of a new, empty company can import such an export
-  (`POST /api/company/import`, recorded as `COMPANY_IMPORTED`), from any installation.
+  (`POST /api/company/import`, recorded as `COMPANY_IMPORTED`), from any installation. An import
+  that fails deletes the files it had already stored in the tenant's storage, so no uploads without
+  records stay behind.
 
 **Not in any export:** the member list and the administration log. They are visible in the
 application as long as the tenant exists. The operator does not produce exports by hand from the

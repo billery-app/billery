@@ -58,14 +58,21 @@ class MeteredObjectStoreTest {
           public Optional<InputStream> open(String key) {
             throw new IllegalStateException("refused");
           }
+
+          @Override
+          public void delete(String key) throws IOException {
+            throw new IOException("bucket unreachable");
+          }
         };
     ObjectStore store = new MeteredObjectStore(broken, meters);
 
     assertThrows(IOException.class, () -> store.put("1/a.png", new byte[] {1}));
     assertThrows(IOException.class, () -> store.put("1/b.png", new byte[] {1}));
     assertThrows(IllegalStateException.class, () -> store.open("1/a.png"));
+    assertThrows(IOException.class, () -> store.delete("1/a.png"));
 
     assertEquals(2, errors("put"));
     assertEquals(1, errors("open"));
+    assertEquals(1, errors("delete"));
   }
 }

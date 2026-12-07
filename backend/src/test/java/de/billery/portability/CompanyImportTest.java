@@ -166,6 +166,47 @@ class CompanyImportTest {
   }
 
   @Test
+  void aFailedImportLeavesNoFilesBehind() throws Exception {
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+    long before = fileCount();
+    org.springframework.transaction.support.TransactionTemplate failing =
+        new org.springframework.transaction.support.TransactionTemplate() {
+          @Override
+          public <T> T execute(
+              org.springframework.transaction.support.TransactionCallback<T> action) {
+            return TestWiring.transactions()
+                .execute(
+                    status -> {
+                      action.doInTransaction(status);
+                      throw new IllegalStateException("the commit failed");
+                    });
+          }
+        };
+    CompanyImportService broken =
+        new CompanyImportService(
+            new de.billery.repository.CompanyImportRepository(TestWiring.jdbcClient()),
+            TestWiring.settingsRepository(),
+            TestWiring.historyRepository(),
+            storage,
+            failing,
+            200L * 1024 * 1024);
+
+    assertThrows(
+        IllegalStateException.class,
+        () -> broken.importCompany(new ByteArrayInputStream(export), null));
+
+    assertEquals(before, fileCount(), "the moved logo was removed again");
+    assertTrue(TestWiring.invoiceRepository().findAll().isEmpty());
+  }
+
+  private long fileCount() throws IOException {
+    try (var files = java.nio.file.Files.list(uploads)) {
+      return files.count();
+    }
+  }
+
+  @Test
   void onlyAnEmptyCompanyTakesAnExportOver() throws Exception {
     byte[] export = export(null);
     assertThrows(DocumentStateException.class, () -> importInto(export, null));

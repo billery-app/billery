@@ -411,8 +411,9 @@ application code. If you need bigger files, raise these in
 `application.properties` and the corresponding limits in any reverse
 proxy in front.
 
-Files are stored and read through `storage.FileStorage` (`save`, and `read`,
-which returns the bytes of a stored file of the active tenant or `null`):
+Files are stored and read through `storage.FileStorage` (`save`; `read`,
+which returns the bytes of a stored file of the active tenant or `null`; and `delete`, which the
+company import uses to remove its files after a failure):
 `LocalFileStorage` (one flat directory, `FILES_PATH`) in self-host and desktop,
 `saas.storage.TenantFileStorage` in the SaaS profile, which keeps the bytes in a
 directory or an S3-compatible bucket (`BILLERY_FILES_STORE`). The PDF renderer

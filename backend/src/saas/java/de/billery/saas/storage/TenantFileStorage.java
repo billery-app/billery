@@ -79,6 +79,21 @@ public class TenantFileStorage implements FileStorage {
     }
   }
 
+  /** Deletes a file, but only one of the active tenant. */
+  @Override
+  public void delete(String uri) throws IOException {
+    Integer active = TenantContext.tenantId();
+    Matcher matcher = match(uri);
+    if (active == null
+        || matcher == null
+        || !Integer.toString(active).equals(matcher.group(1))
+        || !NAME.matcher(matcher.group(2)).matches()
+        || matcher.group(2).matches("\\.+")) {
+      return;
+    }
+    store.delete(key(active, matcher.group(2)));
+  }
+
   /**
    * Opens a file for the HTTP endpoint, which streams it to the browser.
    *

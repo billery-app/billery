@@ -38,6 +38,15 @@ public interface FileStorage {
   Optional<byte[]> read(String uri) throws IOException;
 
   /**
+   * Deletes a stored file (of the active tenant); a URL that names no such file is ignored. Used by
+   * the company import to remove the files of an import that failed.
+   *
+   * @param uri a URL {@link #save} returned
+   * @throws IOException if the storage cannot delete it
+   */
+  void delete(String uri) throws IOException;
+
+  /**
    * Refuses a file extension that could be more than an extension (a path, a separator): every
    * storage builds the stored name as {@code <random>.<extension>}.
    *

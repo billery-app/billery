@@ -47,4 +47,12 @@ public class LocalFileStorage implements FileStorage {
     Path file = RestrictedUserAgent.resolveUpload(directory, uri);
     return file == null ? Optional.empty() : Optional.of(Files.readAllBytes(file));
   }
+
+  @Override
+  public void delete(String uri) throws IOException {
+    Path file = RestrictedUserAgent.resolveUpload(directory, uri);
+    if (file != null) {
+      Files.deleteIfExists(file);
+    }
+  }
 }

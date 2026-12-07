@@ -94,17 +94,23 @@ public class CompanyImportService {
               Comparator.comparing(String::length)
                   .reversed()
                   .thenComparing(Comparator.naturalOrder()));
-      int missing = storeFiles(archive, addresses);
-      Report written =
-          transactions.execute(
-              status -> {
-                try {
-                  return write(archive, addresses);
-                } catch (IOException e) {
-                  throw new UncheckedIOException(e);
-                }
-              });
-      return new Report(written.rows(), missing, written.skippedColumns());
+      List<String> stored = new java.util.ArrayList<>();
+      try {
+        int missing = storeFiles(archive, addresses, stored);
+        Report written =
+            transactions.execute(
+                status -> {
+                  try {
+                    return write(archive, addresses);
+                  } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                  }
+                });
+        return new Report(written.rows(), missing, written.skippedColumns());
+      } catch (IOException | RuntimeException e) {
+        discard(stored, e);
+        throw e;
+      }
     } catch (UncheckedIOException e) {
       throw new IOException(e.getCause().getMessage(), e);
     }
@@ -121,7 +127,8 @@ public class CompanyImportService {
    * addresses of a file the export marked missing map to nothing: they named the old installation
    * (in SaaS a signed URL of the old tenant), so no imported value keeps pointing there.
    */
-  private int storeFiles(ImportArchive archive, Map<String, String> addresses) throws IOException {
+  private int storeFiles(ImportArchive archive, Map<String, String> addresses, List<String> stored)
+      throws IOException {
     int missing = 0;
     for (JsonNode file : archive.files()) {
       if (file.path("missing").asBoolean(false)) {
@@ -131,12 +138,27 @@ public class CompanyImportService {
         }
         continue;
       }
-      String stored = storage.save(archive.content(file), extensionOf(file.path("name").asText()));
+      String saved = storage.save(archive.content(file), extensionOf(file.path("name").asText()));
+      stored.add(saved);
       for (JsonNode address : file.path("addresses")) {
-        addresses.put(address.asText(), stored);
+        addresses.put(address.asText(), saved);
       }
     }
     return missing;
+  }
+
+  /**
+   * Deletes the files of an import that failed: the rows were rolled back, so nothing names them,
+   * and they may hold personal data. A file that cannot be deleted is noted on the failure.
+   */
+  private void discard(List<String> stored, Exception failure) {
+    for (String file : stored) {
+      try {
+        storage.delete(file);
+      } catch (IOException | RuntimeException e) {
+        failure.addSuppressed(e);
+      }
+    }
   }
 
   private Report write(ImportArchive archive, Map<String, String> addresses) throws IOException {

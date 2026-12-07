@@ -169,8 +169,10 @@ the business to keep the export file.
 Decimals written as JSON numbers stay exact (`BigDecimal`).
 
 The answer lists the rows per table, the files the export marked missing, and the skipped columns.
-Files stored before a failing transaction stay unused in the storage (at most
-`COMPANY_IMPORT_MAX_BYTES` per attempt; the import is one of the rate-limited heavy requests).
+When the import fails after storing files (a damaged reference, a failing commit), it deletes them
+again (`FileStorage.delete`, in SaaS only files of the active tenant): the rows were rolled back,
+nothing names the files, and they may hold personal data. A file that cannot be deleted is attached
+to the failure as a suppressed exception.
 
 Imported HTML can name resources, but the PDF renderer never loads anything from the network or the
 file system: `RestrictedUserAgent` serves only embedded images and the active tenant's uploads.

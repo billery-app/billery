@@ -22,6 +22,7 @@ final class MeteredObjectStore implements ObjectStore {
   private final ObjectStore store;
   private final Counter putErrors;
   private final Counter openErrors;
+  private final Counter deleteErrors;
 
   /**
    * Wraps {@code store}.
@@ -33,6 +34,7 @@ final class MeteredObjectStore implements ObjectStore {
     this.store = store;
     this.putErrors = errors(meters, "put");
     this.openErrors = errors(meters, "open");
+    this.deleteErrors = errors(meters, "delete");
   }
 
   private static Counter errors(MeterRegistry meters, String operation) {
@@ -48,6 +50,16 @@ final class MeteredObjectStore implements ObjectStore {
       store.put(key, content);
     } catch (IOException | RuntimeException e) {
       putErrors.increment();
+      throw e;
+    }
+  }
+
+  @Override
+  public void delete(String key) throws IOException {
+    try {
+      store.delete(key);
+    } catch (IOException | RuntimeException e) {
+      deleteErrors.increment();
       throw e;
     }
   }
