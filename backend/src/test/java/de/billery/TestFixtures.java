@@ -107,7 +107,8 @@ public final class TestFixtures {
   }
 
   /**
-   * Complete company data: name, address, contact, tax id and IBAN, no Kleinunternehmer.
+   * Complete company data: name, address, contact (phone and e-mail: an XRechnung needs both), tax
+   * id and IBAN, no Kleinunternehmer.
    *
    * @return a new owner (id 0, not stored)
    */
@@ -132,7 +133,7 @@ public final class TestFixtures {
         "Ort",
         "Weg",
         1,
-        "",
+        "030 123456",
         "info@example.de",
         "https://example.de",
         "DE123456789",
