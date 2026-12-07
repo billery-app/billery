@@ -95,7 +95,7 @@ The file starts with a header:
 |---|---|
 | 8 | the magic `BLRYENC1` |
 | 16 | a random salt |
-| 4 | the PBKDF2-HMAC-SHA256 iteration count (600 000) |
+| 4 | the PBKDF2-HMAC-SHA256 iteration count (600 000; the import refuses more than 1 200 000, because the count is read before anything is authenticated) |
 | 4 | a random nonce prefix |
 
 Then the ZIP follows in chunks of 1 MiB. Each chunk has:

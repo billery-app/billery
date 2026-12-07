@@ -79,6 +79,15 @@ class ExportCipherTest {
   }
 
   @Test
+  void aHeaderAskingForTooManyRoundsIsRefusedBeforeDerivingAKey() {
+    // the iteration count follows the magic (8 bytes) and the salt (16 bytes)
+    byte[] costly = sealed.clone();
+    java.nio.ByteBuffer.wrap(costly, 24, 4).putInt(1_200_001); // twice today's rounds, plus one
+    IOException refused = assertThrows(IOException.class, () -> decrypt(costly, PASSWORD));
+    assertFalse(refused instanceof ExportCipher.WrongPasswordException, refused.toString());
+  }
+
+  @Test
   void anAlteredByteIsRefused() {
     byte[] altered = sealed.clone();
     altered[altered.length / 2] ^= 1;

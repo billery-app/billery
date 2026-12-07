@@ -43,7 +43,14 @@ public final class ExportCipher {
 
   private static final int TAG_BITS = 128;
   private static final int SALT_BYTES = 16;
-  private static final int MAX_ITERATIONS = 10_000_000;
+
+  /**
+   * The most rounds a header may ask for. The count is read before anything is authenticated, so a
+   * crafted header must not make one import cost much more than a real one; twice today's count
+   * leaves room for a later raise.
+   */
+  static final int MAX_ITERATIONS = 2 * ITERATIONS;
+
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private ExportCipher() {}
