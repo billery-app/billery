@@ -103,7 +103,7 @@ final class ImportArchive implements AutoCloseable {
       }
       ZipFile zip = new ZipFile(temp.toFile());
       try {
-        return new ImportArchive(temp, zip, checkedManifest(zip));
+        return new ImportArchive(temp, zip, checkedManifest(zip, maxBytes));
       } catch (RuntimeException | IOException e) {
         zip.close();
         throw e;
@@ -135,8 +135,12 @@ final class ImportArchive implements AutoCloseable {
     }
   }
 
-  /** The manifest, after its format, version and every checksum it names were checked. */
-  private static JsonNode checkedManifest(ZipFile zip) throws IOException {
+  /**
+   * The manifest, after its format, version and every checksum it names were checked. The uploaded
+   * files together may not exceed {@code maxFiles}: the import stores them before its transaction,
+   * so a small archive of well-compressing files must not leave gigabytes behind.
+   */
+  private static JsonNode checkedManifest(ZipFile zip, long maxFiles) throws IOException {
     ZipEntry entry = zip.getEntry("manifest.json");
     if (entry == null) {
       throw new BadRequestException(ErrorCode.COMPANY_IMPORT_NOT_AN_EXPORT.with());
@@ -162,6 +166,7 @@ final class ImportArchive implements AutoCloseable {
     for (JsonNode table : manifest.path("tables")) {
       verify(zip, table.path("file").asText(), table.path("sha256").asText(), MAX_TABLE, total);
     }
+    long files = 0;
     for (JsonNode file : manifest.path("files")) {
       for (JsonNode address : file.path("addresses")) {
         // only real upload addresses: the import rewrites them in every text value
@@ -170,13 +175,18 @@ final class ImportArchive implements AutoCloseable {
         }
       }
       if (!file.path("missing").asBoolean(false)) {
-        verify(zip, file.path("file").asText(), file.path("sha256").asText(), MAX_FILE, total);
+        files +=
+            verify(zip, file.path("file").asText(), file.path("sha256").asText(), MAX_FILE, total);
+        if (files > maxFiles) {
+          throw damaged("the files are larger than an import accepts", null);
+        }
       }
     }
     return manifest;
   }
 
-  private static void verify(
+  /** Checks one entry's size and checksum; returns its unpacked size. */
+  private static long verify(
       ZipFile zip,
       String name,
       String expected,
@@ -201,6 +211,7 @@ final class ImportArchive implements AutoCloseable {
     if (!HexFormat.of().formatHex(digest.digest()).equals(expected)) {
       throw damaged(name + " does not match its checksum", null);
     }
+    return read;
   }
 
   private static BadRequestException damaged(String detail, Throwable cause) {

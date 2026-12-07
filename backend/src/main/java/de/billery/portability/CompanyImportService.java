@@ -116,12 +116,19 @@ public class CompanyImportService {
     }
   }
 
-  /** Stores every contained file and maps each address that named it to its new address. */
+  /**
+   * Stores every contained file and maps each address that named it to its new address. The
+   * addresses of a file the export marked missing map to nothing: they named the old installation
+   * (in SaaS a signed URL of the old tenant), so no imported value keeps pointing there.
+   */
   private int storeFiles(ImportArchive archive, Map<String, String> addresses) throws IOException {
     int missing = 0;
     for (JsonNode file : archive.files()) {
       if (file.path("missing").asBoolean(false)) {
         missing++;
+        for (JsonNode address : file.path("addresses")) {
+          addresses.put(address.asText(), "");
+        }
         continue;
       }
       String stored = storage.save(archive.content(file), extensionOf(file.path("name").asText()));

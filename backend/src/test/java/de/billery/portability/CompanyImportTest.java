@@ -148,6 +148,24 @@ class CompanyImportTest {
   }
 
   @Test
+  void anAddressOfAFileTheExportLacksIsDropped() throws Exception {
+    try (var files = java.nio.file.Files.list(uploads)) {
+      for (Path file : files.toList()) {
+        java.nio.file.Files.delete(file); // the logo is gone before the export
+      }
+    }
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+
+    assertEquals(1, importInto(export, null).missingFiles());
+
+    String logo = TestWiring.ownerRepository().findOwner().getLogoUrl();
+    assertTrue(logo == null || logo.isEmpty(), "no link back to the old installation: " + logo);
+    String blocks = TestWiring.templateRepository().findAll().get(0).getBlocks();
+    assertFalse(blocks.contains("/uploads/"), blocks);
+  }
+
+  @Test
   void onlyAnEmptyCompanyTakesAnExportOver() throws Exception {
     byte[] export = export(null);
     assertThrows(DocumentStateException.class, () -> importInto(export, null));

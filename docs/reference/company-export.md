@@ -134,7 +134,9 @@ The import runs in this order:
    `.wrongPassword` or `.damaged`.
 2. **Files:** every contained upload is stored in this installation's storage. Each address that
    named it, in any text value, is rewritten to the new address, the frozen HTML of issued documents
-   included. That is the only change to them.
+   included. That is the only change to them. The addresses of a file marked `missing` are removed:
+   they named the old installation (in SaaS a signed URL of the old tenant), so nothing imported
+   keeps pointing there.
 3. **Rows**, in one transaction (all or nothing), under the numbering lock, the emptiness checked
    again:
    - every row gets a new id, and references are rewritten (`CompanyFormat.REFERENCES`;
@@ -158,11 +160,18 @@ the business to keep the export file.
 **Limits:**
 - one table row (a JSON line) is read up to 16 MB and never buffered beyond that;
 - a table unpacks to at most 2 GB, a file to at most 16 MB, and all entries together to 4 GB;
+- the contained files together unpack to at most `COMPANY_IMPORT_MAX_BYTES`: they are stored before
+  the transaction, so a small archive of well-compressing files cannot leave more behind than an
+  upload of that size could;
 - an export lists at most 10 000 files;
 - every listed file address must be a real upload address (`CompanyFormat.UPLOAD_ADDRESS`), so the
   rewriting cannot touch anything else.
 Decimals written as JSON numbers stay exact (`BigDecimal`).
 
 The answer lists the rows per table, the files the export marked missing, and the skipped columns.
-Files stored before a failing transaction stay unused in the storage.
+Files stored before a failing transaction stay unused in the storage (at most
+`COMPANY_IMPORT_MAX_BYTES` per attempt; the import is one of the rate-limited heavy requests).
+
+Imported HTML can name resources, but the PDF renderer never loads anything from the network or the
+file system: `RestrictedUserAgent` serves only embedded images and the active tenant's uploads.
 

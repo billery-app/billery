@@ -30,6 +30,11 @@ class ImportArchiveTest {
   }
 
   private static byte[] export(String invoiceLines, String files) throws Exception {
+    return export(invoiceLines, files, Map.of());
+  }
+
+  private static byte[] export(String invoiceLines, String files, Map<String, byte[]> entries)
+      throws Exception {
     byte[] table = invoiceLines.getBytes(StandardCharsets.UTF_8);
     String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(table));
     String manifest =
@@ -44,6 +49,11 @@ class ImportArchiveTest {
       zip.putNextEntry(new ZipEntry("tables/invoice.jsonl"));
       zip.write(table);
       zip.closeEntry();
+      for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+        zip.putNextEntry(new ZipEntry(entry.getKey()));
+        zip.write(entry.getValue());
+        zip.closeEntry();
+      }
       zip.putNextEntry(new ZipEntry("manifest.json"));
       zip.write(manifest.getBytes(StandardCharsets.UTF_8));
       zip.closeEntry();
@@ -52,9 +62,13 @@ class ImportArchiveTest {
   }
 
   private static List<Map<String, Object>> rows(byte[] export) throws IOException {
+    return rows(export, 50_000_000);
+  }
+
+  private static List<Map<String, Object>> rows(byte[] export, long maxBytes) throws IOException {
     List<Map<String, Object>> rows = new ArrayList<>();
     try (ImportArchive archive =
-        ImportArchive.receive(new ByteArrayInputStream(export), new char[0], 50_000_000)) {
+        ImportArchive.receive(new ByteArrayInputStream(export), new char[0], maxBytes)) {
       archive.eachRow("invoice", rows::add);
     }
     return rows;
@@ -97,5 +111,32 @@ class ImportArchiveTest {
     }
     String list = files.append(']').toString();
     assertThrows(BadRequestException.class, () -> rows(export("{\"id\":1}\n", list)));
+  }
+
+  @Test
+  void filesThatUnpackBeyondTheUploadLimitAreRefused() throws Exception {
+    byte[] zeros = new byte[1024 * 1024]; // compresses to a few kilobytes
+    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(zeros));
+    StringBuilder files = new StringBuilder("[");
+    Map<String, byte[]> entries = new java.util.HashMap<>();
+    for (int i = 0; i < 3; i++) {
+      files
+          .append(i == 0 ? "" : ",")
+          .append("{\"name\":\"f")
+          .append(i)
+          .append(".png\",\"addresses\":[\"/uploads/f")
+          .append(i)
+          .append(".png\"],\"file\":\"files/f")
+          .append(i)
+          .append("\",\"sha256\":\"")
+          .append(sha)
+          .append("\"}");
+      entries.put("files/f" + i, zeros);
+    }
+    byte[] export = export("{\"id\":1}\n", files.append(']').toString(), entries);
+    assertEquals(1, rows(export, 4 * 1024 * 1024).size(), "within the limit");
+    BadRequestException refused =
+        assertThrows(BadRequestException.class, () -> rows(export, 2 * 1024 * 1024));
+    assertEquals("companyImport.damaged", refused.userMessage().code().code());
   }
 }
