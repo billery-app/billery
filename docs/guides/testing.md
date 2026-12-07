@@ -2,8 +2,8 @@
 
 > **Audience:** contributors writing or running tests.
 > **Scope:** the backend and frontend test stacks, how to run them,
-> how they are organised, and how to add a new test. For the
-> day-to-day commands see [`AGENTS.md`](../../AGENTS.md).
+> how they are organised, and how to add a new test. The rules an agent would likely get wrong
+> are in [`AGENTS.md`](../../AGENTS.md).
 
 ## At a glance
 
@@ -137,6 +137,8 @@ POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/rp?user=rp&password=rp' mvn
 # the SaaS build: SaaS code, SaaS migrations, the Spring profile "saas" for the whole suite
 # (switching between the default and the saas build needs `mvn clean` in between)
 POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/rp?user=rp&password=rp' mvn clean -Psaas test
+# SaaS sources are only formatted and checked by a -Psaas build
+mvn -Psaas spotless:apply
 
 # generated XRechnungs against the KoSIT validator (fetched from its official release, checksummed)
 ../scripts/fetch-kosit-validator.sh /tmp/kosit

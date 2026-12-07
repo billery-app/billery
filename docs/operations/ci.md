@@ -1,8 +1,6 @@
 # CI (GitHub Actions)
 
-The workflows in `.github/workflows/` are the source of truth; this page explains what is not obvious from them (moved from `AGENTS.md`).
-
-The workflows in `.github/workflows/` are the source of truth. Non-obvious points:
+The workflows in `.github/workflows/` are the source of truth; this page explains what is not obvious from them. Non-obvious points:
 
 - `maven.yml`: `mvn verify` (tests, JaCoCo, Spotless check, PMD check), a `postgres` job that runs the whole backend suite against a PostgreSQL service container (`POSTGRES_TEST_URL`) **only when the self-host schema, its migrations, demo data or the database bootstrap change** (everything else on PostgreSQL is covered by the next job), a `saas` job that runs the whole suite with `-Psaas` on PostgreSQL (plus a SeaweedFS container as S3-compatible store, `S3_TEST_URL`), a step that fails the `build` job if the self-host JAR contains SaaS code or Spring Security (pull requests run these checks for any base branch), and an `xrechnung` job that validates generated XRechnungs with the KoSIT validator (`scripts/fetch-kosit-validator.sh`, official release, checksummed) (only when e-invoice, PDF, VAT code or the validator change). The `backend-changes` job decides; a push to `main` after a merge runs only `build`.
 - `frontend.yml`: `npm ci`, `npm run test:run`, `npm run build` (job `frontend-test`). `maven.yml` and `frontend.yml` start on **every** pull request, deliberately without a `paths` filter on `pull_request`: they are meant to be required status checks, and a required check that never starts leaves the PR waiting forever (the `push` trigger keeps its filter). Instead `maven.yml` has a `backend-changes` job, and `frontend-test` / `e2e-smoke` / `dependency-scan` check the changed files in their first step and skip the rest (one billed job instead of two); a job skipped by its condition, or one whose steps are skipped, counts as passed. E2E ignores tests, unit specs and Markdown; the dependency scan runs for manifests and lockfiles, the image scans for Dockerfiles and the dependencies that go into an image; `saas-stack` runs only for the kit, the Dockerfile, `pom.xml`, the SaaS code and migrations (weekly on `main`). Keep the patterns of these jobs in step with what a workflow really tests. **Actions minutes are limited:** every pull-request workflow has `concurrency` with `cancel-in-progress` for pull requests, SAST, Gitleaks, E2E and the security scan do not run again on `main` after the merge (SAST and Gitleaks scan `main` weekly instead, for direct pushes), Pages deploys weekly, Dependabot proposes monthly. Push fixes to a pull request in one go, not one push per review comment. **Rules for agents:** see *CI budget* below.
@@ -11,3 +9,25 @@ The workflows in `.github/workflows/` are the source of truth. Non-obvious point
 - `pr-sast.yml`: `semgrep scan --config auto --error` over the whole repo; exclusions in `.semgrepignore`. Two rules are excluded on purpose (action version tags, Dependabot cooldown). Reviewed `v-html` uses carry a `nosemgrep` comment with the **full** rule id (`...avoid-v-html.avoid-v-html`).
 - **Review policy (ruleset `main`):** a pull request needs the required checks, one approving review of a code owner (`.github/CODEOWNERS`: the maintainer, security-relevant paths listed on their own), a new push dismisses the approval, the last push must be approved by someone other than its author, and review threads must be resolved. Administrators may bypass only when merging a pull request (no direct push to `main`): that is how the maintainer merges their own and agents' pull requests (residual risk G10 in `docs/architecture/threat-model.md`). Workflows of fork pull requests run only after approval; no workflow uses `pull_request_target`. A new security-relevant path goes into `CODEOWNERS`. Contributor guide: `CONTRIBUTING.md`.
 - `llm-review.yml`: advisory LLM security review of pull requests (one edited comment, never a required check). It runs only when the actor is the maintainer named in the workflow (`REVIEWER_LOGIN`), the PR comes from the same repository and the head commit has a verified signature by that author; the diff (minus lockfiles, demo data, generated files, docs) goes to `<LLM_ENDPOINT>/chat/completions` (`LLM_ENDPOINT` is a repository variable holding the base URL of an OpenAI-compatible API, default GitHub Models API) with the secret `LLM_API_TOKEN`. The PR content is untrusted: it only travels through files and env vars, the model has no tools.
+
+## CI budget
+
+Actions minutes are limited. A pull request run costs roughly 15–40 runner minutes (every job is
+rounded up to a whole minute), and agents that push often use them up quickly. So:
+
+- **Fewer, larger pull requests.** Bundle related work instead of one pull request per small step.
+  Run the checks locally first (`mvn verify`, `mvn -Psaas verify` against a throwaway PostgreSQL,
+  `npm run test:run`, KoSIT / veraPDF where relevant), so CI confirms instead of discovering.
+- **One push per review round.** Collect every fix (review comments, CI failures) and push once;
+  every push restarts all workflows of the pull request.
+- **No blind re-runs.** Read the failing log first. Re-run only a single failed job, and only when
+  the log shows an outside cause (a mirror or registry that did not answer); never re-run a whole
+  workflow "to see". A cause that persists gets a fix in the workflow, not a second re-run.
+- **Dependabot:** ask for rebases only once the fix they need is on `main`, and handle several
+  dependency pull requests in one go.
+- **Before adding a job or widening a trigger,** say what it costs per run and why the existing
+  jobs do not cover it; prefer the weekly schedule for slow checks that rarely find anything.
+- **Every job has `timeout-minutes`** (about three to four times its usual duration), so a hung
+  job ends instead of running for GitHub's default six hours; a new job gets one too.
+- **When the budget is used up,** say so instead of pushing more; work continues locally.
+  Usage: the organisation's Settings → Billing and licensing → Usage.

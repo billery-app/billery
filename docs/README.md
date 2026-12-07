@@ -7,8 +7,9 @@ German invoice management system with a block-based template editor.
 > and the Swagger UI at `http://localhost:8080/swagger-ui.html`
 > once the backend is running.
 
-Day-to-day commands, architecture gotchas and the documentation
-policy live in [`AGENTS.md`](../AGENTS.md) at the repo root.
+The checks before a push, the architecture rules that are easy to get
+wrong and the documentation policy live in [`AGENTS.md`](../AGENTS.md) at
+the repo root; the commands in detail in [`guides/testing.md`](./guides/testing.md).
 How to contribute (checks, code-owner review, license) is in
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
