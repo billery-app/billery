@@ -16,7 +16,7 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.ServiceDto;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import java.math.BigDecimal;

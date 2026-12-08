@@ -13,39 +13,44 @@
 Source root: `backend/src/main/java/de/billery/`.
 
 ```
-api/                   HTTP boundary
+api/                   HTTP boundary (a layer)
   ApiExceptionHandler  maps DatabaseException / TransactionException → 500, MissingConfigurationException → 409
   controller/          one controller per resource (+ DesktopController, desktop profile only)
   dto/                 wire-format objects; no entity leakage
-config/
-  DbConfig             HikariCP DataSource, JdbcClient, transaction manager, TransactionTemplate
-data/                  JDBC plumbing + plain entities (no JPA)
-  Database             connection settings; DataSource for the pre-Spring bootstrap
-  DatabaseInitializer  runs scheme-h2.sql on first H2 start; demo data on request
-  SchemaMigrator       Flyway migrations for PostgreSQL (db/migration/V*.sql)
-  DatabaseException    unchecked wrapper thrown by every repository on SQL errors
-  DatabaseMigration    hand-rolled, idempotent H2 deltas after v0.3.0, run on every H2 start
-  DatabaseUtils        emptyToNull / nullToEmpty helpers
-  *Entity.java         POJOs (Invoice, Customer, Article, Service, Owner, InvoiceTemplate)
-repository/            one @Repository per table on JdbcClient, all extend BaseRepository
-service/               cross-cutting business logic that doesn't fit a repo or controller
-pdf/                   HTML → PDF (Flying Saucer) — block-based + legacy paths
-xmlgenerator/          XRechnung XML output (German e-invoice), pure: no database access
+  error/               ErrorCode, UserMessage, BadRequestException: the coded messages (#15)
+repository/            one @Repository per table on JdbcClient, all extend BaseRepository (a layer)
+data/                  plain entities (Invoice, Customer, Article, Service, Owner, …; no JPA)
+db/                    database plumbing: Database (connection settings, pre-Spring DataSource),
+                       DatabaseInitializer (scheme-h2.sql, demo data), SchemaMigrator (Flyway),
+                       DatabaseMigration (H2 deltas after v0.3.0), NumberOrderBackfill,
+                       DatabaseException, DatabaseUtils
+config/                DbConfig (pool, JdbcClient, TransactionTemplate), AppConfig, AppProfiles,
+                       CorsConfig, SpaWebConfig, WebConfig, SchedulingConfig
+document/              documents: DocumentService (create, update), DocumentCopier, the lifecycle
+                       (InvoiceLifecycleService: issue, payments, cancel), InvoiceIssueCheck,
+                       DocumentPdfService, the type strategies and status rules, their exceptions
+numbering/             document numbers: DocumentNumberService, NumberPattern, NumberSchemeService
+recurring/             recurring invoices (#71)
+einvoice/              XRechnung / ZUGFeRD XML (pure, no database access) and EInvoiceService
+pdf/                   HTML → PDF (Flying Saucer)
+template/              template exchange as DOCX / ODT (DocumentConversionService), default blocks
+export/                the GoBD export (GobdExportService, GobdIndex) and the export runs shared with
+                       the company export (ExportRuns, ZipExportRun, ExportSender, CuttableStream)
+portability/           the company export and import (#17, #76)
+mail/                  SMTP, the companies' mail accounts and templates, sending documents
 tax/                   TaxTreatment, VatCalculator, VatBreakdown — the only VAT computation
-mail/                  MailProvider interface, SmtpMailProvider implementation, config
-document/              Strategy pattern dispatching on document type
 statistics/            reporting aggregations
-tenant/                CurrentTenant (the active tenant; self-host is always 1)
-desktop/               backups of the desktop app (desktop profile): DesktopBackupService,
-                       DesktopBackupController, BackupArchive (ZIP / AES-GCM), PendingRestore
-                       (applies a staged restore in MainApp before H2 opens the file)
-config/                AppConfig, CorsConfig, SpaWebConfig, WebConfig
+storage/               uploaded files (FileStorage, LocalFileStorage) and their checks
+audit/                 AuditTrail, ActorNames (SaaS implementations in de.billery.saas)
+tenant/                CurrentTenant, ManagerAccess (self-host is always tenant 1)
+desktop/               the desktop app's backups, restore and folder exports (desktop profile)
+about/, feedback/, preferences/, tour/, update/   small features with their controllers' logic
 MainApp.java           entry point
 ```
 
-The package layout is mostly a clean four-layer split — controller, service,
-repository, data — with a few cross-cutting packages for I/O heavy work (PDF,
-XML, mail, document dispatch, statistics).
+Controllers, DTOs and repositories are layers; the business logic lives in feature packages
+(`document`, `numbering`, `recurring`, `export`, `mail`, …). A new feature gets a package of its
+own; it does not go into a catch-all (#84 dissolved the former `service` package).
 
 ## Application entry point
 
@@ -162,7 +167,7 @@ repository writes its own SQL on Spring's `JdbcClient` (named parameters,
 - a `DataSourceTransactionManager` (built by `DbConfig.newTransactionManager`,
   which the tests reuse) and the `TransactionTemplate` services use.
 
-`data/Database.java` is what is left of the old connection factory: it holds
+`db/Database.java` is what is left of the old connection factory: it holds
 the connection settings and serves `getConnection()` to the code that runs
 **before** Spring starts (`MainApp.prepareDatabase()` → `DatabaseInitializer`,
 `DatabaseMigration`), on a `DriverManagerDataSource`. Once `DbConfig` has
@@ -264,22 +269,21 @@ Two important rules:
   services receive them by constructor and never call `new` on them. Tests
   build the same graph by hand through `TestWiring`.
 
-### Service layer
+### Feature services
 
-`service/` is small and exists for things that don't naturally fit in a
-controller or a repository:
+The business logic lives in the feature packages (`#84` dissolved the former `service/`):
 
 | Service | Job |
 |---------|-----|
-| `DocumentConversionService` | DOCX/ODT ⇄ sections (heading + paragraphs), used by `DocumentController`. |
-| `DocumentNumberService` | Allocates the next document number for a given type/year via `DocumentNumberSeriesRepository`. |
-| `DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). The copy itself is `DocumentCopier`, shared by "Duplizieren" (`cloneDocument`) and the drafts of recurring invoices (`copyForPeriod`). |
+| `template.DocumentConversionService` | DOCX/ODT ⇄ sections (heading + paragraphs), used by `DocumentController`. |
+| `numbering.DocumentNumberService` | Hands out the next number of a type in its scheme (`NumberPattern`, #82), skipping a taken one, and records its order. |
+| `document.DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). The copy itself is `DocumentCopier`, shared by "Duplizieren" (`cloneDocument`) and the drafts of recurring invoices (`copyForPeriod`). |
 | `recurring.RecurringInvoiceService` | Recurring invoices (#71): plans, and the drafts due per plan under its row lock; run hourly by `RecurringInvoiceJob` (self-host, desktop; `SchedulingConfig`) or `SaasRecurringInvoiceJob`. See [`recurring-invoices.md`](./recurring-invoices.md). |
-| `InvoiceLifecycleService` | Issue (incl. tax-treatment checks and freezing `party_snapshot`), record / reverse payments, cancel via credit note, delete drafts — see [data-model.md > Invoice lifecycle](./data-model.md#invoice-lifecycle-gobd). |
-| `EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
-| `GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |
-| `FileSecurityService` | Path-traversal guard for file downloads. |
-| `TemplateBlocksBackfill` | `@PostConstruct` — see below. |
+| `document.InvoiceLifecycleService` | Issue (incl. tax-treatment checks and freezing `party_snapshot`), record / reverse payments, cancel via credit note, delete drafts — see [data-model.md > Invoice lifecycle](./data-model.md#invoice-lifecycle-gobd). |
+| `einvoice.EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
+| `export.GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |
+| `storage.FileSecurityService` | Path-traversal guard for file downloads. |
+| `template.TemplateBlocksBackfill` | `@PostConstruct` — see below. |
 
 ### `TemplateBlocksBackfill`
 
@@ -476,7 +480,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **List endpoints load in batches.** `InvoiceDtoMapper` (`page`, `forCustomer`) fetches customers, items, payment sums and credit notes with one query each for the whole list; never add a per-document query to it (1 420 demo documents → thousands of round trips). Single-document endpoints use `InvoiceDtoMapper.one`; a test asserts both produce identical DTOs. **The document list (`InvoicesView`) is paged on the server:** `GET /api/invoices/page` filters and orders in SQL (`InvoiceListQuery`) and converts only the page (`InvoiceDtoMapper.page`, id-scoped batch queries). Its status filters mirror `useDocumentType.applyStatusFilter` / `isInvoiceOverdue` / `isOfferExpired`; change both sides together. The view drops responses of superseded requests and debounces the search (300 ms). **The dashboard** loads `GET /api/invoices/statistics` (figures) and `GET /api/invoices/page` with `from`/`to`, `includeArchived=true` and the status keys `issued` / `paid` / `open` (first five rows); its card "unbezahlt" maps to `open` (sent or partly paid). `InvoiceStatisticsService` uses only period-scoped batch queries; keep it that way. There is no unpaged document or customer list endpoint; a new screen pages too. **Customers likewise:** the customer list and the document form's `CustomerPicker` use `GET /api/customers/page` (server search, `sort=name` for the picker). `BaseRepository.containsPattern` builds the case-insensitive, `%`/`_`-literal LIKE pattern for both searches.
 
-- **Startup fails fast.** `MainApp.prepareDatabase()` brings the schema up to date, loads demo data only with `LOAD_DEMO_DATA=true`, and runs the H2 migrations; any failure aborts the start. **PostgreSQL** is migrated by Flyway (`data/SchemaMigrator`, versioned files in `src/main/resources/db/migration/`, `V1__baseline.sql` creates the whole schema on an empty database; a database that has tables but no Flyway history is baselined at version 1; `SchemaMigrator` wraps the whole run in its own PostgreSQL advisory lock, because Flyway's baseline step runs before Flyway's lock and races when several instances start on an empty database; `SchemaMigratorTest` starts six instances fifteen times in a row). **H2** (desktop) gets `scheme-h2.sql` on an empty database and the idempotent `DatabaseMigration` deltas on every start (they run **only on H2**, inside the H2 branch of `prepareDatabase`; the first is `addOwnerLogo` (#94); no installation existed before v0.3.0, so the steps for older development databases were removed; identifiers in H2's metadata are upper case). `MainAppDatabaseTest` (H2 file DB), `PostgresStartupTest` and `SchemaMigratorTest` (real PostgreSQL, enabled by `POSTGRES_TEST_URL`) cover this.
+- **Startup fails fast.** `MainApp.prepareDatabase()` brings the schema up to date, loads demo data only with `LOAD_DEMO_DATA=true`, and runs the H2 migrations; any failure aborts the start. **PostgreSQL** is migrated by Flyway (`db/SchemaMigrator`, versioned files in `src/main/resources/db/migration/`, `V1__baseline.sql` creates the whole schema on an empty database; a database that has tables but no Flyway history is baselined at version 1; `SchemaMigrator` wraps the whole run in its own PostgreSQL advisory lock, because Flyway's baseline step runs before Flyway's lock and races when several instances start on an empty database; `SchemaMigratorTest` starts six instances fifteen times in a row). **H2** (desktop) gets `scheme-h2.sql` on an empty database and the idempotent `DatabaseMigration` deltas on every start (they run **only on H2**, inside the H2 branch of `prepareDatabase`; the first is `addOwnerLogo` (#94); no installation existed before v0.3.0, so the steps for older development databases were removed; identifiers in H2's metadata are upper case). `MainAppDatabaseTest` (H2 file DB), `PostgresStartupTest` and `SchemaMigratorTest` (real PostgreSQL, enabled by `POSTGRES_TEST_URL`) cover this.
 
 - **Money:** amounts, quantities and rates are `BigDecimal` end to end (entities, DTOs, statistics, PDF, XRechnung, GoBD); no `double` arithmetic on money. `invoice.tax_rate` is stored as a fraction (`DECIMAL(5,4)`, 0.19) and exposed as a percentage (19.00) via `movePointRight(2)` / `movePointLeft(2)`. The server recomputes every line total as round(quantity) × round(unit price), rounded half-up to cents (`InvoiceItem.lineTotal`; the columns are `DECIMAL(10,2)`); a client-sent `totalPrice` is ignored. Tax and gross come from `VatCalculator` (per rate group, see **VAT per line**). PDF amounts are formatted with a fixed German locale (`1.234,56 €`), quantities without truncation (`1,5`).
 

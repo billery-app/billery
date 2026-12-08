@@ -10,7 +10,7 @@ import de.billery.TestWiring;
 import de.billery.api.controller.UpdateController;
 import de.billery.config.AppVersion;
 import de.billery.config.DemoMode;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;

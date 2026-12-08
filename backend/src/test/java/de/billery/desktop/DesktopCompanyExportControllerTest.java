@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestWiring;
 import de.billery.audit.NoAuditTrail;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import de.billery.storage.LocalFileStorage;
 import java.nio.file.Files;
 import java.nio.file.Path;

@@ -392,7 +392,7 @@ so the override takes effect without a second document save.
 
 ### XRechnung
 
-The XRechnung generator (`xmlgenerator/XRechnungGenerator.java`) works on
+The XRechnung generator (`einvoice/XRechnungGenerator.java`) works on
 the invoice, its items and the frozen seller / buyer data and does **not**
 consult the block template, so the override has no effect on the XML output. That
 is correct: XRechnung is a fixed-schema data format, not a layout.

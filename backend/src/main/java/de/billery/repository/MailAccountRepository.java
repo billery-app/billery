@@ -1,6 +1,6 @@
 package de.billery.repository;
 
-import static de.billery.data.DatabaseUtils.nullToEmpty;
+import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.data.MailAccount;
 import java.util.List;

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import de.billery.api.controller.DesktopController;
 import de.billery.api.controller.HealthController;
 import de.billery.api.error.ErrorCode;
-import de.billery.data.DatabaseException;
+import de.billery.db.DatabaseException;
 import de.billery.pdf.MissingConfigurationException;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Test;

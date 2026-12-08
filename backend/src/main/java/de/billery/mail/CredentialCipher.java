@@ -2,7 +2,7 @@ package de.billery.mail;
 
 import de.billery.config.AppConfig;
 import de.billery.config.SecretFiles;
-import de.billery.data.Database;
+import de.billery.db.Database;
 import de.billery.desktop.BackupLocations;
 import de.billery.tenant.CurrentTenant;
 import java.io.IOException;

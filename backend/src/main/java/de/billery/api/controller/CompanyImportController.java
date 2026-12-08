@@ -1,9 +1,9 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.portability.CompanyImportService;
-import de.billery.service.BadRequestException;
 import de.billery.tenant.ManagerAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;

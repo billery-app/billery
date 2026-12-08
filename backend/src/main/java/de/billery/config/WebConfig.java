@@ -1,6 +1,5 @@
 package de.billery.config;
 
-import de.billery.data.AppProfiles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Configuration;

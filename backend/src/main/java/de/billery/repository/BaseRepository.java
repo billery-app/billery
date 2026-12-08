@@ -1,6 +1,6 @@
 package de.billery.repository;
 
-import de.billery.data.DatabaseException;
+import de.billery.db.DatabaseException;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

@@ -34,11 +34,11 @@ public class DemoMode {
    * Refuses a function the demo does not offer.
    *
    * @param message what the user is told (e.g. {@link ErrorCode#DEMO_MAIL_DISABLED})
-   * @throws de.billery.service.DocumentStateException (HTTP 409) in the demo
+   * @throws de.billery.document.DocumentStateException (HTTP 409) in the demo
    */
   public void refuse(MessageCode message) {
     if (active) {
-      throw new de.billery.service.DocumentStateException(message.with());
+      throw new de.billery.document.DocumentStateException(message.with());
     }
   }
 }

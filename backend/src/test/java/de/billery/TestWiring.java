@@ -10,13 +10,23 @@ import de.billery.api.controller.OwnerController;
 import de.billery.api.controller.SearchController;
 import de.billery.api.controller.ServiceController;
 import de.billery.config.DbConfig;
-import de.billery.data.Database;
+import de.billery.db.Database;
+import de.billery.document.DocumentPdfService;
+import de.billery.document.DocumentService;
 import de.billery.document.DocumentStrategyRegistry;
+import de.billery.document.InvoiceLifecycleService;
+import de.billery.einvoice.EInvoiceService;
+import de.billery.export.ExportRuns;
+import de.billery.export.GobdExportService;
 import de.billery.mail.CompanyMailSender;
 import de.billery.mail.CredentialCipher;
 import de.billery.mail.CustomerMailLimit;
+import de.billery.mail.DocumentMailService;
+import de.billery.mail.MailAccountService;
 import de.billery.mail.MailHostPolicy;
 import de.billery.mail.MailMetrics;
+import de.billery.mail.MailTemplateService;
+import de.billery.numbering.DocumentNumberService;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.ArticleRepository;
 import de.billery.repository.CustomerRepository;
@@ -30,16 +40,6 @@ import de.billery.repository.OwnerRepository;
 import de.billery.repository.PaymentRepository;
 import de.billery.repository.ServiceRepository;
 import de.billery.repository.UserSettingsRepository;
-import de.billery.service.DocumentMailService;
-import de.billery.service.DocumentNumberService;
-import de.billery.service.DocumentPdfService;
-import de.billery.service.DocumentService;
-import de.billery.service.EInvoiceService;
-import de.billery.service.ExportRuns;
-import de.billery.service.GobdExportService;
-import de.billery.service.InvoiceLifecycleService;
-import de.billery.service.MailAccountService;
-import de.billery.service.MailTemplateService;
 import de.billery.statistics.InvoiceStatisticsService;
 import de.billery.storage.LocalFileStorage;
 import de.billery.tenant.DefaultCurrentTenant;
@@ -253,7 +253,7 @@ public final class TestWiring {
         new DocumentStrategyRegistry(),
         documentNumberService(),
         statisticsService(),
-        new de.billery.service.NoActorNames(),
+        new de.billery.audit.NoActorNames(),
         new de.billery.api.controller.InvoiceDtoMapper(
             invoiceRepository(), customerRepository(), paymentRepository(), lifecycleService()));
   }

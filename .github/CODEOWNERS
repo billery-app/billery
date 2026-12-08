@@ -23,8 +23,8 @@
 /backend/src/main/java/de/billery/feedback/                             @AnthBrun
 /backend/src/main/java/de/billery/api/ApiExceptionHandler.java          @AnthBrun
 /backend/src/main/java/de/billery/api/controller/FileUploadController.java  @AnthBrun
-/backend/src/main/java/de/billery/service/DocumentConversionService.java    @AnthBrun
-/backend/src/main/java/de/billery/service/FileSecurityService.java          @AnthBrun
+/backend/src/main/java/de/billery/template/DocumentConversionService.java    @AnthBrun
+/backend/src/main/java/de/billery/storage/FileSecurityService.java          @AnthBrun
 
 # Build, release, images and what goes into them
 /.github/                           @AnthBrun

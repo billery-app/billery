@@ -6,9 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import de.billery.TestFixtures;
 import de.billery.TestWiring;
-import de.billery.data.TestDatabase;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentNumberService;
+import de.billery.api.error.BadRequestException;
+import de.billery.db.TestDatabase;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

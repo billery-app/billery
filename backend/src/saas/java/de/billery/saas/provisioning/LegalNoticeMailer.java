@@ -1,6 +1,6 @@
 package de.billery.saas.provisioning;
 
-import de.billery.data.Database;
+import de.billery.db.Database;
 import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;

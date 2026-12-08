@@ -12,17 +12,17 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.SearchResult;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.DatabaseException;
+import de.billery.api.error.BadRequestException;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.Payment;
-import de.billery.data.TestDatabase;
+import de.billery.db.DatabaseException;
+import de.billery.db.TestDatabase;
+import de.billery.document.DocumentNotFoundException;
+import de.billery.document.DocumentStateException;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentNotFoundException;
-import de.billery.service.DocumentStateException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -563,7 +563,7 @@ class DocumentLifecycleTest {
     int cancelled = issue(create(INVOICE, item(1, 40)).id()).id();
     controller.cancelInvoice(cancelled);
     // The app cannot pay a credit note; simulate legacy / hand-edited data.
-    try (java.sql.Connection conn = de.billery.data.Database.getConnection();
+    try (java.sql.Connection conn = de.billery.db.Database.getConnection();
         java.sql.Statement stmt = conn.createStatement()) {
       stmt.executeUpdate(
           "UPDATE invoice SET document_status_id = 6, paid_date = CURRENT_DATE"

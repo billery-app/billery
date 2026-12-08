@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.MainAppTestAccess;
 import de.billery.TestWiring;
-import de.billery.data.Database;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.TestDatabaseConfig;
 import de.billery.desktop.DesktopBackupService.BackupFile;
 import de.billery.repository.UserSettingsRepository;
 import java.nio.file.Files;
