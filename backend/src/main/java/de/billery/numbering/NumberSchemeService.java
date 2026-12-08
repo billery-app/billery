@@ -1,9 +1,9 @@
 package de.billery.numbering;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.repository.DocumentNumberSeriesRepository;
 import de.billery.repository.UserSettingsRepository;
-import de.billery.service.BadRequestException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;

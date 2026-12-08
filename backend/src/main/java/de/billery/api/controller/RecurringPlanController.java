@@ -2,10 +2,10 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.RecurringPlanDto;
 import de.billery.api.dto.RecurringPlanRequest;
+import de.billery.api.error.BadRequestException;
 import de.billery.data.RecurringPlan;
 import de.billery.recurring.RecurringErrorCode;
 import de.billery.recurring.RecurringInvoiceService;
-import de.billery.service.BadRequestException;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.ResponseEntity;

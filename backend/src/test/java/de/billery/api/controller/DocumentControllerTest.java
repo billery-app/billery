@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.api.controller.DocumentController.ExportRequest;
-import de.billery.service.DocumentConversionService;
-import de.billery.service.DocumentConversionService.DocumentSection;
-import de.billery.service.DocumentConversionService.ExchangeDocument;
-import de.billery.service.FileSecurityService;
+import de.billery.storage.FileSecurityService;
+import de.billery.template.DocumentConversionService;
+import de.billery.template.DocumentConversionService.DocumentSection;
+import de.billery.template.DocumentConversionService.ExchangeDocument;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

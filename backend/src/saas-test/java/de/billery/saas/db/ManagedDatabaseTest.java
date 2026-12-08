@@ -3,9 +3,9 @@ package de.billery.saas.db;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.billery.data.Database;
-import de.billery.data.SchemaMigrator;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.SchemaMigrator;
+import de.billery.db.TestDatabaseConfig;
 import de.billery.saas.tenant.TenantContext;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

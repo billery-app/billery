@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.TestDatabaseConfig;
 import de.billery.saas.SaasTestSupport;
 import java.sql.Connection;
 import java.sql.DriverManager;

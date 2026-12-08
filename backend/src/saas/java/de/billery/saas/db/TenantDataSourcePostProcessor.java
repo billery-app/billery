@@ -1,6 +1,6 @@
 package de.billery.saas.db;
 
-import de.billery.data.Database;
+import de.billery.db.Database;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.annotation.Profile;

@@ -1,13 +1,13 @@
 package de.billery.recurring;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.data.Invoice;
 import de.billery.data.RecurringPlan;
+import de.billery.document.DocumentNotFoundException;
+import de.billery.document.DocumentService;
 import de.billery.document.DocumentType;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.RecurringPlanRepository;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentNotFoundException;
-import de.billery.service.DocumentService;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;

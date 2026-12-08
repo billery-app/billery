@@ -9,7 +9,7 @@ import de.billery.api.dto.InvoiceTemplateDto;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;

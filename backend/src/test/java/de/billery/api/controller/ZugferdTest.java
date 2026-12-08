@@ -12,7 +12,7 @@ import de.billery.TestWiring;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import de.billery.pdf.FacturXEmbedder;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

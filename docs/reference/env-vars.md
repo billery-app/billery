@@ -164,7 +164,7 @@ beyond the limit (its thread is released by the proxy's write timeout, see
 
 ## Files and startup
 
-Read by `config/AppConfig.java` and `data/DatabaseInitializer.java`.
+Read by `config/AppConfig.java` and `db/DatabaseInitializer.java`.
 
 | Variable | Default | Notes |
 |----------|---------|-------|

@@ -3,7 +3,7 @@ package de.billery.desktop;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
-import de.billery.service.GobdExportService;
+import de.billery.export.GobdExportService;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;

@@ -3,8 +3,8 @@ package de.billery.repository;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestWiring;
-import de.billery.data.Database;
-import de.billery.data.TestDatabase;
+import de.billery.db.Database;
+import de.billery.db.TestDatabase;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;

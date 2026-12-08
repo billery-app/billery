@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import de.billery.TestFixtures;
 import de.billery.TestWiring;
 import de.billery.data.Customer;
-import de.billery.data.DatabaseException;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
-import de.billery.data.TestDatabase;
+import de.billery.db.DatabaseException;
+import de.billery.db.TestDatabase;
 import java.util.List;
 import org.junit.jupiter.api.*;
 

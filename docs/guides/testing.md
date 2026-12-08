@@ -33,8 +33,8 @@
 
 ### Layout
 
-Tests mirror the main packages (`data/`, `repository/`, `service/`,
-`pdf/`, `api/`, `api/controller/`). The ones worth knowing about:
+Tests mirror the main packages (`data/`, `db/`, `repository/`, `document/`,
+`numbering/`, `pdf/`, `api/`, `api/controller/`, …). The ones worth knowing about:
 
 | Test | What it protects |
 |------|------------------|
@@ -95,7 +95,7 @@ an edit in every test. `TestFixturesTest` pins the defaults the other tests rely
 
 ### Conventions
 
-- A test class that uses the database carries `@TestDatabase` (`data/TestDatabase`, a JUnit
+- A test class that uses the database carries `@TestDatabase` (`db/TestDatabase`, a JUnit
   extension). It runs `setupH2Database()` before all tests, `clearData()` before each test
   (`@TestDatabase(clearBeforeEach = false)` when the tests share their rows) and
   `resetDatabaseConfig()` at the end. JUnit runs it before the class's own `@BeforeAll` /
@@ -245,7 +245,7 @@ the repo no longer holds a generated SVG for it. See
 1. Identify the layer:
    - **Data / entity** → `src/test/java/de/billery/data/`
    - **Repository** → `src/test/java/de/billery/repository/`
-   - **Service** → `src/test/java/de/billery/service/`
+   - **Feature logic** → the test package of its feature, e.g. `src/test/java/de/billery/document/`
 2. Create `XxxTest.java` next to the existing tests in that layer.
 3. Annotate the class with `@TestDatabase` if the test touches the
    database, then get repositories / services from `TestWiring`.
@@ -276,7 +276,7 @@ the repo no longer holds a generated SVG for it. See
   export as a complete ZIP; an offer accepted). Every step fails on console
   errors, CSP violations and `/api` errors. Not covered in the browser: the
   SaaS build (sign-in, tenants, team) and the DOCX/ODT exchange.
-- **DOCX / ODT** has unit tests in `service/DocumentConversionServiceTest`
+- **DOCX / ODT** has unit tests in `template/DocumentConversionServiceTest`
   (sections round trip in both formats, Word heading styles and tables,
   an ODT with LibreOffice-style markup built in the test, change tracking,
   nesting depth, the empty document, export limits),

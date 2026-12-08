@@ -1,12 +1,12 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentConversionService;
-import de.billery.service.DocumentConversionService.DocumentSection;
-import de.billery.service.DocumentConversionService.ExchangeDocument;
-import de.billery.service.EmptyDocumentException;
+import de.billery.template.DocumentConversionService;
+import de.billery.template.DocumentConversionService.DocumentSection;
+import de.billery.template.DocumentConversionService.ExchangeDocument;
+import de.billery.template.EmptyDocumentException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
