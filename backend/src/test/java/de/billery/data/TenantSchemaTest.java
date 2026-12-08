@@ -101,6 +101,7 @@ class TenantSchemaTest {
             "mail_account",
             "owner",
             "payment",
+            "recurring_plan",
             "service",
             "user_settings"),
         withColumn);
