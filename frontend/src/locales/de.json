@@ -76,7 +76,7 @@
       },
       "numbers": {
         "title": "Nummernkreise",
-        "description": "Präfixe der Rechnungs-, Angebots- und weiterer Dokumentnummern"
+        "description": "Präfixe und Aufbau der Rechnungs-, Angebots- und weiterer Dokumentnummern"
       },
       "reminders": {
         "title": "Mahnungen",
@@ -1803,6 +1803,13 @@
       "interval": "Eine Serie wiederholt sich monatlich, vierteljährlich oder jährlich.",
       "source": "Nur eine Rechnung kann als Serie wiederholt werden (keine Gutschrift).",
       "startMissing": "Bitte das Datum der ersten Rechnung angeben."
+    },
+    "numbering": {
+      "nextLower": "Die nächste Nummer kann nur erhöht werden (mindestens {min}), sonst käme eine Nummer doppelt.",
+      "numberTaken": "Mit diesem Schema käme die Nummer {number} noch einmal, die schon vergeben ist. Bitte die nächste Nummer erhöhen oder das Schema ändern.",
+      "patternInvalid": "Das Nummernschema „{pattern}“ ist ungültig. Es braucht genau einen Zähler (nr, oder nr:3 für drei Stellen), darf Präfix, Jahr, Jahr2 und Monat enthalten, keinen Schrägstrich, keine Leerzeichen und höchstens 40 Zeichen.",
+      "sameStructure": "Zwei Dokumenttypen hätten dasselbe Nummernschema („{pattern}“); getrennte Zähler würden dieselbe Nummer zweimal vergeben.",
+      "yearlyNeedsYear": "Ein Zähler, der jedes Jahr wieder bei 1 beginnt, braucht das Jahr im Schema (jahr oder jahr2), sonst kämen die Nummern jedes Jahr wieder."
     }
   },
   "upload": {
@@ -1820,13 +1827,22 @@
     "open": "Offen"
   },
   "numbers": {
-    "hint": "Das Präfix steht vor jeder neuen Nummer (RE in RE-2026-007). Bereits vergebene Nummern bleiben unverändert; der Zähler jedes Dokumenttyps läuft weiter.",
+    "hint": "Jeder Dokumenttyp hat sein eigenes Nummernschema. Bereits vergebene Nummern bleiben unverändert; geändert wird nur, wie die nächsten Nummern aussehen.",
     "type": "Dokumenttyp",
     "prefix": "Präfix",
     "next": "Nächste Nummer",
     "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _.",
     "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
-    "saved": "Nummernkreise gespeichert."
+    "saved": "Nummernkreise gespeichert.",
+    "patternHelp": "Im Schema stehen beliebiger Text und Platzhalter: {'{'}präfix{'}'}, {'{'}jahr{'}'} (2026), {'{'}jahr2{'}'} (26), {'{'}monat{'}'} (03) und genau ein Zähler {'{'}nr{'}'} oder {'{'}nr:4{'}'} (mindestens vier Stellen). Beispiele: {'{'}präfix{'}'}-{'{'}jahr{'}'}-{'{'}nr:3{'}'} ergibt RE-2026-007, {'{'}jahr{'}'}-{'{'}nr:4{'}'} ergibt 2026-0815. Ein Schrägstrich ist nicht erlaubt.",
+    "pattern": "Schema",
+    "counter": "Zähler",
+    "yearly": "jährlich neu",
+    "continuous": "fortlaufend",
+    "nextSequence": "Nächster Zähler",
+    "patternInvalid": "Das Schema „{pattern}“ geht nicht: genau ein Zähler nr, nur die Platzhalter präfix, jahr, jahr2 und monat, kein Schrägstrich, keine Leerzeichen, höchstens 40 Zeichen.",
+    "yearlyNeedsYear": "{type}: Ein Zähler, der jedes Jahr neu beginnt, braucht das Jahr im Schema.",
+    "nextLower": "{type}: Der nächste Zähler kann nur erhöht werden (mindestens {min})."
   },
   "about": {
     "heading": "Über diese Version",

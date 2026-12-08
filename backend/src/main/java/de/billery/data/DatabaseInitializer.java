@@ -75,6 +75,7 @@ public final class DatabaseInitializer {
         return false;
       }
       executeScript(conn, new String(script.readAllBytes(), StandardCharsets.UTF_8));
+      NumberOrderBackfill.run(conn); // the demo documents' place in the list (#82)
       LOGGER.info("Demo data loaded.");
       return true;
     } catch (SQLException | IOException e) {

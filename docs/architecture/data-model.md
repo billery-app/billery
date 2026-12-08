@@ -119,7 +119,7 @@ erDiagram
 | `InvoicePeriod` | `invoice_period` | For "parted invoice" (Teilrechnung) series. |
 | `Payment` | `payment` | Append-only payment record against an invoice; reversals are negative rows with `reverses_payment_id`. See [Invoice lifecycle](#invoice-lifecycle-gobd). |
 | `DocumentHistoryEntry` | `document_history` | Audit log (action, date, notes, actor id and, filled in by the controller through `ActorNames`, the actor's name), written by `DocumentHistoryRepository`. |
-| `DocumentNumberSeries` | `document_number_series` | `last_number` per `(document_type_id, year)`. |
+| `DocumentNumberSeries` | `document_number_series` | `last_number` per `(document_type_id, year)`; `doc_year = 0` holds a counter that never starts again (#82). The structure of the numbers is in `user_settings` (`number_pattern_*`, `number_yearly_*`); `invoice.number_year` / `number_sequence` record where each number stands in the order they were given (`V6__number_order.sql`), which the lists sort by. |
 | `DocumentType` / `DocumentStatus` | `document_type` / `document_status` | Lookup tables, seeded with fixed IDs. |
 | `UserSettings` | `user_settings` | Key-value table for per-user settings (also the mail templates, `mail_<kind>_subject` / `mail_<kind>_text`). |
 | `RecurringPlan` | `recurring_plan` | A recurring invoice (#71): the source invoice, interval in months (1, 3, 12), start, optional end, next date, paused or not, drafts not yet seen. Deleting the source draft deletes the plan. PostgreSQL: `V5__recurring_plans.sql` (SaaS `V13`); H2: both `scheme-h2.sql` and `DatabaseMigration`. Details: [`recurring-invoices.md`](./recurring-invoices.md). |

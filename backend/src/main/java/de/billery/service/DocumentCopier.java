@@ -84,7 +84,8 @@ final class DocumentCopier {
     String documentNumber =
         DocumentType.isInvoice(source.getDocumentTypeId())
             ? ""
-            : documentNumberService.generateDocumentNumber(source.getDocumentTypeId());
+            : documentNumberService.generateDocumentNumber(
+                source.getDocumentTypeId(), java.time.LocalDate.parse(copy.invoiceDate()));
 
     Invoice clone =
         new Invoice(

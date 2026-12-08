@@ -251,17 +251,16 @@ public final class TestWiring {
         lifecycleService(),
         eInvoiceService(),
         new DocumentStrategyRegistry(),
-        seriesRepository(),
-        settingsRepository(),
+        documentNumberService(),
         statisticsService(),
         new de.billery.service.NoActorNames(),
         new de.billery.api.controller.InvoiceDtoMapper(
             invoiceRepository(), customerRepository(), paymentRepository(), lifecycleService()));
   }
 
-  /** Returns a new {@link de.billery.numbering.NumberPrefixService}. */
-  public static de.billery.numbering.NumberPrefixService numberPrefixService() {
-    return new de.billery.numbering.NumberPrefixService(
+  /** Returns a new {@link de.billery.numbering.NumberSchemeService}. */
+  public static de.billery.numbering.NumberSchemeService numberSchemeService() {
+    return new de.billery.numbering.NumberSchemeService(
         settingsRepository(), seriesRepository(), transactions());
   }
 
