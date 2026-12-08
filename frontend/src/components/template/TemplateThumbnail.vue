@@ -14,11 +14,11 @@
 </template>
 
 <script>
-import { normalizeBlocks, composePageHtml } from '../../utils/blockModel.ts'
-import { buildPreviewContext } from '../../utils/previewData.ts'
-import { renderBlockPreview } from '../../utils/renderBlockPreview.js'
-import { scopeCss, styleElement } from '../../utils/scopeCss.js'
-import { TEMPLATE_BASE_CSS } from '../../utils/templateBaseCss.js'
+import { normalizeBlocks, composePageHtml } from '../../utils/template/blockModel.ts'
+import { buildPreviewContext } from '../../utils/template/previewData.ts'
+import { renderBlockPreview } from '../../utils/template/renderBlockPreview.js'
+import { scopeCss, styleElement } from '../../utils/template/scopeCss.js'
+import { TEMPLATE_BASE_CSS } from '../../utils/template/templateBaseCss.js'
 
 let instanceCounter = 0
 

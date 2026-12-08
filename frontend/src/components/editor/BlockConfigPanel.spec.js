@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import BlockConfigPanel from './BlockConfigPanel.vue'
-import { getBlockByType } from '../../utils/blockRegistry.ts'
-import { createBlock } from '../../utils/blockModel.ts'
+import { getBlockByType } from '../../utils/template/blockRegistry.ts'
+import { createBlock } from '../../utils/template/blockModel.ts'
 
-vi.mock('../../services/uploadService.js', () => ({
+vi.mock('../../services/api/uploadService.js', () => ({
   uploadLogo: vi.fn(() => Promise.resolve('http://127.0.0.1:8080/uploads/logo.png'))
 }))
 

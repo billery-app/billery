@@ -1,5 +1,5 @@
 {
-  "_comment": "Number structures (#82): the backend (NumberPattern, NumberPatternParityTest) and the SPA's preview (utils/numberPattern.ts, numberPattern.spec.ts) must agree on every case.",
+  "_comment": "Number structures (#82): the backend (NumberPattern, NumberPatternParityTest) and the SPA's preview (utils/documents/numberPattern.ts, numberPattern.spec.ts) must agree on every case.",
   "valid": [
     { "pattern": "{präfix}-{jahr}-{nr:3}", "prefix": "RE", "date": "2026-03-09", "sequence": 7, "number": "RE-2026-007", "hasYear": true },
     { "pattern": "{praefix}-{jahr}-{nr:3}", "prefix": "RE", "date": "2026-03-09", "sequence": 1234, "number": "RE-2026-1234", "hasYear": true },

@@ -3,7 +3,7 @@ import { request } from '@playwright/test'
 /**
  * Before every run: marks the introductory tour as seen (`PUT /api/tour`) and stores German as
  * the interface language (`PUT /api/preferences`), so neither the tour nor the welcome dialog of
- * the first start (`utils/firstRun.ts`) lies over the screens the specs click through on the empty
+ * the first start (`utils/tour/firstRun.ts`) lies over the screens the specs click through on the empty
  * CI database; the owner form of the first start only follows the tour that started by itself.
  * `tour.spec.js` starts the tour by hand. A SaaS backend has no tour endpoint (404) and needs a
  * sign-in for the preferences (401): nothing to do there.

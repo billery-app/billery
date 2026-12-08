@@ -80,7 +80,7 @@
 </template>
 
 <script>
-import { canAddBlock } from '../../utils/blockValidation.ts'
+import { canAddBlock } from '../../utils/template/blockValidation.ts'
 
 /**
  * Palette of block types. A block type whose limit is reached (e.g. a second

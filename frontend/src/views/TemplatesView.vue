@@ -131,14 +131,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDocumentTypeById } from '../data/documentTypes.ts'
 import { useRouter } from 'vue-router'
-import { runTemplateTour } from '../utils/tour.js'
-import TemplateEditor from '../components/TemplateEditor.vue'
+import { runTemplateTour } from '../utils/tour/tour.js'
+import TemplateEditor from '../components/editor/TemplateEditor.vue'
 import TemplateStartModal from '../components/template/TemplateStartModal.vue'
 import TemplateThumbnail from '../components/template/TemplateThumbnail.vue'
-import templateAPI from '../services/templateService.js'
-import documentAPI from '../services/documentService.js'
-import { normalizeBlocks } from '../utils/blockModel.ts'
-import { templateToSections } from '../utils/documentExchange.ts'
+import templateAPI from '../services/api/templateService.js'
+import documentAPI from '../services/api/documentService.js'
+import { normalizeBlocks } from '../utils/template/blockModel.ts'
+import { templateToSections } from '../utils/documents/documentExchange.ts'
 import { downloadBlob } from '../utils/fileValidation.js'
 
 export default {
@@ -259,7 +259,7 @@ export default {
 
     /**
      * Downloads a template as DOCX or ODT: one section per block with its texts
-     * (utils/documentExchange.ts), which the start dialog can read back.
+     * (utils/documents/documentExchange.ts), which the start dialog can read back.
      */
     const exportTemplate = async (template, format) => {
       const sections = templateToSections(normalizeBlocks(template.blocks))
@@ -283,7 +283,7 @@ export default {
     onMounted(loadTemplates)
 
     const router = useRouter()
-    /** "Kurz erklärt": the tour through templates and editor (utils/tour.js). */
+    /** "Kurz erklärt": the tour through templates and editor (utils/tour/tour.js). */
     const startTemplateTour = () => runTemplateTour(router)
 
     return {

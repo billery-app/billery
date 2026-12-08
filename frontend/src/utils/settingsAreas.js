@@ -1,4 +1,4 @@
-import { activeRole, isSaas, session } from '../services/session.js'
+import { activeRole, isSaas, session } from '../services/platform/session.js'
 import { t } from '../i18n/index.js'
 
 /**

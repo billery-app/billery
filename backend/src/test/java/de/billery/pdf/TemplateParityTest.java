@@ -25,10 +25,10 @@ import org.junit.jupiter.api.TestFactory;
  * Renderer parity: the PDF renderer must show what the template editor preview shows.
  *
  * <p>Every case in {@code template-parity/cases.json} is rendered here with the Java renderer and
- * in {@code frontend/src/utils/templateParity.spec.js} with the editor's block renderer, from the
- * same document data. Both must contain each expected text (tags stripped, entities decoded,
- * whitespace collapsed) and each expected style declaration, and none of the absent texts. A case
- * that fails on one side only means the two renderers drifted apart.
+ * in {@code frontend/src/utils/template/templateParity.spec.js} with the editor's block renderer,
+ * from the same document data. Both must contain each expected text (tags stripped, entities
+ * decoded, whitespace collapsed) and each expected style declaration, and none of the absent texts.
+ * A case that fails on one side only means the two renderers drifted apart.
  */
 class TemplateParityTest {
 

@@ -1,5 +1,5 @@
 /*
- * The introductory tour (utils/tour.js, driver.js) in the design system's colours and type.
+ * The introductory tour (utils/tour/tour.js, driver.js) in the design system's colours and type.
  * driver.js's own stylesheet is loaded first; these rules only override its look.
  */
 .driver-popover.billery-tour {

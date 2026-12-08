@@ -1,7 +1,7 @@
-import templateAPI from '../services/templateService.js'
-import { normalizeBlocks, serializeBlocks } from './blockModel.ts'
-import type { Block } from './blockRegistry.ts'
-import { applyLogo } from './designActions.js'
+import templateAPI from '../services/api/templateService.js'
+import { normalizeBlocks, serializeBlocks } from './template/blockModel.ts'
+import type { Block } from './template/blockRegistry.ts'
+import { applyLogo } from './template/designActions.js'
 
 /**
  * The company logo of the company data (#94) copied into the document templates: the header of

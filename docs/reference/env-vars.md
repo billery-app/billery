@@ -74,7 +74,7 @@ the same moment all buckets are dropped rather than kept (everyone starts with a
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `VITE_API_BASE_URL` | *(empty)* = same origin | Baked into the JS bundle at build time (Docker: build arg). Empty → `window.location.origin` (see `src/services/baseService.js`), which is what the backend image, the single-JAR deploy and every reverse-proxy setup need. Set it only for an API on another origin (and add that frontend origin to `CORS_ALLOWED_ORIGINS`). |
+| `VITE_API_BASE_URL` | *(empty)* = same origin | Baked into the JS bundle at build time (Docker: build arg). Empty → `window.location.origin` (see `src/services/platform/baseService.js`), which is what the backend image, the single-JAR deploy and every reverse-proxy setup need. Set it only for an API on another origin (and add that frontend origin to `CORS_ALLOWED_ORIGINS`). |
 
 ## Docker Compose (root `docker-compose.yml`, read from `.env`)
 

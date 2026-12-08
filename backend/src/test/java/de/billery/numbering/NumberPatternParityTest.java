@@ -16,7 +16,8 @@ import org.junit.jupiter.api.TestFactory;
 
 /**
  * {@link NumberPattern} against {@code number-pattern/cases.json}, the cases the SPA's preview
- * ({@code utils/numberPattern.ts}) is checked against too: same numbers, same refusals (#82).
+ * ({@code utils/documents/numberPattern.ts}) is checked against too: same numbers, same refusals
+ * (#82).
  */
 class NumberPatternParityTest {
 

@@ -52,7 +52,7 @@
 
 <script>
 import { visibleGroups } from '../utils/settingsAreas.js'
-import { session } from '../services/session.js'
+import { session } from '../services/platform/session.js'
 
 /**
  * The settings overview: one card per area, grouped. A card opens its own view (Inhaber,

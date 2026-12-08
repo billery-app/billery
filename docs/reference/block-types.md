@@ -7,7 +7,7 @@
 > [`variables.md`](./variables.md). For the editor UI itself see
 > [`editor.md`](./editor.md).
 
-Source of truth: `frontend/src/utils/blockRegistry.ts` (`BLOCK_TYPES`:
+Source of truth: `frontend/src/utils/template/blockRegistry.ts` (`BLOCK_TYPES`:
 defaults, `fields`, `settings`, `limits`, `formatDefaults`, preview
 `render`) and the matching `render*` methods of
 `backend/src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java`.

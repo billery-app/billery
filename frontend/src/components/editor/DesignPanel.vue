@@ -132,9 +132,9 @@ import { inputChecked, inputValue } from '../../utils/dom.js'
 import {
   readDesign, applyAccentColor, applyFontFamily, applyTextSize, setPartVisible, applyLogo, applyLayout,
   TEXT_SIZES, MARGIN_PRESETS, OPTIONAL_PARTS, LAYOUTS
-} from '../../utils/designActions.js'
-import { FONT_FAMILIES } from '../../utils/blockRegistry.ts'
-import { uploadLogo } from '../../services/uploadService.js'
+} from '../../utils/template/designActions.js'
+import { FONT_FAMILIES } from '../../utils/template/blockRegistry.ts'
+import { uploadLogo } from '../../services/api/uploadService.js'
 
 /**
  * Simple mode of the template editor: the whole document's look in a few

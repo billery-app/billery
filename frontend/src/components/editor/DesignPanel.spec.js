@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DesignPanel from './DesignPanel.vue'
-import { createDefaultBlocks } from '../../utils/blockModel.ts'
+import { createDefaultBlocks } from '../../utils/template/blockModel.ts'
 
-vi.mock('../../services/uploadService.js', () => ({
+vi.mock('../../services/api/uploadService.js', () => ({
   uploadLogo: vi.fn(() => Promise.reject(new Error('Logo-Upload fehlgeschlagen: zu groß')))
 }))
 

@@ -76,7 +76,7 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
   immutable (409), payments append-only, the PDF comes from the snapshot. Never reintroduce
   client-supplied `paidDate` / `invoiceNumber` / status on `PUT`.
 - The offer status table exists three times (`OfferStrategy.TRANSITIONS`,
-  `utils/documentStatus.ts`, `status-parity/transitions.json`): change all together.
+  `utils/documents/documentStatus.ts`, `status-parity/transitions.json`): change all together.
 - Render path: no hardcoded fallbacks, no sample data, only user-configured data; a missing
   template is an exception. Variables are German (`{{rechnungsnummer}}`,
   [`variables.md`](./docs/reference/variables.md)).
@@ -95,7 +95,7 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
 
 **Desktop and frontend**
 - The desktop backend binds `127.0.0.1:8080` (fixed: stored logo URLs contain it); the window may
-  call only the functions in `capabilities/app-pages.json`, through `services/desktopApp.ts`.
+  call only the functions in `capabilities/app-pages.json`, through `services/platform/desktopApp.ts`.
   Never lose the updater key (`TAURI_SIGNING_PRIVATE_KEY`).
 - Vue Router 5 is intentional; the router is created after `initAuth()`; the SaaS access token
   lives in memory only.

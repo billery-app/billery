@@ -4,10 +4,10 @@ import './styles/base.css'
 import './styles/components.css'
 import App from './App.vue'
 import { createAppRouter } from './router'
-import { initAuth } from './services/authService.js'
-import { captureDesktopToken } from './services/desktopToken.js'
+import { initAuth } from './services/platform/authService.js'
+import { captureDesktopToken } from './services/platform/desktopToken.js'
 import { i18n, t } from './i18n/index.js'
-import { loadLanguage } from './services/preferencesService.js'
+import { loadLanguage } from './services/platform/preferencesService.js'
 
 // Self-hosted installs mount at once. In SaaS mode the app first completes or starts the sign-in
 // (a redirect to the identity provider) and mounts once the user and their tenants are known.

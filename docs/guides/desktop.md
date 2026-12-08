@@ -67,7 +67,7 @@ cargo check          # must pass after a change to src/lib.rs
   Einstellungen → Hilfe and Updates, `openProjectPage`, #18), reached through
   `window.__TAURI__` (`app.withGlobalTauri`). The window itself follows no link that leaves the
   app. The SPA uses them only through
-  `frontend/src/services/desktopApp.ts` (`isDesktopApp`, `pickFolder`, `showInFolder`); in a
+  `frontend/src/services/platform/desktopApp.ts` (`isDesktopApp`, `pickFolder`, `showInFolder`); in a
   browser they do nothing. Used by Einstellungen → Datensicherung (choose the backup folder,
   show a backup) and Daten & Export: the GoBD export goes into a chosen folder
   (`POST /api/desktop/export/gobd`, `DesktopExportController`, with the window token; written as
@@ -119,8 +119,8 @@ The app updates itself with `tauri-plugin-updater` (#54); the user's side is in
 - **Notice:** the backend (`update/UpdateCheck`, `GET`/`PUT /api/updates`) asks GitHub for the
   newest release and compares it with `BILLERY_APP_VERSION`, which the shell passes from
   `tauri.conf.json` (`src/lib.rs`). The same check serves self-host.
-- **Install:** Einstellungen → Updates → "Jetzt aktualisieren" (`components/UpdateSettings.vue`):
-  "Jetzt sichern" first, then `installUpdate` in `services/desktopApp.ts`. That reads
+- **Install:** Einstellungen → Updates → "Jetzt aktualisieren" (`components/settings/UpdateSettings.vue`):
+  "Jetzt sichern" first, then `installUpdate` in `services/platform/desktopApp.ts`. That reads
   `https://github.com/billery-app/billery/releases/latest/download/latest.json`
   (`plugins.updater.endpoints`), downloads the installer and checks its signature against
   `plugins.updater.pubkey`. The app pages may do that (`updater:default` in
@@ -158,7 +158,7 @@ an embedded SPA build** — it starts on the loading page `splash/index.html`
 once `/api/health` answers with this launch's id. The backend pages may call exactly three native
 functions (`capabilities/app-pages.json`: `dialog:allow-open`, `opener:allow-reveal-item-in-dir`,
 `opener:allow-open-url` scoped to `mailto:support@billery.de` and `https://github.com/billery-app/billery/*` (`openProjectPage`: docs, licence, release notes), plus the updater; via
-`window.__TAURI__`), used only through `frontend/src/services/desktopApp.ts` (backup folder,
+`window.__TAURI__`), used only through `frontend/src/services/platform/desktopApp.ts` (backup folder,
 "Im Ordner zeigen", the support mail and the project links of Einstellungen → Hilfe, GoBD export into a folder: `POST /api/desktop/export/gobd`,
 `DesktopExportController`, window token). Release builds have no console window on Windows
 (`windows_subsystem`, Java started with `CREATE_NO_WINDOW`). Installers: `build-desktop.sh
@@ -211,7 +211,7 @@ before it checks), so the count is final. At the restore the number counters
 (`document_number_series`) of the replaced database are carried over where higher: a document
 number is never given twice (GoBD). The backup endpoints need the window's per-launch
 `DESKTOP_UI_TOKEN` (`X-Desktop-Token`; the shell opens the window at `/#desktop-token=…`, the SPA
-keeps it in `sessionStorage`, `services/desktopToken.js`). The settings live in `user_settings`
+keeps it in `sessionStorage`, `services/platform/desktopToken.js`). The settings live in `user_settings`
 (`backup_*`); the SPA shows the section when `GET /api/config`
 says `desktop: true` (profile `desktop`, H2 file, token configured).
 There is no Rust toolchain requirement for the backend build, but `cargo check`

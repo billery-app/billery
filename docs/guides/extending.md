@@ -21,7 +21,7 @@ and a parity test keeps both in step.
 
 ### Files to edit (in order)
 
-1. **`frontend/src/utils/blockRegistry.ts`** — add an entry to
+1. **`frontend/src/utils/template/blockRegistry.ts`** — add an entry to
    `BLOCK_TYPES`:
    - `type`, `name` (German), `description` (one line for the library),
      `icon` (add the SVG to `BlockLibrary.vue` for a new key).
@@ -57,15 +57,15 @@ and a parity test keeps both in step.
 3. **`backend/src/test/resources/template-parity/cases.json`** — add at
    least one case with the texts and style declarations both renderers
    must produce. `TemplateParityTest` (Java) and
-   `frontend/src/utils/templateParity.spec.js` both run it.
+   `frontend/src/utils/template/templateParity.spec.js` both run it.
 
 4. **Optional — defaults for new templates:** add the block to
-   `createDefaultBlocks` (`utils/blockModel.ts`) and/or the presets in
-   `utils/templatePresets.js`; the SQL seeds (`V1__baseline.sql`, both
+   `createDefaultBlocks` (`utils/template/blockModel.ts`) and/or the presets in
+   `utils/template/templatePresets.js`; the SQL seeds (`V1__baseline.sql`, both
    `scheme-h2.sql`) and `TemplateBlocksBackfill.getDefaultBlocksJson`
    (the layout a template stored without blocks gets) hold their own copy.
    A new text field is carried by the DOCX/ODT exchange automatically
-   (`utils/documentExchange.ts` reads the `fields` of the registry).
+   (`utils/documents/documentExchange.ts` reads the `fields` of the registry).
 
 ### Tests to add
 
@@ -90,11 +90,11 @@ Adding a variable is much cheaper than adding a block.
 
 ### Files to edit
 
-1. **`frontend/src/utils/variableRegistry.ts`** —
+1. **`frontend/src/utils/template/variableRegistry.ts`** —
    - Add the variable to `VARIABLE_REGISTRY` (`name`, `label`, `type`,
      `category`) and, if the label alone is ambiguous, a chip label in
      `CHIP_LABELS`.
-   - Add a sample value to `SAMPLE_DATA` (`utils/templatePreview.js`)
+   - Add a sample value to `SAMPLE_DATA` (`utils/template/templatePreview.js`)
      and, when it comes from the company data, map it in
      `previewData.ts > ownerVariables`; for the per-document editor
      add it in `invoiceVariables.ts > buildPreviewVariables`.
