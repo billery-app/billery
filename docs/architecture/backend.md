@@ -273,7 +273,8 @@ controller or a repository:
 |---------|-----|
 | `DocumentConversionService` | DOCX/ODT ⇄ sections (heading + paragraphs), used by `DocumentController`. |
 | `DocumentNumberService` | Allocates the next document number for a given type/year via `DocumentNumberSeriesRepository`. |
-| `DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). |
+| `DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). The copy itself is `DocumentCopier`, shared by "Duplizieren" (`cloneDocument`) and the drafts of recurring invoices (`copyForPeriod`). |
+| `recurring.RecurringInvoiceService` | Recurring invoices (#71): plans, and the drafts due per plan under its row lock; run hourly by `RecurringInvoiceJob` (self-host, desktop; `SchedulingConfig`) or `SaasRecurringInvoiceJob`. See [`recurring-invoices.md`](./recurring-invoices.md). |
 | `InvoiceLifecycleService` | Issue (incl. tax-treatment checks and freezing `party_snapshot`), record / reverse payments, cancel via credit note, delete drafts — see [data-model.md > Invoice lifecycle](./data-model.md#invoice-lifecycle-gobd). |
 | `EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
 | `GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |

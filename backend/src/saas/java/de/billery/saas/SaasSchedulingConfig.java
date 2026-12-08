@@ -6,7 +6,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Scheduled tasks of the SaaS profile: the hourly removal of sign-in records past their retention
- * ({@code SignInLog.prune}). Self-host and desktop schedule nothing.
+ * ({@code SignInLog.prune}), the notices about new terms ({@code LegalNoticeMailer}) and the drafts
+ * of recurring invoices ({@code SaasRecurringInvoiceJob}). Self-host and desktop have their own
+ * configuration ({@code SchedulingConfig}).
  */
 @Configuration
 @Profile("saas")

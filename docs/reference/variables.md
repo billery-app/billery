@@ -60,7 +60,7 @@ stored value is the `{{name}}` form.
 | `rechnungsdatum` | Rechnungsdatum | `TT.MM.JJJJ` |
 | `faelligkeitsdatum` | Fälligkeitsdatum | `TT.MM.JJJJ` |
 | `leistungsdatum` | Leistungsdatum | start of the service period |
-| `leistungszeitraum` | Leistungszeitraum | `TT.MM.JJJJ – TT.MM.JJJJ` |
+| `leistungszeitraum` | Leistungszeitraum | `TT.MM.JJJJ – TT.MM.JJJJ`; in the line texts of a recurring invoice it is replaced by each draft's period ([`recurring-invoices.md`](../architecture/recurring-invoices.md)) |
 | `notizen` | Notizen | the document's notes |
 | `kleinunternehmer_hinweis` | Kleinunternehmer-Hinweis | § 19 UStG note for small businesses, else empty |
 

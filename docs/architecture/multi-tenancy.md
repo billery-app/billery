@@ -140,7 +140,10 @@ policy, so a new table cannot be forgotten.
 `document_history` gets `performed_by` from `app.user_id`; the document view shows the user's name (`ActorNames`, SaaS implementation `AppUserActorNames`). `tenant_audit` (`V6__tenant_audit.sql`, forced RLS) logs the team actions with the acting user through the same column defaults (`TenantAuditLog`, in the transaction of the change). The application role cannot update or delete either table's rows (`REVOKE`); `purge_tenant` removes `tenant_audit` with the tenant.
 
 Background work that runs without a request (startup seeding, scheduled jobs) must
-name its tenant explicitly. `TemplateBlocksBackfill` runs at startup only outside the SaaS
+name its tenant explicitly. The recurring invoices (#71) are the pattern for a job over all
+companies: a `SECURITY DEFINER` function of the owner returns only the ids of the companies with
+work (`recurring_due_tenants`), and the job runs each one in `TenantContext.runAs`, so the work
+itself stays under row-level security ([`recurring-invoices.md`](./recurring-invoices.md)). `TemplateBlocksBackfill` runs at startup only outside the SaaS
 profile; in the SaaS profile default templates are created per tenant at provisioning.
 
 ## Switching the IdP

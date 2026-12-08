@@ -122,6 +122,7 @@ erDiagram
 | `DocumentNumberSeries` | `document_number_series` | `last_number` per `(document_type_id, year)`. |
 | `DocumentType` / `DocumentStatus` | `document_type` / `document_status` | Lookup tables, seeded with fixed IDs. |
 | `UserSettings` | `user_settings` | Key-value table for per-user settings (also the mail templates, `mail_<kind>_subject` / `mail_<kind>_text`). |
+| `RecurringPlan` | `recurring_plan` | A recurring invoice (#71): the source invoice, interval in months (1, 3, 12), start, optional end, next date, paused or not, drafts not yet seen. Deleting the source draft deletes the plan. PostgreSQL: `V5__recurring_plans.sql` (SaaS `V13`); H2: both `scheme-h2.sql` and `DatabaseMigration`. Details: [`recurring-invoices.md`](./recurring-invoices.md). |
 | `MailAccount` | `mail_account` | A company's own SMTP account for mail to customers: server, port, security, login, sender, the password encrypted by `mail.CredentialCipher` (never returned by the API), one default per company. PostgreSQL: `V3__mail_accounts.sql`; H2: both `scheme-h2.sql`. |
 
 `V1__baseline.sql` and `V1__baseline.sql` seed the `document_type` and

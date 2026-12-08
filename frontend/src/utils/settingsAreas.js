@@ -120,7 +120,7 @@ export const SETTINGS_GROUPS = [
       },
       {
         id: 'recurring',
-        upcoming: true,
+        to: '/settings/recurring',
         icon: '🔁',
         get title() {
           return t('settings.areas.recurring.title')

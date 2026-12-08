@@ -84,7 +84,7 @@
       },
       "recurring": {
         "title": "Recurring invoices",
-        "description": "Prepare invoices at fixed intervals"
+        "description": "Prepare invoices monthly, quarterly or yearly as drafts"
       },
       "documentLanguage": {
         "title": "Document language",
@@ -1797,6 +1797,12 @@
       "tooLarge": "The company export is larger than the {max} MB this installation accepts.",
       "unknownVersion": "This company export has format {version}; this version of Billery reads format {supported}. Please update Billery.",
       "wrongPassword": "The password is wrong or the file was altered."
+    },
+    "recurring": {
+      "dates": "A series cannot end before it starts.",
+      "interval": "A series repeats monthly, quarterly or yearly.",
+      "source": "Only an invoice can be repeated as a series (not a credit note).",
+      "startMissing": "Please enter the date of the first invoice."
     }
   },
   "upload": {
@@ -1911,5 +1917,34 @@
     "confirm": "Take the company export over into this company now? Billery reloads afterwards.",
     "done": "Taken over: {documents} documents, {customers} customers. Billery is reloading …",
     "failed": "Taking the company over failed: {reason}"
+  },
+  "recurring": {
+    "hint": "A series copies an invoice into a new draft on every date, with the service period up to the next date. {'{{'}leistungszeitraum{'}}'} in line texts is replaced by that period. You issue and send every draft yourself. Set up a series in the view of an invoice under “More”.",
+    "empty": "No series yet. Open an invoice and choose “Set up as series” under “More”.",
+    "source": "Invoice",
+    "draftSource": "Draft of {date}",
+    "interval": "Interval",
+    "intervals": {
+      "1": "monthly",
+      "3": "quarterly",
+      "12": "yearly"
+    },
+    "next": "Next invoice",
+    "end": "End",
+    "noEnd": "no end",
+    "state": "Status",
+    "active": "active",
+    "paused": "paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "deleteConfirm": "Delete the series? The drafts already created are kept.",
+    "setUp": "Set up as series",
+    "setUpTitle": "Set up as series",
+    "setUpHint": "Billery creates a draft of this invoice on every date. You check, issue and send it yourself.",
+    "start": "First invoice on",
+    "endOptional": "Last invoice on or before (optional)",
+    "created": "Series set up: the first draft is created on {date}.",
+    "banner": "{count} new invoice draft from a series | {count} new invoice drafts from series",
+    "bannerShow": "Show drafts"
   }
 }
