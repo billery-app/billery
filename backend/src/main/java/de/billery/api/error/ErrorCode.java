@@ -125,7 +125,7 @@ public enum ErrorCode implements MessageCode {
       "invoice.issueNotDraft", "Nur Rechnungsentwürfe können ausgestellt werden."),
   INVOICE_ISSUED_LOCKED(
       "invoice.issuedLocked",
-      "Ausgestellte Rechnungen können nicht mehr geändert werden (GoBD). Bitte stornieren und eine korrigierte Rechnung erstellen."),
+      "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen."),
   INVOICE_LAYOUT_LOCKED(
       "invoice.layoutLocked",
       "Das Layout einer ausgestellten Rechnung kann nicht mehr geändert werden."),

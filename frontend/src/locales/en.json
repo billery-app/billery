@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Data & export",
-        "description": "GoBD export for tax audits and your tax adviser"
+        "description": "Data export for tax audits and your tax adviser"
       },
       "backup": {
         "title": "Backup",
@@ -224,7 +224,7 @@
       },
       "invoice": {
         "title": "Putting an invoice together",
-        "description": "Choose the customer, add lines from the catalog, save: the invoice is a draft. It gets its sequential number only when it is issued and cannot be changed after that (GoBD)."
+        "description": "Choose the customer, add lines from the catalog, save: the invoice is a draft. It gets its sequential number only when it is issued and cannot be changed after that."
       },
       "offer": {
         "title": "From the offer to the invoice",
@@ -319,7 +319,7 @@
     },
     "cleanup": {
       "heading": "Remove practice data?",
-      "hint": "Permanently deletes the selected records from the database (not just cancelled). Issued invoices remain protected under GoBD.",
+      "hint": "Permanently deletes the selected records from the database (not just cancelled).",
       "offerAndInvoice": "Offer & invoice draft",
       "invoiceOnly": "Invoice draft",
       "offerOnly": "Offer",
@@ -631,7 +631,7 @@
     "incomplete": "The export arrived incomplete (the connection broke off or the export is too large). Please try again, choose a shorter period or export without the document files.",
     "failed": "The export failed: {reason}",
     "exportToFolder": "Export to a folder …",
-    "chooseFolder": "Choose a folder for the GoBD export",
+    "chooseFolder": "Choose a folder for the data export",
     "saved": "Saved: {path}"
   },
   "team": {
@@ -664,9 +664,9 @@
       "ROLE_CHANGED": "Role changed",
       "MEMBER_REMOVED": "Member removed",
       "MEMBER_LEFT": "Left the company",
-      "GOBD_EXPORT_REQUESTED": "GoBD export requested",
-      "GOBD_EXPORT_REFUSED": "GoBD export refused",
-      "GOBD_EXPORTED": "GoBD export",
+      "GOBD_EXPORT_REQUESTED": "Data export requested",
+      "GOBD_EXPORT_REFUSED": "Data export refused",
+      "GOBD_EXPORTED": "Data export created",
       "LEGAL_ACCEPTED": "Terms and data processing agreement accepted",
       "LEGAL_NOTIFIED": "Told about new contract documents"
     },
@@ -1642,7 +1642,7 @@
       "dateMissing": "Please enter an invoice date.",
       "exemptionReasonMissing": "Please enter the reason for the tax exemption (e.g. \"gemäß § 4 Nr. 14 UStG\", printed on the invoice).",
       "issueNotDraft": "Only invoice drafts can be issued.",
-      "issuedLocked": "Issued invoices cannot be changed any more (GoBD). Please cancel and create a corrected invoice.",
+      "issuedLocked": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice.",
       "layoutLocked": "The layout of an issued invoice cannot be changed any more.",
       "noItems": "An invoice without line items cannot be issued.",
       "reverseChargeTaxId": "For reverse charge (§ 13b UStG) the customer needs a VAT ID or tax number.",
@@ -1859,7 +1859,7 @@
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",
-        "a": "Under Settings → Data & export you create a GoBD export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
+        "a": "Under Settings → Data & export you create a data export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
       },
       "backup": {
         "q": "How do I back up my data?",
@@ -1872,7 +1872,7 @@
     },
     "links": {
       "docs": "Billery documentation (GitHub)",
-      "procedure": "Template for your procedure documentation (GoBD)"
+      "procedure": "Template for your procedure documentation"
     }
   }
 }
