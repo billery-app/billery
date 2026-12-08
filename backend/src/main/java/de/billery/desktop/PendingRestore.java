@@ -398,8 +398,8 @@ public final class PendingRestore {
       long issued =
           count(
               conn,
-              "SELECT COUNT(*) FROM document_history WHERE action IN ('ISSUED', 'CANCELLED')"
-                  + " AND action_date >= ?",
+              "SELECT COUNT(*) FROM document_history WHERE action IN ('ISSUED', 'CANCELLED',"
+                  + " 'DUNNING_CREATED') AND action_date >= ?",
               since);
       long payments = count(conn, "SELECT COUNT(*) FROM payment WHERE created_at >= ?", since);
       long changes =

@@ -5,6 +5,7 @@ import de.billery.api.controller.CustomerController;
 import de.billery.api.controller.EquipmentController;
 import de.billery.api.controller.ExportController;
 import de.billery.api.controller.InvoiceController;
+import de.billery.api.controller.InvoiceDtoAssembler;
 import de.billery.api.controller.InvoiceTemplateController;
 import de.billery.api.controller.OwnerController;
 import de.billery.api.controller.SearchController;
@@ -17,11 +18,13 @@ import de.billery.mail.CredentialCipher;
 import de.billery.mail.CustomerMailLimit;
 import de.billery.mail.MailHostPolicy;
 import de.billery.mail.MailMetrics;
+import de.billery.pdf.DunningRendering;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.ArticleRepository;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.DocumentNumberSeriesRepository;
+import de.billery.repository.DunningRepository;
 import de.billery.repository.EquipmentRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
@@ -30,10 +33,12 @@ import de.billery.repository.OwnerRepository;
 import de.billery.repository.PaymentRepository;
 import de.billery.repository.ServiceRepository;
 import de.billery.repository.UserSettingsRepository;
+import de.billery.service.DocumentFileNames;
 import de.billery.service.DocumentMailService;
 import de.billery.service.DocumentNumberService;
 import de.billery.service.DocumentPdfService;
 import de.billery.service.DocumentService;
+import de.billery.service.DocumentSnapshots;
 import de.billery.service.EInvoiceService;
 import de.billery.service.GobdExportService;
 import de.billery.service.InvoiceLifecycleService;
@@ -137,7 +142,18 @@ public final class TestWiring {
         ownerRepository(),
         invoiceRepository(),
         templateRepository(),
-        new LocalFileStorage());
+        new LocalFileStorage(),
+        dunningRendering());
+  }
+
+  /** Returns a new {@link DunningRepository}. */
+  public static DunningRepository dunningRepository() {
+    return new DunningRepository(jdbcClient());
+  }
+
+  /** Returns a new {@link DunningRendering}. */
+  public static DunningRendering dunningRendering() {
+    return new DunningRendering(dunningRepository());
   }
 
   /** Returns a new {@link DocumentService}. */
@@ -162,8 +178,37 @@ public final class TestWiring {
         templateRepository(),
         customerRepository(),
         ownerRepository(),
-        pdfGenerator(),
+        documentSnapshots(),
         transactions());
+  }
+
+  /** Returns a new {@link de.billery.service.DunningService}. */
+  public static de.billery.service.DunningService dunningService() {
+    return new de.billery.service.DunningService(
+        lifecycleService(),
+        dunningRepository(),
+        invoiceRepository(),
+        documentSnapshots(),
+        pdfGenerator(),
+        customerRepository(),
+        ownerRepository(),
+        historyRepository(),
+        transactions());
+  }
+
+  /** Returns a new {@link de.billery.api.controller.DunningController}. */
+  public static de.billery.api.controller.DunningController dunningController() {
+    return new de.billery.api.controller.DunningController(dunningService());
+  }
+
+  /** Returns a new {@link de.billery.service.DunningSettingsService}. */
+  public static de.billery.service.DunningSettingsService dunningSettingsService() {
+    return new de.billery.service.DunningSettingsService(settingsRepository(), transactions());
+  }
+
+  /** Returns a new {@link DocumentSnapshots}. */
+  public static DocumentSnapshots documentSnapshots() {
+    return new DocumentSnapshots(invoiceRepository(), pdfGenerator());
   }
 
   /** Returns a new {@link EInvoiceService}. */
@@ -198,8 +243,8 @@ public final class TestWiring {
   public static InvoiceController invoiceController() {
     return new InvoiceController(
         invoiceRepository(),
-        customerRepository(),
-        paymentRepository(),
+        invoiceDtoAssembler(),
+        documentFileNames(),
         historyRepository(),
         documentPdfService(),
         documentService(),
@@ -210,6 +255,21 @@ public final class TestWiring {
         settingsRepository(),
         statisticsService(),
         new de.billery.service.NoActorNames());
+  }
+
+  /** Returns a new {@link InvoiceDtoAssembler}. */
+  public static InvoiceDtoAssembler invoiceDtoAssembler() {
+    return new InvoiceDtoAssembler(
+        invoiceRepository(),
+        customerRepository(),
+        paymentRepository(),
+        dunningRepository(),
+        lifecycleService());
+  }
+
+  /** Returns a new {@link DocumentFileNames}. */
+  public static DocumentFileNames documentFileNames() {
+    return new DocumentFileNames(new DocumentStrategyRegistry(), dunningRepository());
   }
 
   /** Returns a new {@link de.billery.numbering.NumberPrefixService}. */
@@ -273,7 +333,7 @@ public final class TestWiring {
 
   /** Returns a new {@link MailTemplateService}. */
   public static MailTemplateService mailTemplateService() {
-    return new MailTemplateService(settingsRepository());
+    return new MailTemplateService(settingsRepository(), dunningRepository());
   }
 
   /**
@@ -341,6 +401,7 @@ public final class TestWiring {
         lifecycleService(),
         history,
         new DocumentStrategyRegistry(),
+        documentFileNames(),
         sender,
         limit,
         metrics,

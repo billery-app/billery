@@ -8,7 +8,6 @@ import de.billery.data.PartySnapshot;
 import de.billery.data.Payment;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
-import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.InvoiceRepository;
@@ -17,8 +16,6 @@ import de.billery.repository.OwnerRepository;
 import de.billery.repository.PaymentRepository;
 import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatCalculator;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -59,7 +56,7 @@ public class InvoiceLifecycleService {
   private final InvoiceTemplateRepository templateRepository;
   private final CustomerRepository customerRepository;
   private final OwnerRepository ownerRepository;
-  private final TemplateBasedPdfGenerator pdfGenerator;
+  private final DocumentSnapshots snapshots;
 
   /** Runs each write in one database transaction. */
   private final TransactionTemplate transactions;
@@ -74,7 +71,7 @@ public class InvoiceLifecycleService {
    * @param templateRepository cleans up per-document template clones on delete
    * @param customerRepository reads the buyer data for the party snapshot
    * @param ownerRepository reads the seller data for the party snapshot
-   * @param pdfGenerator renders the frozen HTML snapshot
+   * @param snapshots freezes the rendered HTML and the party data of issued documents
    * @param transactions runs each write in one database transaction
    */
   public InvoiceLifecycleService(
@@ -85,7 +82,7 @@ public class InvoiceLifecycleService {
       InvoiceTemplateRepository templateRepository,
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository,
-      TemplateBasedPdfGenerator pdfGenerator,
+      DocumentSnapshots snapshots,
       TransactionTemplate transactions) {
     this.transactions = transactions;
     this.invoiceRepository = invoiceRepository;
@@ -95,7 +92,7 @@ public class InvoiceLifecycleService {
     this.templateRepository = templateRepository;
     this.customerRepository = customerRepository;
     this.ownerRepository = ownerRepository;
-    this.pdfGenerator = pdfGenerator;
+    this.snapshots = snapshots;
   }
 
   /**
@@ -158,11 +155,11 @@ public class InvoiceLifecycleService {
     }
     invoice.setDocumentNumber(number);
     invoice.setDocumentStatusId(DocumentStatus.SENT);
-    freezeParties(
+    snapshots.freezeParties(
         invoice,
         PartySnapshot.capture(
             ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId())));
-    freezeSnapshot(invoice);
+    snapshots.freezeSnapshot(invoice);
     historyRepository.log(id, DocumentHistoryRepository.ACTION_ISSUED, "Nummer " + number);
     return invoice;
   }
@@ -362,13 +359,13 @@ public class InvoiceLifecycleService {
     invoiceRepository.updateStatus(invoiceId, DocumentStatus.CANCELLED, null);
     // The credit note names the same parties as the invoice it reverses.
     PartySnapshot parties = PartySnapshot.fromJson(invoice.getPartySnapshot());
-    freezeParties(
+    snapshots.freezeParties(
         creditNote,
         parties != null
             ? parties
             : PartySnapshot.capture(
                 ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId())));
-    freezeSnapshot(creditNote);
+    snapshots.freezeSnapshot(creditNote);
     historyRepository.log(
         creditNote.getId(),
         DocumentHistoryRepository.ACTION_CREATED,
@@ -439,34 +436,21 @@ public class InvoiceLifecycleService {
     return invoice;
   }
 
-  private Invoice require(int id) {
+  /**
+   * Locks the document's row for the rest of the transaction and loads it. Every write to a
+   * document goes through here, so the writes of one document run one after the other (#72).
+   *
+   * @param id the document
+   * @return the document
+   * @throws DocumentNotFoundException if it does not exist (or belongs to another tenant)
+   */
+  public Invoice require(int id) {
     paymentRepository.lockInvoice(id); // serialises the writes of one invoice (#72)
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
       throw new DocumentNotFoundException(id);
     }
     return invoice;
-  }
-
-  /**
-   * Renders and stores the snapshot that the PDF download serves from now on. Unlike drafts, an
-   * issued document must have one, so a rendering problem aborts the transaction.
-   */
-  private void freezeSnapshot(Invoice invoice) {
-    try {
-      String html = pdfGenerator.generateInvoiceHtml(invoice);
-      invoice.setRenderedHtml(html);
-      invoiceRepository.updateRenderedHtml(invoice.getId(), html);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
-  }
-
-  /** Stores the frozen seller and buyer data of an issued document. */
-  private void freezeParties(Invoice invoice, PartySnapshot parties) {
-    String json = parties.toJson();
-    invoice.setPartySnapshot(json);
-    invoiceRepository.updatePartySnapshot(invoice.getId(), json);
   }
 
   private void copyItemTree(int invoiceId, InvoiceItem source, int parentId) {

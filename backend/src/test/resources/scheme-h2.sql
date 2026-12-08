@@ -104,6 +104,7 @@ MERGE INTO document_type (id, name) KEY(id) VALUES (3, 'COST_CALCULATION');
 MERGE INTO document_type (id, name) KEY(id) VALUES (4, 'PARTED_INVOICE');
 MERGE INTO document_type (id, name) KEY(id) VALUES (5, 'FINAL_INVOICE');
 MERGE INTO document_type (id, name) KEY(id) VALUES (6, 'CREDIT_NOTE');
+MERGE INTO document_type (id, name) KEY(id) VALUES (7, 'DUNNING');
 
 CREATE TABLE IF NOT EXISTS document_status (
     id INT PRIMARY KEY,
@@ -157,13 +158,22 @@ CREATE TABLE IF NOT EXISTS invoice (
     tax_exemption_reason VARCHAR(255) NULL,
     -- Seller and buyer data frozen when the document is issued (JSON), used for XRechnung.
     party_snapshot TEXT NULL,
+    -- Set on a DUNNING (#70): the overdue invoice it reminds of, its stage (0 Zahlungserinnerung,
+    -- 1, 2), the fee printed on it and the invoice's open amount when it was created.
+    dunned_invoice_id INT NULL,
+    dunning_stage SMALLINT NULL,
+    dunning_fee DECIMAL(10,2) NULL,
+    dunning_open_amount DECIMAL(10,2) NULL,
     -- RESTRICT: issued documents must be retained, so their customer cannot be deleted.
     FOREIGN KEY (customer_id) REFERENCES customer(id),
     FOREIGN KEY (cancels_invoice_id) REFERENCES invoice(id),
+    CONSTRAINT fk_invoice_dunned FOREIGN KEY (dunned_invoice_id) REFERENCES invoice(id),
     FOREIGN KEY (parent_invoice_id) REFERENCES invoice(id),
     FOREIGN KEY (converted_to_invoice_id) REFERENCES invoice(id),
     CHECK (tax_rate >= 0 AND tax_rate <= 1),
-    CONSTRAINT chk_invoice_paid_date_status CHECK (paid_date IS NULL OR document_status_id = 6)
+    CONSTRAINT chk_invoice_paid_date_status CHECK (paid_date IS NULL OR document_status_id = 6),
+    CONSTRAINT chk_invoice_dunning CHECK (dunned_invoice_id IS NULL OR
+        (dunning_stage BETWEEN 0 AND 2 AND dunning_fee >= 0 AND dunning_open_amount IS NOT NULL))
 );
 
 -- ============================================================================
@@ -249,6 +259,11 @@ MERGE INTO invoice_template (id, name, document_type_id, html_content, is_defaul
 MERGE INTO invoice_template (id, name, document_type_id, html_content, is_default, blocks) KEY(id) VALUES
 (4, 'Standardteilrechnung', 4, '<!-- Parted invoice template -->', TRUE,
 '[{"id":"h2-hdr","type":"header","order":0,"data":{"companyName":"{{firma}}","companySlogan":"","logoUrl":"","invoiceTitle":"Teilrechnung"},"config":{"layout":"logo-left","showSlogan":true}},{"id":"h2-addr-s","type":"address","order":1,"data":{"role":"sender","name":"{{firma}}","address":"{{adresse}}","email":"{{email}}","phone":"{{telefon}}","vatId":"{{ust_id}}"},"config":{"showLabels":true,"label":"Absender"}},{"id":"h2-addr-r","type":"address","order":2,"data":{"role":"receiver","name":"{{kunde}}","address":"{{kunde_strasse}}, {{kunde_plz_ort}}","email":"{{kunde_email}}","phone":"{{kunde_telefon}}","vatId":""},"config":{"showLabels":true,"label":"Empfänger"}},{"id":"h2-meta","type":"invoice-meta","order":3,"data":{"invoiceId":"{{rechnungsnummer}}","invoiceDate":"{{rechnungsdatum}}","dueDate":"{{faelligkeitsdatum}}","orderNumber":""},"config":{"showOrderNumber":true,"alignment":"right"}},{"id":"h2-items","type":"line-items","order":4,"data":{"items":[{"description":"Beispielposition 1","quantity":1,"unit":"Stück","rate":100,"amount":100},{"description":"Beispielposition 2","quantity":2,"unit":"Stück","rate":50,"amount":100}],"columns":[{"key":"description","label":"Beschreibung","show":true,"width":"50%"},{"key":"quantity","label":"Menge","show":true,"width":"15%"},{"key":"unit","label":"Einheit","show":true,"width":"10%"},{"key":"rate","label":"Preis","show":true,"width":"12%"},{"key":"amount","label":"Gesamt","show":true,"width":"13%"}]},"config":{"showUnit":true,"showRate":true,"currency":"EUR","decimalPlaces":2}},{"id":"h2-totals","type":"totals","order":5,"data":{"subtotal":200,"taxRate":19,"taxAmount":38,"total":238,"discount":0,"currency":"EUR"},"config":{"showDiscount":false,"showTax":true,"labelSubtotal":"Zwischensumme","labelTax":"MwSt.","labelTotal":"Gesamtbetrag","alignment":"right"}},{"id":"h2-pay","type":"payment","order":6,"data":{"paymentMethod":"Banküberweisung","bankName":"{{bank_name}}","iban":"{{iban}}","bic":"{{bic}}","reference":"{{verwendungszweck}}"},"config":{"showBic":true}},{"id":"h2-foot","type":"footer","order":7,"data":{"text":"Vielen Dank für Ihr Vertrauen!","website":"{{website}}","registrationNumber":"","taxNumber":"{{ust_id}}"},"config":{"layout":"centered"}}]');
+-- The dunning template (#70); no fixed id, an installed database may already use any.
+INSERT INTO invoice_template (name, document_type_id, html_content, is_default, blocks)
+SELECT 'Standardmahnung', 7, '<!-- Dunning template -->', TRUE,
+'[{"id":"seed-hdr","type":"header","order":0,"data":{"companyName":"{{firma}}","companySlogan":"","logoUrl":""},"config":{"layout":"logo-left","showSlogan":true}},{"id":"seed-addr-s","type":"address","order":1,"data":{"role":"sender","name":"{{firma}}","address":"{{adresse}}","email":"{{email}}","phone":"{{telefon}}","vatId":"{{ust_id}}"},"config":{"showLabels":true,"label":"Absender"}},{"id":"seed-addr-r","type":"address","order":2,"data":{"role":"receiver","name":"{{kunde}}","address":"{{kunde_strasse}}, {{kunde_plz_ort}}","email":"{{kunde_email}}","phone":"{{kunde_telefon}}","vatId":""},"config":{"showLabels":true,"label":"Empfänger"}},{"id":"seed-meta","type":"invoice-meta","order":3,"data":{"invoiceTitle":"{{mahnstufe}}","invoiceId":"{{rechnungsnummer}}","invoiceDate":"{{rechnungsdatum}}","dueDate":"{{faelligkeitsdatum}}","orderNumber":""},"config":{"showOrderNumber":false,"alignment":"right"}},{"id":"seed-letter","type":"notes","order":4,"data":{"content":"{{notizen}}"},"config":{"showTitle":false,"showBox":false}},{"id":"seed-amount","type":"notes","order":5,"data":{"content":"Offener Rechnungsbetrag: {{offener_betrag}}\nBisherige Mahngebühren: {{bisherige_mahngebuehren}}\nMahngebühr: {{mahngebuehr}}\nZu zahlen: {{mahnbetrag}}"},"config":{"showTitle":true,"title":"Zahlbetrag","showBox":true}},{"id":"seed-pay","type":"payment","order":6,"data":{"paymentMethod":"Banküberweisung","bankName":"{{bank_name}}","iban":"{{iban}}","bic":"{{bic}}","reference":"{{verwendungszweck}}"},"config":{"showBic":true}},{"id":"seed-foot","type":"footer","order":7,"data":{"text":"","website":"{{website}}","registrationNumber":"","taxNumber":"{{ust_id}}"},"config":{"layout":"centered"}}]'
+WHERE NOT EXISTS (SELECT 1 FROM invoice_template WHERE document_type_id = 7);
 
 -- ============================================================================
 -- 6. DOCUMENT NUMBER SERIES (v2)
@@ -346,3 +361,5 @@ CREATE INDEX IF NOT EXISTS idx_document_history_invoice ON document_history(invo
 CREATE INDEX IF NOT EXISTS idx_payment_invoice ON payment(invoice_id);
 -- Document numbers are unique. Drafts of invoice types have none (NULL) until issued.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_document_number ON invoice(document_number);
+-- One dunning per stage and invoice (#70).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_dunning_stage ON invoice(dunned_invoice_id, dunning_stage);

@@ -54,12 +54,12 @@ public class DocumentPdfService {
   }
 
   /**
-   * Which rendering a document gets. Issued invoices and credit notes are frozen: always the
-   * snapshot taken when they were issued, even if the template, the customer or the company data
-   * changed since (GoBD).
+   * Which rendering a document gets. Issued invoices, credit notes and dunning letters are frozen:
+   * always the snapshot taken when they were issued, even if the template, the customer or the
+   * company data changed since (GoBD).
    */
   private byte[] visiblePdf(Invoice invoice) throws Exception {
-    boolean bookkeeping = DocumentType.isBookkeepingRecord(invoice.getDocumentTypeId());
+    boolean bookkeeping = DocumentType.isFrozenOnceIssued(invoice.getDocumentTypeId());
     boolean issuedRecord = bookkeeping && invoice.getDocumentStatusId() != DocumentStatus.DRAFT;
     boolean hasSnapshot = invoice.getRenderedHtml() != null && !invoice.getRenderedHtml().isEmpty();
     if (issuedRecord && hasSnapshot) {

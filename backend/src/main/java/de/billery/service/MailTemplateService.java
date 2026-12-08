@@ -1,8 +1,12 @@
 package de.billery.service;
 
 import de.billery.api.error.ErrorCode;
+import de.billery.data.Dunning;
+import de.billery.data.Invoice;
 import de.billery.document.DocumentType;
+import de.billery.document.DunningStage;
 import de.billery.mail.MailAddresses;
+import de.billery.repository.DunningRepository;
 import de.billery.repository.UserSettingsRepository;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -27,6 +31,7 @@ public class MailTemplateService {
   private static final String CLOSING = "\n\nMit freundlichen Grüßen\n{{firma}}";
 
   private final UserSettingsRepository settings;
+  private final DunningRepository dunnings;
 
   /** The kinds of document that have a template of their own. */
   public enum Kind {
@@ -60,6 +65,37 @@ public class MailTemplateService {
         GREETING
             + "anbei erhalten Sie unsere Kostenberechnung {{rechnungsnummer}} vom"
             + " {{rechnungsdatum}} über {{betrag}}."
+            + CLOSING),
+    /** Payment reminders (Zahlungserinnerung, #70). */
+    REMINDER(
+        "reminder",
+        "Zahlungserinnerung zur Rechnung {{bezug_rechnungsnummer}}",
+        GREETING
+            + "sicher ist es Ihrer Aufmerksamkeit entgangen: Unsere Rechnung"
+            + " {{bezug_rechnungsnummer}} vom {{bezug_rechnungsdatum}} über {{offener_betrag}} war"
+            + " am {{bezug_faelligkeitsdatum}} fällig.\nBitte überweisen Sie den Betrag bis zum"
+            + " {{faelligkeitsdatum}}. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten"
+            + " haben, betrachten Sie es bitte als gegenstandslos."
+            + CLOSING),
+    /** First dunning letters (#70). */
+    DUNNING_1(
+        "dunning_1",
+        "1. Mahnung zur Rechnung {{bezug_rechnungsnummer}}",
+        GREETING
+            + "leider konnten wir zu unserer Rechnung {{bezug_rechnungsnummer}} vom"
+            + " {{bezug_rechnungsdatum}} noch keinen Zahlungseingang feststellen. Anbei erhalten Sie"
+            + " unsere 1. Mahnung über {{mahnbetrag}}.\nBitte überweisen Sie den Betrag bis zum"
+            + " {{faelligkeitsdatum}}."
+            + CLOSING),
+    /** Second dunning letters (#70). */
+    DUNNING_2(
+        "dunning_2",
+        "2. Mahnung zur Rechnung {{bezug_rechnungsnummer}}",
+        GREETING
+            + "trotz unserer Mahnung ist die Rechnung {{bezug_rechnungsnummer}} vom"
+            + " {{bezug_rechnungsdatum}} weiterhin offen. Anbei erhalten Sie unsere 2. Mahnung über"
+            + " {{mahnbetrag}}.\nBitte überweisen Sie den Betrag bis spätestens"
+            + " {{faelligkeitsdatum}}."
             + CLOSING);
 
     private final String apiKey;
@@ -91,6 +127,18 @@ public class MailTemplateService {
         default -> INVOICE;
       };
     }
+
+    /**
+     * @param stage a dunning stage
+     * @return the kind of its template
+     */
+    public static Kind forDunningStage(DunningStage stage) {
+      return switch (stage) {
+        case REMINDER -> REMINDER;
+        case FIRST -> DUNNING_1;
+        case SECOND -> DUNNING_2;
+      };
+    }
   }
 
   /**
@@ -103,9 +151,27 @@ public class MailTemplateService {
 
   /**
    * @param settings where the templates are stored
+   * @param dunnings the stage of a dunning letter, which picks its template
    */
-  public MailTemplateService(UserSettingsRepository settings) {
+  public MailTemplateService(UserSettingsRepository settings, DunningRepository dunnings) {
     this.settings = settings;
+    this.dunnings = dunnings;
+  }
+
+  /**
+   * The template for mailing a document: by its type, and for a dunning letter by its stage.
+   *
+   * @param doc the document
+   * @return its template (stored, or the default)
+   */
+  public Template templateFor(Invoice doc) {
+    if (doc.getDocumentTypeId() == DocumentType.DUNNING) {
+      Dunning dunning = dunnings.findById(doc.getId());
+      if (dunning != null) {
+        return template(Kind.forDunningStage(dunning.stage()));
+      }
+    }
+    return template(Kind.forDocumentType(doc.getDocumentTypeId()));
   }
 
   /**

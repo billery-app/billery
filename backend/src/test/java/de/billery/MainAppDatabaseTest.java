@@ -45,7 +45,8 @@ class MainAppDatabaseTest {
     assertEquals(0, count("customer"), "no demo customers without LOAD_DEMO_DATA");
     assertEquals(0, count("invoice"));
     assertEquals(0, count("document_number_series"), "numbering must start at 1");
-    assertEquals(4, count("invoice_template"), "seed templates are part of the schema");
+    // one per document type 1-4, plus the dunning template (#70)
+    assertEquals(5, count("invoice_template"), "seed templates are part of the schema");
   }
 
   @Test

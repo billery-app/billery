@@ -21,6 +21,7 @@ public class DocumentStrategyRegistry {
     register(new PartedInvoiceStrategy());
     register(new FinalInvoiceStrategy());
     register(new CreditNoteStrategy());
+    register(new DunningStrategy());
   }
 
   public final void register(DocumentTypeStrategy strategy) {

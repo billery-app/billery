@@ -185,6 +185,7 @@ public class TestDatabaseConfig {
     stmt.execute("INSERT INTO document_type (id, name) VALUES (4, 'PARTED_INVOICE')");
     stmt.execute("INSERT INTO document_type (id, name) VALUES (5, 'FINAL_INVOICE')");
     stmt.execute("INSERT INTO document_type (id, name) VALUES (6, 'CREDIT_NOTE')");
+    stmt.execute("INSERT INTO document_type (id, name) VALUES (7, 'DUNNING')");
 
     stmt.execute("INSERT INTO document_status (id, name) VALUES (1, 'DRAFT')");
     stmt.execute("INSERT INTO document_status (id, name) VALUES (2, 'SENT')");

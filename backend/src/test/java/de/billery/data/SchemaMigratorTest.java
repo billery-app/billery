@@ -101,7 +101,8 @@ class SchemaMigratorTest {
     assertEquals(MIGRATION_FILES, SchemaMigrator.migrate());
     assertEquals(
         CORE_FILES, count("SELECT COUNT(*) FROM flyway_schema_history WHERE type = 'SQL'"));
-    assertEquals(4, count("SELECT COUNT(*) FROM invoice_template"), "seed templates");
+    // one per document type 1-4, plus the dunning template of V5 (#70)
+    assertEquals(5, count("SELECT COUNT(*) FROM invoice_template"), "seed templates");
     assertEquals(0, SchemaMigrator.migrate());
   }
 
@@ -121,7 +122,8 @@ class SchemaMigratorTest {
         SchemaMigrator.migrate(),
         "V1 is the baseline and must not run twice; every later migration is applied");
     assertEquals(1, count("SELECT COUNT(*) FROM flyway_schema_history WHERE type = 'BASELINE'"));
-    assertEquals(4, count("SELECT COUNT(*) FROM invoice_template"), "seed data untouched");
+    // V1's four seed templates untouched, plus the dunning template V5 adds (#70)
+    assertEquals(5, count("SELECT COUNT(*) FROM invoice_template"), "seed data untouched");
   }
 
   /**

@@ -1,5 +1,6 @@
 package de.billery.api.dto;
 
+import de.billery.data.DunningSummary;
 import de.billery.tax.VatBreakdown;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,6 +16,8 @@ import java.util.List;
  * @param taxTreatment STANDARD, SMALL_BUSINESS, REVERSE_CHARGE or TAX_EXEMPT ({@code TaxTreatment})
  * @param taxExemptionReason legal basis printed for TAX_EXEMPT
  * @param vatGroups net and tax per VAT rate (response only; {@code taxAmount} is their sum)
+ * @param dunning on an issued invoice with payment reminders: its highest stage and latest deadline
+ *     (response only, #70); {@code null} otherwise
  */
 public record InvoiceDto(
     Integer id,
@@ -41,4 +44,5 @@ public record InvoiceDto(
     Integer cancelledByInvoiceId,
     String taxTreatment,
     String taxExemptionReason,
-    List<VatBreakdown.Group> vatGroups) {}
+    List<VatBreakdown.Group> vatGroups,
+    DunningSummary dunning) {}

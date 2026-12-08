@@ -175,26 +175,7 @@ public class PaymentRepository extends BaseRepository {
   }
 
   /**
-   * Sums the payments of every document in one query (reversals count negative).
-   *
-   * @return document id → paid amount (scale 2); documents without payments are absent
-   */
-  public Map<Integer, BigDecimal> sumsByInvoice() {
-    return run(
-        "sumsByInvoice payments",
-        () -> {
-          Map<Integer, BigDecimal> result = new HashMap<>();
-          jdbc.sql("SELECT invoice_id, SUM(amount) AS paid FROM payment GROUP BY invoice_id")
-              .query(
-                  rs -> {
-                    result.put(rs.getInt("invoice_id"), rs.getBigDecimal("paid").setScale(2));
-                  });
-          return result;
-        });
-  }
-
-  /**
-   * Like {@link #sumsByInvoice()}, restricted to the given documents (one page of the list).
+   * Sums the payments of the given documents in one query (reversals count negative).
    *
    * @param invoiceIds the document ids
    * @return document id → paid amount (scale 2); documents without payments are absent

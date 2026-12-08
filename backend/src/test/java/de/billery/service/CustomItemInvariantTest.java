@@ -142,32 +142,15 @@ class CustomItemInvariantTest {
   }
 
   private static de.billery.api.dto.InvoiceDto baseInvoiceDto(List<InvoiceItemDto> items) {
-    return new de.billery.api.dto.InvoiceDto(
-        null,
-        customerId,
-        null,
-        null,
-        1,
-        LocalDate.now(),
-        null,
-        null,
-        new BigDecimal("19.0"),
-        null,
-        null,
-        null,
-        null,
-        1,
-        items,
-        false,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+    return TestFixtures.blankInvoiceDto()
+        .customerId(customerId)
+        .documentStatusId(1)
+        .invoiceDate(LocalDate.now())
+        .taxRate(new BigDecimal("19.0"))
+        .documentTypeId(1)
+        .items(items)
+        .archived(false)
+        .build();
   }
 
   private static InvoiceItemDto article(String name, double qty, double price) {
