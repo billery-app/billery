@@ -12,6 +12,7 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - Invoices, offers, cost calculations, parted invoices, and final invoices
 - GoBD-oriented invoice flow: drafts get their number only when issued, issued invoices are frozen (no edit, no delete), corrections via Stornorechnung with its own number series
 - Payment tracking with partial payments and reversals (status derived from payments), audit trail per document
+- Payment reminders and dunning letters (Zahlungserinnerung, 1. and 2. Mahnung) from an overdue invoice: from your own template, with an optional fee, frozen when created, sent through your own mail account and recorded in the invoice's history; a list filter shows the invoices due for their next stage, nothing is sent automatically
 - VAT rate per line (19 % / 7 %), totals per rate; tax treatments Kleinunternehmer (§ 19), reverse charge (§ 13b) and tax-exempt (§ 4) with the required invoice notes
 - Status tracking (draft, sent, partially paid, paid, accepted, rejected, cancelled, overdue, converted) with per-type transition rules
 - Document number series

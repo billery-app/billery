@@ -76,8 +76,15 @@ Dokumentation fest.
 ### 4. Protokollierung
 
 Jeder Schritt (Anlegen, Bearbeiten eines Entwurfs, Ausstellen, Zahlung,
-Gegenbuchung, Storno, Versand per E-Mail) wird mit Zeitpunkt und Details im
-Änderungsprotokoll des Belegs festgehalten (Tabelle `document_history`). Beim
+Gegenbuchung, Storno, Mahnung, Versand per E-Mail) wird mit Zeitpunkt und Details im
+Änderungsprotokoll des Belegs festgehalten (Tabelle `document_history`).
+Zahlungserinnerungen und Mahnungen entstehen nur auf Klick aus einer
+überfälligen Rechnung; sie werden beim Erstellen eingefroren (Brieftext,
+Beträge, Anschriften, PDF) und können danach nicht geändert oder gelöscht
+werden. Erstellen und Versand stehen im Protokoll der Mahnung und der
+gemahnten Rechnung. Eine Mahnung ist kein Buchungsbeleg: Die Mahngebühr
+ändert die Rechnung nicht, und im GoBD-Export erscheint die Mahnung nicht als
+eigener Beleg, wohl aber im Protokoll der Rechnung. Beim
 Versand per E-Mail sind das Empfänger, Betreff, das verwendete Mailkonto und die
 Namen der Anhänge; der Text der E-Mail wird nicht gespeichert. Der Anhang ist
 das PDF des Belegs, bei ausgestellten Rechnungen derselbe eingefrorene Stand wie

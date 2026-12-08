@@ -46,8 +46,10 @@ the block path. The DOCX/ODT exchange works from the blocks too
 
 `V1__baseline.sql` seeds the database with **four** default templates
 (`Standardrechnung`, `Standardangebot`, `Standardkostenberechnung`,
-`Standardteilrechnung` — document type ids 1, 2, 3, 4). The fifth
-document type, `FINAL_INVOICE` (id 5), has no seed template. Each
+`Standardteilrechnung` — document type ids 1, 2, 3, 4); `V5__dunning.sql`
+adds `Standardmahnung` for dunning letters (type 7, #70: no lines or
+totals, title `{{mahnstufe}}`, the letter in a notes block). The
+`FINAL_INVOICE` type (id 5) has no seed template. Each
 row carries a hand-written block JSON; the block JSON is identical in
 shape across the four rows — this is the seed format the editor
 understands.

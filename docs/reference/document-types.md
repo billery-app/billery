@@ -2,14 +2,14 @@
 
 > **Audience:** contributors working on the document model or adding
 > a new document type.
-> **Scope:** the five document types the system supports, their
+> **Scope:** the seven document types the system supports, their
 > IDs, the `DocumentTypeStrategy` that owns the status transition
 > rules, and the template seed rows.
 > For the runtime data flow see
 > [`../architecture/data-model.md`](../architecture/data-model.md)
 > and [`../architecture/backend.md`](../architecture/backend.md).
 
-Source of truth: `V1__baseline.sql` (lookup tables),
+Source of truth: `V1__baseline.sql` and `V5__dunning.sql` (lookup tables),
 `backend/src/main/java/de/billery/document/`
 (strategy package), and
 `frontend/src/data/documentTypes.ts` (frontend
@@ -24,7 +24,8 @@ INSERT INTO document_type (id, name) VALUES
     (3, 'COST_CALCULATION'),
     (4, 'PARTED_INVOICE'),
     (5, 'FINAL_INVOICE'),
-    (6, 'CREDIT_NOTE')
+    (6, 'CREDIT_NOTE'),
+    (7, 'DUNNING')          -- V5__dunning.sql (#70)
 ON CONFLICT DO NOTHING;
 ```
 
@@ -55,7 +56,7 @@ frontend change. Frontend labels are in
 Each document type has a `DocumentTypeStrategy` implementation that
 encodes the **legal status transitions** for that type. Strategies
 are registered in
-`backend/src/main/java/de/billery/document/DocumentStrategyRegistry.java:10-16`
+`backend/src/main/java/de/billery/document/DocumentStrategyRegistry.java`
 and looked up by `documentTypeId`.
 
 | `documentTypeId` | Name | Strategy class | What it covers |
@@ -66,6 +67,7 @@ and looked up by `documentTypeId`.
 | 4 | `PARTED_INVOICE` | `PartedInvoiceStrategy` | Parted invoice (advance / partial payments). Linked via `invoice.period_id` to the `invoice_period` table. |
 | 5 | `FINAL_INVOICE` | `FinalInvoiceStrategy` | Final invoice that closes a parted-invoice series. Same transitions as `INVOICE`. |
 | 6 | `CREDIT_NOTE` | `CreditNoteStrategy` | Stornorechnung. Created already issued by cancelling an invoice; no transitions, cannot be created, edited, copied or deleted by hand. |
+| 7 | `DUNNING` | `DunningStrategy` | Zahlungserinnerung / 1. / 2. Mahnung (#70). See [Dunning letters](#dunning-letters). |
 
 `DocumentStrategyRegistry.getStrategy(id)` returns the strategy for
 the type or falls back to `InvoiceStrategy` (id 1) for unknown
@@ -124,15 +126,63 @@ parted-invoice series is closed.
 | 4 | `Standardteilrechnung` |
 | 5 | (none) |
 | 6 | (none — a Stornorechnung renders with the template of the invoice it cancels) |
+| 7 | `Standardmahnung` (`V5__dunning.sql`, both `scheme-h2.sql`, `DatabaseMigration.addDunning`; one per tenant) |
 
-Each seed carries the same block-JSON shape (header → two
-addresses → invoice-meta → line-items → totals → payment → footer).
+Each seed of types 1–4 carries the same block-JSON shape (header → two
+addresses → invoice-meta → line-items → totals → payment → footer). The
+dunning seed has no lines or totals: header → two addresses →
+invoice-meta (title `{{mahnstufe}}`) → notes (`{{notizen}}`, the letter)
+→ notes (open amount, earlier fees, fee, amount to pay) → payment → footer. Its block
+JSON is the constant `DatabaseMigration.DUNNING_TEMPLATE_BLOCKS`;
+`DunningSchemaTest` checks that the four copies are identical.
+
+## Dunning letters
+
+A dunning (#70) is an `invoice` row of type 7 that refers to the overdue
+invoice it reminds of (`dunned_invoice_id`), with its stage
+(`dunning_stage`: 0 Zahlungserinnerung, 1, 2), the fee printed on it
+(`dunning_fee`) and the invoice's open amount when it was created
+(`dunning_open_amount`).
+
+- **Created from an overdue invoice only**, by a click
+  (`POST /api/invoices/{id}/dunnings`, `DunningService`), never
+  automatically. The invoice must be an issued invoice type, `SENT` or
+  `PARTIALLY_PAID`, past its due date (the `overdue` rule); the stage must
+  be higher than any stage the invoice already has (a stage may be
+  skipped). A unique index allows one dunning per stage and invoice.
+- **Issued and frozen at once**, like a credit note: status `SENT`, the
+  letter text resolved and stored as printed, parties and rendered HTML
+  frozen. It is never edited, copied, deleted, paid or cancelled
+  (`DerivedDocuments`, `DocumentType.isFrozenOnceIssued`).
+- **No number of its own** (no prefix, no number series). It prints the
+  dunned invoice's number; its PDF is named
+  `<Stufe>_<Rechnungsnummer>_<Datum>.pdf` (`DocumentFileNames`).
+- **Fees add up.** Each letter has its own fee; a later letter asks for
+  the fees of the earlier ones again (`{{bisherige_mahngebuehren}}`,
+  included in `{{mahnbetrag}}`). The sum is read from the lower stages
+  (`DunningRepository`), not stored: they are frozen and never deleted.
+- **No bookkeeping record**: not in `isInvoice` / `isBookkeepingRecord`,
+  so no payments, statistics, XRechnung/ZUGFeRD or GoBD export row. The
+  fees never change the invoice; payments are still recorded on the
+  invoice.
+- **Never listed as a document of its own.** `InvoiceListQuery`, the
+  search and the year list exclude type 7; the invoice carries its stage
+  (`InvoiceDto.dunning`) and the view lists its dunnings.
+- **History on both documents**: `CREATED` on the dunning and
+  `DUNNING_CREATED` on the invoice; a dispatch by mail writes `MAIL_SENT`
+  on the dunning and `DUNNING_SENT` on the invoice.
 See [`../architecture/template-system.md`](../architecture/template-system.md)
 for the block-JSON contract and
 [`../guides/extending.md`](../guides/extending.md)
 for how to add a new type.
 
 ## Adding a new document type
+
+A type derived from another document without a number of its own (like
+the dunning, type 7) also has to stay out of every list
+(`InvoiceListQuery`, search, years), get a file name
+(`DocumentFileNames`) and be refused by the by-hand paths
+(`DerivedDocuments`).
 
 1. **A new Flyway migration** (`db/migration/V<next>__...sql`) and both
    `scheme-h2.sql` files — add a new `INSERT INTO document_type (id, name)

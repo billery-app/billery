@@ -249,10 +249,13 @@ steps 4 and 5.
 
 ## Recipe 5 — Wire up a new document type
 
-The system has five document types out of the box
+The system has seven document types out of the box
 (`INVOICE`, `OFFER`, `COST_CALCULATION`, `PARTED_INVOICE`,
-`FINAL_INVOICE`). Adding a new one — e.g. `CREDIT_NOTE` — touches
-the strategy registry and the lookup tables.
+`FINAL_INVOICE`, `CREDIT_NOTE`, `DUNNING`). Adding a new one touches
+the strategy registry and the lookup tables. A type that only arises
+from another document and has no number of its own (like `DUNNING`,
+#70) also needs the exclusions listed in
+[`../reference/document-types.md > Adding a new document type`](../reference/document-types.md#adding-a-new-document-type).
 
 ### Files to edit
 
