@@ -76,7 +76,7 @@
       },
       "numbers": {
         "title": "Number ranges",
-        "description": "Prefixes of invoice, offer and other document numbers"
+        "description": "Prefixes and structure of invoice, offer and other document numbers"
       },
       "reminders": {
         "title": "Reminders",
@@ -1803,6 +1803,13 @@
       "interval": "A series repeats monthly, quarterly or yearly.",
       "source": "Only an invoice can be repeated as a series (not a credit note).",
       "startMissing": "Please enter the date of the first invoice."
+    },
+    "numbering": {
+      "nextLower": "The next number can only be raised (at least {min}), or a number would come twice.",
+      "numberTaken": "With this scheme the number {number}, which is already given, would come again. Please raise the next number or change the scheme.",
+      "patternInvalid": "The number scheme “{pattern}” is not valid. It needs exactly one counter (nr, or nr:3 for three digits), may contain prefix, year, year2 and month, no slash, no spaces and at most 40 characters.",
+      "sameStructure": "Two document types would have the same number scheme (“{pattern}”); separate counters would give the same number twice.",
+      "yearlyNeedsYear": "A counter that starts again at 1 every year needs the year in the scheme (jahr or jahr2), or the numbers would repeat every year."
     }
   },
   "upload": {
@@ -1820,13 +1827,22 @@
     "open": "Open"
   },
   "numbers": {
-    "hint": "The prefix comes before every new number (RE in RE-2026-007). Numbers already given stay as they are; the counter of each document type continues.",
+    "hint": "Every document type has its own number scheme. Numbers already given stay as they are; only the look of the next numbers changes.",
     "type": "Document type",
     "prefix": "Prefix",
     "next": "Next number",
     "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _.",
     "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
-    "saved": "Number ranges saved."
+    "saved": "Number ranges saved.",
+    "patternHelp": "A scheme holds any text and placeholders: {'{'}präfix{'}'}, {'{'}jahr{'}'} (2026), {'{'}jahr2{'}'} (26), {'{'}monat{'}'} (03) and exactly one counter {'{'}nr{'}'} or {'{'}nr:4{'}'} (at least four digits). Examples: {'{'}präfix{'}'}-{'{'}jahr{'}'}-{'{'}nr:3{'}'} gives RE-2026-007, {'{'}jahr{'}'}-{'{'}nr:4{'}'} gives 2026-0815. A slash is not allowed.",
+    "pattern": "Scheme",
+    "counter": "Counter",
+    "yearly": "new every year",
+    "continuous": "continuous",
+    "nextSequence": "Next counter",
+    "patternInvalid": "The scheme “{pattern}” is not possible: exactly one counter nr, only the placeholders präfix, jahr, jahr2 and monat, no slash, no spaces, at most 40 characters.",
+    "yearlyNeedsYear": "{type}: a counter that starts again every year needs the year in the scheme.",
+    "nextLower": "{type}: the next counter can only be raised (at least {min})."
   },
   "about": {
     "heading": "About this version",

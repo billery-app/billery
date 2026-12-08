@@ -150,8 +150,8 @@ public class InvoiceLifecycleService {
 
     String number = invoice.getDocumentNumber();
     if (number == null || number.isEmpty()) {
-      int year = LocalDate.parse(invoice.getInvoiceDate()).getYear();
-      number = numberService.generateDocumentNumber(invoice.getDocumentTypeId(), year);
+      LocalDate date = LocalDate.parse(invoice.getInvoiceDate());
+      number = numberService.generateDocumentNumber(invoice.getDocumentTypeId(), date);
     }
     if (!invoiceRepository.issue(id, number, DocumentStatus.SENT, DocumentStatus.DRAFT)) {
       throw new DocumentStateException(ErrorCode.INVOICE_ALREADY_ISSUED.with());
@@ -318,7 +318,7 @@ public class InvoiceLifecycleService {
     }
 
     LocalDate today = LocalDate.now();
-    String number = numberService.generateDocumentNumber(DocumentType.CREDIT_NOTE, today.getYear());
+    String number = numberService.generateDocumentNumber(DocumentType.CREDIT_NOTE, today);
     Invoice creditNote =
         new Invoice(
             0,

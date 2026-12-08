@@ -48,10 +48,4 @@ class DocumentNumberServiceTest {
   void aMissingNumberIsVersionOne() {
     assertEquals(1, service.extractVersion(null));
   }
-
-  @ParameterizedTest(name = "{1} -> {2}")
-  @CsvSource({"RE, 1, RE-2026-001", "RE, 12, RE-2026-012", "RE, 123, RE-2026-123"})
-  void theCounterIsPaddedToThreeDigits(String prefix, int counter, String expected) {
-    assertEquals(expected, service.formatNumber(prefix, 2026, counter));
-  }
 }

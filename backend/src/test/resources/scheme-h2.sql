@@ -157,6 +157,9 @@ CREATE TABLE IF NOT EXISTS invoice (
     tax_exemption_reason VARCHAR(255) NULL,
     -- Seller and buyer data frozen when the document is issued (JSON), used for XRechnung.
     party_snapshot TEXT NULL,
+    -- Where the number stands in the order numbers were given (#82): its date's year and counter.
+    number_year INT NULL,
+    number_sequence INT NULL,
     -- RESTRICT: issued documents must be retained, so their customer cannot be deleted.
     FOREIGN KEY (customer_id) REFERENCES customer(id),
     FOREIGN KEY (cancels_invoice_id) REFERENCES invoice(id),

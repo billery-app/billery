@@ -14,12 +14,11 @@ import de.billery.document.DocumentType;
 import de.billery.document.DocumentTypeStrategy;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.DocumentHistoryRepository;
-import de.billery.repository.DocumentNumberSeriesRepository;
 import de.billery.repository.InvoiceListQuery;
 import de.billery.repository.InvoiceRepository;
-import de.billery.repository.UserSettingsRepository;
 import de.billery.service.ActorNames;
 import de.billery.service.DocumentNotFoundException;
+import de.billery.service.DocumentNumberService;
 import de.billery.service.DocumentPdfService;
 import de.billery.service.DocumentService;
 import de.billery.service.DocumentStateException;
@@ -53,8 +52,7 @@ public class InvoiceController {
   private final InvoiceLifecycleService lifecycleService;
   private final EInvoiceService eInvoiceService;
   private final DocumentStrategyRegistry registry;
-  private final DocumentNumberSeriesRepository seriesRepository;
-  private final UserSettingsRepository settingsRepository;
+  private final DocumentNumberService numbers;
   private final InvoiceStatisticsService statisticsService;
   private final ActorNames actorNames;
   private final InvoiceDtoMapper dtos;
@@ -91,8 +89,7 @@ public class InvoiceController {
    * @param lifecycleService the bookkeeping steps (issue, payments, cancel)
    * @param eInvoiceService the XRechnung downloads
    * @param registry the document type strategies
-   * @param seriesRepository reads the last reserved number (next-number preview)
-   * @param settingsRepository reads the number prefixes
+   * @param numbers the next number of a type, without reserving it (preview)
    * @param statisticsService the statistics endpoint
    * @param actorNames names the users of history rows (SaaS); none in self-host
    * @param dtos turns documents into the DTOs the SPA receives
@@ -105,8 +102,7 @@ public class InvoiceController {
       InvoiceLifecycleService lifecycleService,
       EInvoiceService eInvoiceService,
       DocumentStrategyRegistry registry,
-      DocumentNumberSeriesRepository seriesRepository,
-      UserSettingsRepository settingsRepository,
+      DocumentNumberService numbers,
       InvoiceStatisticsService statisticsService,
       ActorNames actorNames,
       InvoiceDtoMapper dtos) {
@@ -117,8 +113,7 @@ public class InvoiceController {
     this.lifecycleService = lifecycleService;
     this.eInvoiceService = eInvoiceService;
     this.registry = registry;
-    this.seriesRepository = seriesRepository;
-    this.settingsRepository = settingsRepository;
+    this.numbers = numbers;
     this.statisticsService = statisticsService;
     this.actorNames = actorNames;
     this.dtos = dtos;
@@ -246,11 +241,7 @@ public class InvoiceController {
   @GetMapping("/next-number")
   public ResponseEntity<String> getNextInvoiceNumber(
       @RequestParam(required = false, defaultValue = "1") int documentTypeId) {
-    int year = LocalDate.now().getYear();
-    int lastNumber = seriesRepository.getLastNumber(documentTypeId, year);
-    String prefix = settingsRepository.getPrefixForDocumentType(documentTypeId);
-    String nextNumber = String.format("%s-%d-%03d", prefix, year, lastNumber + 1);
-    return ResponseEntity.ok(nextNumber);
+    return ResponseEntity.ok(numbers.preview(documentTypeId, LocalDate.now()));
   }
 
   @GetMapping("/by-customer/{customerId}")

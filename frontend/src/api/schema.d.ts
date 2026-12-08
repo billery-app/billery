@@ -52,15 +52,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/number-prefixes": {
+    "/api/settings/number-schemes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["numberPrefixes"];
-        put: operations["changeNumberPrefixes"];
+        get: operations["numberSchemes"];
+        put: operations["changeNumberSchemes"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1184,10 +1184,21 @@ export interface components {
             blocks?: string;
             documentSpecific?: boolean;
         };
-        TypePrefix: {
+        SchemeChange: {
             /** Format: int32 */
             documentTypeId?: number;
             prefix?: string;
+            pattern?: string;
+            yearly?: boolean;
+            /** Format: int32 */
+            nextSequence?: number;
+        };
+        TypeScheme: {
+            /** Format: int32 */
+            documentTypeId?: number;
+            prefix?: string;
+            pattern?: string;
+            yearly?: boolean;
             /** Format: int32 */
             year?: number;
             /** Format: int32 */
@@ -1938,7 +1949,7 @@ export interface operations {
             };
         };
     };
-    numberPrefixes: {
+    numberSchemes: {
         parameters: {
             query?: never;
             header?: never;
@@ -1953,12 +1964,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TypePrefix"][];
+                    "*/*": components["schemas"]["TypeScheme"][];
                 };
             };
         };
     };
-    changeNumberPrefixes: {
+    changeNumberSchemes: {
         parameters: {
             query?: never;
             header?: never;
@@ -1967,9 +1978,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: string;
-                };
+                "application/json": components["schemas"]["SchemeChange"][];
             };
         };
         responses: {
@@ -1979,7 +1988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TypePrefix"][];
+                    "*/*": components["schemas"]["TypeScheme"][];
                 };
             };
         };

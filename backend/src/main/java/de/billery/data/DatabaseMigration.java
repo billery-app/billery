@@ -32,6 +32,7 @@ public final class DatabaseMigration {
   public static void runMigrations() {
     addOwnerLogo();
     addRecurringPlans();
+    addNumberOrder();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -58,6 +59,20 @@ public final class DatabaseMigration {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (source_invoice_id) REFERENCES invoice(id) ON DELETE CASCADE
         )""");
+  }
+
+  /** The order of document numbers (#82; PostgreSQL: {@code V6__number_order.sql}). */
+  static void addNumberOrder() {
+    execute(
+        "add invoice.number_year", "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS number_year INT");
+    execute(
+        "add invoice.number_sequence",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS number_sequence INT");
+    try (Connection connection = Database.getConnection()) {
+      NumberOrderBackfill.run(connection);
+    } catch (SQLException e) {
+      throw new DatabaseException("H2 migration failed: number order", e);
+    }
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

@@ -176,6 +176,22 @@ public final class TestFixtures {
   }
 
   /**
+   * New number prefixes as the SPA sends them (#82): one change per type, everything else kept.
+   *
+   * @param prefixes the new prefix per document type
+   * @return the changes for {@code NumberSchemeService.update}
+   */
+  public static java.util.List<de.billery.numbering.NumberSchemeService.SchemeChange> prefixChanges(
+      java.util.Map<Integer, String> prefixes) {
+    return prefixes.entrySet().stream()
+        .map(
+            e ->
+                new de.billery.numbering.NumberSchemeService.SchemeChange(
+                    e.getKey(), e.getValue(), null, null, null))
+        .toList();
+  }
+
+  /**
    * A customer with name and address ("Test Customer", Musterstraße 1, 12345 Musterstadt), no
    * contact data.
    *

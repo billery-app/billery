@@ -73,6 +73,46 @@ public class UserSettingsRepository extends BaseRepository {
   }
 
   /**
+   * The structure of a type's numbers (#82): the stored {@code number_pattern_*} setting, or {@code
+   * {präfix}-{jahr}-{nr:3}}, the structure every type had before.
+   *
+   * @param documentTypeId the document type (1-6)
+   * @return the pattern as stored (checked when it was saved)
+   */
+  public String getNumberPattern(int documentTypeId) {
+    return getSetting(schemeKey("number_pattern_", documentTypeId), "{präfix}-{jahr}-{nr:3}");
+  }
+
+  /**
+   * Whether a type's counter starts again at 1 every year (the default) or runs on for good.
+   *
+   * @param documentTypeId the document type (1-6)
+   * @return {@code true} for a counter per year
+   */
+  public boolean isYearlyCounter(int documentTypeId) {
+    return !"0".equals(getSetting(schemeKey("number_yearly_", documentTypeId), "1"));
+  }
+
+  /**
+   * Stores the structure and the counter of a type; checking them is the caller's job ({@code
+   * NumberSchemeService}).
+   *
+   * @param documentTypeId the document type (1-6)
+   * @param pattern the pattern
+   * @param yearly whether the counter starts again every year
+   */
+  public void updateNumberScheme(int documentTypeId, String pattern, boolean yearly) {
+    updateSetting(schemeKey("number_pattern_", documentTypeId), pattern);
+    updateSetting(schemeKey("number_yearly_", documentTypeId), yearly ? "1" : "0");
+  }
+
+  /** {@code number_pattern_invoice} from {@code prefix_invoice}: one name per type. */
+  private static String schemeKey(String start, int documentTypeId) {
+    String prefixKey = PREFIXES.getOrDefault(documentTypeId, PREFIXES.get(1))[0];
+    return start + prefixKey.substring("prefix_".length());
+  }
+
+  /**
    * Takes the numbering lock of this installation (in SaaS: of the active company) until the
    * transaction ends, by writing its row. Handing out a document number and changing the number
    * prefixes both take it first, so they run one after the other: a prefix change waits for a
@@ -123,7 +163,7 @@ public class UserSettingsRepository extends BaseRepository {
 
   /**
    * Stores the number prefixes of the given document types; unknown types are ignored. Checking
-   * them is the caller's job ({@code NumberPrefixService}).
+   * them is the caller's job ({@code NumberSchemeService}).
    *
    * @param prefixes the new prefix per document type
    */
