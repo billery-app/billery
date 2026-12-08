@@ -153,6 +153,17 @@ public final class TestWiring {
         transactions());
   }
 
+  /** Returns a new {@link de.billery.repository.RecurringPlanRepository}. */
+  public static de.billery.repository.RecurringPlanRepository recurringPlanRepository() {
+    return new de.billery.repository.RecurringPlanRepository(jdbcClient());
+  }
+
+  /** Returns a new {@link de.billery.recurring.RecurringInvoiceService}. */
+  public static de.billery.recurring.RecurringInvoiceService recurringInvoiceService() {
+    return new de.billery.recurring.RecurringInvoiceService(
+        recurringPlanRepository(), invoiceRepository(), documentService(), transactions());
+  }
+
   /** Returns a new {@link InvoiceLifecycleService}. */
   public static InvoiceLifecycleService lifecycleService() {
     return new InvoiceLifecycleService(

@@ -137,6 +137,12 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByTestId('prefix-1')).toHaveValue('RE')
   await expect(page.getByTestId('next-1')).toContainText(`RE-${new Date().getFullYear()}-`)
   await page.getByTestId('settings-back').click()
+  // the recurring invoices (#71): the plans, or the hint where to set one up
+  await page.getByTestId('settings-card-recurring').click()
+  await expect(page).toHaveURL(/\/settings\/recurring$/)
+  await expect(page.getByRole('heading', { name: 'Wiederkehrende Rechnungen', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('recurring-settings')).toBeVisible()
+  await page.getByTestId('settings-back').click()
   // the two cards with views of their own lead back the same way
   for (const card of ['owners', 'templates']) {
     await page.getByTestId(`settings-card-${card}`).click()
@@ -231,7 +237,7 @@ test('a document opens from the list and the customer is searched in the documen
   const strip = bar.getByRole('group', { name: 'Nächster Schritt:' })
   await expect(strip.getByRole('button')).toHaveText(['Ausstellen'])
   await bar.getByRole('button', { name: 'Mehr' }).click()
-  await expect(page.getByRole('menuitem')).toHaveText(['Löschen'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Als Serie einrichten', 'Löschen'])
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(bar.getByRole('button', { name: 'Mehr' })).toBeFocused()

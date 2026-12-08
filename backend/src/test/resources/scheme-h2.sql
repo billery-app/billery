@@ -326,6 +326,21 @@ CREATE TABLE IF NOT EXISTS mail_account (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Recurring invoices (#71): a plan copies its source invoice into a draft on every due date.
+CREATE TABLE IF NOT EXISTS recurring_plan (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    source_invoice_id INT NOT NULL,
+    interval_months SMALLINT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE,
+    next_date DATE NOT NULL,
+    active SMALLINT NOT NULL DEFAULT 1,
+    unseen_drafts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (source_invoice_id) REFERENCES invoice(id) ON DELETE CASCADE
+);
+
 -- ============================================================================
 -- 10. INDEXES for performance
 -- ============================================================================

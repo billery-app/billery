@@ -46,7 +46,8 @@ The tables are listed parents before children, the order an import inserts them 
 
 1. `owner`, `customer`, `article`, `service`, `equipment`;
 2. `invoice_template`, `invoice`, `invoice_period`, `invoice_item`, `payment`, `document_history`;
-3. `document_number_series`, `user_settings`, `mail_account`.
+3. `document_number_series`, `user_settings`, `mail_account`, `recurring_plan` (#71; its
+   `source_invoice_id` is rewritten like the other references).
 
 Rows are ordered by `id` (`user_settings` by `setting_key`).
 

@@ -31,12 +31,33 @@ public final class DatabaseMigration {
    */
   public static void runMigrations() {
     addOwnerLogo();
+    addRecurringPlans();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
   static void addOwnerLogo() {
     execute(
         "add owner.logo_url", "ALTER TABLE owner ADD COLUMN IF NOT EXISTS logo_url VARCHAR(2048)");
+  }
+
+  /** Recurring invoices (#71; PostgreSQL: {@code V5__recurring_plans.sql}). */
+  static void addRecurringPlans() {
+    execute(
+        "create recurring_plan",
+        """
+        CREATE TABLE IF NOT EXISTS recurring_plan (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            source_invoice_id INT NOT NULL,
+            interval_months SMALLINT NOT NULL,
+            start_date DATE NOT NULL,
+            end_date DATE,
+            next_date DATE NOT NULL,
+            active SMALLINT NOT NULL DEFAULT 1,
+            unseen_drafts INT NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (source_invoice_id) REFERENCES invoice(id) ON DELETE CASCADE
+        )""");
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

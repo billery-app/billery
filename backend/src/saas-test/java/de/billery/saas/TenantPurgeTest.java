@@ -156,6 +156,12 @@ class TenantPurgeTest {
             + ", "
             + (t * 100)
             + ", '2026-01-01', 1, 0.19)",
+        "INSERT INTO recurring_plan (tenant_id, source_invoice_id, interval_months, start_date,"
+            + " next_date) VALUES ("
+            + t
+            + ", "
+            + (t * 100 + 1)
+            + ", 1, '2026-01-01', '2026-02-01')",
         "INSERT INTO invoice_period (id, tenant_id, parent_invoice_id, period_start_date,"
             + " period_end_date) VALUES ("
             + (t * 100 + 1)

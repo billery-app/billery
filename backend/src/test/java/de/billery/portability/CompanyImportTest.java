@@ -78,6 +78,7 @@ class CompanyImportTest {
     // the offer points at an invoice written after it: a reference the import sets later
     TestWiring.invoiceRepository().setConvertedToInvoiceId(offer, converted);
     TestWiring.settingsRepository().updateSetting("prefix_offer", "ANG");
+    TestWiring.recurringInvoiceService().create(converted, 3, LocalDate.of(2099, 1, 1), null);
     invoiceNumber = TestWiring.invoiceRepository().findById(invoice).getDocumentNumber();
     creditNoteNumber = TestWiring.invoiceRepository().findById(credit.getId()).getDocumentNumber();
   }
@@ -141,6 +142,11 @@ class CompanyImportTest {
     String blocks = TestWiring.templateRepository().findAll().get(0).getBlocks();
     assertTrue(blocks.contains(owner.getLogoUrl()), "the template names the moved logo");
     assertEquals("ANG", TestWiring.settingsRepository().getPrefixForDocumentType(2));
+    var plans = TestWiring.recurringInvoiceService().list();
+    assertEquals(1, plans.size(), "the recurring plan moved along");
+    var source = TestWiring.invoiceRepository().findById(plans.get(0).sourceInvoiceId());
+    assertEquals(1, source.getDocumentTypeId(), "and points at the moved invoice");
+    assertEquals(3, plans.get(0).intervalMonths());
     // numbering goes on after the moved documents: no number twice
     String next = TestWiring.documentNumberService().generateDocumentNumber(1);
     assertNotEquals(invoiceNumber, next);

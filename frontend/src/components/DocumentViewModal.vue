@@ -263,6 +263,7 @@
       </div>
     </div>
     <SendMailModal v-model:visible="showSendMail" :document-id="doc ? doc.id : null" @sent="onMailSent" />
+    <RecurringPlanModal v-model:visible="showRecurring" :invoice-id="doc ? doc.id : null" :invoice-date="doc?.invoiceDate" />
   </div>
 </template>
 
@@ -278,6 +279,7 @@ import { chargesVat, legalNote, formatRate } from '../utils/vat.ts'
 import SendMailModal from './SendMailModal.vue'
 import DocumentPayments from './DocumentPayments.vue'
 import DocumentHistory from './DocumentHistory.vue'
+import RecurringPlanModal from './RecurringPlanModal.vue'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { localToday } from '../utils/dates.ts'
 import { activeRole, isSaas, session } from '../services/session.js'
@@ -323,6 +325,7 @@ const actionError = ref(null)
 /** What the last mail dispatch did ("Gesendet an …"), shown above the actions. */
 const mailNotice = ref(null)
 const showSendMail = ref(false)
+const showRecurring = ref(false)
 const payments = ref([])
 const history = ref([])
 const relatedNumber = ref('')
@@ -331,7 +334,7 @@ const paymentForm = ref(emptyPaymentForm(0))
 
 const showCloneForm = ref(false)
 const cloneLoading = ref(false)
-const cloneForm = ref(emptyCloneForm())
+const cloneForm = ref({ invoiceDate: localToday(), workStartDate: '' })
 
 /** The form that currently replaces the action bar (payment or duplicate), for the focus. */
 const footerForm = ref(null)
@@ -407,18 +410,11 @@ const openAmount = computed(() => {
   return Math.max(0, Math.round(open * 100) / 100)
 })
 
-/** Today in the user's time zone (not the UTC day). */
-function today() {
-  return localToday()
-}
 
 function emptyPaymentForm(amount) {
-  return { paymentDate: today(), amount, paymentMethod: 'Überweisung', reference: '', notes: '' }
+  return { paymentDate: localToday(), amount, paymentMethod: 'Überweisung', reference: '', notes: '' }
 }
 
-function emptyCloneForm() {
-  return { invoiceDate: today(), workStartDate: '' }
-}
 
 /**
  * The statuses an offer or cost calculation may get next, as `{ value, label }`. Invoices and
@@ -490,6 +486,9 @@ const menuActions = computed(() => {
     }
   } else if (nextStatuses.value.some(opt => opt.value === CANCELLED)) {
     actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelOffer })
+  }
+  if (isInvoiceDoc.value && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
+    actions.push({ key: 'recurring', label: t('recurring.setUp'), danger: false, run: () => { showRecurring.value = true } })
   }
   if (listActions.value.archive) {
     actions.push({ key: 'archive', label: t('view.archive'), danger: false, run: requestArchive })
@@ -730,7 +729,7 @@ function openPaymentForm() {
 
 /** Opens the duplicate form in place of the action bar, preset with today's date. */
 function openCloneForm() {
-  cloneForm.value = emptyCloneForm()
+  cloneForm.value = { invoiceDate: localToday(), workStartDate: '' }
   actionError.value = null
   showPaymentForm.value = false
   showCloneForm.value = true
@@ -760,7 +759,7 @@ async function cancelInvoice() {
     const creditNote = (await invoiceAPI.cancelInvoice(original.id)).data
     if (await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
       await invoiceAPI.cloneInvoice(original.id, {
-        invoiceDate: today(),
+        invoiceDate: localToday(),
         workStartDate: original.workStartDate || null
       })
       emit('cloned')
@@ -831,7 +830,7 @@ async function cloneDocument() {
   actionError.value = null
   try {
     await invoiceAPI.cloneInvoice(props.invoiceId, {
-      invoiceDate: cloneForm.value.invoiceDate || today(),
+      invoiceDate: cloneForm.value.invoiceDate || localToday(),
       workStartDate: cloneForm.value.workStartDate || null
     })
     showCloneForm.value = false

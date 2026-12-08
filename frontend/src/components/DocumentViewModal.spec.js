@@ -167,7 +167,7 @@ describe('DocumentViewModal — action bar of invoices', () => {
     expect(steps(wrapper)).toEqual(['Ausstellen'])
     expect(primaries(wrapper)).toEqual(['Ausstellen'])
     expect(documentActions(wrapper)).toEqual(['PDF', 'Per E-Mail', 'Duplizieren', 'Bearbeiten'])
-    expect(await menu(wrapper)).toEqual(['Löschen'])
+    expect(await menu(wrapper)).toEqual(['Als Serie einrichten', 'Löschen'])
   })
 
   it('makes recording a payment the primary action of an open invoice', async () => {
@@ -177,7 +177,7 @@ describe('DocumentViewModal — action bar of invoices', () => {
       expect(steps(wrapper)).toEqual(['Zahlung erfassen'])
       expect(primaries(wrapper)).toEqual(['Zahlung erfassen'])
       expect(documentActions(wrapper)).toEqual(['PDF', 'E-Rechnung', 'Per E-Mail', 'Duplizieren', 'Bearbeiten'])
-      expect(await menu(wrapper)).toEqual(['Stornieren', 'Archivieren'])
+      expect(await menu(wrapper)).toEqual(['Stornieren', 'Als Serie einrichten', 'Archivieren'])
     }
   })
 
@@ -186,7 +186,7 @@ describe('DocumentViewModal — action bar of invoices', () => {
 
     expect(steps(wrapper)).toEqual([])
     expect(primaries(wrapper)).toEqual(['PDF'])
-    expect(await menu(wrapper)).toEqual(['Stornieren'])
+    expect(await menu(wrapper)).toEqual(['Stornieren', 'Als Serie einrichten'])
   })
 
   it('offers no step and no cancelling for a cancelled invoice or a credit note', async () => {
@@ -349,7 +349,7 @@ describe('DocumentViewModal — the "Mehr" menu', () => {
   })
 
   it('moves through the entries with the arrow keys and closes on Escape, focus back on the button', async () => {
-    const wrapper = await open(INVOICE, SENT, { archive: true })
+    const wrapper = await open(OFFER, SENT, { archive: true })
     await moreButton(wrapper).trigger('click')
     await flushPromises()
     const list = wrapper.find('[role="menu"]')
@@ -380,10 +380,31 @@ describe('DocumentViewModal — the "Mehr" menu', () => {
   })
 
   it('is not shown when there is nothing rare or destructive to do', async () => {
-    const wrapper = await open(INVOICE, DRAFT, { edit: true })
+    const wrapper = await open(OFFER, DRAFT, { edit: true })
 
     expect(moreButton(wrapper).exists()).toBe(false)
     expect(texts(wrapper, '.action-group-end button')).toEqual(['Schließen'])
+  })
+})
+
+describe('DocumentViewModal — recurring invoices (#71)', () => {
+  beforeEach(resetMocks)
+
+  it('sets an invoice up as a series from the menu, but not for a reader of a SaaS company', async () => {
+    const wrapper = await open(INVOICE, SENT)
+    await chooseFromMenu(wrapper, 'Als Serie einrichten')
+    expect(wrapper.find('[data-testid="recurring-plan"]').exists()).toBe(true)
+
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 5, role: 'READER' }]
+    session.activeTenantId = 5
+    try {
+      expect(await menu(await open(INVOICE, SENT))).not.toContain('Als Serie einrichten')
+    } finally {
+      session.mode = 'selfhost'
+      session.memberships = []
+      session.activeTenantId = null
+    }
   })
 })
 

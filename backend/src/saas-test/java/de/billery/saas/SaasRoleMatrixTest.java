@@ -77,6 +77,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
   /** Endpoints that read tenant data: every role. */
   private static final Set<String> READ =
       Set.of(
+          "GET /api/recurring-plans",
           "GET /api/tenant/legal",
           "GET /api/articles",
           "GET /api/articles/{id}",
@@ -117,6 +118,10 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
    */
   private static final Set<String> WRITE =
       Set.of(
+          "POST /api/recurring-plans",
+          "PUT /api/recurring-plans/{id}",
+          "DELETE /api/recurring-plans/{id}",
+          "POST /api/recurring-plans/seen",
           "DELETE /api/articles/{id}",
           "DELETE /api/customers/{id}",
           "DELETE /api/equipment/{id}",

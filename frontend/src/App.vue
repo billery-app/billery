@@ -56,6 +56,7 @@
       </span>
     </div>
     <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
+    <RecurringDraftsBanner v-if="session.status === 'ready'" />
     <!-- SaaS: the owner accepts a new version of the operator's terms / AV-Vertrag (#36) -->
     <LegalNotice v-if="session.mode === 'saas' && session.status === 'ready'" />
     <main>
@@ -84,6 +85,7 @@ import NoTenantNotice from './components/NoTenantNotice.vue'
 import { session } from './services/session.js'
 import WelcomeLanguageDialog from './components/WelcomeLanguageDialog.vue'
 import UpdateBanner from './components/UpdateBanner.vue'
+import RecurringDraftsBanner from './components/RecurringDraftsBanner.vue'
 import DemoFeedback from './components/DemoFeedback.vue'
 import LegalNotice from './components/LegalNotice.vue'
 import OwnerModal from './components/OwnerModal.vue'
@@ -95,7 +97,7 @@ import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
   data() {
     return {
       showSearch: false,

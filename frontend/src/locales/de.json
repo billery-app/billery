@@ -84,7 +84,7 @@
       },
       "recurring": {
         "title": "Wiederkehrende Rechnungen",
-        "description": "Rechnungen in festen Abständen vorbereiten"
+        "description": "Rechnungen monatlich, vierteljährlich oder jährlich als Entwurf vorbereiten"
       },
       "documentLanguage": {
         "title": "Dokumentsprache",
@@ -1797,6 +1797,12 @@
       "tooLarge": "Der Firmen-Export ist größer als {max} MB, die diese Installation annimmt.",
       "unknownVersion": "Dieser Firmen-Export hat das Format {version}; diese Billery-Version liest Format {supported}. Bitte Billery aktualisieren.",
       "wrongPassword": "Das Passwort ist falsch oder die Datei wurde verändert."
+    },
+    "recurring": {
+      "dates": "Das Ende einer Serie darf nicht vor ihrem Beginn liegen.",
+      "interval": "Eine Serie wiederholt sich monatlich, vierteljährlich oder jährlich.",
+      "source": "Nur eine Rechnung kann als Serie wiederholt werden (keine Gutschrift).",
+      "startMissing": "Bitte das Datum der ersten Rechnung angeben."
     }
   },
   "upload": {
@@ -1911,5 +1917,34 @@
     "confirm": "Den Firmen-Export jetzt in diese Firma übernehmen? Danach lädt Billery neu.",
     "done": "Übernommen: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
     "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
+  },
+  "recurring": {
+    "hint": "Eine Serie kopiert eine Rechnung an jedem Termin in einen neuen Entwurf, mit dem Leistungszeitraum bis zum nächsten Termin. {'{{'}leistungszeitraum{'}}'} in Positionstexten wird dabei durch den Zeitraum ersetzt. Ausgestellt und versendet wird jeder Entwurf von Ihnen. Eine Serie richten Sie in der Ansicht einer Rechnung unter „Mehr“ ein.",
+    "empty": "Noch keine Serien. Öffnen Sie eine Rechnung und wählen Sie unter „Mehr“ „Als Serie einrichten“.",
+    "source": "Rechnung",
+    "draftSource": "Entwurf vom {date}",
+    "interval": "Intervall",
+    "intervals": {
+      "1": "monatlich",
+      "3": "vierteljährlich",
+      "12": "jährlich"
+    },
+    "next": "Nächste Rechnung",
+    "end": "Ende",
+    "noEnd": "ohne Ende",
+    "state": "Status",
+    "active": "aktiv",
+    "paused": "pausiert",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "deleteConfirm": "Serie löschen? Die bereits erzeugten Entwürfe bleiben erhalten.",
+    "setUp": "Als Serie einrichten",
+    "setUpTitle": "Als Serie einrichten",
+    "setUpHint": "Billery legt an jedem Termin einen Entwurf dieser Rechnung an. Sie prüfen, stellen aus und versenden ihn selbst.",
+    "start": "Erste Rechnung am",
+    "endOptional": "Letzte Rechnung spätestens am (optional)",
+    "created": "Serie eingerichtet: der erste Entwurf entsteht am {date}.",
+    "banner": "{count} neuer Rechnungsentwurf aus einer Serie | {count} neue Rechnungsentwürfe aus Serien",
+    "bannerShow": "Entwürfe anzeigen"
   }
 }

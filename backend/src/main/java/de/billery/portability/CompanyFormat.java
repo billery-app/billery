@@ -38,7 +38,8 @@ public final class CompanyFormat {
           new Table("document_history", "id"),
           new Table("document_number_series", "id"),
           new Table("user_settings", "setting_key"),
-          new Table("mail_account", "id"));
+          new Table("mail_account", "id"),
+          new Table("recurring_plan", "id"));
 
   /**
    * Columns that never leave the installation: the tenant (another installation has its own) and
@@ -83,7 +84,8 @@ public final class CompanyFormat {
           "invoice_item",
               Map.of("invoice_id", "invoice", "parent_item_id", "invoice_item", "item_id", ""),
           "payment", Map.of("invoice_id", "invoice", "reverses_payment_id", "payment"),
-          "document_history", Map.of("invoice_id", "invoice"));
+          "document_history", Map.of("invoice_id", "invoice"),
+          "recurring_plan", Map.of("source_invoice_id", "invoice"));
 
   /**
    * Columns the import empties: who acted in the source (a user of another installation; in SaaS

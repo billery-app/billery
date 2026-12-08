@@ -23,6 +23,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,8 @@ public class DocumentService {
   /** Runs each write in one database transaction. */
   private final TransactionTemplate transactions;
 
+  private final DocumentCopier copier;
+
   /**
    * Creates the service.
    *
@@ -79,6 +82,13 @@ public class DocumentService {
     this.documentNumberService = documentNumberService;
     this.registry = registry;
     this.pdfGenerator = pdfGenerator;
+    this.copier =
+        new DocumentCopier(
+            invoiceRepository,
+            historyRepository,
+            documentNumberService,
+            this::draftTreatment,
+            this::generateAndStoreRenderedHtml);
   }
 
   private boolean isKleinunternehmer() {
@@ -102,7 +112,7 @@ public class DocumentService {
    * The document's default VAT rate ({@code invoice.tax_rate}): what new lines without their own
    * rate get. 0 for every treatment that charges no VAT.
    */
-  private static BigDecimal defaultRate(TaxTreatment treatment, BigDecimal requested) {
+  static BigDecimal defaultRate(TaxTreatment treatment, BigDecimal requested) {
     if (!treatment.chargesVat()) {
       return BigDecimal.ZERO;
     }
@@ -364,70 +374,49 @@ public class DocumentService {
     if (source == null) {
       return null;
     }
-    if (source.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
-      throw new DocumentStateException(ErrorCode.CREDIT_NOTE_NOT_CLONABLE.with());
-    }
+    return copier.copy(
+        source,
+        new DocumentCopier.Copy(
+            body.getOrDefault("invoiceDate", LocalDate.now().toString()),
+            body.getOrDefault("dueDate", ""),
+            body.getOrDefault("workStartDate", source.getWorkStartDate()),
+            body.getOrDefault("workEndDate", source.getWorkEndDate()),
+            UnaryOperator.identity(),
+            "Kopie von " + source.getFormattedInvoiceNumber()));
+  }
 
-    String invoiceDate = body.getOrDefault("invoiceDate", LocalDate.now().toString());
-    String dueDate = body.getOrDefault("dueDate", "");
-    String workStartDate = body.getOrDefault("workStartDate", source.getWorkStartDate());
-    String workEndDate = body.getOrDefault("workEndDate", source.getWorkEndDate());
-    String notes = source.getNotes();
-    TaxTreatment treatment = draftTreatment(TaxTreatment.parse(source.getTaxTreatment()));
-    BigDecimal taxRate = defaultRate(treatment, source.getTaxRate());
-    String documentNumber =
-        DocumentType.isInvoice(source.getDocumentTypeId())
-            ? ""
-            : documentNumberService.generateDocumentNumber(source.getDocumentTypeId());
-
-    Invoice clone =
-        new Invoice(
-            0,
-            source.getCustomerId(),
-            invoiceDate,
-            dueDate,
-            source.getTotalPrice(),
-            taxRate,
-            "",
-            notes,
-            documentNumber,
-            1,
-            1,
-            source.getDocumentTypeId(),
-            1,
-            0,
-            workStartDate,
-            workEndDate,
-            0,
-            0,
-            0,
-            source.getOfferValidUntil(),
-            source.getCostCalculationBasis(),
-            source.getTermsAndConditions(),
-            0);
-    // Inherit the per-document template override from the source. The override-template row is not
-    // duplicated: the clone renders with the same override the source uses.
-    clone.setTemplateId(source.getTemplateId());
-    clone.setTaxTreatment(treatment.name());
-    clone.setTaxExemptionReason(source.getTaxExemptionReason());
-    invoiceRepository.save(clone);
-
-    int versionGroupId = clone.getId();
-    clone.setVersionGroupId(versionGroupId);
-    invoiceRepository.update(clone);
-
-    List<InvoiceItem> sourceItems = invoiceRepository.findItemsByInvoiceId(sourceId);
-    for (InvoiceItem srcItem : sourceItems) {
-      cloneItemTree(clone.getId(), srcItem, 0, taxRate);
-    }
-
-    generateAndStoreRenderedHtml(clone);
-    historyRepository.log(
-        clone.getId(),
-        DocumentHistoryRepository.ACTION_CREATED,
-        "Kopie von " + source.getFormattedInvoiceNumber());
-
-    return clone;
+  /**
+   * Copies an invoice into the draft of one period of a recurring plan (#71), inside the caller's
+   * transaction: dated {@code invoiceDate}, with the service period set and {@code
+   * {{leistungszeitraum}}} in the line texts replaced by it.
+   *
+   * @param source the plan's source invoice
+   * @param invoiceDate the date of the period's draft
+   * @param dueDate its due date, or null for none
+   * @param periodStart the first day of the service period
+   * @param periodEnd its last day
+   * @param historyNote the note of the draft's {@code CREATED} history entry
+   * @return the draft
+   */
+  public Invoice copyForPeriod(
+      Invoice source,
+      LocalDate invoiceDate,
+      LocalDate dueDate,
+      LocalDate periodStart,
+      LocalDate periodEnd,
+      String historyNote) {
+    String period = ServicePeriod.format(periodStart, periodEnd);
+    return transactions.execute(
+        status ->
+            copier.copy(
+                source,
+                new DocumentCopier.Copy(
+                    invoiceDate.toString(),
+                    dueDate == null ? "" : dueDate.toString(),
+                    periodStart.toString(),
+                    periodEnd.toString(),
+                    text -> ServicePeriod.fill(text, period),
+                    historyNote)));
   }
 
   /**
@@ -443,38 +432,6 @@ public class DocumentService {
     } catch (IOException | MissingConfigurationException e) {
       Logger.getLogger(DocumentService.class.getName())
           .log(Level.WARNING, "No HTML snapshot for invoice " + invoice.getId(), e);
-    }
-  }
-
-  /**
-   * Copies a line and its sub-items. A line whose rate is not allowed under STANDARD (e.g. 0 from a
-   * Kleinunternehmer document) gets the copy's default rate.
-   */
-  private void cloneItemTree(
-      int invoiceId, InvoiceItem source, int parentId, BigDecimal defaultRate) {
-    boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(source.getItemType());
-    InvoiceItem copy =
-        new InvoiceItem(
-            0,
-            invoiceId,
-            source.getItemType(),
-            isNote ? 0 : source.getItemId(),
-            isNote ? BigDecimal.ONE : source.getQuantity(),
-            isNote ? BigDecimal.ZERO : source.getUnitPrice(),
-            isNote ? BigDecimal.ZERO : source.getTotalPrice());
-    copy.setParentItemId(parentId);
-    copy.setItemName(source.getItemName() != null ? source.getItemName() : "");
-    copy.setItemDescription(source.getItemDescription() != null ? source.getItemDescription() : "");
-    copy.setUnit(isNote ? "" : source.getUnit());
-    copy.setTaxRatePercent(
-        VatCalculator.isAllowedRate(source.getTaxRatePercent())
-            ? source.getTaxRatePercent()
-            : defaultRate);
-    invoiceRepository.saveInvoiceItem(copy);
-    if (source.getChildren() != null) {
-      for (InvoiceItem child : source.getChildren()) {
-        cloneItemTree(invoiceId, child, copy.getId(), defaultRate);
-      }
     }
   }
 

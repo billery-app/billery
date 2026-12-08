@@ -19,6 +19,7 @@ import LanguageSettings from '../components/LanguageSettings.vue'
 import LegalSettings from '../components/LegalSettings.vue'
 import MailSettings from '../components/MailSettings.vue'
 import NumberPrefixSettings from '../components/NumberPrefixSettings.vue'
+import RecurringSettings from '../components/RecurringSettings.vue'
 import TeamSettings from '../components/TeamSettings.vue'
 import UpdateSettings from '../components/UpdateSettings.vue'
 
@@ -27,6 +28,7 @@ const COMPONENTS = {
   account: AccountSettings,
   team: TeamSettings,
   numbers: NumberPrefixSettings,
+  recurring: RecurringSettings,
   export: ExportSettings,
   backup: BackupSettings,
   mail: MailSettings,

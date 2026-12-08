@@ -127,7 +127,7 @@ public class TestDatabaseConfig {
 
       if (usesPostgres()) {
         stmt.execute(
-            "TRUNCATE TABLE payment, document_history, invoice_item, invoice_period, invoice,"
+            "TRUNCATE TABLE recurring_plan, payment, document_history, invoice_item, invoice_period, invoice,"
                 + " invoice_template, document_number_series, user_settings, service, article,"
                 + " customer, owner, equipment, mail_account, document_type, document_status"
                 + " RESTART IDENTITY CASCADE");
@@ -145,6 +145,7 @@ public class TestDatabaseConfig {
     // Truncate all tables in correct order (children first). Literal statements, so no SQL is
     // assembled from strings at runtime.
     String[] truncates = {
+      "TRUNCATE TABLE recurring_plan",
       "TRUNCATE TABLE payment",
       "TRUNCATE TABLE document_history",
       "TRUNCATE TABLE invoice_item",

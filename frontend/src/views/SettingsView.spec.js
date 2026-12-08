@@ -95,7 +95,6 @@ describe('SettingsView', () => {
     const upcoming = wrapper.findAll('.settings-card.is-disabled')
     expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
       'Mahnungen Demnächst verfügbar',
-      'Wiederkehrende Rechnungen Demnächst verfügbar',
       'Dokumentsprache Demnächst verfügbar',
       'E-Rechnungen empfangen Demnächst verfügbar',
       'Steuerberatung Demnächst verfügbar',

@@ -1,5 +1,5 @@
 <template>
-  <div v-if="version" class="update-banner" role="status" data-testid="update-banner">
+  <div v-if="version" class="update-banner notice-banner" role="status" data-testid="update-banner">
     <span>{{ $t('updates.banner', { version }) }}</span>
     <router-link to="/settings/updates" class="btn btn-secondary btn-small" @click="dismiss">{{ $t('updates.bannerDetails') }}</router-link>
     <button type="button" class="btn btn-small btn-outline" data-testid="update-banner-dismiss" @click="dismiss">
@@ -78,14 +78,3 @@ function readDismissed(storage) {
 }
 </script>
 
-<style scoped>
-.update-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-primary-soft);
-  border-bottom: 1px solid var(--color-primary-border);
-}
-</style>
