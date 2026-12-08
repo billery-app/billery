@@ -148,7 +148,7 @@ import VariableTextInput from './editor/VariableTextInput.vue'
 import { session } from '../services/session.js'
 
 /** The kinds of document with a mail template of their own, in display order (names: `mail.kinds`). */
-const KINDS = ['invoice', 'credit_note', 'offer', 'cost_calculation']
+const KINDS = ['invoice', 'credit_note', 'offer', 'cost_calculation', 'reminder', 'dunning_1', 'dunning_2']
 
 /** How the account list names the encryption; NONE is translated (`mail.unencrypted`). */
 const SECURITY_LABELS = { STARTTLS: 'STARTTLS', SSL: 'SSL/TLS' }

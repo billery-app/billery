@@ -755,7 +755,10 @@
       "invoice": "Invoice",
       "credit_note": "Cancellation invoice",
       "offer": "Offer",
-      "cost_calculation": "Cost estimate"
+      "cost_calculation": "Cost estimate",
+      "reminder": "Payment reminder",
+      "dunning_1": "1st dunning letter",
+      "dunning_2": "2nd dunning letter"
     },
     "subject": "Subject",
     "text": "Text",
@@ -885,6 +888,15 @@
       "list": "Cancellation invoices",
       "empty": "No cancellation invoices yet",
       "emptyArchived": "No archived cancellation invoices"
+    },
+    "dunning": {
+      "label": "Reminder",
+      "plural": "Reminders",
+      "new": "New reminder",
+      "edit": "Edit reminder",
+      "list": "Reminders",
+      "empty": "No reminders yet.",
+      "emptyArchived": "No archived reminders."
     }
   },
   "status": {
@@ -904,7 +916,8 @@
     "all": "All statuses",
     "open": "Open (sent or partly paid)",
     "overdue": "Overdue",
-    "expired": "Expired"
+    "expired": "Expired",
+    "dunningDue": "Reminder due"
   },
   "convert": {
     "invoiceDate": "Invoice date:",
@@ -1051,7 +1064,9 @@
       "PAYMENT_RECORDED": "Payment recorded",
       "PAYMENT_REVERSED": "Payment reversed",
       "CANCELLED": "Cancelled",
-      "MAIL_SENT": "Sent by email"
+      "MAIL_SENT": "Sent by email",
+      "DUNNING_CREATED": "Reminder created",
+      "DUNNING_SENT": "Reminder sent"
     }
   },
   "docForm": {
@@ -1348,7 +1363,15 @@
       "bank_name": "Bank",
       "iban": "IBAN",
       "bic": "BIC",
-      "verwendungszweck": "Payment reference"
+      "verwendungszweck": "Payment reference",
+      "mahnstufe": "Dunning stage",
+      "offener_betrag": "Open amount",
+      "mahngebuehr": "Dunning fee",
+      "bisherige_mahngebuehren": "Earlier dunning fees",
+      "mahnbetrag": "Amount due (open + all fees)",
+      "bezug_rechnungsnummer": "Dunned invoice number",
+      "bezug_rechnungsdatum": "Date of the dunned invoice",
+      "bezug_faelligkeitsdatum": "Original due date"
     },
     "chips": {
       "firma": "Company name",
@@ -1368,7 +1391,8 @@
       "Client": "Customer",
       "Invoice": "Document",
       "Totals": "Amounts",
-      "Payment": "Payment"
+      "Payment": "Payment",
+      "Dunning": "Reminder"
     },
     "insert": "Insert a placeholder",
     "searchPlaceholder": "Search, e.g. customer, date …",
@@ -1783,6 +1807,20 @@
       "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
       "inUse": "Documents of another type already carry the prefix “{prefix}”; a number could be given twice.",
       "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _."
+    },
+    "dunning": {
+      "daysInvalid": "The payment period must be 1 to {max} days.",
+      "dueDateInvalid": "The new payment deadline must be after today.",
+      "feeInvalid": "The dunning fee must be between 0 and {max} and have at most two decimals.",
+      "immutable": "A dunning letter cannot be changed once it is created.",
+      "notClonable": "Dunning letters cannot be duplicated.",
+      "notOverdue": "Only open, overdue invoices can be dunned.",
+      "nothingOpen": "Nothing is left open on this invoice.",
+      "onlyFromInvoice": "Dunning letters are only created from an overdue invoice.",
+      "requestMissing": "Please give the dunning stage and the payment deadline.",
+      "stageInvalid": "Unknown dunning stage.",
+      "stageNotHigher": "This invoice already has the stage “{stage}”; choose a higher stage.",
+      "textTooLong": "The text may have at most {max} characters."
     }
   },
   "upload": {
@@ -1873,6 +1911,37 @@
     "links": {
       "docs": "Billery documentation (GitHub)",
       "procedure": "Template for your procedure documentation"
+    }
+  },
+  "dunning": {
+    "title": "Reminders",
+    "stages": {
+      "0": "Payment reminder",
+      "1": "1st dunning letter",
+      "2": "2nd dunning letter"
+    },
+    "fee": "Dunning fee",
+    "dueDate": "New payment deadline",
+    "text": "Letter text",
+    "meta": "dated {date} · due by {due}",
+    "breakdown": "{open} open + {fee} fee",
+    "breakdownPrevious": "{open} open + {previous} earlier fees + {fee} fee",
+    "sentAt": "Sent on {when}",
+    "notSent": "Not sent yet",
+    "pdfFailed": "PDF download failed: {reason}",
+    "dueLink": "Reminder due",
+    "create": {
+      "open": "Create reminder",
+      "title": "Reminder for {number}",
+      "stage": "Stage",
+      "submit": "Create",
+      "frozen": "The reminder is created at once and cannot be changed afterwards. It is sent in the next step."
+    },
+    "settings": {
+      "hint": "These defaults prefill the “Create reminder” dialog. A created reminder keeps its own values.",
+      "days": "Payment period (days)",
+      "mailHint": "The mail texts per stage are under",
+      "saved": "Reminder defaults saved"
     }
   }
 }

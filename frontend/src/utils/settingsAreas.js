@@ -109,14 +109,16 @@ export const SETTINGS_GROUPS = [
       },
       {
         id: 'reminders',
-        upcoming: true,
+        to: '/settings/reminders',
         icon: '⏰',
         get title() {
           return t('settings.areas.reminders.title')
         },
         get description() {
           return t('settings.areas.reminders.description')
-        }
+        },
+        // SaaS: the dunning defaults are set by the owners and admins of the company (#70)
+        available: () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
       },
       {
         id: 'recurring',

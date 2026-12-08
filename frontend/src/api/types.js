@@ -53,5 +53,9 @@
 /** @typedef {Schemas['Request']} MailRequest - A mail to send (`POST /api/invoices/{id}/mail`) */
 /** @typedef {Schemas['Result']} MailResult - Answer of sending a mail */
 /** @typedef {Schemas['Template']} MailTemplate - The mail texts per document kind */
+/** @typedef {Schemas['DunningDto']} DunningDto - A payment reminder or dunning letter of an invoice (#70) */
+/** @typedef {Schemas['DunningRequest']} DunningRequest - Body of `POST /api/invoices/{id}/dunnings` */
+/** @typedef {Schemas['DunningStageSettings']} DunningStageSettings - The defaults of one dunning stage */
+/** @typedef {Schemas['DunningSummary']} DunningSummary - An invoice's highest dunning stage and latest deadline */
 
 export {}

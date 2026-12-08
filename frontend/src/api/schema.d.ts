@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/dunning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services/{id}": {
         parameters: {
             query?: never;
@@ -91,7 +107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
         put: operations["update_1"];
         post?: never;
         delete?: never;
@@ -500,6 +516,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/dunnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/clone": {
         parameters: {
             query?: never;
@@ -557,7 +589,7 @@ export interface paths {
         };
         get: operations["getAll"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1098,6 +1130,14 @@ export interface components {
             nextSequence?: number;
             nextNumber?: string;
         };
+        DunningStageSettings: {
+            /** Format: int32 */
+            stage?: number;
+            fee?: number;
+            /** Format: int32 */
+            days?: number;
+            text?: string;
+        };
         ServiceDto: {
             /** Format: int32 */
             id?: number;
@@ -1195,6 +1235,12 @@ export interface components {
             fromName?: string;
             isDefault?: boolean;
         };
+        DunningSummary: {
+            /** Format: int32 */
+            stage?: number;
+            /** Format: date */
+            dueDate?: string;
+        };
         Group: {
             ratePercent?: number;
             net?: number;
@@ -1238,6 +1284,7 @@ export interface components {
             taxTreatment?: string;
             taxExemptionReason?: string;
             vatGroups?: components["schemas"]["Group"][];
+            dunning?: components["schemas"]["DunningSummary"];
         };
         InvoiceItemDto: {
             /** Format: int32 */
@@ -1407,6 +1454,32 @@ export interface components {
             documentNumber?: string;
             /** Format: int32 */
             documentStatusId?: number;
+        };
+        DunningRequest: {
+            /** Format: int32 */
+            stage?: number;
+            fee?: number;
+            /** Format: date */
+            dueDate?: string;
+            text?: string;
+        };
+        DunningDto: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: int32 */
+            invoiceId?: number;
+            /** Format: int32 */
+            stage?: number;
+            /** Format: date */
+            dunningDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            openAmount?: number;
+            fee?: number;
+            previousFees?: number;
+            totalAmount?: number;
+            /** Format: date-time */
+            lastSentAt?: string;
         };
         DocumentSection: {
             heading?: string;
@@ -1845,6 +1918,50 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DunningStageSettings"][];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DunningStageSettings"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DunningStageSettings"][];
+                };
+            };
+        };
+    };
     getService: {
         parameters: {
             query?: never;
@@ -1913,7 +2030,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2895,6 +3012,54 @@ export interface operations {
             };
         };
     };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DunningDto"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DunningRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DunningDto"];
+                };
+            };
+        };
+    };
     cloneInvoice: {
         parameters: {
             query?: never;
@@ -2985,7 +3150,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;

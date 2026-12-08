@@ -18,6 +18,7 @@ import HelpSettings from '../components/HelpSettings.vue'
 import LanguageSettings from '../components/LanguageSettings.vue'
 import LegalSettings from '../components/LegalSettings.vue'
 import MailSettings from '../components/MailSettings.vue'
+import DunningSettings from '../components/DunningSettings.vue'
 import NumberPrefixSettings from '../components/NumberPrefixSettings.vue'
 import TeamSettings from '../components/TeamSettings.vue'
 import UpdateSettings from '../components/UpdateSettings.vue'
@@ -30,6 +31,7 @@ const COMPONENTS = {
   export: GobdExportSettings,
   backup: BackupSettings,
   mail: MailSettings,
+  reminders: DunningSettings,
   language: LanguageSettings,
   updates: UpdateSettings,
   legal: LegalSettings,

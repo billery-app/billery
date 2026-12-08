@@ -49,6 +49,7 @@
         </div>
 
         <DocumentPayments :payments="payments" :busy="statusUpdating" @reverse="reversePayment" />
+        <DunningSection v-if="isIssuedInvoice" :invoice="doc" @changed="loadBookkeepingDetails(); emit('status-updated')" />
 
         <div class="items-section">
           <h3>{{ $t('view.items') }}</h3>
@@ -115,7 +116,7 @@
             <li v-for="h in history" :key="h.id" class="history-entry">
               <time class="history-date" :datetime="h.actionDate">{{ formatDateTime(h.actionDate) }}</time>
               <span class="history-action">{{ historyLabel(h.action) }}</span>
-              <span class="history-details">{{ historyDetails(h) }}</span>
+              <span class="history-details">{{ historyDetails(h.notes, s => statusText(doc.documentTypeId, s)) }}</span>
               <span v-if="h.performedByName" class="history-actor">{{ h.performedByName }}</span>
             </li>
           </ol>
@@ -287,6 +288,8 @@ import { isInvoice, isCreditNote } from '../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../utils/vat.ts'
 import SendMailModal from './SendMailModal.vue'
 import DocumentPayments from './DocumentPayments.vue'
+import DunningSection from './DunningSection.vue'
+import { historyLabel, historyDetails } from '../utils/documentHistory.ts'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { localToday } from '../utils/dates.ts'
 import { activeRole, isSaas, session } from '../services/session.js'
@@ -415,29 +418,6 @@ const openAmount = computed(() => {
   const open = (doc.value.grossAmount || 0) - (doc.value.paidAmount || 0)
   return Math.max(0, Math.round(open * 100) / 100)
 })
-
-/** The actions of the document history; their names are in the message files (`view.historyActions`). */
-const HISTORY_ACTIONS = ['CREATED', 'UPDATED', 'ISSUED', 'STATUS_CHANGED', 'PAYMENT_RECORDED', 'PAYMENT_REVERSED', 'CANCELLED', 'MAIL_SENT']
-
-/**
- * The German name of a history action; an action this version does not know never shows its key.
- * @param {string} action - `document_history.action`
- * @returns {string} - the label
- */
-function historyLabel(action) {
-  return HISTORY_ACTIONS.includes(action) ? t(`view.historyActions.${action}`) : t('team.audit.other')
-}
-
-/**
- * The details of a history entry. Entries are never rewritten (GoBD), so older status changes still
- * hold only the id of the new status (`Status 3`); those are shown with the status name.
- * @param {{notes: ?string}} entry - the history entry
- * @returns {?string} - the text to show, empty if there is none
- */
-function historyDetails(entry) {
-  const legacyStatus = /^Status (\d+)$/.exec(entry.notes || '')
-  return legacyStatus ? statusText(doc.value.documentTypeId, Number(legacyStatus[1])) : entry.notes
-}
 
 /** Today in the user's time zone (not the UTC day). */
 function today() {

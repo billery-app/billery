@@ -755,7 +755,10 @@
       "invoice": "Rechnung",
       "credit_note": "Stornorechnung",
       "offer": "Angebot",
-      "cost_calculation": "Kostenberechnung"
+      "cost_calculation": "Kostenberechnung",
+      "reminder": "Zahlungserinnerung",
+      "dunning_1": "1. Mahnung",
+      "dunning_2": "2. Mahnung"
     },
     "subject": "Betreff",
     "text": "Text",
@@ -885,6 +888,15 @@
       "list": "Stornorechnungsverwaltung",
       "empty": "Keine Stornorechnungen vorhanden",
       "emptyArchived": "Keine archivierten Stornorechnungen"
+    },
+    "dunning": {
+      "label": "Mahnung",
+      "plural": "Mahnungen",
+      "new": "Neue Mahnung",
+      "edit": "Mahnung bearbeiten",
+      "list": "Mahnungen",
+      "empty": "Keine Mahnungen vorhanden.",
+      "emptyArchived": "Keine archivierten Mahnungen."
     }
   },
   "status": {
@@ -904,7 +916,8 @@
     "all": "Alle Status",
     "open": "Offen (gesendet oder teilweise bezahlt)",
     "overdue": "Überfällig",
-    "expired": "Abgelaufen"
+    "expired": "Abgelaufen",
+    "dunningDue": "Mahnung fällig"
   },
   "convert": {
     "invoiceDate": "Rechnungsdatum:",
@@ -1051,7 +1064,9 @@
       "PAYMENT_RECORDED": "Zahlung erfasst",
       "PAYMENT_REVERSED": "Zahlung storniert",
       "CANCELLED": "Storniert",
-      "MAIL_SENT": "Per E-Mail gesendet"
+      "MAIL_SENT": "Per E-Mail gesendet",
+      "DUNNING_CREATED": "Mahnung erstellt",
+      "DUNNING_SENT": "Mahnung versendet"
     }
   },
   "docForm": {
@@ -1348,7 +1363,15 @@
       "bank_name": "Bank",
       "iban": "IBAN",
       "bic": "BIC",
-      "verwendungszweck": "Verwendungszweck"
+      "verwendungszweck": "Verwendungszweck",
+      "mahnstufe": "Mahnstufe",
+      "offener_betrag": "Offener Betrag",
+      "mahngebuehr": "Mahngebühr",
+      "bisherige_mahngebuehren": "Bisherige Mahngebühren",
+      "mahnbetrag": "Mahnbetrag (offen + alle Gebühren)",
+      "bezug_rechnungsnummer": "Gemahnte Rechnungsnummer",
+      "bezug_rechnungsdatum": "Datum der gemahnten Rechnung",
+      "bezug_faelligkeitsdatum": "Ursprüngliche Fälligkeit"
     },
     "chips": {
       "firma": "Firmenname",
@@ -1368,7 +1391,8 @@
       "Client": "Kunde",
       "Invoice": "Dokument",
       "Totals": "Beträge",
-      "Payment": "Zahlung"
+      "Payment": "Zahlung",
+      "Dunning": "Mahnung"
     },
     "insert": "Platzhalter einfügen",
     "searchPlaceholder": "Suchen, z. B. Kunde, Datum …",
@@ -1783,6 +1807,20 @@
       "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
       "inUse": "Das Präfix „{prefix}“ tragen schon Dokumente eines anderen Typs; eine Nummer käme doppelt vor.",
       "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _."
+    },
+    "dunning": {
+      "daysInvalid": "Die Zahlungsfrist muss 1 bis {max} Tage betragen.",
+      "dueDateInvalid": "Die neue Zahlungsfrist muss nach dem heutigen Tag liegen.",
+      "feeInvalid": "Die Mahngebühr muss zwischen 0 und {max} liegen und darf höchstens zwei Nachkommastellen haben.",
+      "immutable": "Eine Mahnung kann nach dem Erstellen nicht mehr geändert werden.",
+      "notClonable": "Mahnungen können nicht dupliziert werden.",
+      "notOverdue": "Gemahnt werden nur offene, überfällige Rechnungen.",
+      "nothingOpen": "Die Rechnung hat keinen offenen Betrag mehr.",
+      "onlyFromInvoice": "Mahnungen entstehen nur aus einer überfälligen Rechnung.",
+      "requestMissing": "Bitte Mahnstufe und Zahlungsfrist angeben.",
+      "stageInvalid": "Unbekannte Mahnstufe.",
+      "stageNotHigher": "Für diese Rechnung gibt es bereits die Stufe „{stage}“; wählen Sie eine höhere Stufe.",
+      "textTooLong": "Der Text darf höchstens {max} Zeichen lang sein."
     }
   },
   "upload": {
@@ -1873,6 +1911,37 @@
     "links": {
       "docs": "Dokumentation von Billery (GitHub)",
       "procedure": "Vorlage für Ihre Verfahrensdokumentation"
+    }
+  },
+  "dunning": {
+    "title": "Mahnungen",
+    "stages": {
+      "0": "Zahlungserinnerung",
+      "1": "1. Mahnung",
+      "2": "2. Mahnung"
+    },
+    "fee": "Mahngebühr",
+    "dueDate": "Neue Zahlungsfrist",
+    "text": "Brieftext",
+    "meta": "vom {date} · Frist bis {due}",
+    "breakdown": "{open} offen + {fee} Gebühr",
+    "breakdownPrevious": "{open} offen + {previous} bisherige Gebühren + {fee} Gebühr",
+    "sentAt": "Versendet am {when}",
+    "notSent": "Noch nicht versendet",
+    "pdfFailed": "PDF-Download fehlgeschlagen: {reason}",
+    "dueLink": "Mahnung fällig",
+    "create": {
+      "open": "Mahnung erstellen",
+      "title": "Mahnung zu {number}",
+      "stage": "Stufe",
+      "submit": "Erstellen",
+      "frozen": "Die Mahnung wird sofort erstellt und kann danach nicht mehr geändert werden. Versendet wird sie erst im nächsten Schritt."
+    },
+    "settings": {
+      "hint": "Diese Vorgaben füllen den Dialog „Mahnung erstellen“ vor. Eine erstellte Mahnung behält ihre Werte.",
+      "days": "Zahlungsfrist (Tage)",
+      "mailHint": "Die Texte der E-Mails je Stufe stehen unter",
+      "saved": "Mahnungsvorgaben gespeichert"
     }
   }
 }
