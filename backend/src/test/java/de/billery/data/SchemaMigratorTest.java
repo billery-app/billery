@@ -161,8 +161,47 @@ class SchemaMigratorTest {
     // The real file, not the classpath: src/test/resources/dummies.sql (H2 fixture) shadows it.
     assertTrue(loadRealDemoData());
     assertEquals(100, count("SELECT COUNT(*) FROM customer"));
-    assertEquals(1420, count("SELECT COUNT(*) FROM invoice"));
+    assertEquals(1420, count("SELECT COUNT(*) FROM invoice WHERE document_type_id <> 7"));
+    assertEquals(234, count("SELECT COUNT(*) FROM invoice WHERE document_type_id = 7"), "dunnings");
     assertFalse(loadRealDemoData(), "a second load must be skipped");
+  }
+
+  /**
+   * The demo dunnings (#70): only on open overdue invoices, the stages without a gap, the letter
+   * text resolved, the open amount that of the invoice, and a DUNNING_CREATED entry on the invoice
+   * per letter.
+   */
+  private static void assertDunningsAsTheApplicationWritesThem() throws SQLException {
+    String dunnings = "FROM invoice d JOIN invoice o ON o.id = d.dunned_invoice_id";
+    assertEquals(
+        0,
+        count(
+            "SELECT COUNT(*) "
+                + dunnings
+                + " WHERE d.document_type_id <> 7 OR d.document_number IS NOT NULL"
+                + " OR d.document_status_id <> 2 OR o.document_type_id <> 1"
+                + " OR o.document_status_id <> 2 OR CAST(o.due_date AS DATE) >= d.invoice_date"
+                + " OR d.notes LIKE '%{{%' OR d.dunning_open_amount <= 0"),
+        "a dunning is an issued letter without number on an open overdue invoice");
+    assertEquals(
+        0,
+        count(
+            "SELECT COUNT(*) "
+                + dunnings
+                + " WHERE d.dunning_stage > 0 AND NOT EXISTS (SELECT 1 FROM invoice p"
+                + " WHERE p.dunned_invoice_id = d.dunned_invoice_id"
+                + " AND p.dunning_stage = d.dunning_stage - 1)"),
+        "no stage skipped in the demo");
+    assertEquals(
+        count("SELECT COUNT(*) FROM invoice WHERE document_type_id = 7"),
+        count("SELECT COUNT(*) FROM document_history WHERE action = 'DUNNING_CREATED'"));
+    assertTrue(
+        count(
+                "SELECT COUNT(*) FROM invoice o WHERE o.document_type_id = 1"
+                    + " AND o.document_status_id = 2 AND CAST(o.due_date AS DATE) < CURRENT_DATE"
+                    + " AND NOT EXISTS (SELECT 1 FROM invoice d WHERE d.dunned_invoice_id = o.id)")
+            > 0,
+        "some overdue invoices still wait for their first letter");
   }
 
   /**
@@ -230,11 +269,15 @@ class SchemaMigratorTest {
         0,
         count(
             "SELECT COUNT(*) FROM document_history WHERE action NOT IN"
-                + " ('CREATED', 'ISSUED', 'STATUS_CHANGED', 'PAYMENT_RECORDED', 'CANCELLED')"));
+                + " ('CREATED', 'ISSUED', 'STATUS_CHANGED', 'PAYMENT_RECORDED', 'CANCELLED',"
+                + " 'DUNNING_CREATED')"));
+    int documents = count("SELECT COUNT(*) FROM invoice");
     assertEquals(
-        1420,
+        documents,
         count("SELECT COUNT(DISTINCT invoice_id) FROM document_history WHERE action = 'CREATED'"));
-    assertEquals(1420, count("SELECT COUNT(*) FROM document_history WHERE action = 'CREATED'"));
+    assertEquals(
+        documents, count("SELECT COUNT(*) FROM document_history WHERE action = 'CREATED'"));
+    assertDunningsAsTheApplicationWritesThem();
     assertEquals(
         0,
         count(

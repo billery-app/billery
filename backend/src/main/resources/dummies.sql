@@ -12,12 +12,13 @@
 --                  70 PARTED_INVOICE) spread over 2023-2026,
 --   ~325 invoice_period rows (4-5 per PARTED_INVOICE),
 --   ~3160 root invoice_item rows, ~570 sub-item rows (CUSTOM notes),
---   ~3500 document_history rows, ~400 payment rows.
+--   ~3960 document_history rows, ~400 payment rows,
+--   234 dunning letters (type 7, ids 1421..1654) on open invoices of 2023-2025 (section 13).
 --
 -- The data is shown in demos: real umlauts, no repeated names, no "Demo"/"Dummy" texts in
 -- visible fields, and a document history that matches each document's status and uses the
 -- entries the application itself writes (CREATED, ISSUED, STATUS_CHANGED, PAYMENT_RECORDED,
--- CANCELLED). SchemaMigratorTest checks the uniqueness and the history on PostgreSQL.
+-- CANCELLED, DUNNING_CREATED). SchemaMigratorTest checks the uniqueness and the history on PostgreSQL.
 --
 -- Rows with explicit ids use ON CONFLICT DO NOTHING (or a NOT EXISTS gate), so
 -- the file is safe to re-run. Every statement is ordered so that the foreign keys
@@ -936,6 +937,113 @@ FROM invoice inv
 WHERE inv.document_status_id = 6
   AND inv.document_type_id IN (1, 4)
   AND NOT EXISTS (SELECT 1 FROM payment WHERE payment.invoice_id = inv.id);
+
+-- ============================================================================
+-- 13. DUNNING LETTERS  (#70, ~240 rows of type 7 plus their history)
+-- The open invoices of 2023-2025 (type 1, SENT, unpaid, long overdue) by id % 4:
+--   0 no letter yet (listed under "Mahnung fällig"), 1 Zahlungserinnerung,
+--   2 Zahlungserinnerung + 1. Mahnung, 3 all three stages (none due any more).
+-- Each letter as DunningService writes it with the default settings: 14 / 35 / 56 days after the
+-- due date, a deadline 7 days later, fees 0,00 / 5,00 / 10,00 €, issued (SENT) without number, the
+-- default letter text resolved, the open amount computed like VatCalculator (net and VAT per item
+-- rate, notes left out). The fees of earlier letters are not stored: DunningRepository adds them up.
+-- History: CREATED on the letter, DUNNING_CREATED on the invoice, same texts as the application.
+-- No snapshot (rendered_html): the PDF is rendered on demand like the other demo documents.
+-- ============================================================================
+
+INSERT INTO invoice (
+    id, customer_id, invoice_date, due_date, total_price, tax_rate, notes,
+    document_number, version, is_latest, version_group_id,
+    document_type_id, document_status_id,
+    dunned_invoice_id, dunning_stage, dunning_fee, dunning_open_amount
+)
+WITH open_invoice AS (
+  SELECT inv.id, inv.customer_id, inv.document_number, inv.tax_rate,
+         CAST(inv.invoice_date AS DATE) AS invoice_date, CAST(inv.due_date AS DATE) AS due_date,
+         (SELECT SUM(ROUND(g.net, 2) + ROUND(g.net * g.rate / 100, 2))
+            FROM (SELECT it.tax_rate_percent AS rate, SUM(it.total_price) AS net
+                    FROM invoice_item it
+                   WHERE it.invoice_id = inv.id AND it.item_type <> 'CUSTOM'
+                   GROUP BY it.tax_rate_percent) g) AS open_amount
+  FROM invoice inv
+  WHERE inv.document_type_id = 1 AND inv.document_status_id = 2 AND inv.id <= 925
+    AND inv.id % 4 <> 0
+    AND NOT EXISTS (SELECT 1 FROM payment p WHERE p.invoice_id = inv.id)
+),
+letter AS (
+  SELECT o.*, s.stage,
+         o.due_date + (ARRAY[14, 35, 56])[s.stage + 1] AS letter_date,
+         o.due_date + (ARRAY[14, 35, 56])[s.stage + 1] + 7 AS new_due,
+         (ARRAY[0.00, 5.00, 10.00])[s.stage + 1] AS fee,
+         (ARRAY[0.00, 0.00, 5.00])[s.stage + 1] AS previous_fees,
+         CONCAT(c.first_name, ' ', c.last_name) AS customer_name,
+         (SELECT company_name FROM owner ORDER BY id LIMIT 1) AS company
+  FROM open_invoice o
+  JOIN (SELECT 0 AS stage UNION ALL SELECT 1 UNION ALL SELECT 2) s ON s.stage < o.id % 4
+  JOIN customer c ON c.id = o.customer_id
+),
+formatted AS (
+  SELECT l.*,
+         CONCAT(REPLACE(REPLACE(REPLACE(TO_CHAR(l.open_amount, 'FM999,999,990.00'),
+           ',', '#'), '.', ','), '#', '.'), ' €') AS open_text,
+         CONCAT(REPLACE(REPLACE(REPLACE(TO_CHAR(l.open_amount + l.previous_fees + l.fee,
+           'FM999,999,990.00'), ',', '#'), '.', ','), '#', '.'), ' €') AS total_text
+  FROM letter l
+)
+SELECT
+  1420 + ROW_NUMBER() OVER (ORDER BY f.id, f.stage),
+  f.customer_id, f.letter_date, f.new_due, 0, f.tax_rate,
+  CONCAT('Guten Tag ', f.customer_name, ',', CHR(10), CHR(10),
+    CASE f.stage
+      WHEN 0 THEN CONCAT('sicher ist es Ihrer Aufmerksamkeit entgangen, dass unsere Rechnung ',
+        f.document_number, ' vom ', TO_CHAR(f.invoice_date, 'DD.MM.YYYY'), ' über ', f.open_text,
+        ' noch offen ist. Sie war am ', TO_CHAR(f.due_date, 'DD.MM.YYYY'), ' fällig.', CHR(10),
+        CHR(10), 'Bitte überweisen Sie den Betrag bis zum ', TO_CHAR(f.new_due, 'DD.MM.YYYY'),
+        '. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es',
+        ' bitte als gegenstandslos.')
+      WHEN 1 THEN CONCAT('trotz Fälligkeit am ', TO_CHAR(f.due_date, 'DD.MM.YYYY'),
+        ' konnten wir zu unserer Rechnung ', f.document_number, ' vom ',
+        TO_CHAR(f.invoice_date, 'DD.MM.YYYY'), ' noch keinen Zahlungseingang feststellen.',
+        CHR(10), CHR(10), 'Bitte überweisen Sie den offenen Betrag zuzüglich Mahngebühr,',
+        ' insgesamt ', f.total_text, ', bis zum ', TO_CHAR(f.new_due, 'DD.MM.YYYY'), '.')
+      ELSE CONCAT('unsere Rechnung ', f.document_number, ' vom ',
+        TO_CHAR(f.invoice_date, 'DD.MM.YYYY'), ' ist trotz unserer Mahnung weiterhin offen.',
+        CHR(10), CHR(10), 'Bitte überweisen Sie den Gesamtbetrag von ', f.total_text,
+        ' bis spätestens ', TO_CHAR(f.new_due, 'DD.MM.YYYY'),
+        '. Nach Ablauf dieser Frist behalten wir uns weitere Schritte vor.')
+    END,
+    CHR(10), CHR(10), 'Mit freundlichen Grüßen', CHR(10), f.company),
+  NULL, 1, 1, 1420 + ROW_NUMBER() OVER (ORDER BY f.id, f.stage),
+  7, 2,
+  f.id, f.stage, f.fee, f.open_amount
+FROM formatted f
+WHERE NOT EXISTS (SELECT 1 FROM invoice WHERE document_type_id = 7);
+
+INSERT INTO document_history (id, invoice_id, action, action_date, notes)
+SELECT
+  (SELECT MAX(id) FROM document_history) + ROW_NUMBER() OVER (ORDER BY e.invoice_id, e.action_date, e.action),
+  e.invoice_id, e.action, e.action_date, e.notes
+FROM (
+  SELECT d.id AS invoice_id, 'CREATED' AS action,
+         CAST(d.invoice_date AS DATE) + TIME '09:30:00' AS action_date,
+         CONCAT((ARRAY['Zahlungserinnerung', '1. Mahnung', '2. Mahnung'])[d.dunning_stage + 1],
+           ' zu Rechnung ', o.document_number, ' vom ',
+           TO_CHAR(CAST(o.invoice_date AS DATE), 'DD.MM.YYYY')) AS notes
+  FROM invoice d JOIN invoice o ON o.id = d.dunned_invoice_id
+  WHERE d.document_type_id = 7
+  UNION ALL
+  SELECT o.id, 'DUNNING_CREATED',
+         CAST(d.invoice_date AS DATE) + TIME '09:30:00',
+         CONCAT((ARRAY['Zahlungserinnerung', '1. Mahnung', '2. Mahnung'])[d.dunning_stage + 1],
+           ' vom ', TO_CHAR(CAST(d.invoice_date AS DATE), 'DD.MM.YYYY'),
+           '; offen ', REPLACE(REPLACE(REPLACE(TO_CHAR(d.dunning_open_amount, 'FM999,999,990.00'),
+             ',', '#'), '.', ','), '#', '.'), ' €',
+           '; Mahngebühr ', REPLACE(TO_CHAR(d.dunning_fee, 'FM990.00'), '.', ','), ' €',
+           '; zahlbar bis ', TO_CHAR(CAST(d.due_date AS DATE), 'DD.MM.YYYY'))
+  FROM invoice d JOIN invoice o ON o.id = d.dunned_invoice_id
+  WHERE d.document_type_id = 7
+) e
+WHERE NOT EXISTS (SELECT 1 FROM document_history WHERE action = 'DUNNING_CREATED');
 
 -- Identity columns were filled with explicit ids: move the sequences past them.
 SELECT setval(pg_get_serial_sequence('owner', 'id'), (SELECT COALESCE(MAX(id), 1) FROM owner));
