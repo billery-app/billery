@@ -1,7 +1,7 @@
 package de.billery.config;
 
 import com.zaxxer.hikari.HikariDataSource;
-import de.billery.data.Database;
+import de.billery.db.Database;
 import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

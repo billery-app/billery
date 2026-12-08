@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import de.billery.TestWiring;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import de.billery.preferences.InstallationPreferences;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;

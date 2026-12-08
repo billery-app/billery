@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.config.DbConfig;
-import de.billery.data.Database;
-import de.billery.data.SchemaMigrator;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.SchemaMigrator;
+import de.billery.db.TestDatabaseConfig;
 import de.billery.saas.SaasTestSupport;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.sql.Connection;

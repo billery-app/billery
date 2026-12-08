@@ -1,12 +1,12 @@
 package de.billery.repository;
 
-import static de.billery.data.DatabaseUtils.emptyToNull;
-import static de.billery.data.DatabaseUtils.nullToEmpty;
+import static de.billery.db.DatabaseUtils.emptyToNull;
+import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.api.dto.SearchResult.SearchInvoice;
-import de.billery.data.Database;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
+import de.billery.db.Database;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;

@@ -7,7 +7,7 @@ import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.CustomerPageDto;
 import de.billery.data.Customer;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

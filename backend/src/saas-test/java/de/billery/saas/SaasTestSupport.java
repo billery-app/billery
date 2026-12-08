@@ -1,6 +1,6 @@
 package de.billery.saas;
 
-import de.billery.data.Database;
+import de.billery.db.Database;
 import de.billery.saas.db.TenantAwareDataSource;
 import de.billery.saas.tenant.TenantContext;
 import java.sql.Connection;

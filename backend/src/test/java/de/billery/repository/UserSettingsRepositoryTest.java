@@ -3,7 +3,7 @@ package de.billery.repository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.billery.TestWiring;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

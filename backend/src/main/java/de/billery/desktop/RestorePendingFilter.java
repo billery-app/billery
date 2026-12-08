@@ -2,7 +2,7 @@ package de.billery.desktop;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.config.AppConfig;
-import de.billery.data.Database;
+import de.billery.db.Database;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

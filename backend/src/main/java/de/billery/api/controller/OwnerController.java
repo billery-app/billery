@@ -2,10 +2,10 @@ package de.billery.api.controller;
 
 import de.billery.api.OwnerAlreadyExistsException;
 import de.billery.api.dto.OwnerDto;
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Owner;
 import de.billery.repository.OwnerRepository;
-import de.billery.service.BadRequestException;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

@@ -49,7 +49,7 @@ public class DocumentNumberSeriesRepository extends BaseRepository {
    * @param documentTypeId the document type
    * @param year the calendar year
    * @return the reserved number
-   * @throws de.billery.data.DatabaseException if the counter cannot be updated
+   * @throws de.billery.db.DatabaseException if the counter cannot be updated
    */
   public int getNextNumber(int documentTypeId, int year) {
     return transactions.execute(

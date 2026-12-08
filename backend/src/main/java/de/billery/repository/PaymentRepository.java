@@ -1,7 +1,7 @@
 package de.billery.repository;
 
-import static de.billery.data.DatabaseUtils.emptyToNull;
-import static de.billery.data.DatabaseUtils.nullToEmpty;
+import static de.billery.db.DatabaseUtils.emptyToNull;
+import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.data.Payment;
 import java.math.BigDecimal;

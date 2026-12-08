@@ -2,8 +2,8 @@ package de.billery.saas;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import de.billery.data.Database;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.TestDatabaseConfig;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;

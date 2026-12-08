@@ -2,7 +2,7 @@ package de.billery.api.controller;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.config.DemoMode;
-import de.billery.service.DocumentMailService;
+import de.billery.mail.DocumentMailService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

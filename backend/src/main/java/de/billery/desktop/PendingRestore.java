@@ -1,6 +1,6 @@
 package de.billery.desktop;
 
-import de.billery.data.Database;
+import de.billery.db.Database;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;

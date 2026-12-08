@@ -1,12 +1,12 @@
 package de.billery.portability;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
+import de.billery.document.DocumentStateException;
 import de.billery.repository.CompanyImportRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.UserSettingsRepository;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentStateException;
 import de.billery.storage.FileStorage;
 import java.io.IOException;
 import java.io.InputStream;
