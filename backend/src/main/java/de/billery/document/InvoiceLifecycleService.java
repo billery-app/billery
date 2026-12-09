@@ -319,35 +319,22 @@ public class InvoiceLifecycleService {
 
     LocalDate today = LocalDate.now();
     String number = numberService.generateDocumentNumber(DocumentType.CREDIT_NOTE, today);
-    Invoice creditNote =
-        new Invoice(
-            0,
-            invoice.getCustomerId(),
-            today.toString(),
-            "",
-            invoice.getTotalPrice(),
-            // The original rate, even if the owner has since become a Kleinunternehmer.
-            invoice.getTaxRate(),
-            "",
-            "Stornorechnung zur Rechnung "
-                + invoice.getFormattedInvoiceNumber()
-                + " vom "
-                + LocalDate.parse(invoice.getInvoiceDate()).format(GERMAN_DATE),
-            number,
-            1,
-            1,
-            DocumentType.CREDIT_NOTE,
-            DocumentStatus.SENT,
-            0,
-            invoice.getWorkStartDate(),
-            invoice.getWorkEndDate(),
-            0,
-            0,
-            0,
-            "",
-            "",
-            "",
-            0);
+    Invoice creditNote = new Invoice();
+    creditNote.setCustomerId(invoice.getCustomerId());
+    creditNote.setInvoiceDate(today.toString());
+    creditNote.setTotalPrice(invoice.getTotalPrice());
+    // The original rate, even if the owner has since become a Kleinunternehmer.
+    creditNote.setTaxRate(invoice.getTaxRate());
+    creditNote.setNotes(
+        "Stornorechnung zur Rechnung "
+            + invoice.getFormattedInvoiceNumber()
+            + " vom "
+            + LocalDate.parse(invoice.getInvoiceDate()).format(GERMAN_DATE));
+    creditNote.setDocumentNumber(number);
+    creditNote.setDocumentTypeId(DocumentType.CREDIT_NOTE);
+    creditNote.setDocumentStatusId(DocumentStatus.SENT);
+    creditNote.setWorkStartDate(invoice.getWorkStartDate());
+    creditNote.setWorkEndDate(invoice.getWorkEndDate());
     creditNote.setCancelsInvoiceId(invoiceId);
     // Same tax treatment as the invoice it reverses.
     creditNote.setTaxTreatment(invoice.getTaxTreatment());

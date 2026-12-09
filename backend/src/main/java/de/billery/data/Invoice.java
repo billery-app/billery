@@ -5,14 +5,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Represents an invoice entity in the invoice management system. This is a plain Java class for
- * REST API serialization.
+ * A document of the {@code invoice} table: invoice, offer, cost calculation, partial and final
+ * invoice, credit note or dunning letter ({@code documentTypeId}). Dates are ISO strings, empty
+ * when unset; money is {@link BigDecimal}; the VAT rate is a percentage.
  *
- * <p>Invoices contain information about billing transactions including customer details, dates,
- * pricing, tax information, and payment status. Supports versioning for document updates.
- *
- * @author Invoice Management System
- * @version 2.0
+ * <p>A new document starts from the default constructor and its setters; a derived one from {@link
+ * #copy()}. There are no positional constructors: with 30 fields they were unreadable and lost
+ * every field added after them.
  */
 public class Invoice {
 
@@ -84,88 +83,47 @@ public class Invoice {
     this.renderedHtml = "";
   }
 
-  public Invoice(
-      int id,
-      int customerId,
-      String invoiceDate,
-      String dueDate,
-      BigDecimal totalPrice,
-      BigDecimal taxRate,
-      String paidDate,
-      String notes) {
-    this(
-        id,
-        customerId,
-        invoiceDate,
-        dueDate,
-        totalPrice,
-        taxRate,
-        paidDate,
-        notes,
-        "",
-        1,
-        1,
-        1,
-        1,
-        0,
-        "",
-        "",
-        0,
-        0,
-        0,
-        "",
-        "",
-        "",
-        0);
-  }
-
-  public Invoice(
-      int id,
-      int customerId,
-      String invoiceDate,
-      String dueDate,
-      BigDecimal totalPrice,
-      BigDecimal taxRate,
-      String paidDate,
-      String notes,
-      String documentNumber,
-      int version,
-      int isLatest,
-      int documentTypeId,
-      int documentStatusId,
-      int versionGroupId,
-      String workStartDate,
-      String workEndDate,
-      int parentInvoiceId,
-      int periodId,
-      int convertedToInvoiceId,
-      String offerValidUntil,
-      String costCalculationBasis,
-      String termsAndConditions,
-      int archived) {
-    this.id = id;
-    this.customerId = customerId;
-    this.invoiceDate = invoiceDate != null ? invoiceDate : "";
-    this.dueDate = dueDate != null ? dueDate : "";
-    this.totalPrice = totalPrice;
-    this.taxRate = taxRate;
-    this.paidDate = paidDate != null ? paidDate : "";
-    this.notes = notes != null ? notes : "";
-    this.documentNumber = documentNumber != null ? documentNumber : "";
-    this.version = version;
-    this.latest = isLatest;
-    this.documentTypeId = documentTypeId;
-    this.versionGroupId = versionGroupId;
-    this.documentStatusId = documentStatusId;
-    this.workStartDate = workStartDate != null ? workStartDate : "";
-    this.workEndDate = workEndDate != null ? workEndDate : "";
-    this.parentInvoiceId = parentInvoiceId;
-    this.periodId = periodId;
-    this.convertedToInvoiceId = convertedToInvoiceId;
-    this.offerValidUntil = offerValidUntil != null ? offerValidUntil : "";
-    this.costCalculationBasis = costCalculationBasis != null ? costCalculationBasis : "";
-    this.termsAndConditions = termsAndConditions != null ? termsAndConditions : "";
-    this.archived = archived;
+  /**
+   * A complete copy of this document, every field included. Code that derives a document (a render
+   * copy, a credit note, the update of a draft) starts from it and changes what differs, so no
+   * field is lost on the way; the telescoping constructors that did this once dropped the tax
+   * treatment of credit notes (#84).
+   *
+   * @return the copy; changing it leaves this document as it is
+   */
+  public Invoice copy() {
+    Invoice copy = new Invoice();
+    copy.id = id;
+    copy.customerId = customerId;
+    copy.invoiceDate = invoiceDate;
+    copy.dueDate = dueDate;
+    copy.totalPrice = totalPrice;
+    copy.taxRate = taxRate;
+    copy.paidDate = paidDate;
+    copy.notes = notes;
+    copy.documentNumber = documentNumber;
+    copy.version = version;
+    copy.latest = latest;
+    copy.versionGroupId = versionGroupId;
+    copy.documentTypeId = documentTypeId;
+    copy.documentStatusId = documentStatusId;
+    copy.workStartDate = workStartDate;
+    copy.workEndDate = workEndDate;
+    copy.parentInvoiceId = parentInvoiceId;
+    copy.periodId = periodId;
+    copy.convertedToInvoiceId = convertedToInvoiceId;
+    copy.offerValidUntil = offerValidUntil;
+    copy.costCalculationBasis = costCalculationBasis;
+    copy.termsAndConditions = termsAndConditions;
+    copy.archived = archived;
+    copy.renderedHtml = renderedHtml;
+    copy.templateId = templateId;
+    copy.cancelsInvoiceId = cancelsInvoiceId;
+    copy.taxTreatment = taxTreatment;
+    copy.taxExemptionReason = taxExemptionReason;
+    copy.partySnapshot = partySnapshot;
+    copy.computedTaxAmount = computedTaxAmount;
+    return copy;
   }
 
   // Standard Getters and Setters

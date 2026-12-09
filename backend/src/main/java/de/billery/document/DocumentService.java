@@ -181,31 +181,21 @@ public class DocumentService {
       documentStatusId = strategy.getDefaultStatus();
     }
 
-    Invoice invoice =
-        new Invoice(
-            0,
-            customerId,
-            invoiceDate,
-            dueDate,
-            totalPrice,
-            taxRate,
-            paidDate,
-            notes,
-            documentNumber,
-            version,
-            1,
-            documentTypeId,
-            documentStatusId,
-            versionGroupId,
-            workStartDate,
-            workEndDate,
-            0,
-            0,
-            0,
-            "",
-            "",
-            "",
-            0);
+    Invoice invoice = new Invoice();
+    invoice.setCustomerId(customerId);
+    invoice.setInvoiceDate(invoiceDate);
+    invoice.setDueDate(dueDate);
+    invoice.setTotalPrice(totalPrice);
+    invoice.setTaxRate(taxRate);
+    invoice.setPaidDate(paidDate);
+    invoice.setNotes(notes);
+    invoice.setDocumentNumber(documentNumber);
+    invoice.setVersion(version);
+    invoice.setDocumentTypeId(documentTypeId);
+    invoice.setDocumentStatusId(documentStatusId);
+    invoice.setVersionGroupId(versionGroupId);
+    invoice.setWorkStartDate(workStartDate);
+    invoice.setWorkEndDate(workEndDate);
     // Set before the INSERT so every path (including a new version of an existing group) keeps
     // the per-document template override.
     invoice.setTemplateId(templateId);
@@ -300,39 +290,27 @@ public class DocumentService {
             ? dto.taxExemptionReason()
             : existing.getTaxExemptionReason();
     int customerId = dto.customerId() != null ? dto.customerId() : existing.getCustomerId();
-    // Numbers come from the series only; a client cannot rename a document.
-    String documentNumber = existing.getDocumentNumber();
 
     String workStartDate =
         dto.workStartDate() != null ? dto.workStartDate().toString() : existing.getWorkStartDate();
     String workEndDate =
         dto.workEndDate() != null ? dto.workEndDate().toString() : existing.getWorkEndDate();
 
-    Invoice updated =
-        new Invoice(
-            id,
-            customerId,
-            invoiceDate,
-            dueDate,
-            totalPrice,
-            taxRate,
-            paidDate,
-            notes,
-            documentNumber,
-            existing.getVersion(),
-            existing.getIsLatest(),
-            existing.getDocumentTypeId(),
-            newStatus,
-            existing.getVersionGroupId(),
-            workStartDate,
-            workEndDate,
-            existing.getParentInvoiceId(),
-            existing.getPeriodId(),
-            existing.getConvertedToInvoiceId(),
-            existing.getOfferValidUntil(),
-            existing.getCostCalculationBasis(),
-            existing.getTermsAndConditions(),
-            existing.getArchived());
+    // The copy keeps number, version and links: numbers come from the series only, a client
+    // cannot rename a document.
+    Invoice updated = existing.copy();
+    updated.setCustomerId(customerId);
+    updated.setInvoiceDate(invoiceDate);
+    updated.setDueDate(dueDate);
+    updated.setTotalPrice(totalPrice);
+    updated.setTaxRate(taxRate);
+    updated.setPaidDate(paidDate);
+    updated.setNotes(notes);
+    updated.setDocumentStatusId(newStatus);
+    updated.setWorkStartDate(workStartDate);
+    updated.setWorkEndDate(workEndDate);
+    // The snapshot is taken anew below; until then (or if rendering fails) the draft has none.
+    updated.setRenderedHtml("");
     // Template id: pass through whatever the client sent. The DTO is the source of truth for
     // the per-document override; null means "use the type default".
     updated.setTemplateId(dto.templateId());

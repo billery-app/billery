@@ -245,36 +245,12 @@ public class TemplateBasedPdfGenerator {
 
   /**
    * Returns a copy of a credit note whose net amount is negated, so net, tax and gross render (and
-   * substitute into variables) as negative values. Never persisted.
+   * substitute into variables) as negative values. Never persisted. It keeps the tax treatment: a
+   * credit note of a reverse-charge or small-business invoice charges no VAT either.
    */
   private static Invoice negatedCopy(Invoice source) {
-    Invoice copy =
-        new Invoice(
-            source.getId(),
-            source.getCustomerId(),
-            source.getInvoiceDate(),
-            source.getDueDate(),
-            source.getTotalPrice().negate(),
-            source.getTaxRate(),
-            source.getPaidDate(),
-            source.getNotes(),
-            source.getDocumentNumber(),
-            source.getVersion(),
-            source.getIsLatest(),
-            source.getDocumentTypeId(),
-            source.getDocumentStatusId(),
-            source.getVersionGroupId(),
-            source.getWorkStartDate(),
-            source.getWorkEndDate(),
-            source.getParentInvoiceId(),
-            source.getPeriodId(),
-            source.getConvertedToInvoiceId(),
-            source.getOfferValidUntil(),
-            source.getCostCalculationBasis(),
-            source.getTermsAndConditions(),
-            source.getArchived());
-    copy.setTemplateId(source.getTemplateId());
-    copy.setCancelsInvoiceId(source.getCancelsInvoiceId());
+    Invoice copy = source.copy();
+    copy.setTotalPrice(source.getTotalPrice().negate());
     return copy;
   }
 

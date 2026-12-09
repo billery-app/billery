@@ -149,35 +149,8 @@ public class DunningRendering {
     if (d == null) {
       return doc;
     }
-    Invoice copy =
-        new Invoice(
-            doc.getId(),
-            doc.getCustomerId(),
-            doc.getInvoiceDate(),
-            doc.getDueDate(),
-            doc.getTotalPrice(),
-            doc.getTaxRate(),
-            doc.getPaidDate(),
-            doc.getNotes(),
-            d.invoiceNumber(),
-            doc.getVersion(),
-            doc.getIsLatest(),
-            doc.getDocumentTypeId(),
-            doc.getDocumentStatusId(),
-            doc.getVersionGroupId(),
-            doc.getWorkStartDate(),
-            doc.getWorkEndDate(),
-            doc.getParentInvoiceId(),
-            doc.getPeriodId(),
-            doc.getConvertedToInvoiceId(),
-            doc.getOfferValidUntil(),
-            doc.getCostCalculationBasis(),
-            doc.getTermsAndConditions(),
-            doc.getArchived());
-    copy.setTemplateId(doc.getTemplateId());
-    copy.setTaxTreatment(doc.getTaxTreatment());
-    copy.setTaxExemptionReason(doc.getTaxExemptionReason());
-    copy.setPartySnapshot(doc.getPartySnapshot());
+    Invoice copy = doc.copy();
+    copy.setDocumentNumber(d.invoiceNumber());
     return copy;
   }
 
