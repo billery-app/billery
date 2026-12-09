@@ -2,9 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DashboardView from './DashboardView.vue'
-import invoiceAPI from '../services/invoiceService.js'
+import invoiceAPI from '../services/api/invoiceService.js'
 
-vi.mock('../services/invoiceService.js', () => ({
+vi.mock('../services/api/invoiceService.js', () => ({
   default: {
     getStatistics: vi.fn(),
     getInvoicePage: vi.fn()
@@ -37,10 +37,10 @@ function iso(date) {
   const pad = n => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
-vi.mock('../services/customerService.js', () => ({
+vi.mock('../services/api/customerService.js', () => ({
   default: {}
 }))
-vi.mock('../services/articleService.js', () => ({
+vi.mock('../services/api/articleService.js', () => ({
   default: {
     getArticles: vi.fn(() => Promise.resolve({ data: [] })),
     getServices: vi.fn(() => Promise.resolve({ data: [] }))

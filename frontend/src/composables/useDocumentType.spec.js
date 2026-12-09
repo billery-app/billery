@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useDocumentType } from './useDocumentType.js'
 import { DOCUMENT_TYPES } from '../data/documentTypes.ts'
-import { DRAFT, SENT, ACCEPTED, REJECTED, PAID, CANCELLED, PARTIALLY_PAID } from '../utils/documentStatus.ts'
+import { DRAFT, SENT, ACCEPTED, REJECTED, PAID, CANCELLED, PARTIALLY_PAID } from '../utils/documents/documentStatus.ts'
 
 function dayOffset(days) {
   const d = new Date()

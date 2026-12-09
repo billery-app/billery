@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
  * around may hold any visible characters except {@code /} (which marks the versions of offers,
  * {@code AN-2026-005/2}) and braces, at most {@link #MAX_LENGTH} characters in all.
  *
- * <p>The SPA formats its preview with the same rules ({@code utils/numberPattern.ts}); both are
- * checked against {@code number-pattern/cases.json}.
+ * <p>The SPA formats its preview with the same rules ({@code utils/documents/numberPattern.ts});
+ * both are checked against {@code number-pattern/cases.json}.
  */
 public final class NumberPattern {
 

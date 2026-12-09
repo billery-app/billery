@@ -43,7 +43,7 @@ ON CONFLICT DO NOTHING;
 
 Note: id=7 was formerly `OVERDUE` and has been removed. "Overdue" is now
 a derived property of `(SENT, past due_date, no paid_date)` — see
-`frontend/src/utils/documentStatus.ts#isInvoiceOverdue`. The id 7 (the
+`frontend/src/utils/documents/documentStatus.ts#isInvoiceOverdue`. The id 7 (the
 former stored "overdue") is not used again.
 
 The IDs are fixed. Renumbering requires a data migration and a
@@ -93,11 +93,11 @@ status change.
   possible targets (`InvalidStatusChangeException`, mapped in `ApiExceptionHandler`; code
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
-- **`CONVERTED` is never a plain button.** The SPA converts through `utils/documentConversion.js`,
+- **`CONVERTED` is never a plain button.** The SPA converts through `utils/documents/documentConversion.js`,
   which creates the next document and then sets `CONVERTED` with `convertedToInvoiceId`.
 - **One table, two readers.** `backend/src/test/resources/status-parity/transitions.json` is read by
   `OfferStatusTransitionsTest` (Java) and by `useDocumentType.spec.js` (SPA, against
-  `OFFER_TRANSITIONS` in `utils/documentStatus.ts`). Changing the lifecycle means changing the
+  `OFFER_TRANSITIONS` in `utils/documents/documentStatus.ts`). Changing the lifecycle means changing the
   strategy, `OFFER_TRANSITIONS` and that file together; either test fails otherwise.
 
 ## Strategy base class

@@ -210,10 +210,10 @@
 
 <script>
 import { inputChecked, inputValue } from '../../utils/dom.js'
-import { uploadLogo } from '../../services/uploadService.js'
+import { uploadLogo } from '../../services/api/uploadService.js'
 import VariableTextInput from './VariableTextInput.vue'
-import { FONT_FAMILIES, getFormat, blockDisplayName } from '../../utils/blockRegistry.ts'
-import { clone } from '../../utils/blockModel.ts'
+import { FONT_FAMILIES, getFormat, blockDisplayName } from '../../utils/template/blockRegistry.ts'
+import { clone } from '../../utils/template/blockModel.ts'
 
 /**
  * Side panel to edit the selected block.
@@ -230,12 +230,12 @@ export default {
   name: 'BlockConfigPanel',
   components: { VariableTextInput },
   props: {
-    block: { type: /** @type {import('vue').PropType<import('@/utils/blockRegistry.ts').Block>} */ (Object), required: true },
-    blockType: { type: /** @type {import('vue').PropType<import('@/utils/blockRegistry.ts').BlockType | null>} */ (Object), default: null },
+    block: { type: /** @type {import('vue').PropType<import('@/utils/template/blockRegistry.ts').Block>} */ (Object), required: true },
+    blockType: { type: /** @type {import('vue').PropType<import('@/utils/template/blockRegistry.ts').BlockType | null>} */ (Object), default: null },
     /** Preview values, shown as examples in the variable picker. */
     previewValues: { type: Object, default: () => ({}) },
     /** Validation issues of this block ({ message }). */
-    issues: { type: /** @type {import('vue').PropType<import('@/utils/blockValidation.ts').Issue[]>} */ (Array), default: () => [] }
+    issues: { type: /** @type {import('vue').PropType<import('@/utils/template/blockValidation.ts').Issue[]>} */ (Array), default: () => [] }
   },
   emits: ['update', 'close', 'duplicate', 'remove', 'notify'],
   data() {

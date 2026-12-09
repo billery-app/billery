@@ -11,17 +11,17 @@
 
 <script>
 import { findArea } from '../utils/settingsAreas.js'
-import AccountSettings from '../components/AccountSettings.vue'
-import BackupSettings from '../components/BackupSettings.vue'
-import ExportSettings from '../components/ExportSettings.vue'
-import HelpSettings from '../components/HelpSettings.vue'
-import LanguageSettings from '../components/LanguageSettings.vue'
-import LegalSettings from '../components/LegalSettings.vue'
-import MailSettings from '../components/MailSettings.vue'
-import NumberSchemeSettings from '../components/NumberSchemeSettings.vue'
-import RecurringSettings from '../components/RecurringSettings.vue'
-import TeamSettings from '../components/TeamSettings.vue'
-import UpdateSettings from '../components/UpdateSettings.vue'
+import AccountSettings from '../components/settings/AccountSettings.vue'
+import BackupSettings from '../components/settings/BackupSettings.vue'
+import ExportSettings from '../components/settings/ExportSettings.vue'
+import HelpSettings from '../components/settings/HelpSettings.vue'
+import LanguageSettings from '../components/settings/LanguageSettings.vue'
+import LegalSettings from '../components/settings/LegalSettings.vue'
+import MailSettings from '../components/settings/MailSettings.vue'
+import NumberSchemeSettings from '../components/settings/NumberSchemeSettings.vue'
+import RecurringSettings from '../components/settings/RecurringSettings.vue'
+import TeamSettings from '../components/settings/TeamSettings.vue'
+import UpdateSettings from '../components/settings/UpdateSettings.vue'
 
 /** Which component an area's sub-page shows (`/settings/<id>`). */
 const COMPONENTS = {

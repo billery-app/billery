@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
 const owners = vi.hoisted(() => ({ list: [] }))
-vi.mock('../services/ownerService.js', () => ({
+vi.mock('../services/api/ownerService.js', () => ({
   default: { getOwners: vi.fn(() => Promise.resolve({ data: owners.list })) }
 }))
 

@@ -252,15 +252,15 @@
 <script>
 import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam } from '../utils/route.js'
-import customerAPI from '../services/customerService.js'
-import invoiceAPI from '../services/invoiceService.js'
-import CustomerCreateModal from '../components/CustomerCreateModal.vue'
-import DocumentViewModal from '../components/DocumentViewModal.vue'
-import ConvertModal from '../components/ConvertModal.vue'
+import customerAPI from '../services/api/customerService.js'
+import invoiceAPI from '../services/api/invoiceService.js'
+import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
+import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
+import ConvertModal from '../components/documents/ConvertModal.vue'
 import { useDocumentType } from '../composables/useDocumentType.js'
-import { isAccepted as _isAccepted, isDraft, isPaid, isOpenInvoice, isSent } from '../utils/documentStatus.ts'
+import { isAccepted as _isAccepted, isDraft, isPaid, isOpenInvoice, isSent } from '../utils/documents/documentStatus.ts'
 import { isInvoice, isOffer, isCostCalc } from '../data/documentTypes.ts'
-import { convertDocument } from '../utils/documentConversion.js'
+import { convertDocument } from '../utils/documents/documentConversion.js'
 
 /**
  * An offer or cost calculation that still matters for the customer: open (draft, sent) or

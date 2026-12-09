@@ -3,7 +3,7 @@ import { applyLanguage } from '../i18n/index.js'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import SettingsView from './SettingsView.vue'
-import { session } from '../services/session.js'
+import { session } from '../services/platform/session.js'
 
 function mountWithRouter() {
   const router = createRouter({

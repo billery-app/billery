@@ -50,7 +50,7 @@ Three core user flows cover almost all day-to-day work:
 | Configuration | `java-dotenv` | Loads `.env` from the JVM working directory at startup (`backend/.env` when running from that directory; `AppConfig.java:13`). Docker uses env vars directly. |
 | PDF rendering | Flying Saucer (`xhtmlrenderer`) | HTML templates → PDF. |
 | PDF alternative | OpenPDF | Available alongside Flying Saucer. |
-| Document import/export | Apache POI 5.5.1, docx4j 11.5.14, ODF Toolkit 0.13.0 | Template exchange (DOCX/ODT ⇄ sections) via `DocumentConversionService` and `DocumentController`; the mapping to blocks is in the SPA (`utils/documentExchange.ts`). |
+| Document import/export | Apache POI 5.5.1, docx4j 11.5.14, ODF Toolkit 0.13.0 | Template exchange (DOCX/ODT ⇄ sections) via `DocumentConversionService` and `DocumentController`; the mapping to blocks is in the SPA (`utils/documents/documentExchange.ts`). |
 | XRechnung | Custom generator in `einvoice/` | German e-invoice format (XRechnung 3.0, UBL), `GET /api/invoices/{id}/xrechnung`. |
 | XRechnung validator | KoSIT validationtool 1.5.0 (`scripts/fetch-kosit-validator.sh`) | Not part of the build; the `xrechnung` CI job validates generated invoices with it. |
 | Mail | Simple Java Mail | `SmtpMailProvider` sends the SaaS invitation mails. Invoices cannot be sent by mail yet. |
@@ -131,7 +131,7 @@ flowchart TB
 | Unit | Path | Build | Runtime | Configuration |
 |------|------|-------|---------|---------------|
 | **Backend** | `backend/` | `mvn clean install -DskipTests` | `mvn spring-boot:run` (dev) or `java -jar` (prod) on `:8080`. Can also host the built SPA via `SpaWebConfig`. | `backend/.env` (dev) or env vars (Docker) |
-| **Web frontend** | `frontend/` | `npm run build` → `dist/` | Vite dev server `:5173` (dev) or static hosting (prod) | `VITE_API_BASE_URL` (no `.env` committed; falls back to `window.location.origin` in `src/services/baseService.js`) |
+| **Web frontend** | `frontend/` | `npm run build` → `dist/` | Vite dev server `:5173` (dev) or static hosting (prod) | `VITE_API_BASE_URL` (no `.env` committed; falls back to `window.location.origin` in `src/services/platform/baseService.js`) |
 | **Desktop shell** | `app-desktop/` | `npx tauri build` (or `cargo tauri build`) | Native binary. The Tauri window points at `http://127.0.0.1:8080` (the bundled backend, started and stopped by `src/lib.rs`), not the embedded SPA build. `reqwest` (blocking) is used for the health check and the shutdown call. | Tauri config in `app-desktop/tauri.conf.json` |
 | **Desktop runtime (Maven)** | `backend/` (`desktop` Maven profile + `spring.profiles.active=desktop`) | `mvn package -Pdesktop` | A self-contained JAR with H2 in `compile` scope (no database server needed). The Maven `desktop` profile only widens the H2 dependency scope; the CORS extension to `tauri://localhost` requires Spring's `desktop` profile via `application-desktop.properties`. | `application-desktop.properties`; CORS extended to `tauri://localhost` |
 

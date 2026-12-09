@@ -25,7 +25,7 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
  * Turns a PDF/A-3 into a ZUGFeRD 2.x / Factur-X invoice: attaches the e-invoice XML and declares it
  * in the XMP metadata, so people read the PDF and software reads the XML.
  *
- * <p>The XML is an XRechnung in CII syntax ({@code xmlgenerator.CiiGenerator}), so the profile is
+ * <p>The XML is an XRechnung in CII syntax ({@code einvoice.CiiGenerator}), so the profile is
  * {@code XRECHNUNG} and the attachment is named {@code xrechnung.xml}, as the ZUGFeRD specification
  * requires for that profile. What PDF/A-3 (ISO 19005-3) and ZUGFeRD ask of the attachment:
  *

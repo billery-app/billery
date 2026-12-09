@@ -15,7 +15,7 @@
 
 A template is its **blocks** (`invoice_template.blocks`, JSON): the editor (`TemplateEditor.vue`),
 the preview and the PDF (`TemplateBasedPdfGenerator`) all work from them, with the lowercase
-German variables of `utils/variableRegistry.ts`. **The PDF renderer does not fall back to HTML**:
+German variables of `utils/template/variableRegistry.ts`. **The PDF renderer does not fall back to HTML**:
 `TemplateBasedPdfGenerator.getTemplateForDocumentType` looks for a template with valid blocks and
 throws `IllegalStateException` if there is none; a template row without blocks (stored by the
 former DOCX/ODT import) gets the default layout from `TemplateBlocksBackfill` at the next startup.
@@ -74,12 +74,12 @@ from the blocks (placeholders kept) but read by nothing.
 
 ### Block model and registry (frontend)
 
-- `utils/blockModel.ts` — array order is the block order while
+- `utils/template/blockModel.ts` — array order is the block order while
   editing; `normalizeBlocks` (load: sort by stored `order`, migrate
   legacy data) / `serializeBlocks` (save: `order` = index),
   `createBlock` (registry defaults + role presets), `layoutRows`
   (half-width pairing).
-- `utils/blockRegistry.ts` — `BLOCK_TYPES`, one complete description
+- `utils/template/blockRegistry.ts` — `BLOCK_TYPES`, one complete description
   per block:
 
 | Field | Purpose |
@@ -97,7 +97,7 @@ The per-block reference (fields, settings, defaults) is
 
 ### Variables
 
-`utils/variableRegistry.ts` lists the lowercase German variables, their
+`utils/template/variableRegistry.ts` lists the lowercase German variables, their
 German chip labels, groups and accepted English aliases
 ([`../reference/variables.md`](../reference/variables.md)). In the
 editor a variable is a chip (`VariableTextInput`); the field value is a
@@ -129,7 +129,7 @@ The Java renderer and `blockRegistry.ts`'s `render` are separate
 implementations of the same markup. They are kept in sync by the
 renderer parity test: `backend/src/test/resources/template-parity/cases.json`
 is rendered by `TemplateParityTest` (Java) and
-`frontend/src/utils/templateParity.spec.js` with the same document data,
+`frontend/src/utils/template/templateParity.spec.js` with the same document data,
 and both must show the same texts and style declarations. Adding or
 changing a block means changing both renderers and adding a case (see
 [`../guides/extending.md`](../guides/extending.md)).
@@ -221,7 +221,7 @@ clone rows on delete.
 
 ### Three user flows
 
-The `DocumentModal` (`frontend/src/components/DocumentModal.vue`)
+The `DocumentModal` (`frontend/src/components/documents/DocumentModal.vue`)
 exposes a "Layout" collapsible section with three controls:
 
 1. **Standardvorlage für diesen Dokumenttyp** (radio) — clears the
@@ -406,15 +406,15 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **Per-document override cleanup** — Deleting a template via `DELETE /api/templates/{id}` nulls `invoice.template_id` on every referencing invoice (`InvoiceRepository.nullTemplateIdForTemplate`), so the renderer falls back to the type default at PDF time (with a warning logged by `loadTemplateForInvoice`). Deleting a document via `DELETE /api/invoices/{id}` cleans up the document's per-document clone row (if any) — the controller only deletes `invoice_template` rows where `is_document_specific = 1`, so a global template that happens to be referenced is left alone. Net effect: no orphan clone rows after document delete, no dangling `template_id` integers after template delete.
 
-- **Live preview in the per-document editor** — `DocumentModal.openCustomize` builds a `liveData` object (`variables`, `totals` with the server's `vatGroups` and the legal note, `items` with per-line `taxRate`, `invoiceId`) via `buildPreviewVariables` / `buildLineItemsData` in `utils/invoiceVariables.ts` and passes it as the `:live-data` prop on `TemplateEditor`. It only enters the preview context (`utils/previewData.ts > buildPreviewContext`: sample → owner → live); the saved `blocks` JSON is never mutated with the real-document values, so per-document clones don't leak their source's data into the stored template. With `liveData` the editor hides the document-type select and the "Standard" checkbox.
+- **Live preview in the per-document editor** — `DocumentModal.openCustomize` builds a `liveData` object (`variables`, `totals` with the server's `vatGroups` and the legal note, `items` with per-line `taxRate`, `invoiceId`) via `buildPreviewVariables` / `buildLineItemsData` in `utils/template/invoiceVariables.ts` and passes it as the `:live-data` prop on `TemplateEditor`. It only enters the preview context (`utils/template/previewData.ts > buildPreviewContext`: sample → owner → live); the saved `blocks` JSON is never mutated with the real-document values, so per-document clones don't leak their source's data into the stored template. With `liveData` the editor hides the document-type select and the "Standard" checkbox.
 
 - **Template editor model** — details in [`docs/reference/editor.md`](../reference/editor.md). `form.blocks` array order **is** the block order (`order` is read once by `blockModel.normalizeBlocks` and written by `serializeBlocks`; never sync both while editing). The selection is an id; `BlockConfigPanel` emits a changed copy of the block and keeps no copy of its own. Undo/redo (`useHistory`) and the unsaved-changes guard watch `form`. Saving is blocked by `blockValidation.ts` errors (required `invoice-meta` / `line-items` / `totals`, `limits.max`). Template CSS reaches the preview only through `scopeCss`.
 
-- **Renderer parity** — the editor preview (`blockRegistry.ts` `render`, via `renderBlockPreview.js`) and the PDF (`TemplateBasedPdfGenerator.render*`) are two implementations of the same markup. `backend/src/test/resources/template-parity/cases.json` is rendered by `TemplateParityTest` (Java) and `frontend/src/utils/templateParity.spec.js`; both must show the same texts and styles. Any block or format change goes into both renderers plus a parity case.
+- **Renderer parity** — the editor preview (`blockRegistry.ts` `render`, via `renderBlockPreview.js`) and the PDF (`TemplateBasedPdfGenerator.render*`) are two implementations of the same markup. `backend/src/test/resources/template-parity/cases.json` is rendered by `TemplateParityTest` (Java) and `frontend/src/utils/template/templateParity.spec.js`; both must show the same texts and styles. Any block or format change goes into both renderers plus a parity case.
 
 - **NO HARDCODED FALLBACKS** — applies to the **render path** only. If no template exists in DB, throw an exception. Never substitute placeholder data. The template editor's preview uses sample data (`SAMPLE_DATA`, `previewData.ts`) — do **not** apply the same rule to the editor preview. But block **defaults** are stored in templates and printed: new blocks hold `{{variables}}`, never sample literals (the old `INV-2026-001` defaults were printed on real invoices; the editor's `migrateBlock` still replaces them in a template it opens).
 - **USE ONLY USER-CONFIGURED DATA** — if a template field is empty, don't render it. Don't fall back to owner/customer data.
-- Template variables use **German names** in `{{curly_braces}}**: `{{firma}}`, `{{kunde}}`, `{{rechnungsnummer}}`, `{{betrag}}`, etc. Full list in [`docs/reference/variables.md`](../reference/variables.md). One variable set: `utils/variableRegistry.ts` (the former uppercase aliases `OWNER_COMPANY` … and `/api/documents/variables/*` are gone). The canonical date variables are `rechnungsdatum` and `faelligkeitsdatum`.
-- Block types are described completely in `src/utils/blockRegistry.ts` (`defaultData` / `defaultConfig`, `fields` / `settings` for the generated config panel, `limits`, `formatDefaults`, preview `render`). A new config option goes into `defaultConfig` **and** `settings` (`blockRegistry.spec.js` fails otherwise), into the JS `render` and the Java `render*` method, plus a parity case. `BlockConfigPanel.vue` needs no change.
+- Template variables use **German names** in `{{curly_braces}}**: `{{firma}}`, `{{kunde}}`, `{{rechnungsnummer}}`, `{{betrag}}`, etc. Full list in [`docs/reference/variables.md`](../reference/variables.md). One variable set: `utils/template/variableRegistry.ts` (the former uppercase aliases `OWNER_COMPANY` … and `/api/documents/variables/*` are gone). The canonical date variables are `rechnungsdatum` and `faelligkeitsdatum`.
+- Block types are described completely in `src/utils/template/blockRegistry.ts` (`defaultData` / `defaultConfig`, `fields` / `settings` for the generated config panel, `limits`, `formatDefaults`, preview `render`). A new config option goes into `defaultConfig` **and** `settings` (`blockRegistry.spec.js` fails otherwise), into the JS `render` and the Java `render*` method, plus a parity case. `BlockConfigPanel.vue` needs no change.
 - **Variables in the editor are chips** (`VariableTextInput`): users never see `{{braces}}`; labels and groups come from `variableRegistry.ts` (`getPickerGroups`, `getChipLabel`, `isKnownVariable`). Spaces inside the braces are ignored by both renderers.
 - **Editor dirty state** — `src/composables/useUnsavedChangesGuard.js` is the canonical place for any new in-modal editor. The composable returns `requestClose(): Promise<'save'|'discard'|'cancel'>` so editors can map each action to the right emit, plus an `isDirty` computed and a `showConfirm` ref. Parents must forward their cancel / backdrop-click handlers to the editor's exposed `requestClose()` method instead of closing the modal directly. The guard must be stored on the instance with `markRaw()` in Options API to keep the inner refs from being auto-unwrapped by the component's reactive proxy. The dialog itself is rendered inside the editor at `z-index: 1100`, above the parent modal's `z-index: 1000`.

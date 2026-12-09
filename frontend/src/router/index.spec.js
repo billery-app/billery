@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { createAppRouter } from './index.js'
-import { session } from '../services/session.js'
+import { session } from '../services/platform/session.js'
 
 describe('createAppRouter', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))

@@ -114,7 +114,8 @@ public record InvoiceListQuery(
 
   /**
    * The status filter as SQL. {@code overdue} and {@code expired} are derived exactly like {@code
-   * isInvoiceOverdue} / {@code isOfferExpired} in {@code frontend/src/utils/documentStatus.ts}.
+   * isInvoiceOverdue} / {@code isOfferExpired} in {@code
+   * frontend/src/utils/documents/documentStatus.ts}.
    */
   private String statusCondition() {
     if (status == null || status.isBlank()) {

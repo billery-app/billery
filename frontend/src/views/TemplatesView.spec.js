@@ -11,15 +11,15 @@ const template = {
   ])
 }
 
-vi.mock('../services/templateService.js', () => ({
+vi.mock('../services/api/templateService.js', () => ({
   default: { getTemplates: vi.fn(() => Promise.resolve({ data: [template] })) }
 }))
-vi.mock('../services/documentService.js', () => ({
+vi.mock('../services/api/documentService.js', () => ({
   default: { exportDocument: vi.fn(() => Promise.resolve({ data: new Blob(['x']) })) }
 }))
 vi.mock('../utils/fileValidation.js', () => ({ downloadBlob: vi.fn() }))
 
-import documentAPI from '../services/documentService.js'
+import documentAPI from '../services/api/documentService.js'
 import { downloadBlob } from '../utils/fileValidation.js'
 import TemplatesView from './TemplatesView.vue'
 
