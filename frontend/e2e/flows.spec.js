@@ -330,7 +330,9 @@ test('an overdue invoice gets a payment reminder from the document view (#70)', 
 
   const download = page.waitForEvent('download')
   await section.getByTestId('dunning-row-0').getByRole('button', { name: 'PDF' }).click()
-  expect((await download).suggestedFilename()).toMatch(new RegExp(`^Zahlungserinnerung_${number}_\\d{4}-\\d{2}-\\d{2}\\.pdf$`))
+  const fileName = (await download).suggestedFilename()
+  expect(fileName.startsWith(`Zahlungserinnerung_${number}_`), fileName).toBe(true)
+  expect(fileName.slice(`Zahlungserinnerung_${number}_`.length)).toMatch(/^\d{4}-\d{2}-\d{2}\.pdf$/)
   await page.getByRole('button', { name: 'Schließen', exact: true }).last().click()
 
   // its deadline is running: no longer suggested, but the list shows the stage

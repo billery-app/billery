@@ -224,7 +224,17 @@ class CompanyImportTest {
     byte[] export = export(null);
     TestDatabaseConfig.clearData();
     // other ids than in the source, as in any real move: a reference not rewritten points nowhere
-    TestWiring.jdbcClient().sql("ALTER TABLE invoice ALTER COLUMN id RESTART WITH 1000").update();
+    if (TestDatabaseConfig.usesPostgres()) {
+      // the application role (SaaS suite) may not alter the table, but may draw from its sequence
+      TestWiring.jdbcClient()
+          .sql(
+              "SELECT COUNT(nextval(pg_get_serial_sequence('invoice', 'id')))"
+                  + " FROM generate_series(1, 1000)")
+          .query(Long.class)
+          .single();
+    } else {
+      TestWiring.jdbcClient().sql("ALTER TABLE invoice ALTER COLUMN id RESTART WITH 1000").update();
+    }
 
     importInto(export, null);
 

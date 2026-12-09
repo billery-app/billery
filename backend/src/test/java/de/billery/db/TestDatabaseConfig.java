@@ -27,7 +27,10 @@ public class TestDatabaseConfig {
 
   private static boolean isInitialized = false;
 
-  private static boolean usesPostgres() {
+  /**
+   * @return whether the suite runs against PostgreSQL ({@code POSTGRES_TEST_URL}) instead of H2
+   */
+  public static boolean usesPostgres() {
     String url = System.getenv(POSTGRES_URL_ENV);
     return url != null && !url.isEmpty();
   }
