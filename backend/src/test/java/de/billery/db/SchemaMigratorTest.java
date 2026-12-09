@@ -49,7 +49,7 @@ class SchemaMigratorTest {
   private static int migrationFiles(String location) {
     try {
       return new PathMatchingResourcePatternResolver()
-          .getResources("classpath:" + location + "/V*.sql")
+          .getResources("classpath:" + location + "/**/V*.sql")
           .length;
     } catch (IOException e) {
       throw new UncheckedIOException(e);

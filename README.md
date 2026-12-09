@@ -125,7 +125,7 @@ cd backend
 SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
 ```
 
-Backend runs at `http://localhost:8080`. On first start Flyway creates the schema from `db/migration/V1__baseline.sql` (the hand-rolled idempotent migrations only apply to the H2 desktop database). For demo data put `LOAD_DEMO_DATA=true` into `backend/.env`. Health: `GET /api/health`. Swagger UI: `http://localhost:8080/swagger-ui.html`.
+Backend runs at `http://localhost:8080`. On first start Flyway creates the schema from `db/migration/0.3/V1__baseline.sql` (the hand-rolled idempotent migrations only apply to the H2 desktop database). For demo data put `LOAD_DEMO_DATA=true` into `backend/.env`. Health: `GET /api/health`. Swagger UI: `http://localhost:8080/swagger-ui.html`.
 
 **3. Start the frontend** (terminal 2)
 

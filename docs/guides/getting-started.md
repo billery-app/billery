@@ -108,7 +108,7 @@ SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
 
 The backend starts on `http://localhost:8080`. On first start it
 runs Flyway (`SchemaMigrator`: creates the schema from
-`db/migration/V1__baseline.sql` on an empty database and applies later
+`db/migration/0.3/V1__baseline.sql` on an empty database and applies later
 migrations); `DatabaseMigration.runMigrations` (idempotent steps for
 H2 installs from v0.3.0 on, e.g. `owner.logo_url`) only runs on H2. Health check: `GET http://localhost:8080/api/health`.
 Swagger UI: `http://localhost:8080/swagger-ui.html`.

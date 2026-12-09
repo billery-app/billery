@@ -119,7 +119,7 @@ This is the most invasive change. A new entity touches every layer.
 ### Files to edit
 
 1. **Schema** —
-   - **A new Flyway migration** `backend/src/main/resources/db/migration/V<next>__add_<table>.sql`
+   - **A new Flyway migration** `backend/src/main/resources/db/migration/<release>/V<next>__add_<table>.sql`
      (PostgreSQL) — the `CREATE TABLE` for the new table. Never edit an
      already applied migration. Pick a name that matches the Java class
      (singular, lower_snake_case in SQL, PascalCase in Java). Add foreign
@@ -259,7 +259,7 @@ from another document and has no number of its own (like `DUNNING`,
 
 ### Files to edit
 
-1. **A new Flyway migration** (`backend/src/main/resources/db/migration/V<next>__...sql`) —
+1. **A new Flyway migration** (`backend/src/main/resources/db/migration/<release>/V<next>__...sql`) —
    add a new row to the `document_type` lookup table
    (`INSERT INTO document_type (id, name) VALUES (...) ON CONFLICT DO NOTHING`).
    Pick an `id` that isn't already in use.
