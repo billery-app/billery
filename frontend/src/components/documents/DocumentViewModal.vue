@@ -226,38 +226,13 @@
           </div>
 
           <div class="action-group action-group-end">
-            <div v-if="menuActions.length" ref="menuRoot" class="more-menu">
-              <button
-                ref="menuButton"
-                type="button"
-                class="btn btn-secondary"
-                aria-haspopup="menu"
-                aria-controls="document-more-menu"
-                :aria-expanded="menuOpen ? 'true' : 'false'"
-                @click="toggleMenu"
-                @keydown.down.prevent="openMenu"
-                @keydown.up.prevent="openMenu"
-              >{{ $t('view.more') }} <span class="more-menu-caret" aria-hidden="true">▾</span></button>
-              <ul
-                v-if="menuOpen"
-                id="document-more-menu"
-                ref="menuList"
-                class="more-menu-list"
-                role="menu"
-                :aria-label="$t('view.moreActions')"
-                @keydown="onMenuKeydown"
-              >
-                <li v-for="action in menuActions" :key="action.key" role="none">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    :class="['more-menu-item', { 'more-menu-item-danger': action.danger }]"
-                    :disabled="statusUpdating"
-                    @click="chooseMenuAction(action)"
-                  >{{ action.label }}</button>
-                </li>
-              </ul>
-            </div>
+            <ActionMenu
+              ref="moreMenu"
+              :actions="menuActions"
+              :label="$t('view.more')"
+              :menu-label="$t('view.moreActions')"
+              :disabled="statusUpdating"
+            />
             <button type="button" class="btn btn-secondary" @click="close">{{ $t('common.close') }}</button>
           </div>
         </div>
@@ -271,13 +246,14 @@
 <script setup>
 import { formatCurrency, formatDate, formatNumber } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
-import { ref, watch, computed, nextTick, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick } from 'vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, DRAFT, SENT, CANCELLED } from '../../utils/documents/documentStatus.ts'
 import { isInvoice, isCreditNote } from '../../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import SendMailModal from './SendMailModal.vue'
+import ActionMenu from '../ui/ActionMenu.vue'
 import DocumentPayments from './DocumentPayments.vue'
 import DunningSection from './DunningSection.vue'
 import DocumentHistory from './DocumentHistory.vue'
@@ -341,10 +317,8 @@ const cloneForm = ref({ invoiceDate: localToday(), workStartDate: '' })
 /** The form that currently replaces the action bar (payment or duplicate), for the focus. */
 const footerForm = ref(null)
 
-const menuOpen = ref(false)
-const menuRoot = ref(null)
-const menuButton = ref(null)
-const menuList = ref(null)
+/** @type {import('vue').Ref<{close: () => void} | null>} */
+const moreMenu = ref(null)
 
 const documentTypeLabel = computed(() => (doc.value ? documentLabel(doc.value.documentTypeId) : ''))
 
@@ -499,7 +473,7 @@ const menuActions = computed(() => {
 function resetFooter() {
   showCloneForm.value = false
   showPaymentForm.value = false
-  menuOpen.value = false
+  moreMenu.value?.close()
   actionError.value = null
   mailNotice.value = null
 }
@@ -538,83 +512,6 @@ watch(() => props.invoiceId, async (newVal) => {
     await loadInvoice()
   }
 })
-
-/** While the menu is open, a click anywhere else closes it. */
-watch(menuOpen, (open) => {
-  if (open) {
-    document.addEventListener('click', onDocumentClick, true)
-  } else {
-    document.removeEventListener('click', onDocumentClick, true)
-  }
-})
-
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick, true))
-
-function onDocumentClick(event) {
-  if (menuRoot.value && !menuRoot.value.contains(event.target)) {
-    menuOpen.value = false
-  }
-}
-
-/** The entries of the open menu that can take the focus. */
-function menuItems() {
-  return menuList.value ? [...menuList.value.querySelectorAll('[role="menuitem"]:not(:disabled)')] : []
-}
-
-/** Opens the "Mehr" menu and puts the focus on its first entry. */
-async function openMenu() {
-  menuOpen.value = true
-  await nextTick()
-  menuItems()[0]?.focus()
-}
-
-/**
- * Closes the "Mehr" menu.
- * @param {boolean} [returnFocus=false] - put the focus back on the "Mehr" button (keyboard use)
- */
-function closeMenu(returnFocus = false) {
-  menuOpen.value = false
-  if (returnFocus) menuButton.value?.focus()
-}
-
-function toggleMenu() {
-  if (menuOpen.value) closeMenu()
-  else openMenu()
-}
-
-/**
- * Keyboard use of the open menu: the arrow keys, Home and End move through the entries, Escape
- * closes it (and only it, not the dialog), Tab closes it and moves on.
- * @param {KeyboardEvent} event - the key pressed inside the menu
- */
-function onMenuKeydown(event) {
-  const items = menuItems()
-  const index = items.indexOf(document.activeElement)
-  const focus = (i) => {
-    event.preventDefault()
-    items[(i + items.length) % items.length]?.focus()
-  }
-  if (event.key === 'ArrowDown') focus(index + 1)
-  else if (event.key === 'ArrowUp') focus(index - 1)
-  else if (event.key === 'Home') focus(0)
-  else if (event.key === 'End') focus(items.length - 1)
-  else if (event.key === 'Escape') {
-    event.preventDefault()
-    event.stopPropagation()
-    closeMenu(true)
-  } else if (event.key === 'Tab') {
-    closeMenu()
-  }
-}
-
-/**
- * Runs an entry of the "Mehr" menu; the menu closes first so a confirmation is not covered.
- * @param {{run: Function}} action - an entry of {@link menuActions}
- */
-function chooseMenuAction(action) {
-  closeMenu()
-  action.run()
-}
 
 /** Puts the focus into the form that has just replaced the action bar. */
 async function focusFooterForm() {
@@ -1146,66 +1043,6 @@ async function cloneDocument() {
   white-space: nowrap;
 }
 
-.more-menu {
-  position: relative;
-}
-
-.more-menu-caret {
-  font-size: 0.8em;
-}
-
-/* Opens upwards: the bar is the last thing in the dialog. */
-.more-menu-list {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-1));
-  z-index: 2;
-  min-width: 200px;
-  margin: 0;
-  padding: var(--space-1) 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
-  list-style: none;
-}
-
-.more-menu-item {
-  display: block;
-  width: 100%;
-  padding: 10px var(--space-4);
-  border: 0;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.more-menu-item:hover:not(:disabled),
-.more-menu-item:focus-visible {
-  background: var(--color-surface-muted);
-  outline: none;
-}
-
-.more-menu-item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
-
-.more-menu-item:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.more-menu-item-danger {
-  color: var(--color-danger);
-}
-
-.more-menu-item-danger:hover:not(:disabled),
-.more-menu-item-danger:focus-visible {
-  background: var(--color-danger-soft);
-}
-
 /* The payment and the duplicate form take the place of the bar while they are open. */
 .footer-form h3 {
   margin: 0 0 var(--space-3);
@@ -1270,9 +1107,6 @@ async function cloneDocument() {
   .lifecycle-caption { flex-basis: 100%; }
   .action-group-end { margin-left: 0; }
   .action-bar .btn, .footer-form-buttons .btn { flex: 1 1 auto; min-height: 40px; }
-  .more-menu { display: flex; flex: 1 1 auto; }
-  .more-menu-list { right: auto; left: 0; }
-  .more-menu-item { min-height: 44px; }
   .footer-form-row-payment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

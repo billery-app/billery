@@ -72,62 +72,12 @@
           </div>
         </div>
 
-        <div class="layout-section">
-          <details class="layout-details">
-            <summary>{{ $t('docForm.layout') }}</summary>
-            <div class="layout-body">
-              <div class="layout-row">
-                <label>
-                  <input
-                    type="radio"
-                    name="layout-mode"
-                    value="default"
-                    :checked="form.templateId === null"
-                    @change="onLayoutModeDefault"
-                  />
-                  {{ $t('docForm.defaultTemplate') }}
-                </label>
-              </div>
-              <div class="layout-row">
-                <label>
-                  <input
-                    type="radio"
-                    name="layout-mode"
-                    value="pick"
-                    :checked="form.templateId !== null"
-                    @change="onLayoutModePick"
-                  />
-                  {{ $t('docForm.savedTemplate') }}
-                </label>
-                <select
-                  v-model="form.templateId"
-                  :disabled="layoutMode !== 'pick'"
-                  @change="onTemplatePicked"
-                >
-                  <option :value="null" disabled>{{ $t('docForm.chooseTemplate') }}</option>
-                  <option v-for="tpl in availableTemplates" :key="tpl.id" :value="tpl.id">
-                    {{ tpl.name }}{{ tpl.isDefault ? ` (${$t('templates.default')})` : '' }}
-                  </option>
-                </select>
-              </div>
-              <div class="layout-row">
-                <button
-                  type="button"
-                  class="btn btn-secondary"
-                  :disabled="!canCustomize"
-                  :title="customizeTooltip"
-                  @click="openCustomize"
-                >
-                  {{ $t('docForm.customize') }}
-                </button>
-                <small v-if="!canCustomize" class="layout-hint">{{ customizeHint }}</small>
-                <small v-else-if="form.templateId" class="layout-hint">
-                  {{ $t('docForm.currentOwn', { id: form.templateId }) }}
-                </small>
-              </div>
-            </div>
-          </details>
-        </div>
+        <DocumentLayoutSection
+          v-model="form.templateId"
+          :document-type-id="currentTypeId"
+          :document="invoice"
+          :customer="selectedCustomer"
+        />
 
         <div class="items-section" data-tour="doc-item-selector">
           <div class="items-header">
@@ -288,19 +238,6 @@
         </form>
       </div>
     </div>
-
-    <div v-if="showTemplateEditor" class="modal-backdrop template-editor-modal" @click.self="onBackdropClick">
-      <div class="template-editor-container">
-        <TemplateEditor
-          ref="editorRef"
-          :template="editingCustomTemplate"
-          :live-data="editingLiveData"
-          @save="onCustomTemplateSaved"
-          @cancel="closeTemplateEditor"
-        />
-      </div>
-    </div>
-
   </div>
 </template>
 
@@ -312,18 +249,15 @@ import { useI18n } from 'vue-i18n'
 import { ref, computed, watch } from 'vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import articleAPI from '../../services/api/articleService.js'
-import customerAPI from '../../services/api/customerService.js'
 import equipmentAPI from '../../services/api/equipmentService.js'
 import ownerAPI from '../../services/api/ownerService.js'
-import templateAPI from '../../services/api/templateService.js'
 import InvoiceItemRow from './InvoiceItemRow.vue'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
-import TemplateEditor from '../editor/TemplateEditor.vue'
+import DocumentLayoutSection from './DocumentLayoutSection.vue'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { DRAFT, CANCELLED, CONVERTED, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
 import { INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
-import { buildPreviewVariables, buildLineItemsData } from '../../utils/template/invoiceVariables.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
 import { useMobileKeyboardZoom } from '../../composables/useMobileKeyboardZoom.ts'
@@ -460,32 +394,6 @@ function formatAmount(amount) {
   return formatCurrency(amount ?? 0)
 }
 
-// === Per-document layout override state ===
-const availableTemplates = ref([])
-const showTemplateEditor = ref(false)
-const editingCustomTemplate = ref(null)
-const editingLiveData = ref(null)
-// True when the user clicked "Customize…" on a document that has no override yet. The editor's
-// save handler will create the per-document clone + persist template_id only on save. False when
-// the document already has an override; the editor saves back to the existing row.
-const editingIsNewOverride = ref(false)
-const editorRef = ref(null)
-
-const layoutMode = computed(() => (form.value.templateId === null ? 'default' : 'pick'))
-// "Customize" is only allowed for documents that have been saved at least once. Without a server
-// id, there's no row in the database to attach a clone to.
-const canCustomize = computed(() => isEditMode.value && !!props.invoice?.id)
-const customizeTooltip = computed(() =>
-  canCustomize.value
-    ? t('docForm.customizeTooltip')
-    : t('docForm.saveFirst')
-)
-const customizeHint = computed(() =>
-  canCustomize.value
-    ? ''
-    : t('docForm.saveFirstHint')
-)
-
 async function loadOwnerSettings() {
   try {
     const response = await ownerAPI.getPrimaryOwner()
@@ -561,7 +469,6 @@ watch(() => props.visible, async (newVal) => {
       }
     }
 
-    await loadAvailableTemplates()
   } else {
     keyboardZoom.reset()
   }
@@ -575,170 +482,6 @@ async function fetchNextInvoiceNumber() {
   } catch (err) {
     console.warn('Failed to fetch next invoice number:', err)
   }
-}
-
-async function loadAvailableTemplates() {
-  const dt = currentTypeId.value
-  if (!dt) {
-    availableTemplates.value = []
-    return
-  }
-  try {
-    const response = await templateAPI.getTemplatesByDocumentType(dt)
-    availableTemplates.value = response.data || []
-  } catch (e) {
-    console.warn('Failed to load templates for picker:', e)
-    availableTemplates.value = []
-  }
-}
-
-async function onLayoutModeDefault() {
-  // Guard A: if the document already has a per-document override, the radio
-  // click is about to silently discard the user's customisation. Confirm
-  // first. If the user cancels, revert to the override so the radio state
-  // reflects the actual server state.
-  if (props.invoice?.templateId != null) {
-    if (!await askConfirm(t('docForm.confirmRemoveOwn'))) {
-      form.value.templateId = props.invoice.templateId
-      return
-    }
-  }
-  form.value.templateId = null
-}
-
-function onLayoutModePick() {
-  // If switching into "pick" without a selection, prefill with the first available template so the
-  // select isn't stuck on the disabled "Vorlage auswählen…" placeholder.
-  if (form.value.templateId === null && availableTemplates.value.length > 0) {
-    form.value.templateId = availableTemplates.value[0].id
-  }
-}
-
-function onTemplatePicked() {
-  // No-op for now; v-model handles the assignment. Kept for symmetry with onLayoutModeDefault.
-}
-
-async function openCustomize() {
-  if (!canCustomize.value) {
-    return
-  }
-  // Step 1: pick the template the editor should open against. Two cases:
-  //   (a) the document already has a per-document override — re-open the
-  //       editor on the existing clone (no new row is created);
-  //   (b) the document has no override — open the editor on the document's
-  //       type default as a draft. The clone + template_id association is
-  //       created on save (see onCustomTemplateSaved); cancelling the
-  //       editor leaves the document untouched.
-  let sourceTemplate
-  let isNewOverride
-  if (form.value.templateId) {
-    try {
-      const response = await templateAPI.getTemplate(form.value.templateId)
-      sourceTemplate = response.data
-    } catch (e) {
-      console.error('Failed to load override template:', e)
-      showToast(t('docForm.ownLoadFailed', { reason: e.message }), { kind: 'error' })
-      return
-    }
-    isNewOverride = false
-  } else {
-    try {
-      const response = await templateAPI.getDefaultTemplate(currentTypeId.value)
-      sourceTemplate = response.data
-    } catch (e) {
-      console.error('Failed to load type default:', e)
-      showToast(t('docForm.defaultLoadFailed', { reason: e.message }), { kind: 'error' })
-      return
-    }
-    isNewOverride = true
-  }
-  editingCustomTemplate.value = sourceTemplate
-  editingIsNewOverride.value = isNewOverride
-  // Build the live preview data from the actual document: customer (cached
-  // or fetched), invoice, and line items. The editor merges these on top
-  // of SAMPLE_DATA so the preview shows the real values for the variables
-  // we care about. Other fields (bank, kleinunternehmer_hinweis, etc.)
-  // stay on the SAMPLE_DATA fallback.
-  const liveData = await buildLivePreviewData(props.invoice, selectedCustomer.value ? [selectedCustomer.value] : [])
-  editingLiveData.value = liveData
-  showTemplateEditor.value = true
-}
-
-async function buildLivePreviewData(invoice, cachedCustomers) {
-  const customerId = invoice.customerId
-  let customer = null
-  if (cachedCustomers && Array.isArray(cachedCustomers)) {
-    customer = cachedCustomers.find(c => Number(c.id) === Number(customerId)) || null
-  }
-  if (!customer && customerId) {
-    try {
-      const response = await customerAPI.getCustomer(customerId)
-      customer = response.data
-    } catch (e) {
-      console.warn('Failed to load customer for live preview:', e)
-      customer = null
-    }
-  }
-  const { variables, totals } = buildPreviewVariables({ invoice, customer })
-  return {
-    variables,
-    totals,
-    items: buildLineItemsData(invoice.items || []),
-    // Lets the editor's "PDF-Vorschau" render this document on the server.
-    invoiceId: invoice.id || null
-  }
-}
-
-function closeTemplateEditor() {
-  showTemplateEditor.value = false
-  editingCustomTemplate.value = null
-  editingLiveData.value = null
-  editingIsNewOverride.value = false
-}
-
-function onBackdropClick() {
-  const editor = editorRef.value
-  if (editor && typeof editor.requestClose === 'function') {
-    editor.requestClose()
-  } else {
-    closeTemplateEditor()
-  }
-}
-
-async function onCustomTemplateSaved(savedTemplate) {
-  if (!savedTemplate) {
-    closeTemplateEditor()
-    return
-  }
-  try {
-    if (editingIsNewOverride.value) {
-      // The user has not yet committed to a per-document override; the
-      // clone row doesn't exist yet. Create it in a single call with the
-      // editor's draft applied to the source's content. The endpoint
-      // persists template_id and regenerates the snapshot server-side,
-      // so the new id is immediately effective at PDF download time.
-      const response = await templateAPI.cloneForDocument(
-        props.invoice.id,
-        editingCustomTemplate.value.id,
-        savedTemplate
-      )
-      form.value.templateId = response.data.id
-    } else if (form.value.templateId != null) {
-      // Editing an existing per-document override. The clone's id is
-      // already owned by form.value.templateId; just forward the
-      // editor's edits to updateTemplate. The editor's save event
-      // carries a form with no id of its own — the URL path parameter
-      // is the source of truth.
-      // (Bug found 2026-06-20: the previous handler only re-fetched
-      // the template and never called updateTemplate, so the editor's
-      // edits were silently dropped.)
-      await templateAPI.updateTemplate(form.value.templateId, savedTemplate)
-    }
-  } catch (e) {
-    console.error('Failed to save custom template:', e)
-    showToast(t('docForm.ownSaveFailed', { reason: e.message }), { kind: 'error' })
-  }
-  closeTemplateEditor()
 }
 
 function onArticleSelect() {
@@ -1305,98 +1048,6 @@ async function submit() {
   font-size: 13px;
 }
 
-.layout-section {
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 0;
-  margin: 0;
-}
-
-.layout-details summary {
-  cursor: pointer;
-  padding: 12px 16px;
-  font-weight: 600;
-  color: var(--color-text-strong);
-  user-select: none;
-  list-style: none;
-}
-
-.layout-details summary::-webkit-details-marker {
-  display: none;
-}
-
-.layout-details summary::before {
-  content: '▶';
-  display: inline-block;
-  margin-right: 8px;
-  font-size: 0.7em;
-  transition: transform 0.15s;
-}
-
-.layout-details[open] summary::before {
-  transform: rotate(90deg);
-}
-
-.layout-body {
-  padding: 4px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.layout-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.layout-row label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-weight: 400;
-  color: var(--color-text-strong);
-  cursor: pointer;
-}
-
-.layout-row select {
-  flex: 1;
-  min-width: 200px;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  font-size: 13px;
-}
-
-.layout-row select:disabled {
-  background: var(--color-surface-muted);
-  color: var(--color-text-subtle);
-  cursor: not-allowed;
-}
-
-.layout-hint {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-.template-editor-modal {
-  align-items: stretch;
-  padding: 0;
-}
-
-.template-editor-container {
-  width: 100%;
-  max-width: 1600px;
-  height: 94vh;
-  margin: 3vh auto;
-  background: var(--color-surface);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
 @media (max-width: 800px) {
   .form-group input,
   .form-group select,
@@ -1442,10 +1093,5 @@ async function submit() {
   .selected-item-preview span { min-width: 0; overflow-wrap: anywhere; }
   .form-actions { flex-wrap: nowrap; gap: 8px; }
   .form-actions button { flex: 1 1 0; min-height: 44px; padding-inline: 8px; }
-  .layout-body { padding: 4px 12px 12px; }
-  .layout-row { align-items: stretch; flex-direction: column; }
-  .layout-row select { width: 100%; min-width: 0; }
-  .layout-row > button { width: 100%; min-height: 44px; }
-  .template-editor-container { height: 100dvh; margin: 0; border-radius: 0; }
 }
 </style>

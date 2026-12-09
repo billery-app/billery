@@ -20,7 +20,7 @@ router/                 Vue Router config
 views/                  one component per top-level route
 components/             components, by area (#84)
   documents/            the document form and view and their parts (DocumentModal, DocumentViewModal,
-                        DocumentHistory, DocumentPayments, InvoiceItemRow, ConvertModal, SendMailModal,
+                        DocumentHistory, DocumentPayments, DocumentLayoutSection, InvoiceItemRow, ConvertModal, SendMailModal,
                         QuickPayButton, OverdueInvoices, RecurringPlanModal)
   editor/               the template editor (TemplateEditor) and its panels (DesignPanel, BlockOutline,
                         BlockLibrary, BlockConfigPanel, VariableTextInput, VariablePicker)
@@ -28,7 +28,7 @@ components/             components, by area (#84)
   settings/             the areas of Einstellungen (*Settings.vue); help/ holds the help page's parts
   masterdata/           customers, articles and services, the company data (pickers and dialogs)
   shell/                around every page: navigation menu, banners, notices, tour bar, Cmd+K search
-  ui/                   the hosts of toasts and confirmations
+  ui/                   shared building blocks: the hosts of toasts and confirmations, ActionMenu
 services/               the API clients
   api/                  one client per resource (invoiceService, customerService, …)
   platform/             axios setup, sign-in, session, errors, desktop shell, preferences, updates
@@ -687,7 +687,8 @@ rows:
   (`aria-haspopup="menu"`, `aria-expanded`, `role="menu"` /
   `role="menuitem"`): it opens upward, focuses the first entry, the arrow
   keys, Home and End move, Escape closes it with the focus back on the
-  button, a click outside closes it.
+  button, a click outside closes it. The menu itself is the shared
+  `components/ui/ActionMenu.vue`; the view only lists `menuActions`.
 - **History:** `DocumentHistory.vue` lists the entries (date, action, details,
   in SaaS the user); an action's label comes from `view.historyActions.<ACTION>`
   if the message files have it, otherwise "Sonstige Änderung", so a new action
