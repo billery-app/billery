@@ -3,10 +3,11 @@ import DOMPurify from 'dompurify'
 /**
  * Sanitizes HTML content to prevent XSS attacks.
  * Use this when rendering user-provided HTML.
- * @param {string} dirtyHtml - The HTML content to sanitize
- * @returns {string} - The sanitized HTML safe for rendering
+ *
+ * @param dirtyHtml the HTML content to sanitize
+ * @returns the sanitized HTML, safe for rendering ('' for anything that is not a string)
  */
-export function sanitizeHtml(dirtyHtml) {
+export function sanitizeHtml(dirtyHtml: unknown): string {
   if (!dirtyHtml || typeof dirtyHtml !== 'string') {
     return ''
   }
@@ -31,10 +32,11 @@ export function sanitizeHtml(dirtyHtml) {
 
 /**
  * Escapes the HTML special characters of a plain-text value.
- * @param {string} text - Plain text (user input, customer data, ...)
- * @returns {string} - Text that renders literally when inserted into HTML
+ *
+ * @param text plain text (user input, customer data, ...)
+ * @returns text that renders literally when inserted into HTML
  */
-export function escapeHtml(text) {
+export function escapeHtml(text: unknown): string {
   return String(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -47,18 +49,19 @@ export function escapeHtml(text) {
  * and objects; numbers and booleans are left alone). Block fields are plain text, so this must
  * run on the variable-resolved data right before a block's `render()` builds its HTML. The
  * backend PDF renderer escapes the same fields, so preview and PDF show the same text.
- * @param {*} data - Resolved block data
- * @returns {*} - Escaped copy
+ *
+ * @param data resolved block data
+ * @returns the escaped copy, of the same shape
  */
-export function escapeBlockData(data) {
-  if (typeof data === 'string') return escapeHtml(data)
-  if (Array.isArray(data)) return data.map(escapeBlockData)
+export function escapeBlockData<T>(data: T): T {
+  if (typeof data === 'string') return escapeHtml(data) as T
+  if (Array.isArray(data)) return data.map(escapeBlockData) as T
   if (data && typeof data === 'object') {
-    const escaped = {}
+    const escaped: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(data)) {
       escaped[key] = escapeBlockData(value)
     }
-    return escaped
+    return escaped as T
   }
   return data
 }

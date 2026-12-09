@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
-import { MAX_IMPORT_BYTES, formatFileSize, getFileExtension, validateImportFile } from './fileValidation.js'
+import { MAX_IMPORT_BYTES, formatFileSize, getFileExtension, validateImportFile } from './fileValidation.ts'
 
 const file = (name, size = 1000, type = '') => ({ name, size, type })
 

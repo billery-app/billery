@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateId, debounce, deepClone } from './helpers.js'
+import { generateId, debounce, deepClone } from './helpers.ts'
 
 describe('helpers - Real Workflows', () => {
   describe('generateId', () => {

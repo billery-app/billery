@@ -1,4 +1,4 @@
-import { escapeHtml } from '../sanitize.js'
+import { escapeHtml } from '../sanitize.ts'
 import { DOCUMENT_TYPES, CREDIT_NOTE } from '../../data/documentTypes.ts'
 import { t } from '../../i18n/index.js'
 

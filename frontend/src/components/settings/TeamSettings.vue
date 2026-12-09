@@ -93,10 +93,10 @@
 <script>
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { formatDate, formatDateTime } from '../../utils/format.ts'
-import { inputValue } from '../../utils/dom.js'
+import { inputValue } from '../../utils/dom.ts'
 import { activeRole, session } from '../../services/platform/session.js'
 import teamService from '../../services/api/teamService.js'
-import { manageableRoles, roleLabel } from '../../utils/roles.js'
+import { manageableRoles, roleLabel } from '../../utils/roles.ts'
 import { reasonText } from '../../services/platform/apiErrors.ts'
 
 /** The actions of the administration log (`TenantAuditLog`); their names are in the message files. */

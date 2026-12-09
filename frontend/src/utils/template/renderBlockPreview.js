@@ -1,6 +1,6 @@
 import { getBlockByType } from './blockRegistry.ts'
 import { resolveVariableText } from './variableText.js'
-import { escapeBlockData } from '../sanitize.js'
+import { escapeBlockData } from '../sanitize.ts'
 
 /**
  * Replaces variables in every string of a block's data (recursively).

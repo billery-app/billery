@@ -10,11 +10,17 @@ export const IMPORT_EXTENSIONS = ['docx', 'odt']
 /** The server's upload limit (`spring.servlet.multipart.max-file-size`). */
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024
 
+/** The outcome of {@link validateImportFile}: the messages are in the interface language. */
+export interface FileCheck {
+  isValid: boolean
+  errors: string[]
+}
+
 /**
- * @param {string} filename
- * @returns {string} the extension in lower case, without dot ('' when there is none)
+ * @param filename a file name
+ * @returns the extension in lower case, without dot ('' when there is none)
  */
-export function getFileExtension(filename) {
+export function getFileExtension(filename: string | null | undefined): string {
   const name = String(filename || '')
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
@@ -22,12 +28,13 @@ export function getFileExtension(filename) {
 
 /**
  * Checks a file before it is sent to the import.
- * @param {File|null|undefined} file
- * @returns {{isValid: boolean, errors: string[]}}
+ *
+ * @param file the chosen file, if any
+ * @returns whether it may be sent, and why not
  */
-export function validateImportFile(file) {
+export function validateImportFile(file: File | null | undefined): FileCheck {
   if (!file) return { isValid: false, errors: [t('fileValidation.none')] }
-  const errors = []
+  const errors: string[] = []
   if (!IMPORT_EXTENSIONS.includes(getFileExtension(file.name))) {
     errors.push(t('fileValidation.type'))
   }
@@ -38,10 +45,10 @@ export function validateImportFile(file) {
 }
 
 /**
- * @param {number} bytes
- * @returns {string} e.g. "2 MB"
+ * @param bytes a size in bytes
+ * @returns the size for people, e.g. "2 MB"
  */
-export function formatFileSize(bytes) {
+export function formatFileSize(bytes: number): string {
   if (!bytes) return '0 Bytes'
   const units = ['Bytes', 'KB', 'MB', 'GB']
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
@@ -50,10 +57,11 @@ export function formatFileSize(bytes) {
 
 /**
  * Saves a blob as a download.
- * @param {Blob} blob
- * @param {string} filename
+ *
+ * @param blob the content
+ * @param filename the name it is saved under
  */
-export function downloadBlob(blob, filename) {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

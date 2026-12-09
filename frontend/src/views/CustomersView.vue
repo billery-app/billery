@@ -58,7 +58,7 @@
 
 <script>
 import { askConfirm } from '../composables/useConfirm.ts'
-import { numberParam } from '../utils/route.js'
+import { numberParam } from '../utils/route.ts'
 import customerAPI from '../services/api/customerService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
 import { TOUR_CLEANUP_EVENT, notifyCustomerCreated } from '../utils/tour/guidedTour.ts'

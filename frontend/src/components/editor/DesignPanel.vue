@@ -128,7 +128,7 @@
 </template>
 
 <script>
-import { inputChecked, inputValue } from '../../utils/dom.js'
+import { inputChecked, inputValue } from '../../utils/dom.ts'
 import {
   readDesign, applyAccentColor, applyFontFamily, applyTextSize, setPartVisible, applyLogo, applyLayout,
   TEXT_SIZES, MARGIN_PRESETS, OPTIONAL_PARTS, LAYOUTS

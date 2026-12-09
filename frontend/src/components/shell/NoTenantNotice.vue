@@ -55,7 +55,7 @@
 import { session } from '../../services/platform/session.js'
 import { openTenant, signOut } from '../../services/platform/authService.js'
 import teamService from '../../services/api/teamService.js'
-import { roleLabel } from '../../utils/roles.js'
+import { roleLabel } from '../../utils/roles.ts'
 
 export default {
   name: 'NoTenantNotice',

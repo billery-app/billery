@@ -209,7 +209,7 @@
 </template>
 
 <script>
-import { inputChecked, inputValue } from '../../utils/dom.js'
+import { inputChecked, inputValue } from '../../utils/dom.ts'
 import { uploadLogo } from '../../services/api/uploadService.js'
 import VariableTextInput from './VariableTextInput.vue'
 import { FONT_FAMILIES, getFormat, blockDisplayName } from '../../utils/template/blockRegistry.ts'

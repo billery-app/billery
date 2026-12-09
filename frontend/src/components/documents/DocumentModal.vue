@@ -102,7 +102,7 @@
                   <option v-for="a in articleSelectorGroups.other" :key="a.id" :value="a.id">{{ a.name }} ({{ formatCurrency(a.salesPrice) }})</option>
                 </template>
               </select>
-              <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newArticle')" @click="showCreateArticle = true">+</button>
+              <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newArticle')" @click="openCreateItem('article')">+</button>
             </div>
             <div v-if="selectedArticle" class="selected-item-preview">
               <span>{{ selectedArticle.name }} - {{ selectedArticle.description }}</span>
@@ -124,7 +124,7 @@
                   <option v-for="s in serviceSelectorGroups.other" :key="s.id" :value="s.id">{{ s.name }} {{ $t('items.perHour', { rate: formatCurrency(s.hourlyRate) }) }}</option>
                 </template>
               </select>
-              <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newService')" @click="showCreateService = true">+</button>
+              <button type="button" class="btn btn-small btn-success" :title="$t('docForm.newService')" @click="openCreateItem('service')">+</button>
             </div>
             <div v-if="selectedService" class="selected-item-preview">
               <span>{{ selectedService.name }} - {{ selectedService.description }}</span>
@@ -176,68 +176,12 @@
       @created="onCustomerCreated"
     />
 
-    <div v-if="showCreateArticle" class="modal-backdrop" @click.self="showCreateArticle = false">
-      <div class="modal-panel">
-        <h2>{{ $t('catalog.newArticle') }}</h2>
-        <form @submit.prevent="createArticleInline">
-          <div class="form-group">
-            <label>{{ $t('catalog.form.name') }}</label>
-            <input v-model="articleForm.name" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.description') }}</label>
-            <textarea v-model="articleForm.description"></textarea>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.unit') }}</label>
-            <input v-model="articleForm.unit" :placeholder="$t('itemForm.articleUnitPlaceholder')" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.purchasePrice') }}</label>
-            <input v-model="articleForm.purchasePrice" type="number" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.salesPrice') }}</label>
-            <input v-model="articleForm.salesPrice" type="number" step="0.01" required />
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{{ $t('docForm.createArticle') }}</button>
-            <button type="button" class="btn btn-secondary" @click="showCreateArticle = false">{{ $t('common.cancel') }}</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <div v-if="showCreateService" class="modal-backdrop" @click.self="showCreateService = false">
-      <div class="modal-panel">
-        <h2>{{ $t('catalog.newService') }}</h2>
-        <form @submit.prevent="createServiceInline">
-          <div class="form-group">
-            <label>{{ $t('catalog.form.name') }}</label>
-            <input v-model="serviceForm.name" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.description') }}</label>
-            <textarea v-model="serviceForm.description"></textarea>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.hourlyRate') }}</label>
-            <input v-model="serviceForm.hourlyRate" type="number" step="0.01" required />
-          </div>
-          <div v-if="equipmentList.length" class="form-group">
-            <label>{{ $t('itemForm.linkedEquipment') }}</label>
-            <select v-model="serviceForm.equipmentId">
-              <option :value="null">{{ $t('itemForm.noEquipment') }}</option>
-              <option v-for="eq in equipmentList" :key="eq.id" :value="eq.id">{{ eq.name }}</option>
-            </select>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{{ $t('docForm.createService') }}</button>
-            <button type="button" class="btn btn-secondary" @click="showCreateService = false">{{ $t('common.cancel') }}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <ArticleServiceCreateModal
+      v-model:visible="showCreateItem"
+      :item-type="createItemType"
+      :articles="articles"
+      @created="onCatalogItemCreated"
+    />
   </div>
 </template>
 
@@ -248,8 +192,7 @@ import { formatCurrency } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed, watch } from 'vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
-import articleAPI from '../../services/api/articleService.js'
-import equipmentAPI from '../../services/api/equipmentService.js'
+import ArticleServiceCreateModal from '../masterdata/ArticleServiceCreateModal.vue'
 import ownerAPI from '../../services/api/ownerService.js'
 import InvoiceItemRow from './InvoiceItemRow.vue'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
@@ -372,11 +315,11 @@ function dismissSuggestion(key) {
   }
 }
 
-const equipmentList = ref([])
 
 const showCreateCustomer = ref(false)
-const showCreateArticle = ref(false)
-const showCreateService = ref(false)
+/** The catalog dialog for a new article or service, added to the document once created. */
+const showCreateItem = ref(false)
+const createItemType = ref('article')
 
 const isKleinunternehmer = ref(false)
 
@@ -403,19 +346,11 @@ async function loadOwnerSettings() {
   }
 }
 
-const articleForm = ref(/** @type {Record<string, any>} */ ({ name: '', description: '', unit: 'Stk', purchasePrice: 0, salesPrice: 0 }))
-const serviceForm = ref({ name: '', description: '', hourlyRate: 0, equipmentId: null })
 
 
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
     await loadOwnerSettings()
-    try {
-      const eqResponse = await equipmentAPI.getAll()
-      equipmentList.value = eqResponse.data
-    } catch {
-      equipmentList.value = []
-    }
 
     itemTypeTab.value = 'articles'
     selectedArticleId.value = ''
@@ -606,35 +541,34 @@ function onCustomerCreated(newCustomer) {
   form.value.customerId = newCustomer.id
 }
 
-async function createArticleInline() {
-  try {
-    const response = await articleAPI.createArticle(articleForm.value)
-    const newArticle = response.data
-    emit('reload-articles')
-    showCreateArticle.value = false
-    articleForm.value = { name: '', description: '', unit: 'Stk', purchasePrice: 0, salesPrice: 0, equipmentId: null }
-    itemTypeTab.value = 'articles'
-    selectedArticleId.value = newArticle.id
-    onArticleSelect()
-    addSelectedArticle()
-  } catch (err) {
-    showToast(t('docForm.articleFailed', { reason: err.message }), { kind: 'error' })
-  }
+/**
+ * Opens the catalog dialog (`ArticleServiceCreateModal`, the same as in Artikel & Leistungen).
+ * @param {'article' | 'service'} type - which tab it opens on
+ */
+function openCreateItem(type) {
+  createItemType.value = type
+  showCreateItem.value = true
 }
 
-async function createServiceInline() {
-  try {
-    const response = await articleAPI.createService(serviceForm.value)
-    const newService = response.data
+/**
+ * A new article or service from the dialog: the lists reload and it goes straight into the
+ * document, as if it had been chosen in the picker.
+ * @param {Record<string, any>} item - the created catalog entry, as the API answered
+ * @param {'article' | 'service'} type - what it is
+ */
+function onCatalogItemCreated(item, type) {
+  if (type === 'article') {
+    emit('reload-articles')
+    itemTypeTab.value = 'articles'
+    selectedArticleId.value = item.id
+    selectedArticle.value = item // not in `articles` until the list has reloaded
+    addSelectedArticle()
+  } else {
     emit('reload-services')
-    showCreateService.value = false
-    serviceForm.value = { name: '', description: '', hourlyRate: 0, equipmentId: null }
     itemTypeTab.value = 'services'
-    selectedServiceId.value = newService.id
-    onServiceSelect()
+    selectedServiceId.value = item.id
+    selectedService.value = item
     addSelectedService()
-  } catch (err) {
-    showToast(t('docForm.serviceFailed', { reason: err.message }), { kind: 'error' })
   }
 }
 

@@ -17,10 +17,10 @@ vi.mock('../services/api/templateService.js', () => ({
 vi.mock('../services/api/documentService.js', () => ({
   default: { exportDocument: vi.fn(() => Promise.resolve({ data: new Blob(['x']) })) }
 }))
-vi.mock('../utils/fileValidation.js', () => ({ downloadBlob: vi.fn() }))
+vi.mock('../utils/fileValidation.ts', () => ({ downloadBlob: vi.fn() }))
 
 import documentAPI from '../services/api/documentService.js'
-import { downloadBlob } from '../utils/fileValidation.js'
+import { downloadBlob } from '../utils/fileValidation.ts'
 import TemplatesView from './TemplatesView.vue'
 
 describe('TemplatesView export', () => {

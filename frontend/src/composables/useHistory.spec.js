@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { useHistory } from './useHistory.js'
+import { useHistory } from './useHistory.ts'
 
 function setup() {
   let t = 0

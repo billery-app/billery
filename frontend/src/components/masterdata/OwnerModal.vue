@@ -88,7 +88,7 @@
 
 <script setup>
 import { showToast } from '../../composables/useToast.ts'
-import { splitStreetAndNumber } from '../../utils/addressFields.js'
+import { splitStreetAndNumber } from '../../utils/addressFields.ts'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ownerAPI from '../../services/api/ownerService.js'

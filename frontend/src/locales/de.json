@@ -1107,8 +1107,6 @@
     "ownLoadFailed": "Eigene Vorlage konnte nicht geladen werden: {reason}",
     "defaultLoadFailed": "Standardvorlage konnte nicht geladen werden: {reason}",
     "ownSaveFailed": "Eigene Vorlage konnte nicht gespeichert werden: {reason}",
-    "articleFailed": "Fehler beim Anlegen des Artikels: {reason}",
-    "serviceFailed": "Fehler beim Anlegen der Leistung: {reason}",
     "chooseCustomer": "Bitte wählen Sie einen Kunden aus",
     "confirmLoseOwn": "Sie sind dabei, die individuelle Vorlage für dieses Dokument zu entfernen. Sind Sie sicher?",
     "confirmCancel": "Möchten Sie dieses Dokument wirklich stornieren?",

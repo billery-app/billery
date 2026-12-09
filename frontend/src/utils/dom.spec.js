@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inputChecked, inputValue } from './dom.js'
+import { inputChecked, inputValue } from './dom.ts'
 
 describe('form field of an event', () => {
   it('reads the value of a text field and the state of a checkbox', () => {

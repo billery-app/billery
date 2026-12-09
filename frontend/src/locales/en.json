@@ -1107,8 +1107,6 @@
     "ownLoadFailed": "The template of its own could not be loaded: {reason}",
     "defaultLoadFailed": "The default template could not be loaded: {reason}",
     "ownSaveFailed": "The template of its own could not be saved: {reason}",
-    "articleFailed": "The article could not be created: {reason}",
-    "serviceFailed": "The service could not be created: {reason}",
     "chooseCustomer": "Please choose a customer",
     "confirmLoseOwn": "You are about to remove the template of its own for this document. Are you sure?",
     "confirmCancel": "Do you really want to cancel this document?",

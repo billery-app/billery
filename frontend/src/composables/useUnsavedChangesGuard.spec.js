@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { ref, nextTick } from 'vue'
-import { useUnsavedChangesGuard } from './useUnsavedChangesGuard.js'
+import { useUnsavedChangesGuard } from './useUnsavedChangesGuard.ts'
 
 function makeFormRef() {
   return ref({

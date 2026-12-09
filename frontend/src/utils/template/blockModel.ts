@@ -1,5 +1,5 @@
 import { BLOCK_TYPES, getBlockByType, type Block, type BlockValues } from './blockRegistry.ts'
-import { generateId } from '../helpers.js'
+import { generateId } from '../helpers.ts'
 
 /**
  * Block list model of the template editor.

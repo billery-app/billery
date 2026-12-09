@@ -221,7 +221,7 @@
 
 <script setup>
 import { formatCurrency } from '../../utils/format.ts'
-import { inputValue } from '../../utils/dom.js'
+import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
