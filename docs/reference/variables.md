@@ -11,7 +11,7 @@ Source of truth for the block path:
 `frontend/src/utils/template/variableRegistry.ts`
 (`VARIABLE_REGISTRY`, `CATEGORY_LABELS`, chip labels, aliases,
 `getPickerGroups`, `isKnownVariable`) and, for what the PDF prints,
-`TemplateBasedPdfGenerator.replaceVariables`.
+`TemplateVariables.replace`.
 
 > **One registry.** The editor, the PDF, the seed block JSON
 > (`V1__baseline.sql`, `scheme-h2.sql`) and the DOCX/ODT exchange all use
@@ -27,7 +27,7 @@ Source of truth for the block path:
 
 These are the variables the editor's picker offers (`getPickerGroups`).
 **Every variable works in every block** — the PDF renderer resolves
-all of them in every text field (`TemplateBasedPdfGenerator.VariableContext`).
+all of them in every text field (`TemplateVariables.VariableContext`).
 In the editor they appear as chips with the chip label below; the
 stored value is the `{{name}}` form.
 
@@ -140,8 +140,8 @@ dates, `1.234,56 €`). The picker shows each variable's preview value.
   never reaches a customer.
 - **Escaping** — the resolved text is HTML-escaped before it is put
   into the block markup (`escapeBlockData` in the editor,
-  `substituteVariables` in Java).
+  `TemplateVariables.substitute` in Java).
 - Editor: `utils/template/renderBlockPreview.js` resolves the variables of a
   block's `data` with `resolveVariableText` before calling the block's
   `render(data, config, ctx)`; the stored block is not changed.
-- PDF: `TemplateBasedPdfGenerator.replaceVariables(text, VariableContext)`.
+- PDF: `TemplateVariables.replace(text, VariableContext)`.

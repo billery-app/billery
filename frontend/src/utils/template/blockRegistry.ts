@@ -178,7 +178,7 @@ function pt(pt: number): string {
 /**
  * Generic CSS family of a font. The PDF renderer only has the standard PDF
  * fonts and picks one by the generic family (serif → Times, monospace →
- * Courier, else Helvetica); mirrors `TemplateBasedPdfGenerator.genericFontFamily`.
+ * Courier, else Helvetica); mirrors `BlockConfig.genericFontFamily`.
  */
 export function genericFontFamily(family: string | null | undefined): 'serif' | 'monospace' | 'sans-serif' {
   const f = String(family || '').toLowerCase()
@@ -188,7 +188,7 @@ export function genericFontFamily(family: string | null | undefined): 'serif' | 
 }
 
 /**
- * Body-text CSS of a block; mirrors `TemplateBasedPdfGenerator.buildBodyStyle`.
+ * Body-text CSS of a block; mirrors `BlockConfig.bodyStyle`.
  */
 function bodyStyle(config: BlockValues, defaults: Partial<Format>): string {
   const fmt = getFormat(config, defaults)

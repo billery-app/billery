@@ -8,7 +8,7 @@
  * existing global fallbacks.
  *
  * The key set mirrors the German and English aliases that the backend
- * `TemplateBasedPdfGenerator.substituteVariables` (Java) and the editor's
+ * `TemplateVariables.substitute` (Java) and the editor's
  * `resolveData` substitution both look up, so the preview is faithful to
  * the rendered output.
  */
@@ -54,7 +54,7 @@ function fullName(customer: Customer | null): string {
   if (!customer) return ''
   const first = safe(customer.firstName)
   const last = safe(customer.lastName)
-  // Mirrors TemplateBasedPdfGenerator.substituteVariables: first + ' ' + last.
+  // Mirrors TemplateVariables.substitute: first + ' ' + last.
   // We deliberately don't trim, so an empty first yields " last" (matches
   // the backend) and an empty last yields "first " (also matches). The
   // editor preview is the same as the rendered PDF.
@@ -95,7 +95,7 @@ function formatPeriod(workStart: unknown, workEnd: unknown): string {
  * existing global fallbacks.
  *
  * The key set mirrors the German and English aliases that the backend
- * `TemplateBasedPdfGenerator.substituteVariables` (Java) and the editor's
+ * `TemplateVariables.substitute` (Java) and the editor's
  * `resolveData` substitution both look up, so the preview is faithful to
  * the rendered output.
  */

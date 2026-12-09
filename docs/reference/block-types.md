@@ -9,8 +9,8 @@
 
 Source of truth: `frontend/src/utils/template/blockRegistry.ts` (`BLOCK_TYPES`:
 defaults, `fields`, `settings`, `limits`, `formatDefaults`, preview
-`render`) and the matching `render*` methods of
-`backend/src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java`.
+`render`) and the matching `render*` methods of the block classes in
+`backend/src/main/java/de/billery/pdf/` (`HeaderBlocks`, `ItemBlocks`, `TextBlocks`).
 `TemplateParityTest` / `templateParity.spec.js` check that both render
 the shared cases in `backend/src/test/resources/template-parity/cases.json`
 alike.
@@ -120,7 +120,7 @@ there is no Leistungszeitraum.
 Format: the size is the **body text** (default 10.5 pt); the title is
 12⁄7 of it (18 pt). Older editors stored the 18 pt title size there;
 values of 16 pt and more are read as such a title size (Java
-`metaBodyFontSizeOf`, JS `migrateBlock`).
+`BlockConfig.metaBodyFontSizeOf`, JS `migrateBlock`).
 
 ---
 

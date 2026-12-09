@@ -92,7 +92,7 @@ export function migrateBlock(block: Partial<Block> & { type: string }): Block {
 
   // Older editors stored the 18pt title size as the invoice-meta font size, which rendered the
   // whole block at that size; the size now means the body text (same rule as the PDF renderer,
-  // `TemplateBasedPdfGenerator.metaBodyFontSizeOf`).
+  // `BlockConfig.metaBodyFontSizeOf`).
   const format = migrated.config.format
   if (migrated.type === 'invoice-meta' && format && Number(format.fontSize) >= 16) {
     format.fontSize = Math.round(Number(format.fontSize) * 7 / 12 * 2) / 2

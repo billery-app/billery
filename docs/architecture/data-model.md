@@ -351,7 +351,7 @@ removing a parent also removes its sub-items. See
 Each `invoice_item` row may have a `parent_item_id` pointing at
 another `invoice_item.id` in the same invoice. This forms a one-level
 tree of parent + child rows; the data model does not currently
-constrain the depth, but the UI and the `nestInvoiceItems` reader
+constrain the depth, but the UI and the `InvoiceItemRepository.nest` reader
 both handle arbitrary nesting (deep children are persisted, only the
 editor limits the visible depth to 2 levels — root + one level of
 sub-items).
@@ -360,7 +360,7 @@ sub-items).
   `src/main/resources/scheme-h2.sql` and `src/test/resources/scheme-h2.sql`.
 - **Constraint** — the self-reference is `fk_invoice_item_parent`,
   `ON DELETE CASCADE`, in every schema.
-- **Reader** — `InvoiceRepository.nestInvoiceItems` flattens the row
+- **Reader** — `InvoiceItemRepository.nest` flattens the row
   set into a tree of roots with `children` populated
   (`InvoiceRepository.java:372-389`). Children whose parent is
   missing from the result set are dropped silently.
@@ -398,8 +398,8 @@ the repository too):
   nullable so existing rows (which predate the feature) stay valid;
   the editor populates them on save.
 
-The PDF (`TemplateBasedPdfGenerator.renderItemRow` →
-`renderNoteItemRow`) renders a note as a single merged cell that
+The PDF (`ItemBlocks.renderItemRow` →
+`ItemBlocks.renderNoteItemRow`) renders a note as a single merged cell that
 starts at the "Menge" column and spans the rest of the table. The
 `Beschreibung` text is shown verbatim, in a light-amber cell, with
 `white-space: pre-wrap` so user-entered newlines survive. There
@@ -509,7 +509,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **No Docker init scripts.** Both compose files start PostgreSQL empty; the backend creates the schema with Flyway on its first start (the root compose therefore starts with an empty customer table, the dev compose too unless `LOAD_DEMO_DATA=true` is set for the backend).
 
-- **Sub-items (line-item tree):** `invoice_item.parent_item_id` is a self-FK with `ON DELETE CASCADE`. `InvoiceRepository.nestInvoiceItems` flattens the row set into a tree on read; `DocumentService.saveItems` / `saveChildItems` / `cloneItemTree` do recursive DFS inserts. **Sub-items stand on their own in v1** — the parent line's `totalPrice` does not roll up its children; both contribute independently to `netAmount` / `grossAmount` via `sumItemsRecursive`. The PDF path (`TemplateBasedPdfGenerator.renderItemRow`) walks the tree and renders child rows indented. The editor (`DocumentModal.vue` + `editor/InvoiceItemRow.vue`) and the view modal (`DocumentViewModal.vue`) expose the tree in the UI. The XRechnung path does not.
+- **Sub-items (line-item tree):** `invoice_item.parent_item_id` is a self-FK with `ON DELETE CASCADE`. `InvoiceItemRepository.nest` flattens the row set into a tree on read; `DocumentService.saveItems` / `saveChildItems` / `cloneItemTree` do recursive DFS inserts. **Sub-items stand on their own in v1** — the parent line's `totalPrice` does not roll up its children; both contribute independently to `netAmount` / `grossAmount` via `sumItemsRecursive`. The PDF path (`TemplateBasedPdfGenerator.renderItemRow`) walks the tree and renders child rows indented. The editor (`DocumentModal.vue` + `editor/InvoiceItemRow.vue`) and the view modal (`DocumentViewModal.vue`) expose the tree in the UI. The XRechnung path does not.
 
 - **`item_type = CUSTOM` is a free-text note, not a priced line.** It is only allowed as a sub-item (root rows are always `ARTICLE` or `SERVICE`). The application layer forces `quantity=1`, `unit_price=0`, `total_price=0`, `unit=""` on every save (`DocumentService.buildItem` + `InvoiceRepository.saveInvoiceItem`); the editor hides pricing inputs and the PDF renders the qty / unit / price columns as em-dashes for that row. `item_name` and `item_description` are persisted in `invoice_item`, so the note survives a round-trip.
 

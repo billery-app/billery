@@ -433,7 +433,7 @@ company import uses to remove its files after a failure):
 `LocalFileStorage` (one flat directory, `FILES_PATH`) in self-host and desktop,
 `saas.storage.TenantFileStorage` in the SaaS profile, which keeps the bytes in a
 directory or an S3-compatible bucket (`BILLERY_FILES_STORE`). The PDF renderer
-(`RestrictedUserAgent`, `logoSizeStyle`) reads logos only through `read`.
+(`RestrictedUserAgent`, `HeaderBlocks.logoSizeStyle`) reads logos only through `read`.
 
 ## Logging
 

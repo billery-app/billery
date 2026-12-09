@@ -31,7 +31,7 @@ class TemplateBasedPdfGeneratorTest {
     StringBuilder html = new StringBuilder();
     InvoiceItem item = pricedItem("Standardarbeit", 2, 50.0, "Stk");
 
-    generator.renderPricedItemRow(html, item, DEFAULT_COLUMNS, "EUR", false);
+    ItemBlocks.renderPricedItemRow(html, item, DEFAULT_COLUMNS, false);
 
     String out = html.toString();
     assertTrue(out.startsWith("<tr>") && out.endsWith("</tr>"), "should be a single <tr>…</tr>");
@@ -48,7 +48,7 @@ class TemplateBasedPdfGeneratorTest {
     StringBuilder html = new StringBuilder();
     InvoiceItem item = noteItem("Anfahrt", "50 km Anreise\npauschal");
 
-    generator.renderNoteItemRow(html, item, DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, item, DEFAULT_COLUMNS, false);
 
     String out = html.toString();
     assertTrue(out.startsWith("<tr>") && out.endsWith("</tr>"));
@@ -67,7 +67,7 @@ class TemplateBasedPdfGeneratorTest {
     StringBuilder html = new StringBuilder();
     InvoiceItem item = noteItem("Hinweis", "Erste Zeile\nZweite Zeile\nDritte Zeile");
 
-    generator.renderNoteItemRow(html, item, DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, item, DEFAULT_COLUMNS, false);
 
     String out = html.toString();
     assertTrue(
@@ -80,7 +80,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void customItemCellUsesAmberBackground() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(html, noteItem("X", "y"), DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, noteItem("X", "y"), DEFAULT_COLUMNS, false);
 
     assertTrue(
         html.toString().contains("#fffbeb"),
@@ -90,7 +90,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void customItemWithEmptyDescriptionStillRendersTheRow() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(html, noteItem("Leer", ""), DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, noteItem("Leer", ""), DEFAULT_COLUMNS, false);
 
     String out = html.toString();
     assertTrue(out.contains("Leer"));
@@ -102,7 +102,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void customItemWithEmptyNameRendersWithEmptyNameCell() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(html, noteItem("", "nur Beschreibung"), DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, noteItem("", "nur Beschreibung"), DEFAULT_COLUMNS, false);
 
     String out = html.toString();
     assertTrue(out.contains("nur Beschreibung"));
@@ -114,7 +114,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void childCustomItemAppliesIndent() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(html, noteItem("Kinder", "Hinweis"), DEFAULT_COLUMNS, true);
+    ItemBlocks.renderNoteItemRow(html, noteItem("Kinder", "Hinweis"), DEFAULT_COLUMNS, true);
 
     String out = html.toString();
     assertTrue(
@@ -124,7 +124,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void customItemHtmlIsEscaped() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(
+    ItemBlocks.renderNoteItemRow(
         html, noteItem("Sicherheit", "<script>alert(1)</script>"), DEFAULT_COLUMNS, false);
 
     String out = html.toString();
@@ -135,7 +135,7 @@ class TemplateBasedPdfGeneratorTest {
   @Test
   void allVisibleColumnsQuantitiesColumnIsFirstNumeric() {
     StringBuilder html = new StringBuilder();
-    generator.renderNoteItemRow(html, noteItem("X", "y"), DEFAULT_COLUMNS, false);
+    ItemBlocks.renderNoteItemRow(html, noteItem("X", "y"), DEFAULT_COLUMNS, false);
 
     int tdCount = countOccurrences(html.toString(), "<td");
     assertEquals(2, tdCount, "label cell + merged cell");
@@ -150,7 +150,7 @@ class TemplateBasedPdfGeneratorTest {
             Map.of("key", "unit", "label", "Einheit"),
             Map.of("key", "rate", "label", "Preis"));
 
-    generator.renderNoteItemRow(html, noteItem("X", "y"), columnsWithoutQuantity, false);
+    ItemBlocks.renderNoteItemRow(html, noteItem("X", "y"), columnsWithoutQuantity, false);
 
     String out = html.toString();
     assertTrue(
@@ -197,28 +197,28 @@ class TemplateBasedPdfGeneratorTest {
     Customer customer = new Customer("Anna", "Müller", "54321", "Ort", "Gasse", 5, "", "", "", "");
     Invoice invoice = new Invoice();
     invoice.setNotes("Danke");
-    var vars = new TemplateBasedPdfGenerator.VariableContext(owner, customer, invoice);
+    var vars = new TemplateVariables.VariableContext(owner, customer, invoice);
 
     String out =
-        generator.replaceVariables("{{firma}} an {{kunde}}: {{notizen}} {{rechnungnummer}}!", vars);
+        TemplateVariables.replace("{{firma}} an {{kunde}}: {{notizen}} {{rechnungnummer}}!", vars);
 
     assertEquals("Muster GmbH an Anna Müller: Danke !", out);
-    assertEquals("Muster GmbH", generator.replaceVariables("{{ firma }}", vars));
+    assertEquals("Muster GmbH", TemplateVariables.replace("{{ firma }}", vars));
   }
 
   /** Config colors end up in style attributes: anything but a hex color is replaced. */
   @Test
   void safeColorAcceptsHexColorsOnly() {
-    assertEquals("#2563eb", TemplateBasedPdfGenerator.safeColor("#2563eb", "#000"));
-    assertEquals("#000", TemplateBasedPdfGenerator.safeColor("red; background: url(x)", "#000"));
-    assertEquals("#000", TemplateBasedPdfGenerator.safeColor(null, "#000"));
+    assertEquals("#2563eb", BlockConfig.safeColor("#2563eb", "#000"));
+    assertEquals("#000", BlockConfig.safeColor("red; background: url(x)", "#000"));
+    assertEquals("#000", BlockConfig.safeColor(null, "#000"));
   }
 
   /** Old editors stored the 18pt title size as the block's font size; it means 10.5pt body. */
   @Test
   void invoiceMetaReadsLegacyTitleSizesAsBodySize() {
-    assertEquals(10.5, TemplateBasedPdfGenerator.metaBodyFontSizeOf(18));
-    assertEquals(12.0, TemplateBasedPdfGenerator.metaBodyFontSizeOf(12));
+    assertEquals(10.5, BlockConfig.metaBodyFontSizeOf(18));
+    assertEquals(12.0, BlockConfig.metaBodyFontSizeOf(12));
   }
 
   /** Two consecutive half-width blocks share a table row; a lone one takes the left half. */
@@ -257,13 +257,10 @@ class TemplateBasedPdfGeneratorTest {
 
       assertEquals(
           "width: 200px; height: 50px;",
-          TestWiring.pdfGenerator()
-              .logoSizeStyle("http://127.0.0.1:8080/uploads/logo-parity-big.png"));
+          headers().logoSizeStyle("http://127.0.0.1:8080/uploads/logo-parity-big.png"));
       assertEquals(
-          "width: 40px; height: 20px;",
-          TestWiring.pdfGenerator().logoSizeStyle("/uploads/logo-parity-small.png"));
-      assertEquals(
-          "height: 60px;", TestWiring.pdfGenerator().logoSizeStyle("/uploads/missing.svg"));
+          "width: 40px; height: 20px;", headers().logoSizeStyle("/uploads/logo-parity-small.png"));
+      assertEquals("height: 60px;", headers().logoSizeStyle("/uploads/missing.svg"));
     } finally {
       java.nio.file.Files.deleteIfExists(big);
       java.nio.file.Files.deleteIfExists(small);
@@ -294,5 +291,13 @@ class TemplateBasedPdfGeneratorTest {
       count++;
       from = idx + needle.length();
     }
+  }
+
+  /** The header blocks with the real upload directory, as the generator builds them. */
+  private static HeaderBlocks headers() {
+    return new HeaderBlocks(
+        new de.billery.storage.LocalFileStorage(),
+        TestWiring.invoiceRepository(),
+        new de.billery.document.DocumentStrategyRegistry());
   }
 }

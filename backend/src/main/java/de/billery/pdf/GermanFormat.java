@@ -52,4 +52,20 @@ public final class GermanFormat {
   public static String money(BigDecimal amount) {
     return String.format(Locale.GERMANY, "%,.2f", amount) + " €";
   }
+
+  /**
+   * Formats a service period ("Leistungszeitraum"); one missing end prints the other date alone.
+   *
+   * @param startIso the first day, ISO, or empty
+   * @param endIso the last day, ISO, or empty
+   * @return e.g. "01.01.2027 – 31.01.2027", one date, or empty
+   */
+  public static String period(String startIso, String endIso) {
+    String start = date(startIso);
+    String end = date(endIso);
+    if (start.isEmpty() || end.isEmpty()) {
+      return start + end;
+    }
+    return start + " – " + end;
+  }
 }

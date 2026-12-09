@@ -114,11 +114,14 @@ the document.
 1. Load the invoice, its customer, its line items, and the owner.
 2. Pick the template (`loadTemplateForInvoice`: per-document override,
    else the type default with valid blocks).
-3. `generateHtmlFromBlocks` renders each block (`renderHeader`,
-   `renderAddress`, …) with one `VariableContext` (owner, customer,
-   invoice) so every variable resolves in every block, then arranges
-   the blocks (`layoutBlocks`: half-width pairs share a table row).
-4. `convertHtmlToPdf` runs Flying Saucer with `RestrictedUserAgent`:
+3. `generateHtmlFromBlocks` renders each block with one `VariableContext` (owner, customer,
+   invoice) so every variable resolves in every block, then arranges the blocks
+   (`layoutBlocks`: half-width pairs share a table row). The block renderers live in their own
+   classes of `pdf/` (#84): `HeaderBlocks` (header with logo, address, document data),
+   `ItemBlocks` (line items, totals), `TextBlocks` (payment, footer, notes); they read their
+   settings through `BlockConfig`, resolve text through `TemplateVariables`, and the page gets
+   `DocumentCss.BASE` plus the template's CSS.
+4. `convertHtmlToPdf` (`XhtmlToPdf`) runs Flying Saucer with `RestrictedUserAgent`:
    only uploaded files (`/uploads/<name>`, read from `FILES_PATH`),
    `data:` images and the renderer's own classpath stylesheet are
    loaded — no network, no other files.
@@ -179,11 +182,11 @@ The editor's sample data (`SAMPLE_DATA`) only feeds the preview.
 
 | Concern | Frontend | Backend |
 |---------|----------|---------|
-| Block types | `blockRegistry.ts` (`BLOCK_TYPES`, preview `render`) | `TemplateBasedPdfGenerator.render*` |
+| Block types | `blockRegistry.ts` (`BLOCK_TYPES`, preview `render`) | `HeaderBlocks` / `ItemBlocks` / `TextBlocks` `render*` |
 | Layout | `blockModel.layoutRows` / `composePageHtml` | `TemplateBasedPdfGenerator.layoutBlocks` |
-| Variables | `variableRegistry.ts`, `renderBlockPreview.js` | `TemplateBasedPdfGenerator.replaceVariables` |
+| Variables | `variableRegistry.ts`, `renderBlockPreview.js` | `TemplateVariables.replace` |
 | Config UI | `BlockConfigPanel.vue` (generated from `fields` / `settings`) | n/a — the backend trusts the JSON it receives, but escapes and validates what it prints |
-| Template CSS | `scopeCss.js` (preview only) | `cssForStyleElement` + `RestrictedUserAgent` |
+| Template CSS | `scopeCss.js` (preview only) | `DocumentCss.forStyleElement` + `RestrictedUserAgent` |
 | Parity | `templateParity.spec.js` | `TemplateParityTest` (shared `template-parity/cases.json`) |
 | Default templates | `templatePresets.js` (new templates) | SQL seeds; `TemplateBlocksBackfill` fills templates without blocks |
 
@@ -414,7 +417,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **Template editor model** — details in [`docs/reference/editor.md`](../reference/editor.md). `form.blocks` array order **is** the block order (`order` is read once by `blockModel.normalizeBlocks` and written by `serializeBlocks`; never sync both while editing). The selection is an id; `BlockConfigPanel` emits a changed copy of the block and keeps no copy of its own. Undo/redo (`useHistory`) and the unsaved-changes guard watch `form`. Saving is blocked by `blockValidation.ts` errors (required `invoice-meta` / `line-items` / `totals`, `limits.max`). Template CSS reaches the preview only through `scopeCss`.
 
-- **Renderer parity** — the editor preview (`blockRegistry.ts` `render`, via `renderBlockPreview.js`) and the PDF (`TemplateBasedPdfGenerator.render*`) are two implementations of the same markup. `backend/src/test/resources/template-parity/cases.json` is rendered by `TemplateParityTest` (Java) and `frontend/src/utils/template/templateParity.spec.js`; both must show the same texts and styles. Any block or format change goes into both renderers plus a parity case.
+- **Renderer parity** — the editor preview (`blockRegistry.ts` `render`, via `renderBlockPreview.js`) and the PDF (`HeaderBlocks` / `ItemBlocks` / `TextBlocks` `render*`) are two implementations of the same markup. `backend/src/test/resources/template-parity/cases.json` is rendered by `TemplateParityTest` (Java) and `frontend/src/utils/template/templateParity.spec.js`; both must show the same texts and styles. Any block or format change goes into both renderers plus a parity case.
 
 - **NO HARDCODED FALLBACKS** — applies to the **render path** only. If no template exists in DB, throw an exception. Never substitute placeholder data. The template editor's preview uses sample data (`SAMPLE_DATA`, `previewData.ts`) — do **not** apply the same rule to the editor preview. But block **defaults** are stored in templates and printed: new blocks hold `{{variables}}`, never sample literals (the old `INV-2026-001` defaults were printed on real invoices; the editor's `migrateBlock` still replaces them in a template it opens).
 - **USE ONLY USER-CONFIGURED DATA** — if a template field is empty, don't render it. Don't fall back to owner/customer data.

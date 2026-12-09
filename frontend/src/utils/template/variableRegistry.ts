@@ -166,7 +166,7 @@ const HIDDEN_VARIABLES: ReadonlySet<string> = new Set(['bank_name', 'bic'])
 
 /**
  * English aliases the PDF renderer also resolves
- * (`TemplateBasedPdfGenerator.replaceVariables`); valid in stored templates.
+ * (`TemplateVariables.replace`); valid in stored templates.
  */
 const ALIASES: Readonly<Record<string, string>> = {
   company_name: 'firma',

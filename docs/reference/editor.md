@@ -197,7 +197,7 @@ and library read it from there.
   PDF prints what is stored.
 - **When you add a config option** — add it to `defaultConfig` *and*
   `settings`, honour it in `render(data, config, ctx)` **and** in the
-  matching `render*` method of `TemplateBasedPdfGenerator`, then add a
+  matching `render*` method of `HeaderBlocks` / `ItemBlocks` / `TextBlocks`, then add a
   parity case.
 - `blockRegistry.spec.js` fails when a `defaultData` / `defaultConfig`
   key has no field / setting definition.
