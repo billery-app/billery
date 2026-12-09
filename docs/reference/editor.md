@@ -281,13 +281,16 @@ section (`frontend/src/components/documents/DocumentLayoutSection.vue`, part of 
    document modal (the button is disabled until the document has been
    saved at least once).
 2. `DocumentLayoutSection.openCustomize` picks a template to open the editor
-   against: if the document already has a per-document override
-   (`form.templateId` set), the modal fetches the existing clone via
-   `GET /api/templates/{id}`. If not, the modal fetches the document's
+   against: with a template chosen (`form.templateId` set) it fetches
+   that one via `GET /api/templates/{id}`, otherwise the document's
    type default via `GET /api/templates/default/{documentTypeId}`.
-   **No clone is created at this point.** The chosen template is
-   passed to the editor as a draft; a flag (`editingIsNewOverride`)
-   records whether the document already had an override.
+   **No clone is created at this point.** The template is passed to the
+   editor as a draft; a flag (`editingIsNewOverride`) records whether it
+   is the document's own copy (`documentSpecific`). Anything shared, the
+   type default or a saved template chosen in the picker, is only the
+   draft's start: saving copies it, so "Anpassen…" never changes other
+   documents (fixed in #110; before, a picked shared template was
+   overwritten).
 3. The editor copies the template's `documentSpecific` flag into the
    form when it is created (`loadTemplate`) so it round-trips on save.
    With `liveData` the editor hides the document-type select and the

@@ -8,7 +8,7 @@ vi.mock('../../services/api/templateService.js', () => ({
   default: {
     getTemplatesByDocumentType: vi.fn(() => Promise.resolve({ data: [{ id: 3, name: 'Schlicht', isDefault: false }] })),
     getDefaultTemplate: vi.fn(() => Promise.resolve({ data: { id: 5, name: 'Default' } })),
-    getTemplate: vi.fn(() => Promise.resolve({ data: { id: 42, name: 'Eigene' } })),
+    getTemplate: vi.fn(() => Promise.resolve({ data: { id: 42, name: 'Eigene', documentSpecific: true } })),
     cloneForDocument: vi.fn(() => Promise.resolve({ data: { id: 99, name: 'clone' } })),
     updateTemplate: vi.fn(() => Promise.resolve({ data: {} }))
   }
@@ -124,6 +124,19 @@ describe('DocumentLayoutSection', () => {
       expect(templateAPI.cloneForDocument).toHaveBeenCalledWith(7, 5, editorForm)
       expect(chosen(wrapper)).toBe(314)
       expect(editorOpen(wrapper)).toBe(false)
+    })
+    it('a shared template chosen in the picker is copied, never changed (#110)', async () => {
+      vi.mocked(templateAPI.getTemplate).mockResolvedValueOnce({
+        data: { id: 3, name: 'Schlicht', documentSpecific: false }
+      } as never)
+      vi.mocked(templateAPI.cloneForDocument).mockResolvedValueOnce({ data: { id: 315 } } as never)
+      const wrapper = mountSection(withoutOwnCopy, 3)
+      await wrapper.vm.openCustomize()
+      expect(templateAPI.getTemplate).toHaveBeenCalledWith(3)
+      await wrapper.vm.onCustomTemplateSaved(editorForm)
+      expect(templateAPI.updateTemplate).not.toHaveBeenCalled()
+      expect(templateAPI.cloneForDocument).toHaveBeenCalledWith(7, 3, editorForm)
+      expect(chosen(wrapper)).toBe(315)
     })
   })
 

@@ -166,26 +166,32 @@ function onLayoutModePick(): void {
   }
 }
 
-/** Opens the editor on the document's own copy, or on the type default as a draft. */
+/**
+ * Opens the editor. On the document's own copy, saving writes into it. On anything shared (the
+ * type default, or a saved template chosen in the picker) the template is only the draft's start:
+ * saving makes an own copy, so a change in "Anpassen…" never reaches other documents.
+ */
 async function openCustomize(): Promise<void> {
   if (!canCustomize.value || !props.document) {
     return
   }
-  const isNewOverride = !templateId.value
+  const chosen = templateId.value
+  let template: Template
   try {
-    const response = isNewOverride
-      ? await templateAPI.getDefaultTemplate(props.documentTypeId)
-      : await templateAPI.getTemplate(templateId.value)
-    editingTemplate.value = response.data
+    const response = chosen
+      ? await templateAPI.getTemplate(chosen)
+      : await templateAPI.getDefaultTemplate(props.documentTypeId)
+    template = response.data
   } catch (e) {
     console.error('Failed to load the template to customise:', e)
     const reason = e instanceof Error ? e.message : String(e)
-    showToast(t(isNewOverride ? 'docForm.defaultLoadFailed' : 'docForm.ownLoadFailed', { reason }), {
+    showToast(t(chosen ? 'docForm.ownLoadFailed' : 'docForm.defaultLoadFailed', { reason }), {
       kind: 'error'
     })
     return
   }
-  editingIsNewOverride.value = isNewOverride
+  editingTemplate.value = template
+  editingIsNewOverride.value = template.documentSpecific !== true
   editingLiveData.value = await livePreviewData(props.document)
   showTemplateEditor.value = true
 }
