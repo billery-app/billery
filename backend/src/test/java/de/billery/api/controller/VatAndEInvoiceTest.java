@@ -173,6 +173,31 @@ class VatAndEInvoiceTest {
     assertTrue(html.contains("-19,00 €"), "credit note shows its VAT negative");
   }
 
+  /**
+   * The PDF of a credit note is rendered from a negated copy of it; the copy once lost the tax
+   * treatment, so the credit note of a reverse-charge invoice charged 19 % and had no § 13b note.
+   */
+  @Test
+  void theCreditNotePdfOfAReverseChargeInvoiceKeepsTheTreatment() {
+    customers.updateCustomer(customerId, customer("DE123456789", ""));
+    int id =
+        issue(
+                create(
+                        withTreatment(
+                            dto(List.of(item("Estrich", 10, 30, "m²", 19))),
+                            "REVERSE_CHARGE",
+                            null))
+                    .id())
+            .id();
+
+    InvoiceDto creditNote = controller.cancelInvoice(id);
+
+    String html = TestWiring.invoiceRepository().findById(creditNote.id()).getRenderedHtml();
+    assertTrue(html.contains("Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)."), html);
+    assertFalse(html.contains("-57,00 €"), "no 19 % VAT on the credit note");
+    assertTrue(html.contains("-300,00 €"));
+  }
+
   @Test
   void theCatalogStoresADefaultRate() {
     ArticleController articles = TestWiring.articleController();

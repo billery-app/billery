@@ -4,11 +4,53 @@ import static de.billery.TestMoney.assertAmount;
 import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 public class InvoiceTest {
+
+  /**
+   * {@link Invoice#copy()} must carry every field, also one added later: each instance field is set
+   * to a value that differs from the default, and the copy must have the same value.
+   */
+  @Test
+  void copyCarriesEveryField() throws IllegalAccessException {
+    Invoice source = new Invoice();
+    int n = 0;
+    for (Field field : Invoice.class.getDeclaredFields()) {
+      if (Modifier.isStatic(field.getModifiers())) {
+        continue;
+      }
+      field.setAccessible(true);
+      n++;
+      Class<?> type = field.getType();
+      if (type == int.class) {
+        field.setInt(source, 1000 + n);
+      } else if (type == Integer.class) {
+        field.set(source, 1000 + n);
+      } else if (type == String.class) {
+        field.set(source, "value-" + n);
+      } else if (type == BigDecimal.class) {
+        field.set(source, BigDecimal.valueOf(1000 + n));
+      } else {
+        fail("no test value for " + field.getName() + " of type " + type);
+      }
+    }
+
+    Invoice copy = source.copy();
+
+    assertNotSame(source, copy);
+    for (Field field : Invoice.class.getDeclaredFields()) {
+      if (!Modifier.isStatic(field.getModifiers())) {
+        field.setAccessible(true);
+        assertEquals(field.get(source), field.get(copy), field.getName());
+      }
+    }
+  }
 
   /**
    * Net, tax and gross of an invoice from its net total and default rate (standard, reduced, none);

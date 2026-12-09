@@ -87,31 +87,21 @@ final class DocumentCopier {
             : documentNumberService.generateDocumentNumber(
                 source.getDocumentTypeId(), java.time.LocalDate.parse(copy.invoiceDate()));
 
-    Invoice clone =
-        new Invoice(
-            0,
-            source.getCustomerId(),
-            copy.invoiceDate(),
-            copy.dueDate(),
-            source.getTotalPrice(),
-            taxRate,
-            "",
-            source.getNotes(),
-            documentNumber,
-            1,
-            1,
-            source.getDocumentTypeId(),
-            1,
-            0,
-            copy.workStartDate(),
-            copy.workEndDate(),
-            0,
-            0,
-            0,
-            source.getOfferValidUntil(),
-            source.getCostCalculationBasis(),
-            source.getTermsAndConditions(),
-            0);
+    Invoice clone = new Invoice();
+    clone.setCustomerId(source.getCustomerId());
+    clone.setInvoiceDate(copy.invoiceDate());
+    clone.setDueDate(copy.dueDate());
+    clone.setTotalPrice(source.getTotalPrice());
+    clone.setTaxRate(taxRate);
+    clone.setNotes(source.getNotes());
+    clone.setDocumentNumber(documentNumber);
+    clone.setDocumentTypeId(source.getDocumentTypeId());
+    clone.setDocumentStatusId(DocumentStatus.DRAFT);
+    clone.setWorkStartDate(copy.workStartDate());
+    clone.setWorkEndDate(copy.workEndDate());
+    clone.setOfferValidUntil(source.getOfferValidUntil());
+    clone.setCostCalculationBasis(source.getCostCalculationBasis());
+    clone.setTermsAndConditions(source.getTermsAndConditions());
     // The per-document template override is shared, not duplicated.
     clone.setTemplateId(source.getTemplateId());
     clone.setTaxTreatment(treatment.name());

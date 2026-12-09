@@ -463,6 +463,14 @@ tooling is enforced by Spotless + PMD (`mvn spotless:check`, `mvn pmd:check`)
   use `LOGGER.fine(() -> ...)` for messages that are expensive to build.
 - **DTOs are the wire format** for new endpoints. (`CustomerController` and
   `OwnerController` still return entities.)
+- **`Invoice` has no positional constructors.** A new document starts from `new Invoice()` and
+  named setters; a derived one (a render copy, the negated copy of a credit note, the update of a
+  draft) from `Invoice.copy()`, which carries every field (`InvoiceTest.copyCarriesEveryField`
+  fails when a new field is forgotten). The 23-argument constructor lost every field added after
+  it, so the PDF of a credit note rendered with the default tax treatment: VAT and no § 13b note on
+  the credit note of a reverse-charge invoice (fixed under #84; credit notes issued before keep
+  their frozen snapshot).
+
 - **Money:** `BigDecimal` only, never `double`. The server computes line
   totals (round(quantity) × round(unit price), half-up to cents,
   `InvoiceItem.lineTotal`); never trust a client-sent total.
@@ -480,7 +488,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
   into `target/openapi.json`, then stops it. It needs `-Pdesktop` for H2, and a `mvn clean` after a
   `-Psaas` build (the SaaS JAR refuses to start without its profile).
 
-- **JDBC repositories on `JdbcClient`** — no Spring Data, no JPA/Hibernate. The 13 repositories are `@Repository` beans that get Spring's `JdbcClient` by constructor and write their own SQL with named parameters and `RowMapper` constants; controllers and services get them by constructor injection (never `new`). `DbConfig` defines the pooled `HikariDataSource`, the `JdbcClient`, the transaction manager and the `TransactionTemplate`, and hands the pool to `Database.useDataSource(...)`. `Database` itself is only the connection-settings holder plus `getConnection()` for the pre-Spring bootstrap (`MainApp.prepareDatabase()`, `DatabaseInitializer`, `DatabaseMigration`), which runs on a `DriverManagerDataSource` before the pool exists.
+- **JDBC repositories on `JdbcClient`** — no Spring Data, no JPA/Hibernate. The 18 repositories are `@Repository` beans that get Spring's `JdbcClient` by constructor and write their own SQL with named parameters and `RowMapper` constants; controllers and services get them by constructor injection (never `new`). `DbConfig` defines the pooled `HikariDataSource`, the `JdbcClient`, the transaction manager and the `TransactionTemplate`, and hands the pool to `Database.useDataSource(...)`. `Database` itself is only the connection-settings holder plus `getConnection()` for the pre-Spring bootstrap (`MainApp.prepareDatabase()`, `DatabaseInitializer`, `DatabaseMigration`), which runs on a `DriverManagerDataSource` before the pool exists.
 
 - **Messages for the user have codes (#15).** Every user-facing backend message is `ErrorCode.X.with(...)` (core, `api/error/ErrorCode`) or `SaasErrorCode.X` (SaaS): German template with `{name}` placeholders, sent as `{message, code, params}` (`ErrorBody`); the SPA shows `errors.<code>` in the interface language (`services/platform/apiErrors.ts`). The user-facing exceptions (`BadRequestException`, `DocumentStateException`, `ApiError`, …) take only a `UserMessage`. **A new message needs a constant in the enum and `errors.<code>` in `de.json` (the template word for word) and `en.json`** — `locales/errorCodes.spec.ts` checks all three; a released code never changes. Details: `docs/architecture/backend.md > Messages for the user`.
 
