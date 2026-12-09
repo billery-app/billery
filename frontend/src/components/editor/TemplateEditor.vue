@@ -127,107 +127,26 @@
       </aside>
 
       <!-- Center: the page -->
-      <main id="template-editor-preview" class="preview-pane" data-tour="editor-preview" role="tabpanel" :aria-label="$t('editor.preview')" tabindex="-1">
-        <div class="preview-toolbar">
-          <div class="preview-context">
-            <button
-              type="button"
-              class="toolbar-toggle"
-              data-tour="editor-tools-toggle"
-              :aria-expanded="toolsOpen"
-              aria-controls="template-editor-tools"
-              @click="toolsOpen = !toolsOpen"
-            >{{ toolsOpen ? $t('editor.closeTools') : $t('editor.tools') }}</button>
-            <div v-if="liveData" class="segmented" role="radiogroup" :aria-label="$t('editor.previewData')">
-              <button type="button" role="radio" :aria-checked="previewMode === 'live'" :class="{ active: previewMode === 'live' }" @click="previewMode = 'live'">{{ $t('editor.thisDocument') }}</button>
-              <button type="button" role="radio" :aria-checked="previewMode === 'sample'" :class="{ active: previewMode === 'sample' }" @click="previewMode = 'sample'">{{ $t('editor.sampleData') }}</button>
-            </div>
-            <span v-else class="preview-label">{{ owner ? $t('editor.previewWithOwner') : $t('editor.previewWithSample') }}</span>
-          </div>
-          <div class="zoom-controls">
-            <button type="button" class="btn-icon" :title="$t('editor.zoomOut')" :aria-label="$t('editor.zoomOut')" @click="zoomBy(-0.1)">−</button>
-            <span class="zoom-level">{{ Math.round(zoom * 100) }}%</span>
-            <button type="button" class="btn-icon" :title="$t('editor.zoomIn')" :aria-label="$t('editor.zoomIn')" @click="zoomBy(0.1)">+</button>
-            <button type="button" class="btn-text" :title="$t('editor.fitHint')" @click="fitZoom">{{ $t('editor.fit') }}</button>
-          </div>
-        </div>
-
-        <div
-          ref="previewContainer"
-          class="preview-container"
-          :class="{ 'drag-over': dropIndex !== null }"
-          @dragover.prevent="onSheetDragOver"
-          @dragleave="onSheetDragLeave"
-          @drop.prevent="onSheetDrop"
-          @click.self="deselectBlock"
-        >
-          <div class="sheet-zoom" :style="{ zoom }">
-            <div class="sheet" @click.self="deselectBlock">
-              <!-- eslint-disable vue/no-v-html -- reviewed, see the nosemgrep reason below -->
-              <!-- nosemgrep: javascript.vue.security.audit.xss.templates.avoid-v-html.avoid-v-html -- scoped template CSS (scopeCss strips @import and remote url(); styleElement keeps it inside the style element) -->
-              <div v-html="previewStyleTag"></div>
-              <!-- eslint-enable vue/no-v-html -->
-              <div class="invoice-box" :style="previewMarginStyle" @click.self="deselectBlock">
-                <div
-                  v-for="row in previewRows"
-                  :key="row.items[0].item.block.id"
-                  class="preview-row"
-                  :class="{ half: row.half }"
-                >
-                <div
-                  v-for="{ item, index } in row.items"
-                  :key="item.block.id"
-                  class="preview-block-wrapper"
-                  :class="{
-                    selected: selectedBlockId === item.block.id,
-                    'has-issue': issueBlockIds.has(item.block.id),
-                    'drop-before': dropIndex === index,
-                    'drop-after': dropIndex === index + 1 && index === renderedBlocks.length - 1,
-                    'empty-render': !item.html.trim()
-                  }"
-                  :data-index="index"
-                  draggable="true"
-                  @click.stop="selectBlockById(item.block.id)"
-                  @dragstart="onBlockDragStart($event, index)"
-                  @dragend="dropIndex = null"
-                >
-                  <div class="block-label">{{ item.name }}</div>
-                  <div v-if="selectedBlockId === item.block.id" class="block-actions" @click.stop>
-                    <button type="button" :disabled="index === 0" :title="$t('editor.upHint')" :aria-label="$t('editor.up')" @click="moveBlockTo(index, index - 1)">↑</button>
-                    <button type="button" :disabled="index === renderedBlocks.length - 1" :title="$t('editor.downHint')" :aria-label="$t('editor.down')" @click="moveBlockTo(index, index + 1)">↓</button>
-                    <button type="button" :title="$t('editor.duplicateHint')" :aria-label="$t('editor.duplicate')" @click="duplicateSelected">⧉</button>
-                    <button type="button" :title="$t('editor.removeHint')" :aria-label="$t('editor.remove')" @click="removeBlock(item.block.id)">✕</button>
-                  </div>
-                  <!-- eslint-disable vue/no-v-html -- reviewed, see the nosemgrep reason below -->
-                  <!-- nosemgrep: javascript.vue.security.audit.xss.templates.avoid-v-html.avoid-v-html -- block HTML built from escapeBlockData() output; ctx values are escaped in render() -->
-                  <div class="preview-block" v-html="item.html || emptyBlockHtml(item.block)"></div>
-                  <!-- eslint-enable vue/no-v-html -->
-                </div>
-                <div v-if="row.half && row.items.length === 1" class="half-filler"></div>
-                </div>
-
-                <div v-if="form.blocks.length === 0" class="empty-preview">
-                  <p>{{ $t('editor.empty') }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Problems: errors block saving, warnings are hints -->
-        <div v-if="allIssues.length" class="issues-bar" role="status">
-          <button
-            v-for="(issue, i) in allIssues"
-            :key="i"
-            type="button"
-            class="issue"
-            :class="issue.level"
-            @click="issue.blockId && selectBlockById(issue.blockId)"
-          >
-            <span class="issue-icon">{{ issue.level === 'error' ? '⛔' : '⚠' }}</span>{{ issue.message }}
-          </button>
-        </div>
-      </main>
+      <TemplateCanvas
+        ref="canvas"
+        v-model:tools-open="toolsOpen"
+        v-model:preview-mode="previewMode"
+        :rows="previewRows"
+        :style-tag="previewStyleTag"
+        :margin-style="previewMarginStyle"
+        :selected-block-id="selectedBlockId"
+        :issue-block-ids="issueBlockIds"
+        :issues="allIssues"
+        :block-count="form.blocks.length"
+        :has-live-data="!!liveData"
+        :has-owner="!!owner"
+        @select="selectBlockById"
+        @deselect="deselectBlock"
+        @move="moveBlockTo"
+        @duplicate="duplicateSelected"
+        @remove="removeBlock"
+        @add="addBlockAt"
+      />
 
       <!-- Right: settings of the selected block -->
       <BlockConfigPanel
@@ -247,43 +166,9 @@
     </div>
 
     <!-- Exact PDF preview -->
-    <div v-if="pdfUrl" class="pdf-preview-modal" role="dialog" aria-modal="true" :aria-label="$t('editor.pdfPreview')" @click.self="closePdfPreview">
-      <div class="pdf-preview-content">
-        <div class="pdf-preview-header">
-          <span class="pdf-preview-title">{{ pdfIsSample ? $t('editor.pdfTitleSample') : $t('editor.pdfTitleLive') }}</span>
-          <span class="pdf-actions">
-            <!-- Fallback for webviews without a built-in PDF viewer -->
-            <a class="btn btn-outline" :href="pdfUrl" :download="$t('editor.pdfFile')">{{ $t('editor.download') }}</a>
-            <button type="button" class="btn btn-secondary" @click="closePdfPreview">{{ $t('common.close') }}</button>
-          </span>
-        </div>
-        <iframe :src="pdfFrameSrc" :title="$t('editor.pdfPreview')" class="pdf-frame"></iframe>
-      </div>
-    </div>
+    <PdfPreviewDialog v-if="pdfUrl" :url="pdfUrl" :sample="pdfIsSample" @close="closePdfPreview" />
 
-    <!-- Notifications -->
-    <div class="toasts" aria-live="polite">
-      <div v-for="toast in toasts" :key="toast.id" class="toast" :class="toast.type">{{ toast.message }}</div>
-    </div>
-
-    <div
-      v-if="guard.showConfirm.value"
-      ref="confirmDialog"
-      class="unsaved-changes-dialog"
-      tabindex="-1"
-      @click.self="guard.resolve('cancel')"
-      @keydown.esc.stop="guard.resolve('cancel')"
-    >
-      <div class="dialog-content" role="dialog" aria-modal="true" aria-labelledby="unsaved-changes-title">
-        <h3 id="unsaved-changes-title">{{ $t('editor.unsavedTitle') }}</h3>
-        <p>{{ $t('editor.unsavedText') }}</p>
-        <div class="dialog-actions">
-          <button type="button" class="btn btn-secondary" @click="guard.resolve('cancel')">{{ $t('common.cancel') }}</button>
-          <button type="button" class="btn btn-danger" @click="guard.resolve('discard')">{{ $t('editor.discard') }}</button>
-          <button type="button" class="btn btn-primary" :disabled="!canSave" @click="guard.resolve('save')">{{ $t('common.save') }}</button>
-        </div>
-      </div>
-    </div>
+    <UnsavedChangesDialog v-if="guard.showConfirm.value" :can-save="canSave" @resolve="guard.resolve" />
   </div>
 </template>
 
@@ -292,12 +177,15 @@ import { inputValue } from '../../utils/dom.ts'
 import { markRaw } from 'vue'
 import BlockLibrary from './BlockLibrary.vue'
 import BlockConfigPanel from './BlockConfigPanel.vue'
-import BlockOutline, { MOVE_TYPE } from './BlockOutline.vue'
+import BlockOutline from './BlockOutline.vue'
 import DesignPanel from './DesignPanel.vue'
+import PdfPreviewDialog from './PdfPreviewDialog.vue'
+import UnsavedChangesDialog from './UnsavedChangesDialog.vue'
+import TemplateCanvas from './TemplateCanvas.vue'
+import { showToast } from '../../composables/useToast.ts'
 import ownerService from '../../services/api/ownerService.js'
 import templateAPI from '../../services/api/templateService.js'
 import { BLOCK_TYPES, getBlockByType, blockDisplayName, documentTitle } from '../../utils/template/blockRegistry.ts'
-import { escapeHtml } from '../../utils/sanitize.ts'
 import {
   createBlock, createDefaultBlocks, normalizeBlocks, serializeBlocks, moveBlock, duplicateBlock, clone,
   layoutRows, composePageHtml
@@ -314,9 +202,6 @@ import { useHistory } from '../../composables/useHistory.ts'
 
 /** Selector the preview CSS is confined to (see scopeCss). */
 const PREVIEW_SCOPE = '.template-editor .invoice-box'
-
-/** Width of an A4 page in CSS pixels (210 mm at 96 dpi). */
-const A4_WIDTH_PX = 793.7
 
 /**
  * Block-based template editor.
@@ -345,7 +230,7 @@ const A4_WIDTH_PX = 793.7
  */
 export default {
   name: 'TemplateEditor',
-  components: { BlockLibrary, BlockConfigPanel, BlockOutline, DesignPanel },
+  components: { BlockLibrary, BlockConfigPanel, BlockOutline, DesignPanel, PdfPreviewDialog, UnsavedChangesDialog, TemplateCanvas },
   props: {
     template: { type: Object, default: () => null },
     liveData: { type: Object, default: null }
@@ -353,8 +238,6 @@ export default {
   emits: ['save', 'cancel'],
   data() {
     return {
-      // watches the preview's width for the zoom (not shown)
-      resizeObserver: null,
       form: {
         name: '',
         documentTypeId: INVOICE,
@@ -371,16 +254,11 @@ export default {
       sidebarTab: 'design',
       toolsOpen: false,
       mobileWorkspace: 'preview',
-      previewMode: 'live',
+      previewMode: /** @type {'live' | 'sample'} */ ('live'),
       owner: null,
-      zoom: 0.7,
-      /** 'fit' follows the preview width (panel opened, window resized) until the user zooms. */
-      zoomMode: 'fit',
-      dropIndex: null,
       pdfUrl: null,
       pdfIsSample: true,
       pdfLoading: false,
-      toasts: [],
       guard: null,
       history: null
     }
@@ -421,8 +299,8 @@ export default {
     },
     allIssues() {
       return [
-        ...this.validation.errors.map(i => ({ ...i, level: 'error' })),
-        ...this.validation.warnings.map(i => ({ ...i, level: 'warning' }))
+        ...this.validation.errors.map(i => ({ ...i, level: /** @type {'error'} */ ('error') })),
+        ...this.validation.warnings.map(i => ({ ...i, level: /** @type {'warning'} */ ('warning') }))
       ]
     },
     issueBlockIds() {
@@ -468,10 +346,6 @@ export default {
     previewMarginStyle() {
       const m = this.form
       return { padding: `${m.marginTopMm}mm ${m.marginRightMm}mm ${m.marginBottomMm}mm ${m.marginLeftMm}mm` }
-    },
-    /** Ask built-in PDF viewers to fit the complete PDF page inside the frame. */
-    pdfFrameSrc() {
-      return this.pdfUrl ? `${this.pdfUrl}#view=Fit` : ''
     }
   },
 
@@ -481,9 +355,6 @@ export default {
       handler() {
         this.history.record(this.form)
       }
-    },
-    'guard.showConfirm.value'(open) {
-      if (open) this.$nextTick(() => /** @type {HTMLElement | undefined} */ (this.$refs.confirmDialog)?.focus())
     }
   },
 
@@ -495,19 +366,11 @@ export default {
 
   async mounted() {
     window.addEventListener('keydown', this.onWindowKeydown)
-    if (typeof ResizeObserver !== 'undefined' && this.$refs.previewContainer) {
-      this.resizeObserver = new ResizeObserver(() => {
-        if (this.zoomMode === 'fit') this.fitZoom()
-      })
-      this.resizeObserver.observe(/** @type {HTMLElement} */ (this.$refs.previewContainer))
-    }
-    this.$nextTick(this.fitZoom)
     await this.loadOwner()
   },
 
   beforeUnmount() {
     window.removeEventListener('keydown', this.onWindowKeydown)
-    if (this.resizeObserver) this.resizeObserver.disconnect()
     this.closePdfPreview()
   },
 
@@ -566,11 +429,6 @@ export default {
       return renderBlockPreview(block, this.previewContext)
     },
 
-    /** Placeholder for blocks that render nothing (e.g. notes without text). */
-    emptyBlockHtml(block) {
-      return `<div class="empty-block-hint">${escapeHtml(this.$t('editor.emptyBlock', { name: blockDisplayName(block) }))}</div>`
-    },
-
     // --- block operations -------------------------------------------------
 
     setBlocks(blocks) {
@@ -602,7 +460,9 @@ export default {
     setMobileWorkspace(workspace) {
       if (workspace === 'settings' && !this.selectedBlock) return
       this.mobileWorkspace = workspace
-      if (workspace === 'preview') this.$nextTick(this.fitZoom)
+      if (workspace === 'preview') {
+        this.$nextTick(() => /** @type {{ fitZoom: () => void } | undefined} */ (this.$refs.canvas)?.fitZoom())
+      }
     },
 
     /**
@@ -732,82 +592,14 @@ export default {
       }
     },
 
-    // --- drag and drop in the preview ---------------------------------------
-
-    onBlockDragStart(event, index) {
-      event.dataTransfer.effectAllowed = 'move'
-      event.dataTransfer.setData(MOVE_TYPE, String(index))
-      event.dataTransfer.setData('text/plain', blockDisplayName(this.form.blocks[index]))
-    },
-
-    /** Drop position from the pointer: before the block under it, or after the last one. */
-    dropIndexFromEvent(event) {
-      const wrappers = Array.from(/** @type {HTMLElement} */ (this.$refs.previewContainer).querySelectorAll('.preview-block-wrapper'))
-      for (const [i, el] of wrappers.entries()) {
-        const rect = el.getBoundingClientRect()
-        if (event.clientY < rect.top + rect.height / 2) return i
-      }
-      return wrappers.length
-    },
-
-    onSheetDragOver(event) {
-      const types = Array.from(event.dataTransfer.types || [])
-      event.dataTransfer.dropEffect = types.includes(MOVE_TYPE) ? 'move' : 'copy'
-      this.dropIndex = this.dropIndexFromEvent(event)
-    },
-
-    onSheetDragLeave(event) {
-      // dragleave also fires when entering a child; only reset when leaving the container.
-      if (!/** @type {HTMLElement} */ (this.$refs.previewContainer).contains(event.relatedTarget)) this.dropIndex = null
-    },
-
-    onSheetDrop(event) {
-      const index = this.dropIndex ?? this.form.blocks.length
-      this.dropIndex = null
-      const moved = event.dataTransfer.getData(MOVE_TYPE)
-      if (moved !== '') {
-        const from = Number(moved)
-        this.moveBlockTo(from, from < index ? index - 1 : index)
-        return
-      }
-      const raw = event.dataTransfer.getData('block-type')
-      if (!raw) return
-      try {
-        this.addBlockAt(JSON.parse(raw).type, index)
-      } catch (e) {
-        console.error('Failed to parse dropped block:', e)
-      }
-    },
-
-    // --- zoom -----------------------------------------------------------------
-
-    zoomBy(delta) {
-      this.zoomMode = 'manual'
-      this.zoom = Math.round(Math.min(1.5, Math.max(0.3, this.zoom + delta)) * 10) / 10
-    },
-
-    /** Fits the page to the preview width (at most 100 %) and keeps following it. */
-    fitZoom() {
-      this.zoomMode = 'fit'
-      const container = /** @type {HTMLElement | undefined} */ (this.$refs.previewContainer)
-      const styles = container ? window.getComputedStyle(container) : null
-      const horizontalPadding = styles
-        ? (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0)
-        : 48
-      const width = container ? container.clientWidth - horizontalPadding : 0
-      if (width > 0) this.zoom = Math.round(Math.min(1, Math.max(0.3, width / A4_WIDTH_PX)) * 100) / 100
-    },
-
     // --- notifications ----------------------------------------------------------
 
     /**
-     * Shows a short message.
-     * @param {{type: string, message: string}} toast
+     * Shows a short message through the app's toasts (`showToast`); a warning shows as a notice.
+     * @param {{type?: string, message: string}} toast
      */
     notify({ type = 'info', message }) {
-      const id = Date.now() + Math.random()
-      this.toasts.push({ id, type, message })
-      setTimeout(() => { this.toasts = this.toasts.filter(t => t.id !== id) }, type === 'error' ? 7000 : 4000)
+      showToast(message, { kind: type === 'error' ? 'error' : 'info' })
     },
 
     // --- PDF preview -----------------------------------------------------------
@@ -990,9 +782,7 @@ export default {
   background: var(--color-border);
 }
 
-.editor-header .btn,
-.pdf-preview-header .btn,
-.unsaved-changes-dialog .btn {
+.editor-header .btn {
   padding: 8px 16px;
   white-space: nowrap;
 }
@@ -1017,14 +807,6 @@ export default {
   background: var(--color-surface-muted);
 }
 
-.btn-text {
-  border: none;
-  background: none;
-  color: var(--color-primary);
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px 6px;
-}
 
 /* body */
 .editor-body {
@@ -1104,455 +886,6 @@ export default {
   border-radius: 6px;
 }
 
-/* preview */
-.preview-pane {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-border);
-}
-
-.preview-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.preview-context {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.toolbar-toggle {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  background: var(--color-surface);
-  color: var(--color-text-strong);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.toolbar-toggle:hover {
-  background: var(--color-surface-subtle);
-}
-
-.preview-label {
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.segmented {
-  display: inline-flex;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.segmented button {
-  padding: 5px 12px;
-  border: none;
-  border-right: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  font-size: 12px;
-  cursor: pointer;
-  color: var(--color-text-strong);
-}
-
-.segmented button:last-child {
-  border-right: none;
-}
-
-.segmented button.active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
-  font-weight: 600;
-}
-
-.zoom-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.zoom-controls .btn-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.zoom-level {
-  min-width: 42px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.preview-container {
-  flex: 1;
-  overflow: auto;
-  padding: 24px;
-  transition: background 0.2s;
-}
-
-.preview-container.drag-over {
-  background: var(--color-primary-tint);
-}
-
-.sheet-zoom {
-  width: fit-content;
-  margin: 0 auto;
-}
-
-.sheet {
-  width: 210mm;
-  min-height: 297mm;
-  text-align: left;
-  background: var(--color-paper);
-  box-shadow: var(--shadow-lg);
-  /* page-break guide every A4 page */
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(297mm - 1px),
-    var(--color-danger-border) calc(297mm - 1px),
-    var(--color-danger-border) 297mm
-  );
-}
-
-.invoice-box {
-  min-height: 297mm;
-  box-sizing: border-box;
-}
-
-.preview-row.half {
-  display: flex;
-  gap: 24px;
-}
-
-.preview-row.half > * {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.preview-block-wrapper {
-  position: relative;
-  border: 1px dashed transparent;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.preview-block-wrapper:hover {
-  border-color: var(--color-primary-border);
-}
-
-.preview-block-wrapper.selected {
-  border: 1px solid var(--color-primary);
-  box-shadow: var(--shadow-focus);
-}
-
-.preview-block-wrapper.has-issue {
-  border-color: var(--color-warning);
-}
-
-.preview-block-wrapper.drop-before::before,
-.preview-block-wrapper.drop-after::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-primary);
-  z-index: 5;
-}
-
-.preview-block-wrapper.drop-before::before {
-  top: -4px;
-}
-
-.preview-block-wrapper.drop-after::after {
-  bottom: -4px;
-}
-
-.block-label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform: translateY(-100%);
-  padding: 1px 6px;
-  border-radius: 3px 3px 0 0;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font: 600 10px/1.6 system-ui, sans-serif;
-  display: none;
-  z-index: 6;
-  pointer-events: none;
-}
-
-.preview-block-wrapper:hover .block-label,
-.preview-block-wrapper.selected .block-label {
-  display: block;
-}
-
-.preview-block-wrapper:hover:not(.selected) .block-label {
-  background: var(--color-primary-border);
-}
-
-.block-actions {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  gap: 3px;
-  z-index: 7;
-}
-
-.block-actions button {
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 5px;
-  background: var(--color-surface);
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--color-text-strong);
-  box-shadow: var(--shadow-sm);
-}
-
-.block-actions button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.block-actions button:hover:not(:disabled) {
-  background: var(--color-surface-muted);
-}
-
-.preview-block {
-  min-height: 16px;
-}
-
-.preview-block :deep(.empty-block-hint) {
-  padding: 8px;
-  font: italic 12px system-ui, sans-serif;
-  color: var(--color-text-subtle);
-  border: 1px dashed var(--color-border);
-  border-radius: 4px;
-  margin: 6px 0;
-}
-
-.empty-preview {
-  min-height: 200px;
-  border: 2px dashed var(--color-border-strong);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 40px;
-  color: var(--color-text-muted);
-  font: 14px system-ui, sans-serif;
-}
-
-/* issues */
-.issues-bar {
-  max-height: 110px;
-  overflow-y: auto;
-  padding: 6px 12px;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.issue {
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  border: none;
-  background: none;
-  text-align: left;
-  font-size: 12px;
-  padding: 3px 4px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.issue:hover {
-  background: var(--color-surface-subtle);
-}
-
-.issue.error {
-  color: var(--color-danger-hover);
-}
-
-.issue.warning {
-  color: var(--color-warning-text);
-}
-
-.issue-icon {
-  flex-shrink: 0;
-}
-
-/* PDF preview */
-.pdf-preview-modal {
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  padding: clamp(12px, 2.4vw, 32px);
-  background: var(--color-backdrop-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1050;
-}
-
-.pdf-preview-content {
-  width: min(1480px, 100%);
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  background: var(--color-surface);
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.pdf-preview-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 13px;
-  color: var(--color-text-strong);
-}
-
-.pdf-preview-title {
-  min-width: 0;
-}
-
-.pdf-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.pdf-actions a {
-  text-decoration: none;
-}
-
-.pdf-frame {
-  flex: 1;
-  border: none;
-  width: 100%;
-  min-height: 0;
-}
-
-@media (max-width: 600px) {
-  .pdf-preview-modal {
-    padding: 12px;
-  }
-
-  .pdf-preview-content {
-    width: min(100%, 520px);
-    height: min(78dvh, 680px);
-    max-height: calc(100dvh - 24px);
-    border-radius: 10px;
-  }
-
-  .pdf-preview-header {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  .pdf-actions {
-    justify-content: flex-end;
-  }
-}
-
-/* toasts */
-.toasts {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 1060;
-  pointer-events: none;
-}
-
-.toast {
-  padding: 10px 16px;
-  border-radius: 6px;
-  background: var(--color-text);
-  color: var(--color-on-primary);
-  font-size: 13px;
-  box-shadow: var(--shadow-lg);
-  max-width: 520px;
-}
-
-.toast.error {
-  background: var(--color-danger-hover);
-}
-
-.toast.warning {
-  background: var(--color-warning-text);
-}
-
-/* unsaved changes */
-.unsaved-changes-dialog {
-  position: fixed;
-  inset: 0;
-  background: var(--color-backdrop-dark);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1100;
-  outline: none;
-}
-
-.unsaved-changes-dialog .dialog-content {
-  background: var(--color-surface);
-  border-radius: 8px;
-  box-shadow: var(--shadow-xl);
-  padding: 24px;
-  max-width: 440px;
-  width: 90%;
-}
-
-.unsaved-changes-dialog h3 {
-  margin: 0 0 12px;
-  font-size: 1.15rem;
-}
-
-.unsaved-changes-dialog p {
-  margin: 0 0 20px;
-  color: var(--color-text-strong);
-  line-height: 1.5;
-}
-
-.unsaved-changes-dialog .dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 .mobile-workspace-tabs {
   display: none;
 }
@@ -1617,7 +950,7 @@ export default {
     border-bottom: none;
   }
 
-  .preview-pane {
+  .editor-body .preview-pane {
     display: none;
     flex: 1;
     min-height: 0;
@@ -1645,44 +978,6 @@ export default {
     display: none;
   }
 
-  .preview-toolbar {
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 7px 10px;
-  }
-
-  .preview-context {
-    flex: 1 1 100%;
-    justify-content: space-between;
-  }
-
-  .toolbar-toggle {
-    display: none;
-  }
-
-  .preview-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .zoom-controls {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .preview-container {
-    padding: 12px;
-  }
-
-  .issues-bar {
-    max-height: 88px;
-  }
-
-  .block-actions button {
-    width: 32px;
-    height: 32px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -1727,31 +1022,6 @@ export default {
   .header-actions .btn-primary {
     padding: 8px 10px;
     font-size: 12px;
-  }
-
-  .preview-toolbar {
-    padding: 6px 8px;
-  }
-
-  .segmented button {
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-
-  .preview-container {
-    padding: 8px;
-  }
-
-  .unsaved-changes-dialog .dialog-content {
-    padding: 18px;
-  }
-
-  .unsaved-changes-dialog .dialog-actions {
-    flex-wrap: wrap;
-  }
-
-  .unsaved-changes-dialog .dialog-actions button {
-    flex: 1 1 auto;
   }
 }
 </style>
