@@ -43,6 +43,12 @@ public class DocumentHistoryRepository extends BaseRepository {
   /** The document was sent to the customer by mail (recipients, subject, account, attachments). */
   public static final String ACTION_MAIL_SENT = "MAIL_SENT";
 
+  /** On an invoice: a payment reminder or dunning letter was created for it (#70). */
+  public static final String ACTION_DUNNING_CREATED = "DUNNING_CREATED";
+
+  /** On an invoice: one of its dunning letters was sent by mail (#70). */
+  public static final String ACTION_DUNNING_SENT = "DUNNING_SENT";
+
   /**
    * The document came from a company export (#76): its number, state and earlier history were made
    * by another installation; this entry says so (source version and export time in the notes).
@@ -90,6 +96,29 @@ public class DocumentHistoryRepository extends BaseRepository {
                 .param("invoiceId", invoiceId)
                 .param("action", action)
                 .param("notes", emptyToNull(notes))
+                .update());
+  }
+
+  /**
+   * Records that a document was sent by mail: {@link #ACTION_MAIL_SENT} on the document and, when
+   * it is a dunning letter, {@link #ACTION_DUNNING_SENT} with the same details on the invoice it
+   * reminds of, so the invoice's history shows every reminder that went out (#70).
+   *
+   * @param documentId the sent document
+   * @param notes recipients, subject, account and attachments
+   */
+  public void logDispatch(int documentId, String notes) {
+    log(documentId, ACTION_MAIL_SENT, notes);
+    run(
+        "log dunning dispatch",
+        () ->
+            jdbc.sql(
+                    "INSERT INTO document_history (invoice_id, action, notes)"
+                        + " SELECT dunned_invoice_id, :action, :notes FROM invoice"
+                        + " WHERE id = :id AND dunned_invoice_id IS NOT NULL")
+                .param("action", ACTION_DUNNING_SENT)
+                .param("notes", emptyToNull(notes))
+                .param("id", documentId)
                 .update());
   }
 

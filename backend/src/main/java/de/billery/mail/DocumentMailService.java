@@ -5,6 +5,7 @@ import de.billery.api.error.ErrorCode;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.MailAccount;
+import de.billery.document.DocumentFileNames;
 import de.billery.document.DocumentNotFoundException;
 import de.billery.document.DocumentPdfService;
 import de.billery.document.DocumentStateException;
@@ -62,6 +63,7 @@ public class DocumentMailService {
   private final InvoiceLifecycleService lifecycle;
   private final DocumentHistoryRepository history;
   private final DocumentStrategyRegistry registry;
+  private final DocumentFileNames fileNames;
   private final CompanyMailSender sender;
   private final CustomerMailLimit limit;
   private final MailMetrics metrics;
@@ -168,7 +170,8 @@ public class DocumentMailService {
    * @param eInvoices the optional XRechnung
    * @param lifecycle issues an invoice draft
    * @param history records the dispatch
-   * @param registry the status transitions of offers and cost calculations, the document names
+   * @param registry the status transitions of offers and cost calculations
+   * @param fileNames the attachment names
    * @param sender delivers through the company's account
    * @param limit the company's daily limit
    * @param metrics counts dispatches that went out but could not be recorded
@@ -185,6 +188,7 @@ public class DocumentMailService {
       InvoiceLifecycleService lifecycle,
       DocumentHistoryRepository history,
       DocumentStrategyRegistry registry,
+      DocumentFileNames fileNames,
       CompanyMailSender sender,
       CustomerMailLimit limit,
       MailMetrics metrics,
@@ -199,6 +203,7 @@ public class DocumentMailService {
     this.lifecycle = lifecycle;
     this.history = history;
     this.registry = registry;
+    this.fileNames = fileNames;
     this.sender = sender;
     this.limit = limit;
     this.metrics = metrics;
@@ -214,8 +219,7 @@ public class DocumentMailService {
    */
   public Draft draft(int id) {
     Invoice invoice = require(id);
-    MailTemplateService.Template template =
-        templates.template(MailTemplateService.Kind.forDocumentType(invoice.getDocumentTypeId()));
+    MailTemplateService.Template template = templates.templateFor(invoice);
     Customer customer = customers.findById(invoice.getCustomerId());
     boolean needsIssue = isInvoiceDraft(invoice);
     boolean bookkeeping = DocumentType.isBookkeepingRecord(invoice.getDocumentTypeId());
@@ -230,7 +234,7 @@ public class DocumentMailService {
                         a.id(), a.name(), a.fromAddress(), a.fromName(), a.isDefault()))
             .toList(),
         needsIssue,
-        pdfName(invoice),
+        fileNames.pdf(invoice),
         bookkeeping,
         bookkeeping ? eInvoices.check(id) : List.of());
   }
@@ -342,7 +346,7 @@ public class DocumentMailService {
     message.setText(generator.resolvePlainText(content.text(), invoice));
     try {
       message.addAttachment(
-          new MailAttachment(pdfName(invoice), pdfs.pdf(invoice), "application/pdf"));
+          new MailAttachment(fileNames.pdf(invoice), pdfs.pdf(invoice), "application/pdf"));
     } catch (RuntimeException e) {
       throw e;
     } catch (Exception e) {
@@ -351,7 +355,7 @@ public class DocumentMailService {
     if (request.wantsXRechnung()) {
       message.addAttachment(
           new MailAttachment(
-              xmlName(invoice),
+              DocumentFileNames.xml(invoice),
               eInvoices.xrechnung(invoice.getId()).getBytes(StandardCharsets.UTF_8),
               "application/xml"));
     }
@@ -379,7 +383,7 @@ public class DocumentMailService {
     if (!message.getBcc().isEmpty()) {
       notes.append("; Kopie an den Absender");
     }
-    history.log(invoice.getId(), DocumentHistoryRepository.ACTION_MAIL_SENT, notes.toString());
+    history.logDispatch(invoice.getId(), notes.toString());
 
     boolean quote =
         invoice.getDocumentTypeId() == DocumentType.OFFER
@@ -456,21 +460,6 @@ public class DocumentMailService {
   private static boolean isInvoiceDraft(Invoice invoice) {
     return DocumentType.isInvoice(invoice.getDocumentTypeId())
         && invoice.getDocumentStatusId() == DocumentStatus.DRAFT;
-  }
-
-  private String pdfName(Invoice invoice) {
-    return registry.getStrategy(invoice.getDocumentTypeId()).getDisplayName()
-        + "_"
-        + safe(invoice.getFormattedInvoiceNumber())
-        + ".pdf";
-  }
-
-  private static String xmlName(Invoice invoice) {
-    return "XRechnung_" + safe(invoice.getFormattedInvoiceNumber()) + ".xml";
-  }
-
-  private static String safe(String number) {
-    return (number == null ? "" : number).replaceAll("[^A-Za-z0-9._-]", "_");
   }
 
   private Invoice require(int id) {

@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Data & export",
-        "description": "GoBD export for tax audits and your tax adviser"
+        "description": "Data export for tax audits and your tax adviser"
       },
       "backup": {
         "title": "Backup",
@@ -224,7 +224,7 @@
       },
       "invoice": {
         "title": "Putting an invoice together",
-        "description": "Choose the customer, add lines from the catalog, save: the invoice is a draft. It gets its sequential number only when it is issued and cannot be changed after that (GoBD)."
+        "description": "Choose the customer, add lines from the catalog, save: the invoice is a draft. It gets its sequential number only when it is issued and cannot be changed after that."
       },
       "offer": {
         "title": "From the offer to the invoice",
@@ -319,7 +319,7 @@
     },
     "cleanup": {
       "heading": "Remove practice data?",
-      "hint": "Permanently deletes the selected records from the database (not just cancelled). Issued invoices remain protected under GoBD.",
+      "hint": "Permanently deletes the selected records from the database (not just cancelled).",
       "offerAndInvoice": "Offer & invoice draft",
       "invoiceOnly": "Invoice draft",
       "offerOnly": "Offer",
@@ -631,7 +631,7 @@
     "incomplete": "The export arrived incomplete (the connection broke off or the export is too large). Please try again, choose a shorter period or export without the document files.",
     "failed": "The export failed: {reason}",
     "exportToFolder": "Export to a folder …",
-    "chooseFolder": "Choose a folder for the GoBD export",
+    "chooseFolder": "Choose a folder for the data export",
     "saved": "Saved: {path}"
   },
   "team": {
@@ -664,9 +664,9 @@
       "ROLE_CHANGED": "Role changed",
       "MEMBER_REMOVED": "Member removed",
       "MEMBER_LEFT": "Left the company",
-      "GOBD_EXPORT_REQUESTED": "GoBD export requested",
-      "GOBD_EXPORT_REFUSED": "GoBD export refused",
-      "GOBD_EXPORTED": "GoBD export",
+      "GOBD_EXPORT_REQUESTED": "Data export requested",
+      "GOBD_EXPORT_REFUSED": "Data export refused",
+      "GOBD_EXPORTED": "Data export created",
       "LEGAL_ACCEPTED": "Terms and data processing agreement accepted",
       "LEGAL_NOTIFIED": "Told about new contract documents",
       "COMPANY_EXPORT_REQUESTED": "Company export requested",
@@ -759,7 +759,10 @@
       "invoice": "Invoice",
       "credit_note": "Cancellation invoice",
       "offer": "Offer",
-      "cost_calculation": "Cost estimate"
+      "cost_calculation": "Cost estimate",
+      "reminder": "Payment reminder",
+      "dunning_1": "1st dunning letter",
+      "dunning_2": "2nd dunning letter"
     },
     "subject": "Subject",
     "text": "Text",
@@ -889,6 +892,15 @@
       "list": "Cancellation invoices",
       "empty": "No cancellation invoices yet",
       "emptyArchived": "No archived cancellation invoices"
+    },
+    "dunning": {
+      "label": "Reminder",
+      "plural": "Reminders",
+      "new": "New reminder",
+      "edit": "Edit reminder",
+      "list": "Reminders",
+      "empty": "No reminders yet.",
+      "emptyArchived": "No archived reminders."
     }
   },
   "status": {
@@ -908,7 +920,8 @@
     "all": "All statuses",
     "open": "Open (sent or partly paid)",
     "overdue": "Overdue",
-    "expired": "Expired"
+    "expired": "Expired",
+    "dunningDue": "Reminder due"
   },
   "convert": {
     "invoiceDate": "Invoice date:",
@@ -1056,6 +1069,8 @@
       "PAYMENT_REVERSED": "Payment reversed",
       "CANCELLED": "Cancelled",
       "MAIL_SENT": "Sent by email",
+      "DUNNING_CREATED": "Reminder created",
+      "DUNNING_SENT": "Reminder sent",
       "IMPORTED": "Taken over from a company export"
     }
   },
@@ -1353,7 +1368,15 @@
       "bank_name": "Bank",
       "iban": "IBAN",
       "bic": "BIC",
-      "verwendungszweck": "Payment reference"
+      "verwendungszweck": "Payment reference",
+      "mahnstufe": "Dunning stage",
+      "offener_betrag": "Open amount",
+      "mahngebuehr": "Dunning fee",
+      "bisherige_mahngebuehren": "Earlier dunning fees",
+      "mahnbetrag": "Amount due (open + all fees)",
+      "bezug_rechnungsnummer": "Dunned invoice number",
+      "bezug_rechnungsdatum": "Date of the dunned invoice",
+      "bezug_faelligkeitsdatum": "Original due date"
     },
     "chips": {
       "firma": "Company name",
@@ -1373,7 +1396,8 @@
       "Client": "Customer",
       "Invoice": "Document",
       "Totals": "Amounts",
-      "Payment": "Payment"
+      "Payment": "Payment",
+      "Dunning": "Reminder"
     },
     "insert": "Insert a placeholder",
     "searchPlaceholder": "Search, e.g. customer, date …",
@@ -1647,7 +1671,7 @@
       "dateMissing": "Please enter an invoice date.",
       "exemptionReasonMissing": "Please enter the reason for the tax exemption (e.g. \"gemäß § 4 Nr. 14 UStG\", printed on the invoice).",
       "issueNotDraft": "Only invoice drafts can be issued.",
-      "issuedLocked": "Issued invoices cannot be changed any more (GoBD). Please cancel and create a corrected invoice.",
+      "issuedLocked": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice.",
       "layoutLocked": "The layout of an issued invoice cannot be changed any more.",
       "noItems": "An invoice without line items cannot be issued.",
       "reverseChargeTaxId": "For reverse charge (§ 13b UStG) the customer needs a VAT ID or tax number.",
@@ -1789,6 +1813,20 @@
       "inUse": "Documents of another type already carry the prefix “{prefix}”; a number could be given twice.",
       "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _."
     },
+    "dunning": {
+      "daysInvalid": "The payment period must be 1 to {max} days.",
+      "dueDateInvalid": "The new payment deadline must be after today.",
+      "feeInvalid": "The dunning fee must be between 0 and {max} and have at most two decimals.",
+      "immutable": "A dunning letter cannot be changed once it is created.",
+      "notClonable": "Dunning letters cannot be duplicated.",
+      "notOverdue": "Only open, overdue invoices can be dunned.",
+      "nothingOpen": "Nothing is left open on this invoice.",
+      "onlyFromInvoice": "Dunning letters are only created from an overdue invoice.",
+      "requestMissing": "Please give the dunning stage and the payment deadline.",
+      "stageInvalid": "Unknown dunning stage.",
+      "stageNotHigher": "This invoice already has the stage “{stage}”; choose a higher stage.",
+      "textTooLong": "The text may have at most {max} characters."
+    },
     "companyImport": {
       "damaged": "The company export is damaged or incomplete ({detail}).",
       "notAnExport": "The file is not a Billery company export.",
@@ -1895,7 +1933,7 @@
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",
-        "a": "Under Settings → Data & export you create a GoBD export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
+        "a": "Under Settings → Data & export you create a data export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
       },
       "backup": {
         "q": "How do I back up my data?",
@@ -1908,7 +1946,38 @@
     },
     "links": {
       "docs": "Billery documentation (GitHub)",
-      "procedure": "Template for your procedure documentation (GoBD)"
+      "procedure": "Template for your procedure documentation"
+    }
+  },
+  "dunning": {
+    "title": "Reminders",
+    "stages": {
+      "0": "Payment reminder",
+      "1": "1st dunning letter",
+      "2": "2nd dunning letter"
+    },
+    "fee": "Dunning fee",
+    "dueDate": "New payment deadline",
+    "text": "Letter text",
+    "meta": "dated {date} · due by {due}",
+    "breakdown": "{open} open + {fee} fee",
+    "breakdownPrevious": "{open} open + {previous} earlier fees + {fee} fee",
+    "sentAt": "Sent on {when}",
+    "notSent": "Not sent yet",
+    "pdfFailed": "PDF download failed: {reason}",
+    "dueLink": "Reminder due",
+    "create": {
+      "open": "Create reminder",
+      "title": "Reminder for {number}",
+      "stage": "Stage",
+      "submit": "Create",
+      "frozen": "The reminder is created at once and cannot be changed afterwards. It is sent in the next step."
+    },
+    "settings": {
+      "hint": "These defaults prefill the “Create reminder” dialog. A created reminder keeps its own values.",
+      "days": "Payment period (days)",
+      "mailHint": "The mail texts per stage are under",
+      "saved": "Reminder defaults saved"
     }
   },
   "companyExport": {

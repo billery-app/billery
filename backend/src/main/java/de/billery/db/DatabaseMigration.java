@@ -20,6 +20,13 @@ import java.sql.Statement;
  */
 public final class DatabaseMigration {
 
+  /**
+   * Blocks of the default dunning template "Standardmahnung" (#70). The same JSON is in {@code
+   * V7__dunning.sql} and both {@code scheme-h2.sql} files ({@code DunningTemplateSeedTest}).
+   */
+  public static final String DUNNING_TEMPLATE_BLOCKS =
+      "[{\"id\":\"seed-hdr\",\"type\":\"header\",\"order\":0,\"data\":{\"companyName\":\"{{firma}}\",\"companySlogan\":\"\",\"logoUrl\":\"\"},\"config\":{\"layout\":\"logo-left\",\"showSlogan\":true}},{\"id\":\"seed-addr-s\",\"type\":\"address\",\"order\":1,\"data\":{\"role\":\"sender\",\"name\":\"{{firma}}\",\"address\":\"{{adresse}}\",\"email\":\"{{email}}\",\"phone\":\"{{telefon}}\",\"vatId\":\"{{ust_id}}\"},\"config\":{\"showLabels\":true,\"label\":\"Absender\"}},{\"id\":\"seed-addr-r\",\"type\":\"address\",\"order\":2,\"data\":{\"role\":\"receiver\",\"name\":\"{{kunde}}\",\"address\":\"{{kunde_strasse}}, {{kunde_plz_ort}}\",\"email\":\"{{kunde_email}}\",\"phone\":\"{{kunde_telefon}}\",\"vatId\":\"\"},\"config\":{\"showLabels\":true,\"label\":\"Empfänger\"}},{\"id\":\"seed-meta\",\"type\":\"invoice-meta\",\"order\":3,\"data\":{\"invoiceTitle\":\"{{mahnstufe}}\",\"invoiceId\":\"{{rechnungsnummer}}\",\"invoiceDate\":\"{{rechnungsdatum}}\",\"dueDate\":\"{{faelligkeitsdatum}}\",\"orderNumber\":\"\"},\"config\":{\"showOrderNumber\":false,\"alignment\":\"right\"}},{\"id\":\"seed-letter\",\"type\":\"notes\",\"order\":4,\"data\":{\"content\":\"{{notizen}}\"},\"config\":{\"showTitle\":false,\"showBox\":false}},{\"id\":\"seed-amount\",\"type\":\"notes\",\"order\":5,\"data\":{\"content\":\"Offener Rechnungsbetrag: {{offener_betrag}}\\nBisherige Mahngebühren: {{bisherige_mahngebuehren}}\\nMahngebühr: {{mahngebuehr}}\\nZu zahlen: {{mahnbetrag}}\"},\"config\":{\"showTitle\":true,\"title\":\"Zahlbetrag\",\"showBox\":true}},{\"id\":\"seed-pay\",\"type\":\"payment\",\"order\":6,\"data\":{\"paymentMethod\":\"Banküberweisung\",\"bankName\":\"{{bank_name}}\",\"iban\":\"{{iban}}\",\"bic\":\"{{bic}}\",\"reference\":\"{{verwendungszweck}}\"},\"config\":{\"showBic\":true}},{\"id\":\"seed-foot\",\"type\":\"footer\",\"order\":7,\"data\":{\"text\":\"\",\"website\":\"{{website}}\",\"registrationNumber\":\"\",\"taxNumber\":\"{{ust_id}}\"},\"config\":{\"layout\":\"centered\"}}]";
+
   private DatabaseMigration() {}
 
   /**
@@ -33,6 +40,7 @@ public final class DatabaseMigration {
     addOwnerLogo();
     addRecurringPlans();
     addNumberOrder();
+    addDunning();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -73,6 +81,46 @@ public final class DatabaseMigration {
     } catch (SQLException e) {
       throw new DatabaseException("H2 migration failed: number order", e);
     }
+  }
+
+  /**
+   * Payment reminders and dunning letters (#70; PostgreSQL: {@code V7__dunning.sql}): document type
+   * 7, the dunning columns of {@code invoice} with their constraints, and the default template.
+   */
+  static void addDunning() {
+    execute(
+        "add document type 7", "MERGE INTO document_type (id, name) KEY(id) VALUES (7, 'DUNNING')");
+    execute(
+        "add invoice.dunned_invoice_id",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS dunned_invoice_id INT NULL");
+    execute(
+        "add invoice.dunning_stage",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS dunning_stage SMALLINT NULL");
+    execute(
+        "add invoice.dunning_fee",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS dunning_fee DECIMAL(10,2) NULL");
+    execute(
+        "add invoice.dunning_open_amount",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS dunning_open_amount DECIMAL(10,2) NULL");
+    execute(
+        "add fk_invoice_dunned",
+        "ALTER TABLE invoice ADD CONSTRAINT IF NOT EXISTS fk_invoice_dunned"
+            + " FOREIGN KEY (dunned_invoice_id) REFERENCES invoice(id)");
+    execute(
+        "add chk_invoice_dunning",
+        "ALTER TABLE invoice ADD CONSTRAINT IF NOT EXISTS chk_invoice_dunning CHECK"
+            + " (dunned_invoice_id IS NULL OR (dunning_stage BETWEEN 0 AND 2"
+            + " AND dunning_fee >= 0 AND dunning_open_amount IS NOT NULL))");
+    execute(
+        "add uq_invoice_dunning_stage",
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_dunning_stage"
+            + " ON invoice(dunned_invoice_id, dunning_stage)");
+    execute(
+        "add dunning template",
+        "INSERT INTO invoice_template (name, document_type_id, html_content, is_default, blocks)"
+            + " SELECT 'Standardmahnung', 7, '<!-- Dunning template -->', TRUE, '"
+            + DUNNING_TEMPLATE_BLOCKS
+            + "' WHERE NOT EXISTS (SELECT 1 FROM invoice_template WHERE document_type_id = 7)");
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

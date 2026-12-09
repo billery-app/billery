@@ -74,12 +74,7 @@
           <td>{{ formatDate(invoice.dueDate) }}</td>
           <td>{{ formatCurrency(invoice.netAmount) }}</td>
           <td>{{ formatCurrency(invoice.grossAmount) }}</td>
-          <td>
-            <span :class="['status', dt.statusClass(invoice.documentStatusId)]">
-              {{ dt.statusText(invoice.documentTypeId, invoice.documentStatusId) }}
-            </span>
-            <QuickPayButton :invoice="invoice" />
-          </td>
+          <td><DocumentStatusCell :invoice="invoice" /></td>
         </tr>
       </tbody>
     </table>
@@ -136,7 +131,7 @@ import articleAPI from '../services/api/articleService.js'
 import DocumentModal from '../components/documents/DocumentModal.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
-import QuickPayButton from '../components/documents/QuickPayButton.vue'
+import DocumentStatusCell from '../components/documents/DocumentStatusCell.vue'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { paymentChanges } from '../utils/documents/paymentEvents.ts'
 import { useDocumentType } from '../composables/useDocumentType.js'
@@ -147,7 +142,7 @@ import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDoc
 
 export default {
   name: 'InvoicesView',
-  components: { DocumentModal, DocumentViewModal, ConvertModal, QuickPayButton },
+  components: { DocumentModal, DocumentViewModal, ConvertModal, DocumentStatusCell },
   data() {
     return {
       // not shown: the debounce timer of the search, the number of the latest list request (an

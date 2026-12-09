@@ -246,8 +246,8 @@ public class DesktopBackupService {
   RestoreLoss lossSince(LocalDateTime snapshotAt) {
     long issued =
         jdbc.sql(
-                "SELECT COUNT(*) FROM document_history WHERE action IN ('ISSUED', 'CANCELLED')"
-                    + " AND action_date >= :since")
+                "SELECT COUNT(*) FROM document_history WHERE action IN ('ISSUED', 'CANCELLED',"
+                    + " 'DUNNING_CREATED') AND action_date >= :since")
             .param("since", snapshotAt)
             .query(Long.class)
             .single();

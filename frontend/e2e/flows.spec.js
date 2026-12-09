@@ -4,7 +4,8 @@ import { test, expect } from '@playwright/test'
  * The core write flows of the built product in a real browser (#24, threat model G11): a customer
  * and an invoice created through the forms, issued, paid in two parts, sent by mail, cancelled by
  * a credit note and exported for GoBD; an invoice paid with "Bezahlt" in the list and undone (#72);
- * an invoice set up as a series and deleted again (#71); an offer created and accepted. Like `smoke.spec.js` every
+ * an invoice set up as a series and deleted again (#71); an overdue invoice reminded from its view (#70);
+ * an offer created and accepted. Like `smoke.spec.js` every
  * step fails on a console error, an uncaught exception or an /api response >= 400.
  *
  * Issued documents are retained by design (GoBD): run this against the empty CI database or a
@@ -282,6 +283,63 @@ test('an invoice is set up as a series, shown in the settings and deleted again 
   await row.getByTestId('recurring-delete').click()
   await answer(page, true)
   await expect(row).toHaveCount(0)
+  expect(problems).toEqual([])
+})
+
+/** `YYYY-MM-DD` of a day relative to today. */
+function day(offset) {
+  return new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+}
+
+test('an overdue invoice gets a payment reminder from the document view (#70)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const customer = await page.request.post('/api/customers', {
+    headers,
+    data: { firstName: `Mahnung${STAMP}`, lastName: 'Spät', postalCode: '12345', city: 'Teststadt', street: 'Weg', houseNumber: 1 }
+  })
+  expect(customer.ok(), 'creating the customer failed').toBeTruthy()
+  const draft = await page.request.post('/api/invoices', {
+    headers,
+    data: {
+      customerId: (await customer.json()).id, documentTypeId: 1, invoiceDate: day(-30), dueDate: day(-14),
+      workStartDate: day(-30), taxRate: 19,
+      items: [{ itemType: 'service', itemName: `${MARKER} Pauschale`, quantity: 1, unit: 'Stk', unitPrice: 100, taxRate: 19, children: [] }]
+    }
+  })
+  expect(draft.ok(), 'creating the invoice failed').toBeTruthy()
+  const id = (await draft.json()).id
+  const issued = await page.request.patch(`/api/invoices/${id}/status`, { headers, data: { documentStatusId: 2 } })
+  expect(issued.ok(), 'issuing the invoice failed').toBeTruthy()
+  const number = (await issued.json()).invoiceNumber
+
+  // the suggestion list: overdue and never reminded
+  await page.goto('/invoices?type=invoice&filter=dunningDue')
+  const row = page.locator('tbody tr', { hasText: number })
+  await expect(row).toHaveCount(1)
+  await row.click()
+  const section = page.getByTestId('dunning-section')
+  await section.getByTestId('dunning-open-create').click()
+  await expect(page.getByTestId('dunning-stage')).toHaveValue('0')
+  await page.getByTestId('dunning-create').click()
+  // the new reminder goes straight on to the mail dialog; it is only sent from there
+  const mail = page.getByTestId('send-mail')
+  await expect(mail).toBeVisible()
+  await mail.getByRole('button', { name: /Abbrechen|Schließen/ }).click()
+  await expect(section.getByTestId('dunning-row-0')).toContainText('Noch nicht versendet')
+
+  const download = page.waitForEvent('download')
+  await section.getByTestId('dunning-row-0').getByRole('button', { name: 'PDF' }).click()
+  const fileName = (await download).suggestedFilename()
+  expect(fileName.startsWith(`Zahlungserinnerung_${number}_`), fileName).toBe(true)
+  expect(fileName.slice(`Zahlungserinnerung_${number}_`.length)).toMatch(/^\d{4}-\d{2}-\d{2}\.pdf$/)
+  await page.getByRole('button', { name: 'Schließen', exact: true }).last().click()
+
+  // its deadline is running: no longer suggested, but the list shows the stage
+  await page.goto('/invoices?type=invoice&filter=dunningDue')
+  await expect(page.locator('tbody tr', { hasText: number })).toHaveCount(0)
+  await page.goto('/invoices?type=invoice&filter=overdue')
+  await expect(page.locator('tbody tr', { hasText: number }).getByTestId('dunning-badge')).toHaveText('Zahlungserinnerung')
   expect(problems).toEqual([])
 })
 

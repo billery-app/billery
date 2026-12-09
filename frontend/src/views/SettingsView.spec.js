@@ -73,6 +73,7 @@ describe('SettingsView', () => {
     expect(href('templates')).toBe('/templates')
     expect(href('export')).toBe('/settings/export')
     expect(href('mail')).toBe('/settings/mail')
+    expect(href('reminders')).toBe('/settings/reminders')
   })
 
   it('shows the cards in the interface language (#15)', async () => {
@@ -94,7 +95,6 @@ describe('SettingsView', () => {
     const wrapper = mountWithRouter()
     const upcoming = wrapper.findAll('.settings-card.is-disabled')
     expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
-      'Mahnungen Demnächst verfügbar',
       'Dokumentsprache Demnächst verfügbar',
       'E-Rechnungen empfangen Demnächst verfügbar',
       'Steuerberatung Demnächst verfügbar',

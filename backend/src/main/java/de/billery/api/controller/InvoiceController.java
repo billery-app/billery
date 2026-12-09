@@ -9,6 +9,7 @@ import de.billery.audit.ActorNames;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
 import de.billery.db.DatabaseException;
+import de.billery.document.DocumentFileNames;
 import de.billery.document.DocumentNotFoundException;
 import de.billery.document.DocumentPdfService;
 import de.billery.document.DocumentService;
@@ -46,6 +47,7 @@ import org.springframework.web.bind.annotation.*;
 public class InvoiceController {
 
   private final InvoiceRepository invoiceRepository;
+  private final DocumentFileNames fileNames;
   private final DocumentHistoryRepository historyRepository;
   private final DocumentPdfService documentPdfService;
   private final DocumentService documentService;
@@ -83,6 +85,7 @@ public class InvoiceController {
    * Creates the controller.
    *
    * @param invoiceRepository the document repository
+   * @param fileNames names the PDF and XRechnung downloads
    * @param historyRepository the audit trail
    * @param documentPdfService renders the PDF downloads (ZUGFeRD for issued invoices)
    * @param documentService creates, updates and clones documents
@@ -96,6 +99,7 @@ public class InvoiceController {
    */
   public InvoiceController(
       InvoiceRepository invoiceRepository,
+      DocumentFileNames fileNames,
       DocumentHistoryRepository historyRepository,
       DocumentPdfService documentPdfService,
       DocumentService documentService,
@@ -107,6 +111,7 @@ public class InvoiceController {
       ActorNames actorNames,
       InvoiceDtoMapper dtos) {
     this.invoiceRepository = invoiceRepository;
+    this.fileNames = fileNames;
     this.historyRepository = historyRepository;
     this.documentPdfService = documentPdfService;
     this.documentService = documentService;
@@ -395,10 +400,7 @@ public class InvoiceController {
   public ResponseEntity<byte[]> downloadXRechnung(@PathVariable Integer id) {
     String xml = eInvoiceService.xrechnung(id);
     Invoice invoice = invoiceRepository.findById(id);
-    String filename =
-        "XRechnung_"
-            + invoice.getFormattedInvoiceNumber().replaceAll("[^A-Za-z0-9._-]", "_")
-            + ".xml";
+    String filename = DocumentFileNames.xml(invoice);
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_XML)
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
@@ -484,11 +486,7 @@ public class InvoiceController {
       // XRechnung attached). The rules which rendering a document gets are in DocumentPdfService.
       byte[] pdfContent = documentPdfService.pdf(invoice);
       ByteArrayResource resource = new ByteArrayResource(pdfContent);
-      String filename =
-          String.format(
-              "%s_%s.pdf",
-              registry.getStrategy(invoice.getDocumentTypeId()).getDisplayName(),
-              invoice.getFormattedInvoiceNumber().replaceAll("[^A-Za-z0-9._-]", "_"));
+      String filename = fileNames.pdf(invoice);
       return ResponseEntity.ok()
           .contentType(MediaType.APPLICATION_PDF)
           .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")

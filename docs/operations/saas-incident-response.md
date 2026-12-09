@@ -108,7 +108,7 @@ Some of it disappears by itself within hours.
 | Log files of the backend | 30 days, at most 1 GB | `docker cp billery-saas-backend:/app/logs incident/logs` |
 | State of the database and the files | changes with every request | `./backup.sh`, then copy the two files of that run out of the backup directory: the rotation (`KEEP`) would delete them |
 | Team changes | until the tenant is purged | `tenant_audit` (query below) |
-| Changes to documents | until the tenant is purged | `document_history` (query below) |
+| Changes to documents | until the tenant is purged | `document_history` (query below); a dunning letter (#70) is an `invoice` row of type 7 with its own entries, and its creation and dispatch also stand on the dunned invoice (`DUNNING_CREATED`, `DUNNING_SENT`) |
 | Sign-ins | 90 days (`sign_in_log`) | who signed in to which company, when, from which IP (query below); the identity provider's sign-in log has failed attempts too: export it before its retention ends |
 | GoBD exports | until the tenant is purged | `tenant_audit`: `GOBD_EXPORT_REQUESTED` is written before any data goes out (no export without it), then `GOBD_EXPORT_REFUSED` or `GOBD_EXPORTED` (query below); a request without an outcome means the export was interrupted (process stopped) |
 | Requests (who called what, from where) | the kit's Caddy writes **no** access log | your proxy's access log if you switched one on; the hosting provider's network logs |

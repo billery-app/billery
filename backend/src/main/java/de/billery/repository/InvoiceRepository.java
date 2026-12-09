@@ -60,7 +60,7 @@ public class InvoiceRepository extends BaseRepository {
   /** Search predicate over number, customer, notes and dates (raw and transliterated query). */
   private static final String SEARCH_PREDICATE =
       """
-      (CAST(i.id AS VARCHAR(50)) LIKE :pattern
+      COALESCE(i.document_type_id, 1) <> 7 AND (CAST(i.id AS VARCHAR(50)) LIKE :pattern
        OR LOWER(i.document_number) LIKE LOWER(:pattern)
        OR LOWER(c.first_name) LIKE LOWER(:pattern)
        OR LOWER(c.last_name) LIKE LOWER(:pattern)
@@ -576,26 +576,6 @@ public class InvoiceRepository extends BaseRepository {
   }
 
   /**
-   * Maps every cancelled invoice to the credit note that cancels it, in one query.
-   *
-   * @return cancelled invoice id → credit note id
-   */
-  public Map<Integer, Integer> findCreditNoteIdsByCancelledInvoice() {
-    return run(
-        "findCreditNoteIdsByCancelledInvoice",
-        () -> {
-          Map<Integer, Integer> result = new HashMap<>();
-          jdbc.sql(
-                  "SELECT id, cancels_invoice_id FROM invoice WHERE cancels_invoice_id IS NOT NULL")
-              .query(
-                  rs -> {
-                    result.put(rs.getInt("cancels_invoice_id"), rs.getInt("id"));
-                  });
-          return result;
-        });
-  }
-
-  /**
    * Inserts an item; the generated id is set on the passed object. CUSTOM notes are forced to
    * quantity 1, price 0 and no unit.
    *
@@ -834,7 +814,8 @@ public class InvoiceRepository extends BaseRepository {
             jdbc
                 .sql(
                     "SELECT DISTINCT EXTRACT(YEAR FROM invoice_date) AS y FROM invoice"
-                        + " WHERE invoice_date IS NOT NULL AND COALESCE(archived, 0) = :archived")
+                        + " WHERE invoice_date IS NOT NULL AND COALESCE(archived, 0) = :archived"
+                        + " AND COALESCE(document_type_id, 1) <> 7") // dunnings are not listed
                 .param("archived", archived ? 1 : 0)
                 .query((rs, row) -> rs.getInt("y"))
                 .list()
@@ -866,8 +847,8 @@ public class InvoiceRepository extends BaseRepository {
   }
 
   /**
-   * Like {@link #findCreditNoteIdsByCancelledInvoice()}, restricted to the given cancelled
-   * documents.
+   * Maps the cancelled ones of the given documents to the credit notes that cancel them, in one
+   * query.
    *
    * @param invoiceIds the document ids
    * @return cancelled invoice id → credit note id

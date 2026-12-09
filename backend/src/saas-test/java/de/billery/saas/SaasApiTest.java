@@ -319,9 +319,9 @@ class SaasApiTest extends SaasApiTestBase {
     assertEquals(
         200,
         post("/api/customers", sue, tenant, "{\"firstName\":\"A\",\"lastName\":\"B\"}").status());
-    // the default templates were copied for the new tenant
+    // the default templates were copied for the new tenant, the dunning template included (#70)
     JsonNode templates = get("/api/templates", sue, tenant).json();
-    assertEquals(4, templates.size());
+    assertEquals(5, templates.size());
     assertEquals(400, post("/api/tenants", sue, null, "{\"name\":\"  \"}").status());
   }
 

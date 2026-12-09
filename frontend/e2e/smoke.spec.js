@@ -130,6 +130,12 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByTestId('mail-account-form')).toBeVisible()
   await expect(page.getByTestId('mail-template-form')).toBeVisible()
   await page.getByTestId('settings-back').click()
+  // the dunning defaults (#70): one card per stage
+  await page.getByTestId('settings-card-reminders').click()
+  await expect(page).toHaveURL(/\/settings\/reminders$/)
+  await expect(page.getByRole('heading', { name: 'Mahnungen', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('dunning-settings-2')).toBeVisible()
+  await page.getByTestId('settings-back').click()
   // the number ranges (#82): every type with its prefix and the next number
   await page.getByTestId('settings-card-numbers').click()
   await expect(page).toHaveURL(/\/settings\/numbers$/)

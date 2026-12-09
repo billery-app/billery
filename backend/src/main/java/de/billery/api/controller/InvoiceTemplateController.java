@@ -213,9 +213,9 @@ public class InvoiceTemplateController {
     if (document == null) {
       return ResponseEntity.notFound().build();
     }
-    if (DocumentType.isBookkeepingRecord(document.getDocumentTypeId())
+    if (DocumentType.isFrozenOnceIssued(document.getDocumentTypeId())
         && document.getDocumentStatusId() != DocumentStatus.DRAFT) {
-      // The clone would re-render the frozen snapshot of an issued invoice.
+      // The clone would re-render the frozen snapshot of an issued invoice or dunning letter.
       throw new DocumentStateException(ErrorCode.INVOICE_LAYOUT_LOCKED.with());
     }
     Integer sourceTemplateId =

@@ -92,6 +92,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/invoices/page",
           "GET /api/invoices/statistics",
           "GET /api/invoices/{id}",
+          "GET /api/invoices/{id}/dunnings",
           "GET /api/invoices/{id}/history",
           "GET /api/invoices/{id}/mail",
           "GET /api/invoices/{id}/payments",
@@ -101,6 +102,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/mail/accounts",
           "GET /api/mail/settings",
           "GET /api/settings/number-schemes",
+          "GET /api/settings/dunning",
           "GET /api/owners",
           "GET /api/owners/primary",
           "GET /api/search",
@@ -139,6 +141,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "POST /api/invoices/{id}/archive",
           "POST /api/invoices/{id}/cancel",
           "POST /api/invoices/{id}/clone",
+          "POST /api/invoices/{id}/dunnings",
           "POST /api/invoices/{id}/mail",
           "POST /api/invoices/{id}/payments",
           "POST /api/invoices/{id}/payments/full",
@@ -174,6 +177,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "PUT /api/mail/accounts/{id}",
           "PUT /api/mail/templates",
           "PUT /api/settings/number-schemes",
+          "PUT /api/settings/dunning",
           "DELETE /api/tenant/invitations/{id}",
           "DELETE /api/tenant/members/{userId}",
           "GET /api/tenant/audit",
@@ -380,6 +384,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
       case "POST /api/tenant/invitations" ->
           "{\"email\":\"matrix-invited@example.com\",\"role\":\"READER\"}";
       case "PUT /api/tenant/members/{userId}" -> "{\"role\":\"READER\"}";
+      case "PUT /api/settings/dunning" -> "[]"; // a list: an object never reaches the role check
       // a list: an object would fail to bind (400) before the role check
       case "PUT /api/settings/number-schemes" -> "[]";
       case "POST /api/tenant/close",

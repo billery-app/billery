@@ -22,7 +22,10 @@ import java.util.Set;
  * @param search case-insensitive text matched against the document number and "first last" of the
  *     customer, or {@code null}/blank for none; {@code %} and {@code _} match literally
  * @param status one of {@link #STATUS_FILTERS}, or {@code null}/blank for all
- * @param today the reference date of the derived filters {@code overdue} and {@code expired}
+ * @param today the reference date of the derived filters {@code overdue}, {@code dunningDue} and
+ *     {@code expired}
+ *     <p>Dunning letters (type 7, #70) are never listed: they belong to their invoice and are shown
+ *     on it.
  */
 public record InvoiceListQuery(
     List<Integer> documentTypeIds,
@@ -38,7 +41,8 @@ public record InvoiceListQuery(
    * The status filter keys: the ones the document list offers ({@code
    * useDocumentType.statusFilterOptions}), plus {@code open} (sent or partly paid) and {@code
    * issued} (sent, partly paid or paid) for the dashboard, matching the open / paid / counted split
-   * of {@code InvoiceStatisticsService}.
+   * of {@code InvoiceStatisticsService}, and {@code dunningDue} (overdue invoices whose next
+   * dunning stage is due, #70).
    */
   public static final Set<String> STATUS_FILTERS =
       Set.of(
@@ -52,7 +56,26 @@ public record InvoiceListQuery(
           "accepted",
           "rejected",
           "overdue",
+          "dunningDue",
           "expired");
+
+  /**
+   * An overdue document, derived exactly like {@code isInvoiceOverdue} in {@code
+   * frontend/src/utils/documentStatus.ts} (and {@code DunningService}).
+   */
+  private static final String OVERDUE =
+      "i.paid_date IS NULL AND i.due_date IS NOT NULL AND i.due_date < :today"
+          + " AND i.document_status_id NOT IN (1, 5, 6, 8)";
+
+  /**
+   * An overdue invoice whose next dunning stage is due: no dunning yet, or every dunning's deadline
+   * has passed and the last stage (2) is not reached. Mirrors {@code isDunningDue} in {@code
+   * documentStatus.ts}.
+   */
+  private static final String DUNNING_DUE =
+      OVERDUE
+          + " AND i.document_type_id IN (1, 4, 5) AND NOT EXISTS (SELECT 1 FROM invoice d"
+          + " WHERE d.dunned_invoice_id = i.id AND (d.dunning_stage >= 2 OR d.due_date >= :today))";
 
   /** Validates the status key and the year (the year range must fit {@link LocalDate}). */
   public InvoiceListQuery {
@@ -74,6 +97,7 @@ public record InvoiceListQuery(
   Where toWhere() {
     List<String> conditions = new ArrayList<>();
     Map<String, Object> params = new HashMap<>();
+    conditions.add("COALESCE(i.document_type_id, 1) <> 7"); // dunning letters (#70)
     if (archived != null) {
       conditions.add(archived ? "COALESCE(i.archived, 0) = 1" : "COALESCE(i.archived, 0) = 0");
     }
@@ -108,8 +132,7 @@ public record InvoiceListQuery(
         params.put("today", today);
       }
     }
-    return new Where(
-        conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions), params);
+    return new Where(" WHERE " + String.join(" AND ", conditions), params);
   }
 
   /**
@@ -131,9 +154,8 @@ public record InvoiceListQuery(
       case "paid" -> "i.document_status_id = 6";
       case "cancelled" -> "i.document_status_id = 8";
       case "partiallyPaid" -> "i.document_status_id = 9";
-      case "overdue" ->
-          "i.paid_date IS NULL AND i.due_date IS NOT NULL AND i.due_date < :today"
-              + " AND i.document_status_id NOT IN (1, 5, 6, 8)";
+      case "overdue" -> OVERDUE;
+      case "dunningDue" -> DUNNING_DUE;
       case "expired" ->
           "i.offer_valid_until IS NOT NULL AND i.offer_valid_until < :today"
               + " AND i.document_status_id NOT IN (3, 4, 5, 8)";

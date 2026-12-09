@@ -567,6 +567,15 @@ class SaasIsolationTest extends SaasApiTestBase {
             f -> "/api/invoices/" + f.issued() + "/payments/" + f.payment() + "/reverse",
             f -> "{}"));
     a.put(
+        "GET /api/invoices/{id}/dunnings",
+        Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/dunnings"));
+    a.put(
+        "POST /api/invoices/{id}/dunnings",
+        Attack.send(
+            "POST",
+            f -> "/api/invoices/" + f.issued() + "/dunnings",
+            f -> "{\"stage\":0,\"dueDate\":\"2099-01-01\",\"text\":\"Hacked\"}"));
+    a.put(
         "GET /api/invoices/{id}/history",
         Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.draft() + "/history"));
     a.put(
@@ -605,6 +614,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "GET /api/settings/number-schemes",
         Attack.get(Kind.LIST, f -> "/api/settings/number-schemes"));
+    a.put("GET /api/settings/dunning", Attack.get(Kind.LIST, f -> "/api/settings/dunning"));
     a.put(
         "PUT /api/mail/accounts/{id}",
         Attack.send(
@@ -719,6 +729,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/mail/accounts",
           "PUT /api/mail/templates",
           "PUT /api/settings/number-schemes",
+          "PUT /api/settings/dunning",
           "POST /api/recurring-plans/seen");
 
   /** Endpoints with no tenant data at all. */
@@ -1005,6 +1016,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/mail/accounts", "{}"},
       {"PUT", "/api/mail/templates", "{}"},
       {"PUT", "/api/settings/number-schemes", "[]"},
+      {"PUT", "/api/settings/dunning", "[]"},
       {"POST", "/api/upload", null}
     };
     for (String[] request : requests) {

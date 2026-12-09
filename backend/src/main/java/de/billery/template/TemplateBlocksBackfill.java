@@ -49,11 +49,17 @@ public class TemplateBlocksBackfill {
    * The default layout: header, sender and receiver address, document data, line items, totals,
    * payment and footer.
    *
-   * @param documentTypeId the document type (2 = offer, otherwise titled as an invoice)
+   * @param documentTypeId the document type (2 = offer, 7 = dunning titled by its stage, otherwise
+   *     titled as an invoice)
    * @return the blocks JSON
    */
   private String getDefaultBlocksJson(int documentTypeId) {
-    String invoiceTitle = documentTypeId == 2 ? "Angebot" : "Rechnung";
+    String invoiceTitle =
+        switch (documentTypeId) {
+          case 2 -> "Angebot";
+          case 7 -> "{{mahnstufe}}";
+          default -> "Rechnung";
+        };
     return "["
         + JSON_ID_KEY
         + UUID.randomUUID()

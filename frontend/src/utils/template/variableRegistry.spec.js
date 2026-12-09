@@ -196,7 +196,7 @@ describe('variableRegistry - User Workflows', () => {
     })
 
     it('all variable categories are valid', () => {
-      const validCategories = ['Company', 'Client', 'Invoice', 'Totals', 'Payment']
+      const validCategories = ['Company', 'Client', 'Invoice', 'Totals', 'Payment', 'Dunning']
       VARIABLE_REGISTRY.forEach(v => {
         expect(validCategories).toContain(v.category)
       })

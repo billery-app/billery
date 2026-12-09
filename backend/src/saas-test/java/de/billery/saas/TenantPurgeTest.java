@@ -193,6 +193,18 @@ class TenantPurgeTest {
             + ", "
             + (t * 100 + 1)
             + ")",
+        // invoice 3 is a dunning letter of invoice 1 (self reference, #70)
+        "INSERT INTO invoice (id, tenant_id, customer_id, invoice_date, total_price, tax_rate,"
+            + " document_type_id, dunned_invoice_id, dunning_stage, dunning_fee,"
+            + " dunning_open_amount) VALUES ("
+            + (t * 100 + 3)
+            + ", "
+            + t
+            + ", "
+            + (t * 100)
+            + ", '2026-02-01', 0, 0.19, 7, "
+            + (t * 100 + 1)
+            + ", 0, 0, 1)",
         "INSERT INTO invoice_item (id, tenant_id, invoice_id, item_type, item_id, quantity,"
             + " unit_price, total_price) VALUES ("
             + (t * 100 + 1)

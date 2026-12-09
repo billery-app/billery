@@ -11,6 +11,11 @@ export const PARTED_INVOICE = 4
 export const FINAL_INVOICE = 5
 /** Stornorechnung: created by cancelling an issued invoice, never by hand. */
 export const CREDIT_NOTE = 6
+/**
+ * Zahlungserinnerung or Mahnung (#70): created from an overdue invoice, issued and frozen at once,
+ * without a number of its own. No bookkeeping record; never listed as a document of its own.
+ */
+export const DUNNING = 7
 
 export function isInvoice(typeId: number | null | undefined): boolean {
   return typeId === INVOICE || typeId === PARTED_INVOICE || typeId === FINAL_INVOICE
@@ -18,6 +23,10 @@ export function isInvoice(typeId: number | null | undefined): boolean {
 
 export function isCreditNote(typeId: number | null | undefined): boolean {
   return typeId === CREDIT_NOTE
+}
+
+export function isDunning(typeId: number | null | undefined): boolean {
+  return typeId === DUNNING
 }
 
 /**
@@ -41,7 +50,7 @@ export function isOfferOrCostCalc(typeId: number | null | undefined): boolean {
 }
 
 /** Key of a document type: also the key of its names in the message files. */
-export type DocumentTypeKey = 'invoice' | 'offer' | 'costCalculation' | 'partedInvoice' | 'finalInvoice' | 'creditNote'
+export type DocumentTypeKey = 'invoice' | 'offer' | 'costCalculation' | 'partedInvoice' | 'finalInvoice' | 'creditNote' | 'dunning'
 
 /** A document type with its names in the interface language (getters, they follow a switch). */
 export interface DocumentType {
@@ -105,7 +114,9 @@ export const DOCUMENT_TYPES: readonly DocumentType[] = [
   documentType('costCalculation', COST_CALCULATION, 'Kostenvoranschlag', 'KV'),
   documentType('partedInvoice', PARTED_INVOICE, 'Teilrechnung', 'TR'),
   documentType('finalInvoice', FINAL_INVOICE, 'Endrechnung', 'SR'),
-  documentType('creditNote', CREDIT_NOTE, 'Stornorechnung', 'ST')
+  documentType('creditNote', CREDIT_NOTE, 'Stornorechnung', 'ST'),
+  // the printed title is the stage ("1. Mahnung"); a dunning has no number, hence no prefix
+  documentType('dunning', DUNNING, '{{mahnstufe}}', '')
 ]
 
 export function getDocumentType(key: string): DocumentType | undefined {

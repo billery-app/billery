@@ -19,7 +19,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -38,9 +37,6 @@ import org.xml.sax.InputSource;
 public class TemplateBasedPdfGenerator {
 
   private static final Logger LOGGER = Logger.getLogger(TemplateBasedPdfGenerator.class.getName());
-
-  private static final DateTimeFormatter DATE_FORMATTER =
-      DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMAN);
 
   /** Largest logo box in the PDF, in CSS pixels. */
   private static final int LOGO_MAX_WIDTH = 200;
@@ -71,6 +67,7 @@ public class TemplateBasedPdfGenerator {
   private final InvoiceRepository invoiceRepository;
   private final InvoiceTemplateRepository templateRepository;
   private final FileStorage files;
+  private final DunningRendering dunnings;
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final DocumentStrategyRegistry strategies = new DocumentStrategyRegistry();
 
@@ -82,14 +79,17 @@ public class TemplateBasedPdfGenerator {
    * @param invoiceRepository reads the document and its line items
    * @param templateRepository resolves the block template (type default or per-document override)
    * @param files resolves the logos a template refers to (only files of the active tenant)
+   * @param dunnings resolves what a dunning letter adds to the render path (#70)
    */
   public TemplateBasedPdfGenerator(
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository,
       InvoiceRepository invoiceRepository,
       InvoiceTemplateRepository templateRepository,
-      FileStorage files) {
+      FileStorage files,
+      DunningRendering dunnings) {
     this.files = files;
+    this.dunnings = dunnings;
     this.customerRepository = customerRepository;
     this.ownerRepository = ownerRepository;
     this.invoiceRepository = invoiceRepository;
@@ -126,8 +126,10 @@ public class TemplateBasedPdfGenerator {
     Customer customer = customerRepository.findById(storedInvoice.getCustomerId());
     Owner owner = getOwner();
     List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(storedInvoice.getId());
-    InvoiceTemplate template = loadTemplateForInvoice(storedInvoice);
-    Invoice invoice = storedInvoice;
+    Dunning dunning = dunnings.view(storedInvoice);
+    InvoiceTemplate template =
+        DunningRendering.withValues(dunning, loadTemplateForInvoice(storedInvoice));
+    Invoice invoice = DunningRendering.renderCopy(dunning, storedInvoice);
     if (storedInvoice.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
       // A Stornorechnung stores the cancelled amounts as positive values (the document type carries
       // the sign); on paper they are shown negative. The items list is a fresh, render-local copy.
@@ -168,8 +170,11 @@ public class TemplateBasedPdfGenerator {
     Customer customer = customerRepository.findById(stored.getCustomerId());
     List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(stored.getId());
     VatBreakdown vat = VatCalculator.calculate(items, TaxTreatment.parse(stored.getTaxTreatment()));
-    stored.setComputedTaxAmount(vat.tax());
-    return replaceVariables(text, new VariableContext(getOwner(), customer, stored));
+    Dunning dunning = dunnings.view(stored);
+    Invoice doc = DunningRendering.renderCopy(dunning, stored);
+    doc.setComputedTaxAmount(vat.tax());
+    String resolved = DunningRendering.resolve(dunning, text);
+    return replaceVariables(resolved, new VariableContext(getOwner(), customer, doc));
   }
 
   /**
@@ -204,6 +209,7 @@ public class TemplateBasedPdfGenerator {
     if (!hasValidBlocks(draft)) {
       throw new MissingConfigurationException(ErrorCode.TEMPLATE_NO_BLOCKS.with());
     }
+    InvoiceTemplate template = draft;
     Invoice invoice;
     Customer customer;
     List<InvoiceItem> items;
@@ -214,56 +220,22 @@ public class TemplateBasedPdfGenerator {
       }
       customer = customerRepository.findById(stored.getCustomerId());
       items = invoiceRepository.findItemsByInvoiceId(invoiceId);
-      invoice = stored;
+      Dunning dunning = dunnings.view(stored);
+      template = DunningRendering.withValues(dunning, draft);
+      invoice = DunningRendering.renderCopy(dunning, stored);
       if (stored.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
         invoice = negatedCopy(stored);
         negateItems(items);
       }
     } else {
-      items = sampleItems();
-      invoice = sampleInvoice(draft.getDocumentTypeId(), items);
-      customer =
-          new Customer(
-              "Anna", "Müller", "54321", "Beispielstadt", "Beispielweg", 5, "", "", "", "");
+      items = PreviewSamples.items();
+      invoice = PreviewSamples.invoice(draft.getDocumentTypeId(), items);
+      customer = PreviewSamples.customer();
+      if (draft.getDocumentTypeId() == DocumentType.DUNNING) {
+        template = DunningRendering.withSampleValues(draft);
+      }
     }
-    Owner owner = getOwner();
-    return generateHtmlFromBlocks(draft, invoice, customer, owner, items);
-  }
-
-  /** Sample line items of the template preview: two VAT rates, so the VAT column shows. */
-  private static List<InvoiceItem> sampleItems() {
-    List<InvoiceItem> items = new ArrayList<>();
-    items.add(sampleItem("Beratung und Planung", "5", "Std.", "100.00", "19"));
-    items.add(sampleItem("Fachbuch", "1", "Stk.", "50.00", "7"));
-    return items;
-  }
-
-  private static InvoiceItem sampleItem(
-      String name, String quantity, String unit, String unitPrice, String ratePercent) {
-    InvoiceItem item = new InvoiceItem();
-    item.setItemType(InvoiceItem.ItemType.SERVICE.getValue());
-    item.setItemName(name);
-    item.setQuantity(new BigDecimal(quantity));
-    item.setUnit(unit);
-    item.setUnitPrice(new BigDecimal(unitPrice));
-    item.setTotalPrice(new BigDecimal(quantity).multiply(new BigDecimal(unitPrice)));
-    item.setTaxRatePercent(new BigDecimal(ratePercent));
-    return item;
-  }
-
-  /** Sample document of the template preview, dated today, net = sum of the sample items. */
-  private static Invoice sampleInvoice(int documentTypeId, List<InvoiceItem> items) {
-    Invoice invoice = new Invoice();
-    java.time.LocalDate today = java.time.LocalDate.now();
-    invoice.setDocumentTypeId(documentTypeId);
-    invoice.setDocumentNumber("MUSTER-0001");
-    invoice.setInvoiceDate(today.toString());
-    invoice.setDueDate(today.plusDays(14).toString());
-    invoice.setWorkStartDate(today.toString());
-    invoice.setNotes("Dies ist eine Vorschau mit Beispieldaten.");
-    invoice.setTotalPrice(
-        items.stream().map(InvoiceItem::getTotalPrice).reduce(BigDecimal.ZERO, BigDecimal::add));
-    return invoice;
+    return generateHtmlFromBlocks(template, invoice, customer, getOwner(), items);
   }
 
   /**
@@ -1592,14 +1564,7 @@ public class TemplateBasedPdfGenerator {
   }
 
   private String formatDate(String dateString) {
-    if (dateString == null || dateString.isEmpty()) {
-      return "";
-    }
-    try {
-      return DATE_FORMATTER.format(java.time.LocalDate.parse(dateString));
-    } catch (Exception e) {
-      return dateString;
-    }
+    return GermanFormat.date(dateString);
   }
 
   private String formatPeriod(String startDate, String endDate) {
@@ -1617,10 +1582,10 @@ public class TemplateBasedPdfGenerator {
     return start + " – " + end;
   }
 
-  @SuppressWarnings("unused")
   /** German amount with thousands separator, independent of the JVM locale: "1.234,56 €". */
+  @SuppressWarnings("unused")
   private String formatCurrency(BigDecimal amount, String currency) {
-    return String.format(Locale.GERMANY, "%,.2f", amount) + " €";
+    return GermanFormat.money(amount);
   }
 
   private String getStringValue(Map<String, Object> map, String key, String defaultValue) {

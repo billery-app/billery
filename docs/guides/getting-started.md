@@ -64,7 +64,7 @@ This starts an empty development PostgreSQL on `localhost:5432` with the
 credentials from `backend/docker-compose.yml` (`billery` / `billery123`); the backend creates
 the schema with Flyway when it starts (step 5). To get the full 2023-2026
 demo dataset (100 customers, 30 articles, 30 services, 15 equipment, 1 420 documents,
-~3 700 line items, ~3 500 history entries, ~400 payment rows), put this into `backend/.env`:
+234 dunning letters, ~3 700 line items, ~4 000 history entries, ~400 payment rows), put this into `backend/.env`:
 
 ```env
 LOAD_DEMO_DATA=true

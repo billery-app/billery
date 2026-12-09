@@ -49,6 +49,7 @@
         </div>
 
         <DocumentPayments :payments="payments" :busy="statusUpdating" @reverse="reversePayment" />
+        <DunningSection v-if="isIssuedInvoice" :invoice="doc" @changed="loadBookkeepingDetails(); emit('status-updated')" />
 
         <div class="items-section">
           <h3>{{ $t('view.items') }}</h3>
@@ -278,6 +279,7 @@ import { isInvoice, isCreditNote } from '../../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import SendMailModal from './SendMailModal.vue'
 import DocumentPayments from './DocumentPayments.vue'
+import DunningSection from './DunningSection.vue'
 import DocumentHistory from './DocumentHistory.vue'
 import RecurringPlanModal from './RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
@@ -344,15 +346,9 @@ const menuRoot = ref(null)
 const menuButton = ref(null)
 const menuList = ref(null)
 
-const documentTypeLabel = computed(() => {
-  if (!doc.value) return ''
-  return documentLabel(doc.value.documentTypeId)
-})
+const documentTypeLabel = computed(() => (doc.value ? documentLabel(doc.value.documentTypeId) : ''))
 
-const viewTitle = computed(() => {
-  if (!doc.value) return ''
-  return `${documentTypeLabel.value} ${doc.value.invoiceNumber}`
-})
+const viewTitle = computed(() => (doc.value ? `${documentTypeLabel.value} ${doc.value.invoiceNumber}` : ''))
 
 const statusTextComputed = computed(() => {
   if (!doc.value) return '-'

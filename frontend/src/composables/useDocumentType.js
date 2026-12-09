@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { t } from '../i18n/index.js'
 import { DOCUMENT_TYPES, getDocumentType, getDocumentTypeById, getDocumentTypeKey, INVOICE, OFFER, COST_CALCULATION, CREDIT_NOTE, isInvoice, isCreditNote } from '../data/documentTypes.ts'
-import { DRAFT, SENT, ACCEPTED, REJECTED, CONVERTED, PAID, CANCELLED, PARTIALLY_PAID, isDraft, isSent, isAccepted, isRejected, isPaid, isPartiallyPaid, isCancelled, isInvoiceOverdue, isOfferExpired, OFFER_TRANSITIONS } from '../utils/documents/documentStatus.ts'
+import { DRAFT, SENT, ACCEPTED, REJECTED, CONVERTED, PAID, CANCELLED, PARTIALLY_PAID, isDraft, isSent, isAccepted, isRejected, isPaid, isPartiallyPaid, isCancelled, isInvoiceOverdue, isOfferExpired, isDunningDue, OFFER_TRANSITIONS } from '../utils/documents/documentStatus.ts'
 
 const TAB_KEYS = ['invoice', 'offer', 'costCalculation']
 
@@ -151,6 +151,7 @@ export function useDocumentType() {
         { value: 'open', label: t('filters.open') },
         { value: 'paid', label: t('status.paid') },
         { value: 'overdue', label: t('filters.overdue') },
+        { value: 'dunningDue', label: t('filters.dunningDue') },
         { value: 'cancelled', label: t('status.cancelled') }
       ]
     }
@@ -174,6 +175,7 @@ export function useDocumentType() {
       case 'sent': return invoices.filter(inv => isSent(inv.documentStatusId))
       case 'open': return invoices.filter(inv => isSent(inv.documentStatusId) || isPartiallyPaid(inv.documentStatusId))
       case 'overdue': return invoices.filter(inv => isInvoiceOverdue(inv))
+      case 'dunningDue': return invoices.filter(inv => isDunningDue(inv))
       case 'accepted': return invoices.filter(inv => isAccepted(inv.documentStatusId))
       case 'rejected': return invoices.filter(inv => isRejected(inv.documentStatusId))
       case 'expired': return invoices.filter(inv => isOfferExpired(inv))

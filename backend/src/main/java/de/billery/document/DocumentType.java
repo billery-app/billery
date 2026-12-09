@@ -21,6 +21,12 @@ public final class DocumentType {
   /** Stornorechnung: cancels an issued invoice; its amounts count negatively. */
   public static final int CREDIT_NOTE = 6;
 
+  /**
+   * Zahlungserinnerung or Mahnung (#70): refers to an overdue invoice, has no number of its own, is
+   * created issued and frozen, and is no bookkeeping record (no payments, statistics or e-invoice).
+   */
+  public static final int DUNNING = 7;
+
   private DocumentType() {}
 
   /**
@@ -46,5 +52,16 @@ public final class DocumentType {
    */
   public static boolean isBookkeepingRecord(int documentTypeId) {
     return isInvoice(documentTypeId) || documentTypeId == CREDIT_NOTE;
+  }
+
+  /**
+   * Tells whether documents of this type can never change once issued: the bookkeeping records and
+   * dunning letters, whose frozen HTML is what the customer received.
+   *
+   * @param documentTypeId the type
+   * @return {@code true} for invoice types, credit notes and dunnings
+   */
+  public static boolean isFrozenOnceIssued(int documentTypeId) {
+    return isBookkeepingRecord(documentTypeId) || documentTypeId == DUNNING;
   }
 }

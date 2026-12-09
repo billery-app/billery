@@ -32,6 +32,16 @@ export const SAMPLE_DATA = {
   iban: 'DE89 3704 0044 0532 0130 00',
   bic: 'COBADEFFXXX',
   verwendungszweck: 'RE-2025-001',
+
+  // payment reminders and dunning letters (#70)
+  mahnstufe: '1. Mahnung',
+  offener_betrag: '1.190,00 €',
+  mahngebuehr: '5,00 €',
+  bisherige_mahngebuehren: '2,50 €',
+  mahnbetrag: '1.197,50 €',
+  bezug_rechnungsnummer: 'RE-2025-001',
+  bezug_rechnungsdatum: '15.01.2025',
+  bezug_faelligkeitsdatum: '15.02.2025',
   
   positionen: `
     <table class="items-table" border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse: collapse;">

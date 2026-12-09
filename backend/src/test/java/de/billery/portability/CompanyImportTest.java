@@ -213,6 +213,42 @@ class CompanyImportTest {
   }
 
   @Test
+  void aDunningLetterStillBelongsToItsInvoiceAfterTheMove() throws Exception {
+    TestFixtures.saveDefaultTemplate(
+        de.billery.document.DocumentType.DUNNING,
+        "Standardmahnung",
+        de.billery.db.DatabaseMigration.DUNNING_TEMPLATE_BLOCKS);
+    int customer = TestWiring.customerRepository().save(TestFixtures.customer()).getId();
+    var overdue = de.billery.DunningScenario.issuedInvoice(customer, 10);
+    TestWiring.dunningService().create(overdue.id(), de.billery.DunningScenario.request(0, "5.00"));
+    byte[] export = export(null);
+    TestDatabaseConfig.clearData();
+    // other ids than in the source, as in any real move: a reference not rewritten points nowhere
+    if (TestDatabaseConfig.usesPostgres()) {
+      // the application role (SaaS suite) may not alter the table, but may draw from its sequence
+      TestWiring.jdbcClient()
+          .sql(
+              "SELECT COUNT(nextval(pg_get_serial_sequence('invoice', 'id')))"
+                  + " FROM generate_series(1, 1000)")
+          .query(Long.class)
+          .single();
+    } else {
+      TestWiring.jdbcClient().sql("ALTER TABLE invoice ALTER COLUMN id RESTART WITH 1000").update();
+    }
+
+    importInto(export, null);
+
+    String dunned =
+        TestWiring.jdbcClient()
+            .sql(
+                "SELECT i.document_number FROM invoice d JOIN invoice i ON i.id = d.dunned_invoice_id"
+                    + " WHERE d.document_type_id = 7")
+            .query(String.class)
+            .single();
+    assertEquals(overdue.invoiceNumber(), dunned, "the letter points at the moved invoice");
+  }
+
+  @Test
   void onlyAnEmptyCompanyTakesAnExportOver() throws Exception {
     byte[] export = export(null);
     assertThrows(DocumentStateException.class, () -> importInto(export, null));

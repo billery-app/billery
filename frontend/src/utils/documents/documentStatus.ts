@@ -1,3 +1,5 @@
+import { isInvoice } from '../../data/documentTypes.ts'
+
 /**
  * Document statuses (ids of `document_status`) and the rules the SPA derives from them
  * (TypeScript since #39, step 3).
@@ -76,6 +78,30 @@ export function isInvoiceOverdue(invoice: StatusDates | null | undefined): boole
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   return new Date(invoice.dueDate) < today
+}
+
+/** The dunning state of an invoice as the API sends it (`InvoiceDto.dunning`, #70). */
+export interface DunningState extends StatusDates {
+  documentTypeId?: number | null
+  /** Highest stage so far (0 Zahlungserinnerung, 1, 2) and the latest deadline; none if never dunned. */
+  dunning?: { stage: number, dueDate: string } | null
+}
+
+/** The last dunning stage the app offers (2. Mahnung). */
+export const LAST_DUNNING_STAGE = 2
+
+/**
+ * Returns true when the next dunning stage of an invoice is due: it is an overdue invoice and was
+ * never dunned, or the deadline of its last dunning has passed and the last stage is not reached.
+ * Mirrors the `dunningDue` list filter (`InvoiceListQuery.DUNNING_DUE` in the backend).
+ */
+export function isDunningDue(invoice: DunningState | null | undefined): boolean {
+  if (!invoice || !isInvoice(invoice.documentTypeId) || !isInvoiceOverdue(invoice)) return false
+  const dunning = invoice.dunning
+  if (!dunning) return true
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return dunning.stage < LAST_DUNNING_STAGE && new Date(dunning.dueDate) < today
 }
 
 /**

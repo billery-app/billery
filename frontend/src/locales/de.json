@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Daten & Export",
-        "description": "GoBD-Export für Betriebsprüfung und Steuerberatung"
+        "description": "Datenexport für Betriebsprüfung und Steuerberatung"
       },
       "backup": {
         "title": "Datensicherung",
@@ -224,7 +224,7 @@
       },
       "invoice": {
         "title": "Eine Rechnung zusammenklicken",
-        "description": "Kunde wählen, Positionen aus dem Katalog hinzufügen, speichern: Die Rechnung ist ein Entwurf. Erst beim Ausstellen bekommt sie ihre fortlaufende Nummer und ist danach unveränderbar (GoBD)."
+        "description": "Kunde wählen, Positionen aus dem Katalog hinzufügen, speichern: Die Rechnung ist ein Entwurf. Erst beim Ausstellen bekommt sie ihre fortlaufende Nummer und ist danach unveränderbar."
       },
       "offer": {
         "title": "Vom Angebot zur Rechnung",
@@ -319,7 +319,7 @@
     },
     "cleanup": {
       "heading": "Testdaten wieder entfernen?",
-      "hint": "Entfernt die ausgewählten Einträge dauerhaft aus der Datenbank (nicht nur stornieren). Bereits ausgestellte Rechnungen bleiben nach GoBD geschützt.",
+      "hint": "Entfernt die ausgewählten Einträge dauerhaft aus der Datenbank (nicht nur stornieren).",
       "offerAndInvoice": "Angebot & Rechnungsentwurf",
       "invoiceOnly": "Rechnungsentwurf",
       "offerOnly": "Angebot",
@@ -631,7 +631,7 @@
     "incomplete": "Der Export ist unvollständig angekommen (Verbindungsabbruch oder Export zu groß). Bitte erneut versuchen, den Zeitraum verkleinern oder ohne Belegdateien exportieren.",
     "failed": "Export fehlgeschlagen: {reason}",
     "exportToFolder": "In Ordner exportieren …",
-    "chooseFolder": "Ordner für den GoBD-Export wählen",
+    "chooseFolder": "Ordner für den Datenexport wählen",
     "saved": "Gespeichert: {path}"
   },
   "team": {
@@ -664,9 +664,9 @@
       "ROLE_CHANGED": "Rolle geändert",
       "MEMBER_REMOVED": "Mitglied entfernt",
       "MEMBER_LEFT": "Unternehmen verlassen",
-      "GOBD_EXPORT_REQUESTED": "GoBD-Export angefordert",
-      "GOBD_EXPORT_REFUSED": "GoBD-Export abgelehnt",
-      "GOBD_EXPORTED": "GoBD-Export",
+      "GOBD_EXPORT_REQUESTED": "Datenexport angefordert",
+      "GOBD_EXPORT_REFUSED": "Datenexport abgelehnt",
+      "GOBD_EXPORTED": "Datenexport erstellt",
       "LEGAL_ACCEPTED": "AGB und AV-Vertrag akzeptiert",
       "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert",
       "COMPANY_EXPORT_REQUESTED": "Firmen-Export angefordert",
@@ -759,7 +759,10 @@
       "invoice": "Rechnung",
       "credit_note": "Stornorechnung",
       "offer": "Angebot",
-      "cost_calculation": "Kostenberechnung"
+      "cost_calculation": "Kostenberechnung",
+      "reminder": "Zahlungserinnerung",
+      "dunning_1": "1. Mahnung",
+      "dunning_2": "2. Mahnung"
     },
     "subject": "Betreff",
     "text": "Text",
@@ -889,6 +892,15 @@
       "list": "Stornorechnungsverwaltung",
       "empty": "Keine Stornorechnungen vorhanden",
       "emptyArchived": "Keine archivierten Stornorechnungen"
+    },
+    "dunning": {
+      "label": "Mahnung",
+      "plural": "Mahnungen",
+      "new": "Neue Mahnung",
+      "edit": "Mahnung bearbeiten",
+      "list": "Mahnungen",
+      "empty": "Keine Mahnungen vorhanden.",
+      "emptyArchived": "Keine archivierten Mahnungen."
     }
   },
   "status": {
@@ -908,7 +920,8 @@
     "all": "Alle Status",
     "open": "Offen (gesendet oder teilweise bezahlt)",
     "overdue": "Überfällig",
-    "expired": "Abgelaufen"
+    "expired": "Abgelaufen",
+    "dunningDue": "Mahnung fällig"
   },
   "convert": {
     "invoiceDate": "Rechnungsdatum:",
@@ -1056,6 +1069,8 @@
       "PAYMENT_REVERSED": "Zahlung storniert",
       "CANCELLED": "Storniert",
       "MAIL_SENT": "Per E-Mail gesendet",
+      "DUNNING_CREATED": "Mahnung erstellt",
+      "DUNNING_SENT": "Mahnung versendet",
       "IMPORTED": "Aus Firmen-Export übernommen"
     }
   },
@@ -1353,7 +1368,15 @@
       "bank_name": "Bank",
       "iban": "IBAN",
       "bic": "BIC",
-      "verwendungszweck": "Verwendungszweck"
+      "verwendungszweck": "Verwendungszweck",
+      "mahnstufe": "Mahnstufe",
+      "offener_betrag": "Offener Betrag",
+      "mahngebuehr": "Mahngebühr",
+      "bisherige_mahngebuehren": "Bisherige Mahngebühren",
+      "mahnbetrag": "Mahnbetrag (offen + alle Gebühren)",
+      "bezug_rechnungsnummer": "Gemahnte Rechnungsnummer",
+      "bezug_rechnungsdatum": "Datum der gemahnten Rechnung",
+      "bezug_faelligkeitsdatum": "Ursprüngliche Fälligkeit"
     },
     "chips": {
       "firma": "Firmenname",
@@ -1373,7 +1396,8 @@
       "Client": "Kunde",
       "Invoice": "Dokument",
       "Totals": "Beträge",
-      "Payment": "Zahlung"
+      "Payment": "Zahlung",
+      "Dunning": "Mahnung"
     },
     "insert": "Platzhalter einfügen",
     "searchPlaceholder": "Suchen, z. B. Kunde, Datum …",
@@ -1647,7 +1671,7 @@
       "dateMissing": "Bitte ein Rechnungsdatum angeben.",
       "exemptionReasonMissing": "Bitte den Grund der Steuerbefreiung angeben (z. B. \"gemäß § 4 Nr. 14 UStG\").",
       "issueNotDraft": "Nur Rechnungsentwürfe können ausgestellt werden.",
-      "issuedLocked": "Ausgestellte Rechnungen können nicht mehr geändert werden (GoBD). Bitte stornieren und eine korrigierte Rechnung erstellen.",
+      "issuedLocked": "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen.",
       "layoutLocked": "Das Layout einer ausgestellten Rechnung kann nicht mehr geändert werden.",
       "noItems": "Eine Rechnung ohne Positionen kann nicht ausgestellt werden.",
       "reverseChargeTaxId": "Für das Reverse-Charge-Verfahren (§ 13b UStG) braucht der Kunde eine USt-IdNr. oder Steuernummer.",
@@ -1789,6 +1813,20 @@
       "inUse": "Das Präfix „{prefix}“ tragen schon Dokumente eines anderen Typs; eine Nummer käme doppelt vor.",
       "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _."
     },
+    "dunning": {
+      "daysInvalid": "Die Zahlungsfrist muss 1 bis {max} Tage betragen.",
+      "dueDateInvalid": "Die neue Zahlungsfrist muss nach dem heutigen Tag liegen.",
+      "feeInvalid": "Die Mahngebühr muss zwischen 0 und {max} liegen und darf höchstens zwei Nachkommastellen haben.",
+      "immutable": "Eine Mahnung kann nach dem Erstellen nicht mehr geändert werden.",
+      "notClonable": "Mahnungen können nicht dupliziert werden.",
+      "notOverdue": "Gemahnt werden nur offene, überfällige Rechnungen.",
+      "nothingOpen": "Die Rechnung hat keinen offenen Betrag mehr.",
+      "onlyFromInvoice": "Mahnungen entstehen nur aus einer überfälligen Rechnung.",
+      "requestMissing": "Bitte Mahnstufe und Zahlungsfrist angeben.",
+      "stageInvalid": "Unbekannte Mahnstufe.",
+      "stageNotHigher": "Für diese Rechnung gibt es bereits die Stufe „{stage}“; wählen Sie eine höhere Stufe.",
+      "textTooLong": "Der Text darf höchstens {max} Zeichen lang sein."
+    },
     "companyImport": {
       "damaged": "Der Firmen-Export ist beschädigt oder unvollständig ({detail}).",
       "notAnExport": "Die Datei ist kein Billery-Firmen-Export.",
@@ -1895,7 +1933,7 @@
       },
       "export": {
         "q": "Was bekommt das Finanzamt oder meine Steuerberatung?",
-        "a": "Unter Einstellungen → Daten & Export erstellen Sie einen GoBD-Export für einen Zeitraum: eine ZIP-Datei mit allen Belegen als PDF, den Tabellen als CSV und einer Beschreibung im Format, das Prüfsoftware des Finanzamts einliest."
+        "a": "Unter Einstellungen → Daten & Export erstellen Sie einen Datenexport für einen Zeitraum: eine ZIP-Datei mit allen Belegen als PDF, den Tabellen als CSV und einer Beschreibung im Format, das Prüfsoftware des Finanzamts einliest."
       },
       "backup": {
         "q": "Wie sichere ich meine Daten?",
@@ -1908,7 +1946,38 @@
     },
     "links": {
       "docs": "Dokumentation von Billery (GitHub)",
-      "procedure": "Vorlage für Ihre Verfahrensdokumentation (GoBD)"
+      "procedure": "Vorlage für Ihre Verfahrensdokumentation"
+    }
+  },
+  "dunning": {
+    "title": "Mahnungen",
+    "stages": {
+      "0": "Zahlungserinnerung",
+      "1": "1. Mahnung",
+      "2": "2. Mahnung"
+    },
+    "fee": "Mahngebühr",
+    "dueDate": "Neue Zahlungsfrist",
+    "text": "Brieftext",
+    "meta": "vom {date} · Frist bis {due}",
+    "breakdown": "{open} offen + {fee} Gebühr",
+    "breakdownPrevious": "{open} offen + {previous} bisherige Gebühren + {fee} Gebühr",
+    "sentAt": "Versendet am {when}",
+    "notSent": "Noch nicht versendet",
+    "pdfFailed": "PDF-Download fehlgeschlagen: {reason}",
+    "dueLink": "Mahnung fällig",
+    "create": {
+      "open": "Mahnung erstellen",
+      "title": "Mahnung zu {number}",
+      "stage": "Stufe",
+      "submit": "Erstellen",
+      "frozen": "Die Mahnung wird sofort erstellt und kann danach nicht mehr geändert werden. Versendet wird sie erst im nächsten Schritt."
+    },
+    "settings": {
+      "hint": "Diese Vorgaben füllen den Dialog „Mahnung erstellen“ vor. Eine erstellte Mahnung behält ihre Werte.",
+      "days": "Zahlungsfrist (Tage)",
+      "mailHint": "Die Texte der E-Mails je Stufe stehen unter",
+      "saved": "Mahnungsvorgaben gespeichert"
     }
   },
   "companyExport": {

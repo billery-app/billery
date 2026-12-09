@@ -145,9 +145,7 @@ public class DocumentService {
     String documentNumber = dto.invoiceNumber() != null ? dto.invoiceNumber() : "";
     int documentStatusId = dto.documentStatusId() != null ? dto.documentStatusId() : 1;
     int documentTypeId = dto.documentTypeId() != null ? dto.documentTypeId() : 1;
-    if (documentTypeId == DocumentType.CREDIT_NOTE) {
-      throw new DocumentStateException(ErrorCode.CREDIT_NOTE_ONLY_BY_CANCEL.with());
-    }
+    DerivedDocuments.requireCreatableByHand(documentTypeId);
     boolean invoiceType = DocumentType.isInvoice(documentTypeId);
     if (invoiceType && documentNumber.endsWith("/")) {
       throw new DocumentStateException(ErrorCode.INVOICE_ISSUED_LOCKED.with());
@@ -249,6 +247,7 @@ public class DocumentService {
     if (existing == null) {
       return null;
     }
+    DerivedDocuments.requireEditable(existing);
 
     DocumentTypeStrategy strategy = registry.getStrategy(existing.getDocumentTypeId());
     boolean bookkeepingRecord = DocumentType.isBookkeepingRecord(existing.getDocumentTypeId());

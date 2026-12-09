@@ -75,6 +75,9 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
 - Invoices are drafts without number until issued; issued invoices and credit notes are
   immutable (409), payments append-only, the PDF comes from the snapshot. Never reintroduce
   client-supplied `paidDate` / `invoiceNumber` / status on `PUT`.
+- A dunning (type 7, #70) is an `invoice` row **without number** written only by `DunningRepository`:
+  lists exclude it (`InvoiceListQuery`), file names come from `DocumentFileNames`, immutability is
+  `DocumentType.isFrozenOnceIssued` ([`document-types.md`](./docs/reference/document-types.md#dunning-letters)).
 - The offer status table exists three times (`OfferStrategy.TRANSITIONS`,
   `utils/documents/documentStatus.ts`, `status-parity/transitions.json`): change all together.
 - Render path: no hardcoded fallbacks, no sample data, only user-configured data; a missing

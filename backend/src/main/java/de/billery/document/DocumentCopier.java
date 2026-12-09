@@ -1,6 +1,5 @@
 package de.billery.document;
 
-import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import de.billery.numbering.DocumentNumberService;
@@ -73,12 +72,10 @@ final class DocumentCopier {
    * @param source the document to copy
    * @param copy the values the copy gets
    * @return the stored copy
-   * @throws DocumentStateException (409) for a credit note
+   * @throws DocumentStateException (409) for a credit note or a dunning letter
    */
   Invoice copy(Invoice source, Copy copy) {
-    if (source.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
-      throw new DocumentStateException(ErrorCode.CREDIT_NOTE_NOT_CLONABLE.with());
-    }
+    DerivedDocuments.requireClonable(source); // credit notes and dunning letters are never copied
     TaxTreatment treatment = draftTreatment.apply(TaxTreatment.parse(source.getTaxTreatment()));
     BigDecimal taxRate = DocumentService.defaultRate(treatment, source.getTaxRate());
     String documentNumber =

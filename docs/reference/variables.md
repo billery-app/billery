@@ -86,6 +86,29 @@ stored value is the `{{name}}` form.
 offered: the company data has no bank name or BIC, so they always print
 empty.
 
+### Mahnung (`Dunning`, #70)
+
+Filled on payment reminders and dunning letters only
+(`pdf/DunningRendering`); on any other document they are unknown and
+removed like a misspelled variable.
+
+| Variable | Chip label | PDF value |
+|----------|------------|-----------|
+| `mahnstufe` | Mahnstufe | `Zahlungserinnerung`, `1. Mahnung` or `2. Mahnung` |
+| `offener_betrag` | Offener Betrag | the invoice's open amount when the dunning was created |
+| `mahngebuehr` | Mahngebühr | the fee of this letter |
+| `bisherige_mahngebuehren` | Bisherige Mahngebühren | the fees of the earlier letters of the same invoice (`0,00 €` on the first) |
+| `mahnbetrag` | Mahnbetrag (offen + alle Gebühren) | open amount plus earlier fees plus this fee |
+| `bezug_rechnungsnummer` | Gemahnte Rechnungsnummer | number of the dunned invoice |
+| `bezug_rechnungsdatum` | Datum der gemahnten Rechnung | `TT.MM.JJJJ` |
+| `bezug_faelligkeitsdatum` | Ursprüngliche Fälligkeit | the invoice's original due date |
+
+On a dunning the general variables mean: `rechnungsnummer` and
+`verwendungszweck` the dunned invoice's number (a dunning has none of
+its own), `rechnungsdatum` the date of the letter, `faelligkeitsdatum`
+the new payment deadline, `notizen` the letter text, and `betrag` /
+`gross_amount` the amount asked for (`mahnbetrag`).
+
 ### Accepted aliases
 
 The renderer also resolves English aliases (`company_name`,

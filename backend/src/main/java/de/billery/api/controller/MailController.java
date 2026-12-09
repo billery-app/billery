@@ -69,7 +69,8 @@ public class MailController {
    * Stores the templates.
    *
    * @param body templates keyed by kind ({@code invoice}, {@code credit_note}, {@code offer},
-   *     {@code cost_calculation})
+   *     {@code cost_calculation}, and per dunning stage {@code reminder}, {@code dunning_1}, {@code
+   *     dunning_2})
    * @return every template afterwards
    */
   @PutMapping("/templates")

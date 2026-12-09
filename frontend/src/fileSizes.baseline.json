@@ -1,6 +1,6 @@
 {
   "components/documents/DocumentModal.vue": 1258,
-  "components/documents/DocumentViewModal.vue": 1047,
+  "components/documents/DocumentViewModal.vue": 1043,
   "components/documents/InvoiceItemRow.vue": 584,
   "components/editor/BlockConfigPanel.vue": 674,
   "components/editor/DesignPanel.vue": 387,
@@ -13,7 +13,7 @@
   "views/ArticlesServicesView.vue": 609,
   "views/CustomerDetailView.vue": 520,
   "views/DashboardView.vue": 760,
-  "views/InvoicesView.vue": 578,
+  "views/InvoicesView.vue": 573,
   "views/SearchView.vue": 346,
   "views/TemplatesView.vue": 459
 }

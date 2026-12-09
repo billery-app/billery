@@ -39,7 +39,7 @@ services:
   backend:
     environment:
       BILLERY_DEMO: "true"
-      LOAD_DEMO_DATA: "true"   # demo data (100 customers, 1 420 documents) into the empty database
+      LOAD_DEMO_DATA: "true"   # demo data (100 customers, 1 420 documents, 234 dunning letters) into the empty database
       BILLERY_LEGAL_IMPRINT_URL: https://example.com/impressum      # your imprint …
       BILLERY_LEGAL_PRIVACY_URL: https://example.com/datenschutz    # … and privacy policy
 ```

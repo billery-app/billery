@@ -44,6 +44,16 @@ export const DEFAULT_VARIABLES: Readonly<Record<string, string | number | unknow
   notizen: 'Hier können zusätzliche Hinweise oder Notizen stehen.',
   kleinunternehmer_hinweis: 'Hinweis: Als Kleinunternehmer im Sinne von § 19 Abs. 1 UStG wird Umsatzsteuer nicht berechnet.',
   footer_notiz: 'Vielen Dank für Ihr Vertrauen!',
+
+  // payment reminders and dunning letters (#70)
+  mahnstufe: '1. Mahnung',
+  offener_betrag: '1.190,00 €',
+  mahngebuehr: '5,00 €',
+  bisherige_mahngebuehren: '2,50 €',
+  mahnbetrag: '1.197,50 €',
+  bezug_rechnungsnummer: 'RE-2025-001',
+  bezug_rechnungsdatum: '15.01.2025',
+  bezug_faelligkeitsdatum: '15.02.2025',
 }
 
 export const VARIABLE_TYPES = {
@@ -58,7 +68,7 @@ export const VARIABLE_TYPES = {
 export type VariableType = typeof VARIABLE_TYPES[keyof typeof VARIABLE_TYPES]
 
 /** Group of the variable picker; its heading is `variables.groups.<category>`. */
-export type VariableCategory = 'Company' | 'Client' | 'Invoice' | 'Totals' | 'Payment'
+export type VariableCategory = 'Company' | 'Client' | 'Invoice' | 'Totals' | 'Payment' | 'Dunning'
 
 /** One variable; `label` reads the message files, so it follows the interface language. */
 export interface VariableDefinition {
@@ -107,7 +117,16 @@ export const VARIABLE_REGISTRY: readonly VariableDefinition[] = [
   variable('bank_name', VARIABLE_TYPES.STRING, 'Payment'),
   variable('iban', VARIABLE_TYPES.STRING, 'Payment'),
   variable('bic', VARIABLE_TYPES.STRING, 'Payment'),
-  variable('verwendungszweck', VARIABLE_TYPES.STRING, 'Payment')
+  variable('verwendungszweck', VARIABLE_TYPES.STRING, 'Payment'),
+  // filled on payment reminders and dunning letters only (#70); empty on other documents
+  variable('mahnstufe', VARIABLE_TYPES.STRING, 'Dunning'),
+  variable('offener_betrag', VARIABLE_TYPES.NUMBER, 'Dunning'),
+  variable('mahngebuehr', VARIABLE_TYPES.NUMBER, 'Dunning'),
+  variable('bisherige_mahngebuehren', VARIABLE_TYPES.NUMBER, 'Dunning'),
+  variable('mahnbetrag', VARIABLE_TYPES.NUMBER, 'Dunning'),
+  variable('bezug_rechnungsnummer', VARIABLE_TYPES.STRING, 'Dunning'),
+  variable('bezug_rechnungsdatum', VARIABLE_TYPES.DATE, 'Dunning'),
+  variable('bezug_faelligkeitsdatum', VARIABLE_TYPES.DATE, 'Dunning')
 ]
 
 /**

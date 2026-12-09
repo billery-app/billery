@@ -2,7 +2,10 @@
   <section v-if="total > 0" class="card overdue-card" data-testid="overdue-invoices" :aria-labelledby="headingId">
     <header class="overdue-header">
       <h2 :id="headingId">{{ $t('payments.overdueTitle', { count: total }) }}</h2>
-      <router-link v-if="total > items.length" :to="allLink">{{ $t('dashboard.showAll') }}</router-link>
+      <span class="overdue-links">
+        <router-link :to="dunningLink" data-testid="dunning-due-link">{{ $t('dunning.dueLink') }}</router-link>
+        <router-link v-if="total > items.length" :to="allLink">{{ $t('dashboard.showAll') }}</router-link>
+      </span>
     </header>
     <div class="table-scroll table-scroll--compact" role="region" :aria-label="$t('payments.overdueTitle', { count: total })" tabindex="0">
       <table class="data-table">
@@ -25,7 +28,7 @@
             @click="emit('open', invoice.id)"
             @keydown.enter.prevent="emit('open', invoice.id)"
           >
-            <td>{{ invoice.invoiceNumber }}</td>
+            <td>{{ invoice.invoiceNumber }} <DunningBadge :dunning="invoice.dunning" /></td>
             <td>{{ invoice.customerName }}</td>
             <td class="overdue">{{ formatDate(invoice.dueDate) }}</td>
             <td class="numeric">{{ formatCurrency(openAmount(invoice)) }}</td>
@@ -41,6 +44,7 @@
 import { onMounted, ref, watch } from 'vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import QuickPayButton from './QuickPayButton.vue'
+import DunningBadge from './DunningBadge.vue'
 import { formatCurrency, formatDate } from '../../utils/format.ts'
 import { FINAL_INVOICE, INVOICE, PARTED_INVOICE } from '../../data/documentTypes.ts'
 import { paymentChanges } from '../../utils/documents/paymentEvents.ts'
@@ -48,7 +52,9 @@ import { paymentChanges } from '../../utils/documents/paymentEvents.ts'
 /**
  * The overdue invoices on the dashboard (#72): due date passed, not (fully) paid, whatever period
  * the dashboard shows. The first five in the order of the document list, each with "Bezahlt"; all
- * of them are the document list's "Überfällig" filter (linked). Hidden while nothing is overdue. Loads through the paged list
+ * of them are the document list's "Überfällig" filter (linked), and the dunning stage each has
+ * reached with a link to the invoices due for their next stage (#70). Hidden while nothing is
+ * overdue. Loads through the paged list
  * (`GET /api/invoices/page`, status `overdue`), so it costs one query.
  */
 /**
@@ -60,6 +66,8 @@ const emit = defineEmits(['open', 'changed'])
 const SIZE = 5
 const headingId = 'overdue-invoices-title'
 const allLink = { path: '/invoices', query: { type: 'invoice', filter: 'overdue' } }
+/** The invoices whose next dunning stage is due (#70). */
+const dunningLink = { path: '/invoices', query: { type: 'invoice', filter: 'dunningDue' } }
 
 /** @type {import('vue').Ref<import('@/api/types.js').InvoiceDto[]>} */
 const items = ref([])
@@ -104,6 +112,7 @@ defineExpose({ load })
 .overdue-card { margin-bottom: var(--space-6); border-color: var(--color-danger-border); }
 .overdue-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
 .overdue-header h2 { margin: 0; font-size: 1.1rem; color: var(--color-danger); }
+.overdue-links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .overdue { color: var(--color-danger); }
 /* On a phone the card fits the screen: number, open amount and "Bezahlt" (the heading says overdue). */
 @media (max-width: 760px) {

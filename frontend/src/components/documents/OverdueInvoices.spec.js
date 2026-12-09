@@ -40,7 +40,10 @@ describe('OverdueInvoices', () => {
     expect(rows).toHaveLength(2)
     expect(rows[1].text()).toContain('60,00')
     expect(wrapper.findAll('[data-testid="quick-pay"]')).toHaveLength(2)
-    expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({ path: '/invoices', query: { type: 'invoice', filter: 'overdue' } })
+    expect(wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to'))).toEqual([
+      { path: '/invoices', query: { type: 'invoice', filter: 'dunningDue' } },
+      { path: '/invoices', query: { type: 'invoice', filter: 'overdue' } }
+    ])
   })
 
   it('opens a document on a row click', async () => {

@@ -486,7 +486,8 @@ public final class TestFixtures {
           cancelledByInvoiceId,
           taxTreatment,
           taxExemptionReason,
-          vatGroups);
+          vatGroups,
+          null);
     }
   }
 

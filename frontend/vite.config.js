@@ -5,6 +5,11 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { thirdPartyLicensesPlugin } from './vite-plugins/thirdPartyLicenses.js'
 
+// Keeps the browser's Host header: the backend accepts API writes only from its own origin
+// (SecurityHeadersAndOriginFilter), and the string shorthand would rewrite Host to :8080 while
+// Origin stays :5173, so every POST/PUT/DELETE in `npm run dev` answered 403.
+const API_PROXY = { target: 'http://localhost:8080', changeOrigin: false }
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -19,13 +24,9 @@ export default defineConfig({
     },
   },
   server: {
-    proxy: {
-      '/api': 'http://localhost:8080'
-    }
+    proxy: { '/api': API_PROXY }
   },
   preview: {
-    proxy: {
-      '/api': 'http://localhost:8080'
-    }
+    proxy: { '/api': API_PROXY }
   }
 })
