@@ -60,8 +60,10 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
 - Dates bind as `LocalDate` (`dateOrNull`); upserts that must run on H2 use `MERGE`.
 
 **Schema**
-- PostgreSQL: a new Flyway migration `V<n>__….sql`; an applied migration is never edited, not even
-  a comment (`AppliedMigrationsTest`). SaaS migrations (`db/migration-saas`) number separately.
+- PostgreSQL: a new Flyway migration `V<n>__….sql` in the folder of the coming release
+  (`db/migration/<release>/`, e.g. `0.5/`; numbering runs on across folders); an applied migration is
+  never edited, not even a comment (`AppliedMigrationsTest`). SaaS migrations (`db/migration-saas`)
+  number separately, in the same folders.
 - H2 (desktop): both `scheme-h2.sql` files **and** an idempotent step in `DatabaseMigration`
   (compatibility from v0.3.0 on only). A new document type needs both H2 files and a migration.
 - A new tenant table needs `tenant_id`, composite foreign keys and row-level security without

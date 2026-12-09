@@ -31,7 +31,7 @@ class SaasSchemaTest {
   private static int saasFiles() {
     try {
       return new PathMatchingResourcePatternResolver()
-          .getResources("classpath:db/migration-saas/V*.sql")
+          .getResources("classpath:db/migration-saas/**/V*.sql")
           .length;
     } catch (IOException e) {
       throw new UncheckedIOException(e);

@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class DunningSchemaTest {
 
   /** Seeds on the test classpath: the PostgreSQL migration and the test H2 schema. */
-  private static final String[] SEEDS = {"/db/migration/V7__dunning.sql", "/scheme-h2.sql"};
+  private static final String[] SEEDS = {"/db/migration/0.5/V7__dunning.sql", "/scheme-h2.sql"};
 
   @Test
   void templateBlocksAreTheSameEverywhereAndParse() throws IOException {
