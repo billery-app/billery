@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sanitizeHtml, escapeHtml, escapeBlockData } from './sanitize.js'
+import { sanitizeHtml, escapeHtml, escapeBlockData } from './sanitize.ts'
 import { BLOCK_TYPES } from './template/blockRegistry.ts'
 
 describe('sanitize - Real Workflows', () => {

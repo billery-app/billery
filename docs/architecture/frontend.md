@@ -48,8 +48,9 @@ where JSDoc annotations are the types. **TypeScript already:** the core modules 
 on: `utils/template/blockRegistry.ts` (with the types `Block`, `BlockType`, `FieldDefinition`,
 `RenderContext`), `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`,
 `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `itemSuggestions.ts`,
-`guidedTour.ts` and
-`data/documentTypes.ts`. New modules are written in TypeScript; a JavaScript file is converted when
+`guidedTour.ts`, the small helpers `utils/addressFields.ts`, `dom.ts`, `fileValidation.ts`,
+`helpers.ts`, `roles.ts`, `route.ts`, `sanitize.ts`, the composables `useHistory.ts` and
+`useUnsavedChangesGuard.ts`, and `data/documentTypes.ts`. New modules are written in TypeScript; a JavaScript file is converted when
 it is changed anyway, the large Options API components last. Imports name the file with its
 extension, `.ts` included (`allowImportingTsExtensions`). Of the strict options, `noImplicitThis`,
 `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on for everything; the
@@ -59,8 +60,8 @@ Components can be written with `<script setup lang="ts">` (ESLint hands their sc
 TypeScript parser; `CompanyExportSettings.vue` is the first). `strictNullChecks` and
 `noImplicitAny` for the JavaScript and the components follow (about 550
 and 700 findings, most in the large components), then the spec files. Shared JSDoc types for components are in `src/types.js`
-(names pointing at the real types); `utils/dom.js`
-(`inputValue($event)`, `inputChecked($event)`) and `utils/route.js` (`param`, `numberParam`) give
+(names pointing at the real types); `utils/dom.ts`
+(`inputValue($event)`, `inputChecked($event)`) and `utils/route.ts` (`param`, `numberParam`) give
 templates and views typed access to `$event.target` and the router's parameters. ESLint
 (`eslint.config.js`, `npm run lint`) runs the recommended rules and `eslint-plugin-vue`'s
 `flat/recommended` without its layout rules, and typescript-eslint's recommended rules for `.ts`
@@ -461,7 +462,7 @@ The editor is wrapped in a parent modal in two places
 (`TemplatesView.vue` and `DocumentModal.vue`), so a naive backdrop click
 or cancel button would discard in-progress edits silently. To prevent
 this, the editor tracks a dirty state via
-`src/composables/useUnsavedChangesGuard.js`, which is created with a
+`src/composables/useUnsavedChangesGuard.ts`, which is created with a
 getter for `this.form` and stores a JSON snapshot once the form is
 fully populated. The unsaved-changes dialog itself is rendered inside
 `TemplateEditor.vue` (so it inherits the editor's z-index context —
@@ -554,13 +555,13 @@ result is **an HTML string**, bound with `v-html`. This means:
 
 ### Sanitisation
 
-`utils/sanitize.js` wraps DOMPurify. `utils/template/templatePreview.js` calls
+`utils/sanitize.ts` wraps DOMPurify. `utils/template/templatePreview.js` calls
 `sanitizeHtml(processedContent)` before injecting the result into the
 preview iframe.
 
 Block fields are **plain text**. The block renderers interpolate their
 data into HTML strings, so `renderBlockPreview` passes the
-variable-resolved data through `escapeBlockData()` (`utils/sanitize.js`)
+variable-resolved data through `escapeBlockData()` (`utils/sanitize.ts`)
 before calling `render()`. That
 keeps user input and real customer data (live preview) from injecting
 markup, and matches the backend, which escapes the same fields for the PDF.
@@ -587,6 +588,11 @@ Dialogs follow a consistent pattern. Examples in `components/`:
   `OwnerModal.vue`, `DocumentModal.vue`, `DocumentViewModal.vue`,
   `ConvertModal.vue`.
 
+A dialog is reused rather than copied: the document form's "+" buttons for a new article or
+service open the same `ArticleServiceCreateModal` as Artikel & Leistungen (with its tax rate
+and note), and put the created entry straight into the document from the API's answer, since
+the catalog lists only reload afterwards.
+
 The pattern is: the parent view owns an `isOpen` ref and binds the modal
 with `v-if="isOpen"`. The modal emits `close` (with no payload) and
 `submit` / `save` (with the form payload). The parent closes the modal
@@ -599,7 +605,7 @@ data on its own except for the resources it needs to populate dropdowns
 `postal-code`, `address-level2`, `tel`, `email`, `url`; `off` for fields autofill has no token
 for, such as tax id, IBAN or notes), plus `type` / `inputmode` where they fit (`tel`, `email`,
 numeric keyboards), so browsers and phones can fill the owner and customer forms. Autofill knows
-the street only together with the number (`address-line1`); `utils/addressFields.js`
+the street only together with the number (`address-line1`); `utils/addressFields.ts`
 (`splitStreetAndNumber`, on `change` of the street) moves a trailing number into an empty house
 number field. On phones every text field is 16px (`styles/base.css`), or iOS zooms in on focus.
 
@@ -898,7 +904,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **Settings page.** `/settings` shows only cards; every area (Inhaber, Vorlagen, Nummernkreise, Konto, Team, Mail-Einstellungen, Sprache, Daten & Export, Datensicherung, Updates, Impressum & Datenschutz, Hilfe, the upcoming ones) is described once in `frontend/src/utils/settingsAreas.js` (`available()` for mode and role), which the overview and the router guard of the sub-pages `/settings/<id>` (`SettingsAreaView`) share: a hidden area cannot be opened by its address. A new area goes there; keep the card titles, the docs refer to them ("Einstellungen → Team & Zugriff").
 
-**Lint and type check (#39).** TypeScript checks everything (`tsconfig.json`, `vue-tsc`): the `.ts` files, and through `checkJs` the JavaScript and components, where JSDoc types count, so a wrong `@param` / `@returns` is an error. **The core modules are TypeScript** (`utils/template/blockRegistry.ts`, `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`, `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `data/documentTypes.ts`); a new module is written in TypeScript, imports carry the `.ts` extension. Of `strict`, `noImplicitThis`, `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on; `strictNullChecks`, `noImplicitAny` and type-checking the `*.spec.js` files (their errors come from `wrapper.vm` on Options API components) come with the later steps of #39. Shared JSDoc types live in `src/types.js` (`PropType` casts for array props), `utils/dom.js` types `$event.target` for templates (`inputValue($event)`), `utils/route.js` reads `$route.query` / `params` (`param`, `numberParam`). ESLint uses the recommended rules plus `eslint-plugin-vue`'s `flat/recommended` without its layout rules (there is no formatter, no Prettier), and typescript-eslint's recommended rules for `.ts` files. A suppression always carries its reason (`-- …`). `frontend.yml` runs lint, type check, `npm run test:run` and `npm run build`.
+**Lint and type check (#39).** TypeScript checks everything (`tsconfig.json`, `vue-tsc`): the `.ts` files, and through `checkJs` the JavaScript and components, where JSDoc types count, so a wrong `@param` / `@returns` is an error. **The core modules are TypeScript** (`utils/template/blockRegistry.ts`, `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`, `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `data/documentTypes.ts`); a new module is written in TypeScript, imports carry the `.ts` extension. Of `strict`, `noImplicitThis`, `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on; `strictNullChecks`, `noImplicitAny` and type-checking the `*.spec.js` files (their errors come from `wrapper.vm` on Options API components) come with the later steps of #39. Shared JSDoc types live in `src/types.js` (`PropType` casts for array props), `utils/dom.ts` types `$event.target` for templates (`inputValue($event)`), `utils/route.ts` reads `$route.query` / `params` (`param`, `numberParam`). ESLint uses the recommended rules plus `eslint-plugin-vue`'s `flat/recommended` without its layout rules (there is no formatter, no Prettier), and typescript-eslint's recommended rules for `.ts` files. A suppression always carries its reason (`-- …`). `frontend.yml` runs lint, type check, `npm run test:run` and `npm run build`.
 
 **Typed API (#39, step 2).** `src/api/schema.d.ts` is generated from the backend's OpenAPI spec (`mvn -Pdesktop,openapi verify -DskipTests`, then `npm run api:types`) and committed; `src/api/types.js` names the schemas, and the services type their parameters and answers with them (`Promise<Response<InvoiceDto>>`). **A DTO change in the backend needs a regenerated `schema.d.ts` in the same pull request:** the `build` job of `maven.yml` regenerates it and fails on a difference. SaaS-only endpoints are not in the spec and keep hand-written JSDoc. Details: `docs/architecture/frontend.md > Typed API`.
 

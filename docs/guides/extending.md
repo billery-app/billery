@@ -314,7 +314,7 @@ from another document and has no number of its own (like `DUNNING`,
   (config labels, document data from `ctx`) and validate colors. For the
   legacy HTML path, `DocumentController` does not sanitise the HTML
   before saving it — the editor's preview runs it through
-  `sanitize.js` only for display.
+  `sanitize.ts` only for display.
 
 **Next:** For deployment, see
 [`../operations/deployment.md`](../operations/deployment.md). The

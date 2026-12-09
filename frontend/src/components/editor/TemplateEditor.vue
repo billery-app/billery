@@ -288,7 +288,7 @@
 </template>
 
 <script>
-import { inputValue } from '../../utils/dom.js'
+import { inputValue } from '../../utils/dom.ts'
 import { markRaw } from 'vue'
 import BlockLibrary from './BlockLibrary.vue'
 import BlockConfigPanel from './BlockConfigPanel.vue'
@@ -297,7 +297,7 @@ import DesignPanel from './DesignPanel.vue'
 import ownerService from '../../services/api/ownerService.js'
 import templateAPI from '../../services/api/templateService.js'
 import { BLOCK_TYPES, getBlockByType, blockDisplayName, documentTitle } from '../../utils/template/blockRegistry.ts'
-import { escapeHtml } from '../../utils/sanitize.js'
+import { escapeHtml } from '../../utils/sanitize.ts'
 import {
   createBlock, createDefaultBlocks, normalizeBlocks, serializeBlocks, moveBlock, duplicateBlock, clone,
   layoutRows, composePageHtml
@@ -307,10 +307,10 @@ import { buildPreviewContext } from '../../utils/template/previewData.ts'
 import { renderBlockPreview } from '../../utils/template/renderBlockPreview.js'
 import { scopeCss, styleElement } from '../../utils/template/scopeCss.js'
 import { TEMPLATE_BASE_CSS } from '../../utils/template/templateBaseCss.js'
-import { escapeBlockData } from '../../utils/sanitize.js'
+import { escapeBlockData } from '../../utils/sanitize.ts'
 import { INVOICE, DOCUMENT_TYPES, CREDIT_NOTE } from '../../data/documentTypes.ts'
-import { useUnsavedChangesGuard } from '../../composables/useUnsavedChangesGuard.js'
-import { useHistory } from '../../composables/useHistory.js'
+import { useUnsavedChangesGuard } from '../../composables/useUnsavedChangesGuard.ts'
+import { useHistory } from '../../composables/useHistory.ts'
 
 /** Selector the preview CSS is confined to (see scopeCss). */
 const PREVIEW_SCOPE = '.template-editor .invoice-box'

@@ -75,7 +75,7 @@ import { TEMPLATE_PRESETS, getPreset } from '../../utils/template/templatePreset
 import { DOCUMENT_TYPES, CREDIT_NOTE, INVOICE } from '../../data/documentTypes.ts'
 import { documentTitle } from '../../utils/template/blockRegistry.ts'
 import { applySections } from '../../utils/documents/documentExchange.ts'
-import { validateImportFile } from '../../utils/fileValidation.js'
+import { validateImportFile } from '../../utils/fileValidation.ts'
 import documentAPI from '../../services/api/documentService.js'
 
 /**

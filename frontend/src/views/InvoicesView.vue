@@ -124,8 +124,8 @@
 
 <script>
 import { formatCurrency, formatDate } from '../utils/format.ts'
-import { numberParam, param } from '../utils/route.js'
-import { inputValue } from '../utils/dom.js'
+import { numberParam, param } from '../utils/route.ts'
+import { inputValue } from '../utils/dom.ts'
 import invoiceAPI from '../services/api/invoiceService.js'
 import articleAPI from '../services/api/articleService.js'
 import DocumentModal from '../components/documents/DocumentModal.vue'

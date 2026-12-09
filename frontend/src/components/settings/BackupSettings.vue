@@ -121,7 +121,7 @@
 <script>
 import { formatDateTime } from '../../utils/format.ts'
 import backupAPI from '../../services/api/backupService.js'
-import { formatFileSize } from '../../utils/fileValidation.js'
+import { formatFileSize } from '../../utils/fileValidation.ts'
 import { isDesktopApp, pickFolder, showInFolder } from '../../services/platform/desktopApp.ts'
 
 /** Days after which the last backup is shown as too old. */

@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
-import { splitStreetAndNumber } from './addressFields.js'
+import { splitStreetAndNumber } from './addressFields.ts'
 
 describe('splitStreetAndNumber', () => {
   it('moves a trailing number into an empty house number', () => {

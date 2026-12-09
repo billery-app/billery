@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, expect, it } from 'vitest'
-import { numberParam, param } from './route.js'
+import { numberParam, param } from './route.ts'
 
 describe('route parameters', () => {
   it('reads a single value, the first of a repeated key, or nothing', () => {

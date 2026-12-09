@@ -139,7 +139,7 @@ import templateAPI from '../services/api/templateService.js'
 import documentAPI from '../services/api/documentService.js'
 import { normalizeBlocks } from '../utils/template/blockModel.ts'
 import { templateToSections } from '../utils/documents/documentExchange.ts'
-import { downloadBlob } from '../utils/fileValidation.js'
+import { downloadBlob } from '../utils/fileValidation.ts'
 
 export default {
   name: 'TemplatesView',

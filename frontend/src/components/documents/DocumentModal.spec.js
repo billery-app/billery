@@ -31,7 +31,12 @@ vi.mock('../../services/api/customerService.js', () => ({
   }
 }))
 vi.mock('../../services/api/articleService.js', () => ({
-  default: { getAll: vi.fn(() => Promise.resolve({ data: [] })) }
+  default: {
+    getAll: vi.fn(() => Promise.resolve({ data: [] })),
+    // the API answers with the stored entry, which is not in the `articles` prop yet
+    createArticle: vi.fn(form => Promise.resolve({ data: { id: 31, ...form } })),
+    createService: vi.fn(form => Promise.resolve({ data: { id: 32, ...form } }))
+  }
 }))
 vi.mock('../../services/api/equipmentService.js', () => ({
   default: { getAll: vi.fn(() => Promise.resolve({ data: [] })) }
@@ -514,6 +519,44 @@ describe('DocumentModal — linked article/service suggestions (#79)', () => {
     expect(wrapper.find('[data-testid="item-suggestions"]').text()).toContain('Heizkörper Typ 22')
     await wrapper.find('[data-testid="suggestion-dismiss"]').trigger('click')
     expect(wrapper.find('[data-testid="item-suggestions"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('DocumentModal — a new article or service from the form', () => {
+  it.each([
+    ['Neuen Artikel anlegen', 'article', { name: 'Ventil', salesPrice: 12 }, { unitPrice: 12 }],
+    ['Neue Leistung anlegen', 'service', { name: 'Notdienst', hourlyRate: 95 }, { unitPrice: 95 }]
+  ])('"%s" opens the catalog dialog and the new %s lands in the document', async (title, type, fields, expected) => {
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    if (type === 'service') {
+      await wrapper.findAll('.item-type-tabs .tab').find(b => b.text() === 'Leistungen').trigger('click')
+    }
+
+    await wrapper.find(`button[title="${title}"]`).trigger('click')
+    const dialog = wrapper.findComponent({ name: 'ArticleServiceCreateModal' })
+    expect(dialog.props('itemType')).toBe(type)
+    const inputs = dialog.findAll('input')
+    await inputs[0].setValue(fields.name)
+    // the catalog dialog asks for the tax rate, which the old inline form left out
+    await dialog.find('select').setValue(7)
+    const price = dialog.findAll('input[type="number"]').at(type === 'article' ? 1 : 0)
+    await price.setValue(type === 'article' ? fields.salesPrice : fields.hourlyRate)
+    await dialog.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted(`reload-${type}s`)).toHaveLength(1)
+    expect(wrapper.vm.form.items).toHaveLength(1)
+    expect(wrapper.vm.form.items[0]).toMatchObject({
+      itemType: type,
+      itemId: type === 'article' ? 31 : 32,
+      itemName: fields.name,
+      taxRate: 7,
+      ...expected
+    })
+    expect(wrapper.findComponent({ name: 'ArticleServiceCreateModal' }).find('form').exists()).toBe(false)
     wrapper.unmount()
   })
 })

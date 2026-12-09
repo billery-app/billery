@@ -28,7 +28,7 @@
 import { session } from '../../services/platform/session.js'
 import { openTenant, setActiveTenant, signOut } from '../../services/platform/authService.js'
 import teamService from '../../services/api/teamService.js'
-import { roleLabel } from '../../utils/roles.js'
+import { roleLabel } from '../../utils/roles.ts'
 
 /**
  * The SaaS part of the navbar: only what does something (switch the company when there is more

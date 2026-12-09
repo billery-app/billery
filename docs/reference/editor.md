@@ -48,7 +48,7 @@ declared in `package.json` but has zero imports.
   copy. The config panel emits a changed copy of the block on every
   edit (`update`), which replaces the block in `form.blocks`.
 - Every change goes through `form`, which feeds the undo history
-  (`composables/useHistory.js`, typing is merged into one step) and the
+  (`composables/useHistory.ts`, typing is merged into one step) and the
   unsaved-changes guard.
 
 ---
@@ -237,7 +237,7 @@ The editor tracks a "dirty" state from the moment its form is first
 populated. Closing attempts (the in-header **Abbrechen** button or the
 parent modal's backdrop click) are routed through
 `requestClose()`, which is exposed by the editor and handled by
-`src/composables/useUnsavedChangesGuard.js`. When the form is dirty,
+`src/composables/useUnsavedChangesGuard.ts`. When the form is dirty,
 the editor renders a confirmation dialog (rendered inside
 `TemplateEditor.vue` at `z-index: 1100`, above the parent modal):
 

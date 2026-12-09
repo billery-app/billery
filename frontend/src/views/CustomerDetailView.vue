@@ -251,7 +251,7 @@
 
 <script>
 import { formatCurrency, formatDate } from '../utils/format.ts'
-import { numberParam } from '../utils/route.js'
+import { numberParam } from '../utils/route.ts'
 import customerAPI from '../services/api/customerService.js'
 import invoiceAPI from '../services/api/invoiceService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'

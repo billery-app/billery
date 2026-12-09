@@ -25,7 +25,7 @@
 <script>
 import { session } from '../../services/platform/session.js'
 import { setActiveTenant } from '../../services/platform/authService.js'
-import { roleLabel } from '../../utils/roles.js'
+import { roleLabel } from '../../utils/roles.ts'
 
 /**
  * Who is signed in, in which company and with which role (SaaS). This used to sit in the navbar,

@@ -267,8 +267,8 @@
 <script>
 import { askConfirm } from '../composables/useConfirm.ts'
 import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
-import { numberParam, param } from '../utils/route.js'
-import { inputValue } from '../utils/dom.js'
+import { numberParam, param } from '../utils/route.ts'
+import { inputValue } from '../utils/dom.ts'
 import articleAPI from '../services/api/articleService.js'
 import equipmentAPI from '../services/api/equipmentService.js'
 import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'

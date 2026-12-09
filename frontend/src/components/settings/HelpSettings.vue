@@ -45,7 +45,7 @@
 </template>
 
 <script>
-import { inputChecked } from '../../utils/dom.js'
+import { inputChecked } from '../../utils/dom.ts'
 import tourService from '../../services/tour/tourService.js'
 import { isSaas, session } from '../../services/platform/session.js'
 import { runGuidedTour, runTemplateTour, runTour } from '../../utils/tour/tour.js'
