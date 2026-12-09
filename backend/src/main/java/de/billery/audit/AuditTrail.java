@@ -4,7 +4,8 @@ import java.time.LocalDate;
 
 /**
  * Records accesses that let data leave the application, for the investigation of a security
- * incident. Today that is the GoBD export (the whole bookkeeping of a period in one file).
+ * incident: the GoBD export (the whole bookkeeping of a period in one file) and the company export
+ * (#17, #76: all data and files of the company).
  *
  * <p>Write-ahead: {@link #gobdExportRequested} is written <em>before</em> any data goes out and
  * must succeed, or there is no export; the outcome follows as a second entry ({@link
@@ -49,4 +50,31 @@ public interface AuditTrail {
    */
   void gobdExportFinished(
       LocalDate from, LocalDate to, boolean withFiles, int documents, String problem);
+
+  /**
+   * A company export (all data and files) was requested. Called before anything is read; a failure
+   * here must stop the export.
+   */
+  void companyExportRequested();
+
+  /**
+   * The requested company export was refused before any data left (another export running).
+   *
+   * @param reason why
+   */
+  void companyExportRefused(String reason);
+
+  /**
+   * The company export was sent, completely or in part, after it has ended.
+   *
+   * @param problem null when it was complete, otherwise why it broke off
+   */
+  void companyExportFinished(String problem);
+
+  /**
+   * A company export was taken over into the (empty) active company (#76).
+   *
+   * @param summary what was imported (rows per table)
+   */
+  void companyImported(String summary);
 }

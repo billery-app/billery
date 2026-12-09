@@ -1,7 +1,7 @@
 package de.billery.repository;
 
-import static de.billery.data.DatabaseUtils.emptyToNull;
-import static de.billery.data.DatabaseUtils.nullToEmpty;
+import static de.billery.db.DatabaseUtils.emptyToNull;
+import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.data.DocumentHistoryEntry;
 import java.util.List;
@@ -48,6 +48,12 @@ public class DocumentHistoryRepository extends BaseRepository {
 
   /** On an invoice: one of its dunning letters was sent by mail (#70). */
   public static final String ACTION_DUNNING_SENT = "DUNNING_SENT";
+
+  /**
+   * The document came from a company export (#76): its number, state and earlier history were made
+   * by another installation; this entry says so (source version and export time in the notes).
+   */
+  public static final String ACTION_IMPORTED = "IMPORTED";
 
   /** Maps a {@code document_history} row. */
   private static final RowMapper<DocumentHistoryEntry> ENTRY_MAPPER =

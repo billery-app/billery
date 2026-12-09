@@ -2,8 +2,8 @@ package de.billery.api.controller;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.config.DemoMode;
-import de.billery.service.MailAccountService;
-import de.billery.service.MailTemplateService;
+import de.billery.mail.MailAccountService;
+import de.billery.mail.MailTemplateService;
 import de.billery.tenant.ManagerAccess;
 import java.util.List;
 import java.util.Map;

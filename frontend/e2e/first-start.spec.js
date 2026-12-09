@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 /**
- * The first start of a fresh installation (#14, `utils/firstRun.ts`): the welcome dialog asks for
+ * The first start of a fresh installation (#14, `utils/tour/firstRun.ts`): the welcome dialog asks for
  * the language, then the introductory tour starts by itself, and after it the company data are
  * offered with "Später". The suite runs against one shared database that the other specs fill (and
  * `global-setup.js` marks the tour as seen), so this spec answers the four reads that decide the

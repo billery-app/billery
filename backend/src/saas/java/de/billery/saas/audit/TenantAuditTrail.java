@@ -54,4 +54,26 @@ public class TenantAuditTrail implements AuditTrail {
             + " Belege"
             + (problem == null ? ", vollständig" : ", abgebrochen: " + problem));
   }
+
+  @Override
+  public void companyExportRequested() {
+    log.record(TenantAuditLog.COMPANY_EXPORT_REQUESTED, "alle Daten und Dateien");
+  }
+
+  @Override
+  public void companyExportRefused(String reason) {
+    log.record(TenantAuditLog.COMPANY_EXPORT_REFUSED, reason);
+  }
+
+  @Override
+  public void companyExportFinished(String problem) {
+    log.record(
+        TenantAuditLog.COMPANY_EXPORTED,
+        problem == null ? "vollständig" : "abgebrochen: " + problem);
+  }
+
+  @Override
+  public void companyImported(String summary) {
+    log.record(TenantAuditLog.COMPANY_IMPORTED, summary);
+  }
 }

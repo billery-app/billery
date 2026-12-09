@@ -13,39 +13,44 @@
 Source root: `backend/src/main/java/de/billery/`.
 
 ```
-api/                   HTTP boundary
+api/                   HTTP boundary (a layer)
   ApiExceptionHandler  maps DatabaseException / TransactionException → 500, MissingConfigurationException → 409
   controller/          one controller per resource (+ DesktopController, desktop profile only)
   dto/                 wire-format objects; no entity leakage
-config/
-  DbConfig             HikariCP DataSource, JdbcClient, transaction manager, TransactionTemplate
-data/                  JDBC plumbing + plain entities (no JPA)
-  Database             connection settings; DataSource for the pre-Spring bootstrap
-  DatabaseInitializer  runs scheme-h2.sql on first H2 start; demo data on request
-  SchemaMigrator       Flyway migrations for PostgreSQL (db/migration/V*.sql)
-  DatabaseException    unchecked wrapper thrown by every repository on SQL errors
-  DatabaseMigration    hand-rolled, idempotent H2 deltas after v0.3.0, run on every H2 start
-  DatabaseUtils        emptyToNull / nullToEmpty helpers
-  *Entity.java         POJOs (Invoice, Customer, Article, Service, Owner, InvoiceTemplate)
-repository/            one @Repository per table on JdbcClient, all extend BaseRepository
-service/               cross-cutting business logic that doesn't fit a repo or controller
-pdf/                   HTML → PDF (Flying Saucer) — block-based + legacy paths
-xmlgenerator/          XRechnung XML output (German e-invoice), pure: no database access
+  error/               ErrorCode, UserMessage, BadRequestException: the coded messages (#15)
+repository/            one @Repository per table on JdbcClient, all extend BaseRepository (a layer)
+data/                  plain entities (Invoice, Customer, Article, Service, Owner, …; no JPA)
+db/                    database plumbing: Database (connection settings, pre-Spring DataSource),
+                       DatabaseInitializer (scheme-h2.sql, demo data), SchemaMigrator (Flyway),
+                       DatabaseMigration (H2 deltas after v0.3.0), NumberOrderBackfill,
+                       DatabaseException, DatabaseUtils
+config/                DbConfig (pool, JdbcClient, TransactionTemplate), AppConfig, AppProfiles,
+                       CorsConfig, SpaWebConfig, WebConfig, SchedulingConfig
+document/              documents: DocumentService (create, update), DocumentCopier, the lifecycle
+                       (InvoiceLifecycleService: issue, payments, cancel), InvoiceIssueCheck,
+                       DocumentPdfService, the type strategies and status rules, their exceptions
+numbering/             document numbers: DocumentNumberService, NumberPattern, NumberSchemeService
+recurring/             recurring invoices (#71)
+einvoice/              XRechnung / ZUGFeRD XML (pure, no database access) and EInvoiceService
+pdf/                   HTML → PDF (Flying Saucer)
+template/              template exchange as DOCX / ODT (DocumentConversionService), default blocks
+export/                the GoBD export (GobdExportService, GobdIndex) and the export runs shared with
+                       the company export (ExportRuns, ZipExportRun, ExportSender, CuttableStream)
+portability/           the company export and import (#17, #76)
+mail/                  SMTP, the companies' mail accounts and templates, sending documents
 tax/                   TaxTreatment, VatCalculator, VatBreakdown — the only VAT computation
-mail/                  MailProvider interface, SmtpMailProvider implementation, config
-document/              Strategy pattern dispatching on document type
 statistics/            reporting aggregations
-tenant/                CurrentTenant (the active tenant; self-host is always 1)
-desktop/               backups of the desktop app (desktop profile): DesktopBackupService,
-                       DesktopBackupController, BackupArchive (ZIP / AES-GCM), PendingRestore
-                       (applies a staged restore in MainApp before H2 opens the file)
-config/                AppConfig, CorsConfig, SpaWebConfig, WebConfig
+storage/               uploaded files (FileStorage, LocalFileStorage) and their checks
+audit/                 AuditTrail, ActorNames (SaaS implementations in de.billery.saas)
+tenant/                CurrentTenant, ManagerAccess (self-host is always tenant 1)
+desktop/               the desktop app's backups, restore and folder exports (desktop profile)
+about/, feedback/, preferences/, tour/, update/   small features with their controllers' logic
 MainApp.java           entry point
 ```
 
-The package layout is mostly a clean four-layer split — controller, service,
-repository, data — with a few cross-cutting packages for I/O heavy work (PDF,
-XML, mail, document dispatch, statistics).
+Controllers, DTOs and repositories are layers; the business logic lives in feature packages
+(`document`, `numbering`, `recurring`, `export`, `mail`, …). A new feature gets a package of its
+own; it does not go into a catch-all (#84 dissolved the former `service` package).
 
 ## Application entry point
 
@@ -113,10 +118,10 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `FileUploadController` | `/api/upload` | Generic file upload (multipart, 2 MB cap). |
 | `HealthController` | `/api/health` | Liveness probe. |
 | `ExportController` | `/api/export` | `GET /gobd?from&to&documents` — GoBD data export as ZIP, streamed into the response. |
-| `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. The DTOs are built by `InvoiceDtoAssembler` (one document, a page, a customer's documents), the file names by `DocumentFileNames`. |
+| `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. The DTOs are built by `InvoiceDtoMapper` (`page`, `forCustomer`) (one document, a page, a customer's documents), the file names by `DocumentFileNames`. |
 | `DunningController` | `/api/invoices/{id}/dunnings` | Payment reminders and dunning letters of an invoice (#70): list, create (WRITE; issued and frozen at once, never sent by itself). Through `DunningService`. |
 | `DunningSettingsController` | `/api/settings/dunning` | Einstellungen → Mahnungen (#70): GET the defaults per stage (fee, payment period, letter text; everyone reads them, the create dialog starts from them), PUT them (managers only). |
-| `NumberPrefixController` | `/api/settings/number-prefixes` | Einstellungen → Nummernkreise (#82): GET the prefix and next number per document type, PUT new prefixes (managers only). `numbering/NumberPrefixService` refuses an invalid prefix, one two types would share (case ignored) and one another type's documents already carry, so no number is given twice. |
+| `NumberSchemeController` | `/api/settings/number-schemes` | Einstellungen → Nummernkreise (#82): GET prefix, structure, counter and next number per document type, PUT changes (managers only). `numbering/NumberSchemeService` refuses whatever could give a number twice; `NumberPattern` reads and formats the structures; `DocumentNumberService.reserve` hands numbers out (skipping a taken one) and records their order (`invoice.number_year` / `number_sequence`, `V6__number_order.sql`), which the lists sort by. |
 | `PaymentController` | `/api/invoices/{id}/payments` | List, record, `/full` (the whole open amount, "Bezahlt", #72), `/{paymentId}/reverse`; all writes through `InvoiceLifecycleService`, which locks the invoice row. |
 | `InvoiceTemplateController` | `/api/templates` | Template CRUD; the block JSON is stored in the `blocks` column. |
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |
@@ -138,10 +143,11 @@ supporting types:
 - `SearchResult` — a composite type with nested customer / invoice / article /
   service result lists.
 
-DTOs are plain records / classes. Mapping between entity and DTO happens in
-the controller (`convertToDto` / `convertToEntity` helpers in
-`InvoiceController.java`, for example). There is no MapStruct; the mapping is
-hand-written to keep the dependency surface small.
+DTOs are plain records / classes. Mapping between entity and DTO is
+hand-written (no MapStruct, to keep the dependency surface small): small
+controllers keep a private `convertToDto` (`ServiceController`,
+`InvoiceTemplateController`); documents have their own `InvoiceDtoMapper`,
+shared by the single-document and the list endpoints.
 
 ## Data access: `JdbcClient` repositories
 
@@ -163,7 +169,7 @@ repository writes its own SQL on Spring's `JdbcClient` (named parameters,
 - a `DataSourceTransactionManager` (built by `DbConfig.newTransactionManager`,
   which the tests reuse) and the `TransactionTemplate` services use.
 
-`data/Database.java` is what is left of the old connection factory: it holds
+`db/Database.java` is what is left of the old connection factory: it holds
 the connection settings and serves `getConnection()` to the code that runs
 **before** Spring starts (`MainApp.prepareDatabase()` → `DatabaseInitializer`,
 `DatabaseMigration`), on a `DriverManagerDataSource`. Once `DbConfig` has
@@ -265,26 +271,26 @@ Two important rules:
   services receive them by constructor and never call `new` on them. Tests
   build the same graph by hand through `TestWiring`.
 
-### Service layer
+### Feature services
 
-`service/` is small and exists for things that don't naturally fit in a
-controller or a repository:
+The business logic lives in the feature packages (`#84` dissolved the former `service/`):
 
 | Service | Job |
 |---------|-----|
-| `DocumentConversionService` | DOCX/ODT ⇄ sections (heading + paragraphs), used by `DocumentController`. |
-| `DocumentNumberService` | Allocates the next document number for a given type/year via `DocumentNumberSeriesRepository`. |
-| `DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). |
-| `InvoiceLifecycleService` | Issue (incl. tax-treatment checks and freezing `party_snapshot`), record / reverse payments, cancel via credit note, delete drafts — see [data-model.md > Invoice lifecycle](./data-model.md#invoice-lifecycle-gobd). `require(id)` (row lock + load) is public for the other lifecycle writers. |
-| `DocumentSnapshots` | Freezes the rendered HTML and the party data of an issued document (issue, cancel, dunning). |
-| `DunningService` | Creates a payment reminder / dunning letter for an overdue invoice (#70): checks stage, fee, deadline, writes the type-7 row (`DunningRepository`), resolves and stores the letter text, freezes it, writes the history of both documents. |
-| `DunningSettingsService` | The defaults per dunning stage in `user_settings` (`dunning_stage<N>_*`). |
-| `DerivedDocuments` | Refuses creating by hand, editing and copying credit notes and dunnings (`DocumentService`). |
-| `DocumentFileNames` | PDF and XRechnung file names of downloads and mail attachments; a dunning has none of its own number. |
-| `EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
-| `GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |
-| `FileSecurityService` | Path-traversal guard for file downloads. |
-| `TemplateBlocksBackfill` | `@PostConstruct` — see below. |
+| `template.DocumentConversionService` | DOCX/ODT ⇄ sections (heading + paragraphs), used by `DocumentController`. |
+| `numbering.DocumentNumberService` | Hands out the next number of a type in its scheme (`NumberPattern`, #82), skipping a taken one, and records its order. |
+| `document.DocumentService` | Create / update / clone. Invoice types only as drafts without number; issued invoices and credit notes throw `DocumentStateException` (409). The copy itself is `DocumentCopier`, shared by "Duplizieren" (`cloneDocument`) and the drafts of recurring invoices (`copyForPeriod`). |
+| `recurring.RecurringInvoiceService` | Recurring invoices (#71): plans, and the drafts due per plan under its row lock; run hourly by `RecurringInvoiceJob` (self-host, desktop; `SchedulingConfig`) or `SaasRecurringInvoiceJob`. See [`recurring-invoices.md`](./recurring-invoices.md). |
+| `document.InvoiceLifecycleService` | Issue (incl. tax-treatment checks and freezing `party_snapshot`), record / reverse payments, cancel via credit note, delete drafts — see [data-model.md > Invoice lifecycle](./data-model.md#invoice-lifecycle-gobd). |
+| `document.DocumentSnapshots` | Freezes the rendered HTML and the party data of an issued document (issue, cancel, dunning). |
+| `document.DunningService` | Creates a payment reminder / dunning letter for an overdue invoice (#70): checks stage, fee, deadline, writes the type-7 row (`DunningRepository`), resolves and stores the letter text, freezes it, writes the history of both documents. |
+| `document.DunningSettingsService` | The defaults per dunning stage in `user_settings` (`dunning_stage<N>_*`). |
+| `document.DerivedDocuments` | Refuses creating by hand, editing and copying credit notes and dunnings (`DocumentService`, `DocumentCopier`). |
+| `document.DocumentFileNames` | PDF and XRechnung file names of downloads and mail attachments; a dunning has no number of its own. |
+| `einvoice.EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
+| `export.GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |
+| `storage.FileSecurityService` | Path-traversal guard for file downloads. |
+| `template.TemplateBlocksBackfill` | `@PostConstruct` — see below. |
 
 ### `TemplateBlocksBackfill`
 
@@ -419,8 +425,9 @@ application code. If you need bigger files, raise these in
 `application.properties` and the corresponding limits in any reverse
 proxy in front.
 
-Files are stored and read through `storage.FileStorage` (`save`, and `read`,
-which returns the bytes of a stored file of the active tenant or `null`):
+Files are stored and read through `storage.FileStorage` (`save`; `read`,
+which returns the bytes of a stored file of the active tenant or `null`; and `delete`, which the
+company import uses to remove its files after a failure):
 `LocalFileStorage` (one flat directory, `FILES_PATH`) in self-host and desktop,
 `saas.storage.TenantFileStorage` in the SaaS profile, which keeps the bytes in a
 directory or an S3-compatible bucket (`BILLERY_FILES_STORE`). The PDF renderer
@@ -448,8 +455,8 @@ tooling is enforced by Spotless + PMD (`mvn spotless:check`, `mvn pmd:check`)
 - **Static fields named with `CONSTANT_CASE`.**
 - **Never swallow a database error:** wrap `JdbcClient` calls in `run("op", ...)`; plain JDBC uses `throw databaseError("op", e)`.
 - **Multi-statement writes go through the injected `TransactionTemplate`** (not `@Transactional`).
-- **No per-row queries in list endpoints.** The document page and `/by-customer/{id}` build their DTOs through `InvoiceDtoAssembler`, which loads customers (`findByIds`), items (`findItemsGroupedByInvoiceIds` / `ForCustomer`), payment sums (`sumsByInvoiceIds`), credit notes (`findCreditNoteIdsForInvoices`) and dunning stages (`DunningRepository.summariesFor`, #70) in one query each, restricted to the listed documents. The per-document variant took ~450 ms for the 1 420 demo documents, the batched one ~35 ms. `DocumentLifecycleTest.listEndpointsReturnTheSameDtosAsTheSingleDocumentEndpoint` keeps both paths identical.
-- **The document list is paged on the server.** `GET /api/invoices/page?page&size&types&archived&includeArchived&year&from&to&q&status` (`InvoicePageDto`: `items`, `page`, `size`, `total`, `years`) filters and orders in SQL (`InvoiceListQuery`, `InvoiceRepository.findPage` / `count` / `findYears`): tab types, active/archive, year of the document date, case-insensitive search in the number and the customer's "first last" (`%` / `_` literal), the status keys of the SPA's filter including the derived `overdue` and `expired` and the dashboard's `open` (sent or partly paid) / `issued` (sent, partly paid or paid); for the dashboard also an inclusive date range `from`/`to` and `includeArchived` (active and archived together). The order is drafts without number first, then number descending, then id descending, the same on H2 and PostgreSQL. `size` is 1–200 (default 50), `page` 0–10 000 (so the offset stays bounded and cannot overflow; a page past the end is empty), `year` 1–9999 (beyond it `LocalDate` would throw); anything outside, or an unknown status key, answers 400. The page's DTOs come from `convertPageToDto`, whose queries are restricted to the page's documents and customers (`findItemsGroupedByInvoiceIds`, `sumsByInvoiceIds`, `findCreditNoteIdsForInvoices`, `CustomerRepository.findByIds`), so the cost depends on the page size. `InvoicePageTest` checks every filter, paging without overlap and that page items equal the single-document DTO. The SPA no longer calls the unpaged `GET /api/invoices` and `/archived`; they remain for API compatibility. The dashboard uses this endpoint (first five rows) plus `GET /api/invoices/statistics`, whose `InvoiceStatisticsService` loads only the period's documents, credit notes, items and articles, one query each.
+- **No per-row queries in list endpoints.** The document page and `/by-customer/{id}` build their DTOs through `InvoiceDtoMapper` (`page`, `forCustomer`), which loads customers (`findByIds`), items (`findItemsGroupedByInvoiceIds` / `ForCustomer`), payment sums (`sumsByInvoiceIds`), credit notes (`findCreditNoteIdsForInvoices`) and dunning stages (`DunningRepository.summariesFor`, #70) in one query each, restricted to the listed documents. The per-document variant took ~450 ms for the 1 420 demo documents, the batched one ~35 ms. `DocumentLifecycleTest.listEndpointsReturnTheSameDtosAsTheSingleDocumentEndpoint` keeps both paths identical.
+- **The document list is paged on the server.** `GET /api/invoices/page?page&size&types&archived&includeArchived&year&from&to&q&status` (`InvoicePageDto`: `items`, `page`, `size`, `total`, `years`) filters and orders in SQL (`InvoiceListQuery`, `InvoiceRepository.findPage` / `count` / `findYears`): tab types, active/archive, year of the document date, case-insensitive search in the number and the customer's "first last" (`%` / `_` literal), the status keys of the SPA's filter including the derived `overdue` and `expired` and the dashboard's `open` (sent or partly paid) / `issued` (sent, partly paid or paid); for the dashboard also an inclusive date range `from`/`to` and `includeArchived` (active and archived together). The order is drafts without number first, then number descending, then id descending, the same on H2 and PostgreSQL. `size` is 1–200 (default 50), `page` 0–10 000 (so the offset stays bounded and cannot overflow; a page past the end is empty), `year` 1–9999 (beyond it `LocalDate` would throw); anything outside, or an unknown status key, answers 400. The page's DTOs come from `InvoiceDtoMapper.page`, whose queries are restricted to the page's documents and customers (`findItemsGroupedByInvoiceIds`, `sumsByInvoiceIds`, `findCreditNoteIdsForInvoices`, `CustomerRepository.findByIds`), so the cost depends on the page size. `InvoicePageTest` checks every filter, paging without overlap and that page items equal the single-document DTO. The SPA no longer calls the unpaged `GET /api/invoices` and `/archived`; they remain for API compatibility. The dashboard uses this endpoint (first five rows) plus `GET /api/invoices/statistics`, whose `InvoiceStatisticsService` loads only the period's documents, credit notes, items and articles, one query each.
 - **No `isLoggable` guards needed** (PMD's `GuardLogStatement` is disabled);
   use `LOGGER.fine(() -> ...)` for messages that are expensive to build.
 - **DTOs are the wire format** for new endpoints. (`CustomerController` and
@@ -471,17 +478,17 @@ wrong. Class and file names are current as of the move; the code is the referenc
   into `target/openapi.json`, then stops it. It needs `-Pdesktop` for H2, and a `mvn clean` after a
   `-Psaas` build (the SaaS JAR refuses to start without its profile).
 
-- **JDBC repositories on `JdbcClient`** — no Spring Data, no JPA/Hibernate. The 12 repositories are `@Repository` beans that get Spring's `JdbcClient` by constructor and write their own SQL with named parameters and `RowMapper` constants; controllers and services get them by constructor injection (never `new`). `DbConfig` defines the pooled `HikariDataSource`, the `JdbcClient`, the transaction manager and the `TransactionTemplate`, and hands the pool to `Database.useDataSource(...)`. `Database` itself is only the connection-settings holder plus `getConnection()` for the pre-Spring bootstrap (`MainApp.prepareDatabase()`, `DatabaseInitializer`, `DatabaseMigration`), which runs on a `DriverManagerDataSource` before the pool exists.
+- **JDBC repositories on `JdbcClient`** — no Spring Data, no JPA/Hibernate. The 13 repositories are `@Repository` beans that get Spring's `JdbcClient` by constructor and write their own SQL with named parameters and `RowMapper` constants; controllers and services get them by constructor injection (never `new`). `DbConfig` defines the pooled `HikariDataSource`, the `JdbcClient`, the transaction manager and the `TransactionTemplate`, and hands the pool to `Database.useDataSource(...)`. `Database` itself is only the connection-settings holder plus `getConnection()` for the pre-Spring bootstrap (`MainApp.prepareDatabase()`, `DatabaseInitializer`, `DatabaseMigration`), which runs on a `DriverManagerDataSource` before the pool exists.
 
-- **Messages for the user have codes (#15).** Every user-facing backend message is `ErrorCode.X.with(...)` (core, `api/error/ErrorCode`) or `SaasErrorCode.X` (SaaS): German template with `{name}` placeholders, sent as `{message, code, params}` (`ErrorBody`); the SPA shows `errors.<code>` in the interface language (`services/apiErrors.ts`). The user-facing exceptions (`BadRequestException`, `DocumentStateException`, `ApiError`, …) take only a `UserMessage`. **A new message needs a constant in the enum and `errors.<code>` in `de.json` (the template word for word) and `en.json`** — `locales/errorCodes.spec.ts` checks all three; a released code never changes. Details: `docs/architecture/backend.md > Messages for the user`.
+- **Messages for the user have codes (#15).** Every user-facing backend message is `ErrorCode.X.with(...)` (core, `api/error/ErrorCode`) or `SaasErrorCode.X` (SaaS): German template with `{name}` placeholders, sent as `{message, code, params}` (`ErrorBody`); the SPA shows `errors.<code>` in the interface language (`services/platform/apiErrors.ts`). The user-facing exceptions (`BadRequestException`, `DocumentStateException`, `ApiError`, …) take only a `UserMessage`. **A new message needs a constant in the enum and `errors.<code>` in `de.json` (the template word for word) and `en.json`** — `locales/errorCodes.spec.ts` checks all three; a released code never changes. Details: `docs/architecture/backend.md > Messages for the user`.
 
 - **Repositories never swallow SQL errors.** Every `JdbcClient` call runs inside `run("operation", () -> ...)` (`BaseRepository`), which turns Spring's `DataAccessException` into a logged, unchecked `DatabaseException` (plain JDBC code uses `throw databaseError("operation", e)`). `ApiExceptionHandler` maps it — and a failed commit (`TransactionException`) — to HTTP 500 with a JSON `{"message": ...}`. Returning `null` means "not found", never "failed". Generated ids are read with `generatedId(keyHolder)` (PostgreSQL and H2 may return further generated columns, so the `id` column is preferred).
 
 - **Transactions:** multi-statement writes run in `transactions.execute(status -> ...)` on the `TransactionTemplate` injected by constructor — **not** `@Transactional`, because the tests run without a Spring context and the annotation would silently do nothing there. Every `JdbcClient` call inside joins the transaction; nested calls join the outer one, and a nested failure the caller handles does not doom the outer transaction (`DbConfig.newTransactionManager`). `DocumentService.create/update/cloneDocument`, all `InvoiceLifecycleService` writes (issue, payments, cancel, draft delete), the template write endpoints and `DocumentNumberSeriesRepository.getNextNumber` use it; the reserved document number is rolled back with a failed save (no gaps). Inside a transaction `Database.getConnection()` returns the bound connection with `close`/`commit`/`rollback`/`setAutoCommit` disabled.
 
-- **List endpoints load in batches.** `InvoiceDtoAssembler` fetches customers, items, payment sums, credit notes and dunning stages with one query each for the listed documents; never add a per-document query to it (1 420 demo documents → thousands of round trips). Single-document endpoints use `InvoiceDtoAssembler.one`; a test asserts both produce identical DTOs. **The document list (`InvoicesView`) is paged on the server:** `GET /api/invoices/page` filters and orders in SQL (`InvoiceListQuery`, which always leaves out dunning letters, type 7) and converts only the page (`InvoiceDtoAssembler.page`, id-scoped batch queries). Its status filters mirror `useDocumentType.applyStatusFilter` / `isInvoiceOverdue` / `isDunningDue` / `isOfferExpired`; change both sides together. The view drops responses of superseded requests and debounces the search (300 ms). **The dashboard** loads `GET /api/invoices/statistics` (figures) and `GET /api/invoices/page` with `from`/`to`, `includeArchived=true` and the status keys `issued` / `paid` / `open` (first five rows); its card "unbezahlt" maps to `open` (sent or partly paid). `InvoiceStatisticsService` uses only period-scoped batch queries; keep it that way. There is no unpaged document or customer list endpoint; a new screen pages too. **Customers likewise:** the customer list and the document form's `CustomerPicker` use `GET /api/customers/page` (server search, `sort=name` for the picker). `BaseRepository.containsPattern` builds the case-insensitive, `%`/`_`-literal LIKE pattern for both searches.
+- **List endpoints load in batches.** `InvoiceDtoMapper` (`page`, `forCustomer`) fetches customers, items, payment sums, credit notes and dunning stages with one query each for the listed documents; never add a per-document query to it (1 420 demo documents → thousands of round trips). Single-document endpoints use `InvoiceDtoMapper.one`; a test asserts both produce identical DTOs. **The document list (`InvoicesView`) is paged on the server:** `GET /api/invoices/page` filters and orders in SQL (`InvoiceListQuery`, which always leaves out dunning letters, type 7) and converts only the page (`InvoiceDtoMapper.page`, id-scoped batch queries). Its status filters mirror `useDocumentType.applyStatusFilter` / `isInvoiceOverdue` / `isDunningDue` / `isOfferExpired`; change both sides together. The view drops responses of superseded requests and debounces the search (300 ms). **The dashboard** loads `GET /api/invoices/statistics` (figures) and `GET /api/invoices/page` with `from`/`to`, `includeArchived=true` and the status keys `issued` / `paid` / `open` (first five rows); its card "unbezahlt" maps to `open` (sent or partly paid). `InvoiceStatisticsService` uses only period-scoped batch queries; keep it that way. There is no unpaged document or customer list endpoint; a new screen pages too. **Customers likewise:** the customer list and the document form's `CustomerPicker` use `GET /api/customers/page` (server search, `sort=name` for the picker). `BaseRepository.containsPattern` builds the case-insensitive, `%`/`_`-literal LIKE pattern for both searches.
 
-- **Startup fails fast.** `MainApp.prepareDatabase()` brings the schema up to date, loads demo data only with `LOAD_DEMO_DATA=true`, and runs the H2 migrations; any failure aborts the start. **PostgreSQL** is migrated by Flyway (`data/SchemaMigrator`, versioned files in `src/main/resources/db/migration/`, `V1__baseline.sql` creates the whole schema on an empty database; a database that has tables but no Flyway history is baselined at version 1; `SchemaMigrator` wraps the whole run in its own PostgreSQL advisory lock, because Flyway's baseline step runs before Flyway's lock and races when several instances start on an empty database; `SchemaMigratorTest` starts six instances fifteen times in a row). **H2** (desktop) gets `scheme-h2.sql` on an empty database and the idempotent `DatabaseMigration` deltas on every start (they run **only on H2**, inside the H2 branch of `prepareDatabase`; the first is `addOwnerLogo` (#94); no installation existed before v0.3.0, so the steps for older development databases were removed; identifiers in H2's metadata are upper case). `MainAppDatabaseTest` (H2 file DB), `PostgresStartupTest` and `SchemaMigratorTest` (real PostgreSQL, enabled by `POSTGRES_TEST_URL`) cover this.
+- **Startup fails fast.** `MainApp.prepareDatabase()` brings the schema up to date, loads demo data only with `LOAD_DEMO_DATA=true`, and runs the H2 migrations; any failure aborts the start. **PostgreSQL** is migrated by Flyway (`db/SchemaMigrator`, versioned files in `src/main/resources/db/migration/`, `V1__baseline.sql` creates the whole schema on an empty database; a database that has tables but no Flyway history is baselined at version 1; `SchemaMigrator` wraps the whole run in its own PostgreSQL advisory lock, because Flyway's baseline step runs before Flyway's lock and races when several instances start on an empty database; `SchemaMigratorTest` starts six instances fifteen times in a row). **H2** (desktop) gets `scheme-h2.sql` on an empty database and the idempotent `DatabaseMigration` deltas on every start (they run **only on H2**, inside the H2 branch of `prepareDatabase`; the first is `addOwnerLogo` (#94); no installation existed before v0.3.0, so the steps for older development databases were removed; identifiers in H2's metadata are upper case). `MainAppDatabaseTest` (H2 file DB), `PostgresStartupTest` and `SchemaMigratorTest` (real PostgreSQL, enabled by `POSTGRES_TEST_URL`) cover this.
 
 - **Money:** amounts, quantities and rates are `BigDecimal` end to end (entities, DTOs, statistics, PDF, XRechnung, GoBD); no `double` arithmetic on money. `invoice.tax_rate` is stored as a fraction (`DECIMAL(5,4)`, 0.19) and exposed as a percentage (19.00) via `movePointRight(2)` / `movePointLeft(2)`. The server recomputes every line total as round(quantity) × round(unit price), rounded half-up to cents (`InvoiceItem.lineTotal`; the columns are `DECIMAL(10,2)`); a client-sent `totalPrice` is ignored. Tax and gross come from `VatCalculator` (per rate group, see **VAT per line**). PDF amounts are formatted with a fixed German locale (`1.234,56 €`), quantities without truncation (`1,5`).
 

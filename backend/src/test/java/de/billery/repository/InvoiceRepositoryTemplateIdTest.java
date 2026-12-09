@@ -6,7 +6,7 @@ import de.billery.TestWiring;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

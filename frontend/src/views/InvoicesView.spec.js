@@ -2,13 +2,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InvoicesView from './InvoicesView.vue'
-import invoiceAPI from '../services/invoiceService.js'
+import invoiceAPI from '../services/api/invoiceService.js'
 
 function pageOf(items, { total = items.length, page = 0, size = 50, years = [2026] } = {}) {
   return Promise.resolve({ data: { items, page, size, total, years } })
 }
 
-vi.mock('../services/invoiceService.js', () => ({
+vi.mock('../services/api/invoiceService.js', () => ({
   default: {
     getInvoicePage: vi.fn(),
     getInvoice: vi.fn()
@@ -19,10 +19,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   invoiceAPI.getInvoicePage.mockImplementation(() => pageOf([]))
 })
-vi.mock('../services/customerService.js', () => ({
+vi.mock('../services/api/customerService.js', () => ({
   default: {}
 }))
-vi.mock('../services/articleService.js', () => ({
+vi.mock('../services/api/articleService.js', () => ({
   default: {
     getArticles: vi.fn(() => Promise.resolve({ data: [] })),
     getServices: vi.fn(() => Promise.resolve({ data: [] }))

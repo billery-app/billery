@@ -60,6 +60,18 @@ public class TenantAuditLog {
   /** A GoBD export was sent (period, documents, complete or broken off). */
   public static final String GOBD_EXPORTED = "GOBD_EXPORTED";
 
+  /** A company export (all data and files, #17 / #76) was requested; written before any data. */
+  public static final String COMPANY_EXPORT_REQUESTED = "COMPANY_EXPORT_REQUESTED";
+
+  /** A requested company export was refused before any data went out. */
+  public static final String COMPANY_EXPORT_REFUSED = "COMPANY_EXPORT_REFUSED";
+
+  /** A company export was sent (complete or broken off). */
+  public static final String COMPANY_EXPORTED = "COMPANY_EXPORTED";
+
+  /** A company export was taken over into the company (#76). */
+  public static final String COMPANY_IMPORTED = "COMPANY_IMPORTED";
+
   /** How many entries {@link #list()} returns at most, newest first. */
   static final int MAX_ENTRIES = 200;
 

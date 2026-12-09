@@ -52,31 +52,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/settings/number-prefixes": {
+    "/api/settings/number-schemes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["numberPrefixes"];
-        put: operations["changeNumberPrefixes"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/settings/dunning": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get"];
-        put: operations["save"];
+        get: operations["numberSchemes"];
+        put: operations["changeNumberSchemes"];
         post?: never;
         delete?: never;
         options?: never;
@@ -100,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_1"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/preferences": {
         parameters: {
             query?: never;
@@ -107,8 +107,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
-        put: operations["update_1"];
+        get: operations["get"];
+        put: operations["update_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -156,9 +156,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
-        delete: operations["delete"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -188,9 +188,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -356,6 +356,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-plans/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/owners": {
         parameters: {
             query?: never;
@@ -379,9 +411,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -516,22 +548,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invoices/{id}/dunnings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_1"];
-        put?: never;
-        post: operations["create_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/invoices/{id}/clone": {
         parameters: {
             query?: never;
@@ -660,6 +676,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/export/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportToFolder_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/backups": {
         parameters: {
             query?: never;
@@ -718,6 +750,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export"];
+        put?: never;
+        post: operations["exportEncrypted"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1120,23 +1184,26 @@ export interface components {
             blocks?: string;
             documentSpecific?: boolean;
         };
-        TypePrefix: {
+        SchemeChange: {
             /** Format: int32 */
             documentTypeId?: number;
             prefix?: string;
+            pattern?: string;
+            yearly?: boolean;
+            /** Format: int32 */
+            nextSequence?: number;
+        };
+        TypeScheme: {
+            /** Format: int32 */
+            documentTypeId?: number;
+            prefix?: string;
+            pattern?: string;
+            yearly?: boolean;
             /** Format: int32 */
             year?: number;
             /** Format: int32 */
             nextSequence?: number;
             nextNumber?: string;
-        };
-        DunningStageSettings: {
-            /** Format: int32 */
-            stage?: number;
-            fee?: number;
-            /** Format: int32 */
-            days?: number;
-            text?: string;
         };
         ServiceDto: {
             /** Format: int32 */
@@ -1164,6 +1231,37 @@ export interface components {
             /** Format: int32 */
             equipmentId?: number;
             taxRatePercent?: number;
+        };
+        RecurringPlanRequest: {
+            /** Format: int32 */
+            sourceInvoiceId?: number;
+            /** Format: int32 */
+            intervalMonths?: number;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            active?: boolean;
+        };
+        RecurringPlanDto: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: int32 */
+            sourceInvoiceId?: number;
+            sourceNumber?: string;
+            sourceDate?: string;
+            customerName?: string;
+            /** Format: int32 */
+            intervalMonths?: number;
+            /** Format: date */
+            startDate?: string;
+            /** Format: date */
+            endDate?: string;
+            /** Format: date */
+            nextDate?: string;
+            active?: boolean;
+            /** Format: int32 */
+            unseenDrafts?: number;
         };
         OwnerDto: {
             /** Format: int32 */
@@ -1235,12 +1333,6 @@ export interface components {
             fromName?: string;
             isDefault?: boolean;
         };
-        DunningSummary: {
-            /** Format: int32 */
-            stage?: number;
-            /** Format: date */
-            dueDate?: string;
-        };
         Group: {
             ratePercent?: number;
             net?: number;
@@ -1284,7 +1376,6 @@ export interface components {
             taxTreatment?: string;
             taxExemptionReason?: string;
             vatGroups?: components["schemas"]["Group"][];
-            dunning?: components["schemas"]["DunningSummary"];
         };
         InvoiceItemDto: {
             /** Format: int32 */
@@ -1455,32 +1546,6 @@ export interface components {
             /** Format: int32 */
             documentStatusId?: number;
         };
-        DunningRequest: {
-            /** Format: int32 */
-            stage?: number;
-            fee?: number;
-            /** Format: date */
-            dueDate?: string;
-            text?: string;
-        };
-        DunningDto: {
-            /** Format: int32 */
-            id?: number;
-            /** Format: int32 */
-            invoiceId?: number;
-            /** Format: int32 */
-            stage?: number;
-            /** Format: date */
-            dunningDate?: string;
-            /** Format: date */
-            dueDate?: string;
-            openAmount?: number;
-            fee?: number;
-            previousFees?: number;
-            totalAmount?: number;
-            /** Format: date-time */
-            lastSentAt?: string;
-        };
         DocumentSection: {
             heading?: string;
             paragraphs?: string[];
@@ -1498,10 +1563,22 @@ export interface components {
             documents?: boolean;
             directory?: string;
         };
+        FolderRequest: {
+            directory?: string;
+            password?: string;
+        };
         RestoreRequest: {
             name?: string;
             password?: string;
             confirmLoss?: boolean;
+        };
+        Report: {
+            rows?: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            missingFiles?: number;
+            skippedColumns?: string[];
         };
         StatusChangeRequest: {
             /** Format: int32 */
@@ -1872,7 +1949,7 @@ export interface operations {
             };
         };
     };
-    numberPrefixes: {
+    numberSchemes: {
         parameters: {
             query?: never;
             header?: never;
@@ -1887,12 +1964,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TypePrefix"][];
+                    "*/*": components["schemas"]["TypeScheme"][];
                 };
             };
         };
     };
-    changeNumberPrefixes: {
+    changeNumberSchemes: {
         parameters: {
             query?: never;
             header?: never;
@@ -1901,9 +1978,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: string;
-                };
+                "application/json": components["schemas"]["SchemeChange"][];
             };
         };
         responses: {
@@ -1913,51 +1988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TypePrefix"][];
-                };
-            };
-        };
-    };
-    get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DunningStageSettings"][];
-                };
-            };
-        };
-    };
-    save: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DunningStageSettings"][];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DunningStageSettings"][];
+                    "*/*": components["schemas"]["TypeScheme"][];
                 };
             };
         };
@@ -2030,7 +2061,53 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringPlanDto"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2052,7 +2129,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2154,7 +2231,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2180,7 +2257,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2268,7 +2345,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2294,7 +2371,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2695,6 +2772,68 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringPlanDto"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringPlanDto"];
+                };
+            };
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAllOwners: {
         parameters: {
             query?: never;
@@ -2739,7 +2878,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2759,7 +2898,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3012,54 +3151,6 @@ export interface operations {
             };
         };
     };
-    list_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DunningDto"][];
-                };
-            };
-        };
-    };
-    create_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DunningRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DunningDto"];
-                };
-            };
-        };
-    };
     cloneInvoice: {
         parameters: {
             query?: never;
@@ -3273,6 +3364,32 @@ export interface operations {
             };
         };
     };
+    exportToFolder_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Desktop-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
@@ -3430,6 +3547,68 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["Customer"];
                 };
+            };
+        };
+    };
+    importCompany: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Billery-Password"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Report"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportEncrypted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

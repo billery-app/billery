@@ -12,17 +12,15 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
-import de.billery.data.Database;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceTemplate;
-import de.billery.data.Owner;
-import de.billery.data.TestDatabase;
-import de.billery.service.DocumentPdfService;
-import de.billery.service.EInvoiceService;
-import de.billery.service.ExportBusyException;
-import de.billery.service.ExportLimitException;
-import de.billery.service.GobdExportService;
-import de.billery.tenant.DefaultCurrentTenant;
+import de.billery.db.Database;
+import de.billery.db.TestDatabase;
+import de.billery.document.DocumentPdfService;
+import de.billery.einvoice.EInvoiceService;
+import de.billery.export.ExportBusyException;
+import de.billery.export.ExportLimitException;
+import de.billery.export.ExportRuns;
+import de.billery.export.GobdExportService;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -72,31 +70,8 @@ class GobdExportTest {
 
   @BeforeEach
   void freshData() throws Exception {
-    InvoiceTemplate template = new InvoiceTemplate();
-    template.setName("Default");
-    template.setDocumentTypeId(1);
-    template.setDefault(true);
-    template.setBlocks(
-        "[{\"id\":\"t\",\"type\":\"totals\",\"order\":0,\"data\":{},\"config\":{}}]");
-    TestWiring.templateRepository().save(template);
-    TestWiring.ownerRepository()
-        .save(
-            new Owner(
-                0,
-                "Erika",
-                "Muster",
-                "Muster GmbH",
-                "GmbH",
-                "12345",
-                "Ort",
-                "Weg",
-                1,
-                "030 1",
-                "info@muster.de",
-                "",
-                "DE987654321",
-                "DE02120300000000202051",
-                false));
+    TestFixtures.saveDefaultTemplate(1, "Default", TestFixtures.TOTALS_BLOCKS);
+    TestWiring.ownerRepository().save(TestFixtures.owner());
     customerId =
         TestWiring.customerController()
             .createCustomer(
@@ -269,6 +244,26 @@ class GobdExportTest {
     boolean failRequests;
 
     @Override
+    public void companyExportRequested() {
+      events.add("company-requested");
+    }
+
+    @Override
+    public void companyExportRefused(String reason) {
+      events.add("company-refused");
+    }
+
+    @Override
+    public void companyExportFinished(String problem) {
+      events.add("company-finished");
+    }
+
+    @Override
+    public void companyImported(String summary) {
+      // not part of this test
+    }
+
+    @Override
     public void gobdExportRequested(LocalDate from, LocalDate to, boolean withFiles) {
       if (failRequests) {
         throw new IllegalStateException("audit log unavailable");
@@ -407,8 +402,7 @@ class GobdExportTest {
             TestWiring.customerRepository(),
             eInvoices,
             pdfs,
-            new DefaultCurrentTenant(),
-            TestWiring.transactions());
+            TestWiring.exportRuns());
     service.configureLimits(10_000, 10_000, BIG, 3_660, 1, 30);
     return service;
   }
@@ -601,8 +595,8 @@ class GobdExportTest {
             TestWiring.customerRepository(),
             TestWiring.eInvoiceService(),
             TestWiring.documentPdfService(),
-            () -> tenant[0],
-            TestWiring.transactions());
+            new ExportRuns(
+                TestWiring.invoiceRepository(), () -> tenant[0], TestWiring.transactions()));
     service.configureLimits(10, 10, BIG, 3_660, 2, 30);
 
     GobdExportService.PreparedExport first = service.prepare(JAN_1, DEC_31, false);

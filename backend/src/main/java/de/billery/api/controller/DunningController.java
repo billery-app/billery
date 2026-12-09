@@ -2,7 +2,7 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.DunningDto;
 import de.billery.api.dto.DunningRequest;
-import de.billery.service.DunningService;
+import de.billery.document.DunningService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

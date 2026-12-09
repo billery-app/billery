@@ -269,11 +269,11 @@ import { askConfirm } from '../composables/useConfirm.ts'
 import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.js'
 import { inputValue } from '../utils/dom.js'
-import articleAPI from '../services/articleService.js'
-import equipmentAPI from '../services/equipmentService.js'
-import ArticleServiceCreateModal from '../components/ArticleServiceCreateModal.vue'
-import { describeAmortisation } from '../utils/equipmentAmortisation.js'
-import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/guidedTour.ts'
+import articleAPI from '../services/api/articleService.js'
+import equipmentAPI from '../services/api/equipmentService.js'
+import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'
+import { describeAmortisation } from '../utils/documents/equipmentAmortisation.js'
+import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/tour/guidedTour.ts'
 
 
 export default {

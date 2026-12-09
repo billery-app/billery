@@ -236,7 +236,7 @@
 
 <script>
 import { formatDate, formatNumber } from '../utils/format.ts'
-import searchService from '../services/searchService.js'
+import searchService from '../services/api/searchService.js'
 
 export default {
   name: 'SearchView',

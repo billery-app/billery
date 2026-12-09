@@ -2,10 +2,10 @@ package de.billery;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import de.billery.data.Database;
-import de.billery.data.DatabaseException;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.DatabaseException;
+import de.billery.db.TestDatabaseConfig;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;

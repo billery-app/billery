@@ -4,7 +4,7 @@ import de.billery.api.error.ErrorCode;
 import de.billery.api.error.UserFacing;
 import de.billery.api.error.UserMessage;
 import de.billery.config.AppConfig;
-import de.billery.data.Database;
+import de.billery.db.Database;
 import de.billery.repository.UserSettingsRepository;
 import java.io.IOException;
 import java.io.InputStream;

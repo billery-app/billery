@@ -1,7 +1,7 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.DunningStageSettings;
-import de.billery.service.DunningSettingsService;
+import de.billery.document.DunningSettingsService;
 import de.billery.tenant.ManagerAccess;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;

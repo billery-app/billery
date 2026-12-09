@@ -158,6 +158,9 @@ CREATE TABLE IF NOT EXISTS invoice (
     tax_exemption_reason VARCHAR(255) NULL,
     -- Seller and buyer data frozen when the document is issued (JSON), used for XRechnung.
     party_snapshot TEXT NULL,
+    -- Where the number stands in the order numbers were given (#82): its date's year and counter.
+    number_year INT NULL,
+    number_sequence INT NULL,
     -- Set on a DUNNING (#70): the overdue invoice it reminds of, its stage (0 Zahlungserinnerung,
     -- 1, 2), the fee printed on it and the invoice's open amount when it was created.
     dunned_invoice_id INT NULL,
@@ -339,6 +342,21 @@ CREATE TABLE IF NOT EXISTS mail_account (
     is_default SMALLINT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Recurring invoices (#71): a plan copies its source invoice into a draft on every due date.
+CREATE TABLE IF NOT EXISTS recurring_plan (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    source_invoice_id INT NOT NULL,
+    interval_months SMALLINT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE,
+    next_date DATE NOT NULL,
+    active SMALLINT NOT NULL DEFAULT 1,
+    unseen_drafts INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (source_invoice_id) REFERENCES invoice(id) ON DELETE CASCADE
 );
 
 -- ============================================================================

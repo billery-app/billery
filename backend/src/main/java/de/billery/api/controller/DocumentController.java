@@ -1,12 +1,12 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentConversionService;
-import de.billery.service.DocumentConversionService.DocumentSection;
-import de.billery.service.DocumentConversionService.ExchangeDocument;
-import de.billery.service.EmptyDocumentException;
+import de.billery.template.DocumentConversionService;
+import de.billery.template.DocumentConversionService.DocumentSection;
+import de.billery.template.DocumentConversionService.ExchangeDocument;
+import de.billery.template.EmptyDocumentException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -28,8 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
  *
  * <p>The file format is a list of sections (a heading per block, below it lines like "Text: …" with
  * the template's {@code {{variables}}}). Which block and field a line belongs to is decided by the
- * SPA ({@code utils/documentExchange.ts}), which knows the block fields; this controller only
- * converts. Importing saves nothing: the SPA opens the result in the template editor, and the
+ * SPA ({@code utils/documents/documentExchange.ts}), which knows the block fields; this controller
+ * only converts. Importing saves nothing: the SPA opens the result in the template editor, and the
  * template is saved like any other.
  */
 @RestController

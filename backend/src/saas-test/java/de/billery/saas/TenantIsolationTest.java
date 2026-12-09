@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import de.billery.data.Database;
-import de.billery.data.SchemaMigrator;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.SchemaMigrator;
+import de.billery.db.TestDatabaseConfig;
 import de.billery.saas.db.TenantAwareDataSource;
 import de.billery.saas.tenant.TenantContext;
 import java.sql.Connection;

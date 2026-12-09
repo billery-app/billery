@@ -76,7 +76,7 @@
       },
       "numbers": {
         "title": "Number ranges",
-        "description": "Prefixes of invoice, offer and other document numbers"
+        "description": "Prefixes and structure of invoice, offer and other document numbers"
       },
       "reminders": {
         "title": "Reminders",
@@ -84,7 +84,7 @@
       },
       "recurring": {
         "title": "Recurring invoices",
-        "description": "Prepare invoices at fixed intervals"
+        "description": "Prepare invoices monthly, quarterly or yearly as drafts"
       },
       "documentLanguage": {
         "title": "Document language",
@@ -668,7 +668,11 @@
       "GOBD_EXPORT_REFUSED": "Data export refused",
       "GOBD_EXPORTED": "Data export created",
       "LEGAL_ACCEPTED": "Terms and data processing agreement accepted",
-      "LEGAL_NOTIFIED": "Told about new contract documents"
+      "LEGAL_NOTIFIED": "Told about new contract documents",
+      "COMPANY_EXPORT_REQUESTED": "Company export requested",
+      "COMPANY_EXPORT_REFUSED": "Company export refused",
+      "COMPANY_EXPORTED": "Company export",
+      "COMPANY_IMPORTED": "Company export imported"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1066,7 +1070,8 @@
       "CANCELLED": "Cancelled",
       "MAIL_SENT": "Sent by email",
       "DUNNING_CREATED": "Reminder created",
-      "DUNNING_SENT": "Reminder sent"
+      "DUNNING_SENT": "Reminder sent",
+      "IMPORTED": "Taken over from a company export"
     }
   },
   "docForm": {
@@ -1821,6 +1826,28 @@
       "stageInvalid": "Unknown dunning stage.",
       "stageNotHigher": "This invoice already has the stage “{stage}”; choose a higher stage.",
       "textTooLong": "The text may have at most {max} characters."
+    },
+    "companyImport": {
+      "damaged": "The company export is damaged or incomplete ({detail}).",
+      "notAnExport": "The file is not a Billery company export.",
+      "notEmpty": "The company already holds data. A company export is only taken over into an empty company.",
+      "passwordRequired": "The company export is encrypted. Please enter its password.",
+      "tooLarge": "The company export is larger than the {max} MB this installation accepts.",
+      "unknownVersion": "This company export has format {version}; this version of Billery reads format {supported}. Please update Billery.",
+      "wrongPassword": "The password is wrong or the file was altered."
+    },
+    "recurring": {
+      "dates": "A series cannot end before it starts.",
+      "interval": "A series repeats monthly, quarterly or yearly.",
+      "source": "Only an invoice can be repeated as a series (not a credit note).",
+      "startMissing": "Please enter the date of the first invoice."
+    },
+    "numbering": {
+      "nextLower": "The next number can only be raised (at least {min}), or a number would come twice.",
+      "numberTaken": "With this scheme the number {number}, which is already given, would come again. Please raise the next number or change the scheme.",
+      "patternInvalid": "The number scheme “{pattern}” is not valid. It needs exactly one counter (nr, or nr:3 for three digits), may contain prefix, year, year2 and month, no slash, no spaces and at most 40 characters.",
+      "sameStructure": "Two document types would have the same number scheme (“{pattern}”); separate counters would give the same number twice.",
+      "yearlyNeedsYear": "A counter that starts again at 1 every year needs the year in the scheme (jahr or jahr2), or the numbers would repeat every year."
     }
   },
   "upload": {
@@ -1838,13 +1865,22 @@
     "open": "Open"
   },
   "numbers": {
-    "hint": "The prefix comes before every new number (RE in RE-2026-007). Numbers already given stay as they are; the counter of each document type continues.",
+    "hint": "Every document type has its own number scheme. Numbers already given stay as they are; only the look of the next numbers changes.",
     "type": "Document type",
     "prefix": "Prefix",
     "next": "Next number",
     "invalid": "The prefix “{prefix}” is not possible: 1 to 10 characters, only letters, digits, - and _.",
     "duplicate": "The prefix “{prefix}” is used twice; every document type needs its own.",
-    "saved": "Number ranges saved."
+    "saved": "Number ranges saved.",
+    "patternHelp": "A scheme holds any text and placeholders: {'{'}präfix{'}'}, {'{'}jahr{'}'} (2026), {'{'}jahr2{'}'} (26), {'{'}monat{'}'} (03) and exactly one counter {'{'}nr{'}'} or {'{'}nr:4{'}'} (at least four digits). Examples: {'{'}präfix{'}'}-{'{'}jahr{'}'}-{'{'}nr:3{'}'} gives RE-2026-007, {'{'}jahr{'}'}-{'{'}nr:4{'}'} gives 2026-0815. A slash is not allowed.",
+    "pattern": "Scheme",
+    "counter": "Counter",
+    "yearly": "new every year",
+    "continuous": "continuous",
+    "nextSequence": "Next counter",
+    "patternInvalid": "The scheme “{pattern}” is not possible: exactly one counter nr, only the placeholders präfix, jahr, jahr2 and monat, no slash, no spaces, at most 40 characters.",
+    "yearlyNeedsYear": "{type}: a counter that starts again every year needs the year in the scheme.",
+    "nextLower": "{type}: the next counter can only be raised (at least {min})."
   },
   "about": {
     "heading": "About this version",
@@ -1943,5 +1979,57 @@
       "mailHint": "The mail texts per stage are under",
       "saved": "Reminder defaults saved"
     }
+  },
+  "companyExport": {
+    "heading": "Company export",
+    "description": "All of your company's data in one file: master data, documents as issued, payments, history, templates, settings and uploaded files. Use it to back up your company or to move it to another Billery installation (desktop, server or cloud). Mail account passwords are not included.",
+    "download": "Download company export",
+    "toFolder": "Save company export to a folder",
+    "exporting": "Exporting …",
+    "incomplete": "The export broke off on the way and was not saved. Please try again.",
+    "failed": "The company export failed: {reason}",
+    "password": "Password (optional)",
+    "passwordRepeat": "Repeat password",
+    "passwordHint": "With a password the export is encrypted (AES-256). It cannot be opened without the password, which is stored nowhere.",
+    "passwordMismatch": "The passwords do not match."
+  },
+  "companyImport": {
+    "heading": "Take a company over",
+    "description": "Takes a company export over into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
+    "password": "Password of the export",
+    "import": "Take the company over",
+    "importing": "Taking over …",
+    "confirm": "Take the company export over into this company now? Billery reloads afterwards.",
+    "done": "Taken over: {documents} documents, {customers} customers. Billery is reloading …",
+    "failed": "Taking the company over failed: {reason}"
+  },
+  "recurring": {
+    "hint": "A series copies an invoice into a new draft on every date, with the service period up to the next date. {'{{'}leistungszeitraum{'}}'} in line texts is replaced by that period. You issue and send every draft yourself. Set up a series in the view of an invoice under “More”.",
+    "empty": "No series yet. Open an invoice and choose “Set up as series” under “More”.",
+    "source": "Invoice",
+    "draftSource": "Draft of {date}",
+    "interval": "Interval",
+    "intervals": {
+      "1": "monthly",
+      "3": "quarterly",
+      "12": "yearly"
+    },
+    "next": "Next invoice",
+    "end": "End",
+    "noEnd": "no end",
+    "state": "Status",
+    "active": "active",
+    "paused": "paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "deleteConfirm": "Delete the series? The drafts already created are kept.",
+    "setUp": "Set up as series",
+    "setUpTitle": "Set up as series",
+    "setUpHint": "Billery creates a draft of this invoice on every date. You check, issue and send it yourself.",
+    "start": "First invoice on",
+    "endOptional": "Last invoice on or before (optional)",
+    "created": "Series set up: the first draft is created on {date}.",
+    "banner": "{count} new invoice draft from a series | {count} new invoice drafts from series",
+    "bannerShow": "Show drafts"
   }
 }

@@ -143,6 +143,12 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByTestId('prefix-1')).toHaveValue('RE')
   await expect(page.getByTestId('next-1')).toContainText(`RE-${new Date().getFullYear()}-`)
   await page.getByTestId('settings-back').click()
+  // the recurring invoices (#71): the plans, or the hint where to set one up
+  await page.getByTestId('settings-card-recurring').click()
+  await expect(page).toHaveURL(/\/settings\/recurring$/)
+  await expect(page.getByRole('heading', { name: 'Wiederkehrende Rechnungen', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('recurring-settings')).toBeVisible()
+  await page.getByTestId('settings-back').click()
   // the two cards with views of their own lead back the same way
   for (const card of ['owners', 'templates']) {
     await page.getByTestId(`settings-card-${card}`).click()
@@ -167,6 +173,20 @@ test('the help page answers questions and lists the licences of both builds (#18
   // the server's list comes from the SBOM in the JAR, the interface's from the SPA build
   await expect(page.getByTestId('licenses-backend')).toContainText('org.springframework:spring-core')
   await expect(page.getByTestId('licenses-frontend')).toContainText('vue')
+  expect(problems).toEqual([])
+})
+
+test('the company export is a complete ZIP with its manifest (#17, #76)', async ({ page, request }) => {
+  const problems = watch(page)
+  await page.goto('/settings/export')
+  await expect(page.getByTestId('company-export-button')).toBeVisible()
+  await expect(page.getByTestId('company-import-file')).toBeVisible()
+  const response = await request.get('/api/company/export')
+  expect(response.status()).toBe(200)
+  const zip = await response.body()
+  // a complete archive ends with its end-of-central-directory record and names its manifest
+  expect(zip.subarray(zip.length - 22, zip.length - 18).toString('hex')).toBe('504b0506')
+  expect(zip.includes(Buffer.from('manifest.json'))).toBe(true)
   expect(problems).toEqual([])
 })
 
@@ -223,7 +243,7 @@ test('a document opens from the list and the customer is searched in the documen
   const strip = bar.getByRole('group', { name: 'Nächster Schritt:' })
   await expect(strip.getByRole('button')).toHaveText(['Ausstellen'])
   await bar.getByRole('button', { name: 'Mehr' }).click()
-  await expect(page.getByRole('menuitem')).toHaveText(['Löschen'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Als Serie einrichten', 'Löschen'])
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(bar.getByRole('button', { name: 'Mehr' })).toBeFocused()

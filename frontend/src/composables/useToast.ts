@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 
 /**
  * Short notices at the bottom of the screen (#72, #84): "RE-2026-007 als bezahlt erfasst" with an
- * optional action ("Rückgängig"). One list for the whole app, shown by `components/ToastHost.vue`
+ * optional action ("Rückgängig"). One list for the whole app, shown by `components/ui/ToastHost.vue`
  * (mounted once in `App.vue`); replaces `alert()` for messages that need no answer.
  *
  * A toast disappears after its time unless the pointer or the focus rests on it; its action closes

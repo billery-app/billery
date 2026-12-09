@@ -50,8 +50,8 @@ Three core user flows cover almost all day-to-day work:
 | Configuration | `java-dotenv` | Loads `.env` from the JVM working directory at startup (`backend/.env` when running from that directory; `AppConfig.java:13`). Docker uses env vars directly. |
 | PDF rendering | Flying Saucer (`xhtmlrenderer`) | HTML templates → PDF. |
 | PDF alternative | OpenPDF | Available alongside Flying Saucer. |
-| Document import/export | Apache POI 5.5.1, docx4j 11.5.14, ODF Toolkit 0.13.0 | Template exchange (DOCX/ODT ⇄ sections) via `DocumentConversionService` and `DocumentController`; the mapping to blocks is in the SPA (`utils/documentExchange.ts`). |
-| XRechnung | Custom generator in `xmlgenerator/` | German e-invoice format (XRechnung 3.0, UBL), `GET /api/invoices/{id}/xrechnung`. |
+| Document import/export | Apache POI 5.5.1, docx4j 11.5.14, ODF Toolkit 0.13.0 | Template exchange (DOCX/ODT ⇄ sections) via `DocumentConversionService` and `DocumentController`; the mapping to blocks is in the SPA (`utils/documents/documentExchange.ts`). |
+| XRechnung | Custom generator in `einvoice/` | German e-invoice format (XRechnung 3.0, UBL), `GET /api/invoices/{id}/xrechnung`. |
 | XRechnung validator | KoSIT validationtool 1.5.0 (`scripts/fetch-kosit-validator.sh`) | Not part of the build; the `xrechnung` CI job validates generated invoices with it. |
 | Mail | Simple Java Mail | `SmtpMailProvider` sends the SaaS invitation mails. Invoices cannot be sent by mail yet. |
 | API docs | SpringDoc OpenAPI 3.0.3 | Swagger UI auto-mounted at `/swagger-ui.html`; OpenAPI JSON at `/v3/api-docs`. |
@@ -131,7 +131,7 @@ flowchart TB
 | Unit | Path | Build | Runtime | Configuration |
 |------|------|-------|---------|---------------|
 | **Backend** | `backend/` | `mvn clean install -DskipTests` | `mvn spring-boot:run` (dev) or `java -jar` (prod) on `:8080`. Can also host the built SPA via `SpaWebConfig`. | `backend/.env` (dev) or env vars (Docker) |
-| **Web frontend** | `frontend/` | `npm run build` → `dist/` | Vite dev server `:5173` (dev) or static hosting (prod) | `VITE_API_BASE_URL` (no `.env` committed; falls back to `window.location.origin` in `src/services/baseService.js`) |
+| **Web frontend** | `frontend/` | `npm run build` → `dist/` | Vite dev server `:5173` (dev) or static hosting (prod) | `VITE_API_BASE_URL` (no `.env` committed; falls back to `window.location.origin` in `src/services/platform/baseService.js`) |
 | **Desktop shell** | `app-desktop/` | `npx tauri build` (or `cargo tauri build`) | Native binary. The Tauri window points at `http://127.0.0.1:8080` (the bundled backend, started and stopped by `src/lib.rs`), not the embedded SPA build. `reqwest` (blocking) is used for the health check and the shutdown call. | Tauri config in `app-desktop/tauri.conf.json` |
 | **Desktop runtime (Maven)** | `backend/` (`desktop` Maven profile + `spring.profiles.active=desktop`) | `mvn package -Pdesktop` | A self-contained JAR with H2 in `compile` scope (no database server needed). The Maven `desktop` profile only widens the H2 dependency scope; the CORS extension to `tauri://localhost` requires Spring's `desktop` profile via `application-desktop.properties`. | `application-desktop.properties`; CORS extended to `tauri://localhost` |
 
@@ -181,7 +181,7 @@ Two architectural properties to notice:
 - **The backend is the only thing that talks to the database.** No direct DB
   connection from the frontend, no shared schema knowledge between layers.
 
-XRechnung is generated separately by `xmlgenerator/XRechnungGenerator` from
+XRechnung is generated separately by `einvoice/XRechnungGenerator` from
 the invoice, its items and the seller / buyer data frozen at issue
 (`PartySnapshot`). It does **not** read the block template — the XRechnung schema is rigid and the block
 editor is HTML-only. PDF and XRechnung are independent outputs of the
@@ -191,17 +191,19 @@ same underlying data.
 
 | Package | Responsibility |
 |---------|----------------|
-| `api/controller` | REST endpoints. 10 controllers: `ArticleController`, `CustomerController`, `DocumentController` (template exchange as DOCX/ODT), `FileUploadController` (`/api/upload`), `HealthController`, `InvoiceController` (CRUD + PDF + number series), `InvoiceTemplateController`, `OwnerController`, `SearchController`, `ServiceController`. |
-| `api/dto` | Wire-format objects. No entity leakage. |
-| `service` | Cross-cutting business logic: `DocumentConversionService` (DOCX/ODT), `DocumentNumberService`, `DocumentService`, `FileSecurityService`, `TemplateBlocksBackfill` (default blocks for templates without any, on `@PostConstruct`). |
-| `repository` | JDBC on Spring's `JdbcClient`. `BaseRepository` holds error translation (`run`, `databaseError`) and row helpers (`generatedId`, `decimalOrZero`), no generic CRUD; each of the 12 repositories (`Article`, `Customer`, `DocumentHistory`, `DocumentNumberSeries`, `Equipment`, `Invoice`, `InvoiceTemplate`, `MailAccount`, `Owner`, `Payment`, `Service`, `UserSettings`) writes its own SQL. They are `@Repository` beans injected by constructor. |
-| `data` | Entity classes used between layers. Not JPA-managed. All entity classes are plain POJOs. |
-| `pdf` | HTML → PDF (Flying Saucer) and the OpenPDF path. |
-| `xmlgenerator` | XRechnung XML output. Note the lowercase package name. |
-| `mail` | SMTP delivery: `SmtpTransport`, the system account (`MailSettings`, `SmtpMailProvider`, used by the SaaS invitations) and the companies' own accounts (`CompanyMailSender`, `CredentialCipher` for their passwords, `MailHostPolicy` for the allowed servers), `MailMetrics`, `CustomerMailLimit`. Sending a document: `service.DocumentMailService`. See [`document-pipeline.md`](./document-pipeline.md#mail-subsystem). |
-| `document` | Strategy pattern dispatching on document type: `DocumentTypeStrategy` interface, `BaseDocumentTypeStrategy`, `DocumentStrategyRegistry`, plus `InvoiceStrategy`, `OfferStrategy`, `CostCalculationStrategy`, `PartedInvoiceStrategy`, `FinalInvoiceStrategy`. |
-| `statistics` | Reporting aggregations (`InvoiceStatistics`, `InvoiceStatisticsService`). |
-| `config` | `AppConfig` (paths from `.env`), `CorsConfig` (global CORS for `/api/**`), `SpaWebConfig` (serves the built SPA from `classpath:/static/`, fallback to `index.html`), `WebConfig` (serves `/uploads/**` from `./uploads/`). |
+| `api/controller`, `api/dto`, `api/error` | REST endpoints, wire-format objects and the coded error messages. |
+| `repository` | JDBC on Spring's `JdbcClient`, one repository per table, all on `BaseRepository`. |
+| `data` | Plain entities used between layers; no JPA. |
+| `db` | Database plumbing: connection, initialisation, Flyway and H2 migrations. |
+| `document` | Documents: create, update, copy, issue, payments, cancel, PDF; the type strategies. |
+| `numbering` | Document numbers and the number schemes (#82). |
+| `recurring` | Recurring invoices (#71). |
+| `einvoice` | XRechnung / ZUGFeRD XML and the e-invoice service. |
+| `pdf` | HTML → PDF (Flying Saucer). |
+| `template` | Template exchange as DOCX / ODT and default blocks. |
+| `export`, `portability` | The GoBD export, and the company export and import. |
+| `mail` | SMTP, mail accounts and templates, sending documents. See [`document-pipeline.md`](./document-pipeline.md#mail-subsystem). |
+| `tax`, `statistics`, `storage`, `audit`, `tenant`, `desktop`, `config` | VAT, reporting, uploaded files, audit trail, the active tenant, the desktop app, configuration. |
 | `MainApp` | Entry point. Runs DB initialisation and migrations on startup. |
 
 Each of these is unpacked in a dedicated chapter. See the

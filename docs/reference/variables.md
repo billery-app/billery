@@ -8,7 +8,7 @@
 > [`../architecture/template-system.md`](../architecture/template-system.md).
 
 Source of truth for the block path:
-`frontend/src/utils/variableRegistry.ts`
+`frontend/src/utils/template/variableRegistry.ts`
 (`VARIABLE_REGISTRY`, `CATEGORY_LABELS`, chip labels, aliases,
 `getPickerGroups`, `isKnownVariable`) and, for what the PDF prints,
 `TemplateBasedPdfGenerator.replaceVariables`.
@@ -60,7 +60,7 @@ stored value is the `{{name}}` form.
 | `rechnungsdatum` | Rechnungsdatum | `TT.MM.JJJJ` |
 | `faelligkeitsdatum` | Fälligkeitsdatum | `TT.MM.JJJJ` |
 | `leistungsdatum` | Leistungsdatum | start of the service period |
-| `leistungszeitraum` | Leistungszeitraum | `TT.MM.JJJJ – TT.MM.JJJJ` |
+| `leistungszeitraum` | Leistungszeitraum | `TT.MM.JJJJ – TT.MM.JJJJ`; in the line texts of a recurring invoice it is replaced by each draft's period ([`recurring-invoices.md`](../architecture/recurring-invoices.md)) |
 | `notizen` | Notizen | the document's notes |
 | `kleinunternehmer_hinweis` | Kleinunternehmer-Hinweis | § 19 UStG note for small businesses, else empty |
 
@@ -121,8 +121,8 @@ variables and shows the German chip label.
 ## Preview values
 
 The editor preview resolves variables from a preview context
-(`utils/previewData.ts`): the sample document (`SAMPLE_DATA` in
-`utils/templatePreview.js`, e.g. `Musterfirma GmbH`, `RE-2025-001`),
+(`utils/template/previewData.ts`): the sample document (`SAMPLE_DATA` in
+`utils/template/templatePreview.js`, e.g. `Musterfirma GmbH`, `RE-2025-001`),
 overridden by the company data when it is configured (empty company
 fields stay empty, like in the PDF), overridden by the real document in
 the per-document editor. Values are formatted like the PDF (German
@@ -141,7 +141,7 @@ dates, `1.234,56 €`). The picker shows each variable's preview value.
 - **Escaping** — the resolved text is HTML-escaped before it is put
   into the block markup (`escapeBlockData` in the editor,
   `substituteVariables` in Java).
-- Editor: `utils/renderBlockPreview.js` resolves the variables of a
+- Editor: `utils/template/renderBlockPreview.js` resolves the variables of a
   block's `data` with `resolveVariableText` before calling the block's
   `render(data, config, ctx)`; the stored block is not changed.
 - PDF: `TemplateBasedPdfGenerator.replaceVariables(text, VariableContext)`.

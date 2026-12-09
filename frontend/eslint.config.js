@@ -44,6 +44,12 @@ export default [
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'all', caughtErrorsIgnorePattern: '^_' }]
     }
   },
+  {
+    // <script setup lang="ts"> in components (#39): vue-eslint-parser hands the script to the
+    // TypeScript parser; plain JavaScript components parse as before
+    files: ['**/*.vue'],
+    languageOptions: { parserOptions: { parser: tseslint.parser } }
+  },
   ...tseslint.configs.recommended.map(config => ({ ...config, files: ['**/*.ts'] })),
   {
     files: ['**/*.ts'],

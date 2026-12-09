@@ -3,7 +3,7 @@ package de.billery.api.controller;
 import de.billery.config.AppConfig;
 import de.billery.config.AppVersion;
 import de.billery.config.DemoMode;
-import de.billery.data.Database;
+import de.billery.db.Database;
 import de.billery.desktop.BackupLocations;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;

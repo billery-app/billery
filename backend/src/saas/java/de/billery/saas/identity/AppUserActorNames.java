@@ -1,6 +1,6 @@
 package de.billery.saas.identity;
 
-import de.billery.service.ActorNames;
+import de.billery.audit.ActorNames;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;

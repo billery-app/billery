@@ -1,17 +1,17 @@
 package de.billery.api;
 
+import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
-import de.billery.data.DatabaseException;
+import de.billery.db.DatabaseException;
+import de.billery.document.DocumentNotFoundException;
+import de.billery.document.DocumentStateException;
+import de.billery.document.InvalidStatusChangeException;
+import de.billery.export.ExportBusyException;
+import de.billery.export.ExportLimitException;
+import de.billery.mail.MailDeliveryException;
+import de.billery.mail.MailNotRecordedException;
 import de.billery.pdf.MissingConfigurationException;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentNotFoundException;
-import de.billery.service.DocumentStateException;
-import de.billery.service.ExportBusyException;
-import de.billery.service.ExportLimitException;
-import de.billery.service.InvalidStatusChangeException;
-import de.billery.service.MailDeliveryException;
-import de.billery.service.MailNotRecordedException;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;

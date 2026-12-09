@@ -31,7 +31,7 @@
 </template>
 
 <script>
-import { getPickerGroups } from '../../utils/variableRegistry.ts'
+import { getPickerGroups } from '../../utils/template/variableRegistry.ts'
 
 /**
  * Searchable list of the variables a template text can contain, grouped by

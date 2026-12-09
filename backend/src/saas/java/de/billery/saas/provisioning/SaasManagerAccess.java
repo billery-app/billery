@@ -17,4 +17,10 @@ public class SaasManagerAccess implements ManagerAccess {
   public void requireManager() {
     Permissions.require(Role.OWNER, Role.ADMIN);
   }
+
+  /** The company export: all of the company's data, for its owners only. */
+  @Override
+  public void requireOwner() {
+    Permissions.require(Role.OWNER);
+  }
 }

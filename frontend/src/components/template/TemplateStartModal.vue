@@ -71,12 +71,12 @@
 
 <script>
 import TemplateThumbnail from './TemplateThumbnail.vue'
-import { TEMPLATE_PRESETS, getPreset } from '../../utils/templatePresets.js'
+import { TEMPLATE_PRESETS, getPreset } from '../../utils/template/templatePresets.js'
 import { DOCUMENT_TYPES, CREDIT_NOTE, INVOICE } from '../../data/documentTypes.ts'
-import { documentTitle } from '../../utils/blockRegistry.ts'
-import { applySections } from '../../utils/documentExchange.ts'
+import { documentTitle } from '../../utils/template/blockRegistry.ts'
+import { applySections } from '../../utils/documents/documentExchange.ts'
 import { validateImportFile } from '../../utils/fileValidation.js'
-import documentAPI from '../../services/documentService.js'
+import documentAPI from '../../services/api/documentService.js'
 
 /**
  * First step of "Neue Vorlage": pick the document type and a style preset

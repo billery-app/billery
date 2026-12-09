@@ -5,28 +5,27 @@ import de.billery.api.dto.InvoicePageDto;
 import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
 import de.billery.api.error.UserMessage;
-import de.billery.data.DatabaseException;
+import de.billery.audit.ActorNames;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
+import de.billery.db.DatabaseException;
+import de.billery.document.DocumentFileNames;
+import de.billery.document.DocumentNotFoundException;
+import de.billery.document.DocumentPdfService;
+import de.billery.document.DocumentService;
+import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentStrategyRegistry;
 import de.billery.document.DocumentType;
 import de.billery.document.DocumentTypeStrategy;
+import de.billery.document.InvalidStatusChangeException;
+import de.billery.document.InvoiceLifecycleService;
+import de.billery.einvoice.EInvoiceService;
+import de.billery.numbering.DocumentNumberService;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.DocumentHistoryRepository;
-import de.billery.repository.DocumentNumberSeriesRepository;
 import de.billery.repository.InvoiceListQuery;
 import de.billery.repository.InvoiceRepository;
-import de.billery.repository.UserSettingsRepository;
-import de.billery.service.ActorNames;
-import de.billery.service.DocumentFileNames;
-import de.billery.service.DocumentNotFoundException;
-import de.billery.service.DocumentPdfService;
-import de.billery.service.DocumentService;
-import de.billery.service.DocumentStateException;
-import de.billery.service.EInvoiceService;
-import de.billery.service.InvalidStatusChangeException;
-import de.billery.service.InvoiceLifecycleService;
 import de.billery.statistics.InvoiceStatistics;
 import de.billery.statistics.InvoiceStatisticsService;
 import java.time.LocalDate;
@@ -48,7 +47,6 @@ import org.springframework.web.bind.annotation.*;
 public class InvoiceController {
 
   private final InvoiceRepository invoiceRepository;
-  private final InvoiceDtoAssembler dtos;
   private final DocumentFileNames fileNames;
   private final DocumentHistoryRepository historyRepository;
   private final DocumentPdfService documentPdfService;
@@ -56,10 +54,10 @@ public class InvoiceController {
   private final InvoiceLifecycleService lifecycleService;
   private final EInvoiceService eInvoiceService;
   private final DocumentStrategyRegistry registry;
-  private final DocumentNumberSeriesRepository seriesRepository;
-  private final UserSettingsRepository settingsRepository;
+  private final DocumentNumberService numbers;
   private final InvoiceStatisticsService statisticsService;
   private final ActorNames actorNames;
+  private final InvoiceDtoMapper dtos;
   private static final Logger logger = Logger.getLogger(InvoiceController.class.getName());
 
   /** Default page size of {@link #getInvoicePage}. */
@@ -87,7 +85,6 @@ public class InvoiceController {
    * Creates the controller.
    *
    * @param invoiceRepository the document repository
-   * @param dtos builds the document DTOs (one by one or a whole page)
    * @param fileNames names the PDF and XRechnung downloads
    * @param historyRepository the audit trail
    * @param documentPdfService renders the PDF downloads (ZUGFeRD for issued invoices)
@@ -95,14 +92,13 @@ public class InvoiceController {
    * @param lifecycleService the bookkeeping steps (issue, payments, cancel)
    * @param eInvoiceService the XRechnung downloads
    * @param registry the document type strategies
-   * @param seriesRepository reads the last reserved number (next-number preview)
-   * @param settingsRepository reads the number prefixes
+   * @param numbers the next number of a type, without reserving it (preview)
    * @param statisticsService the statistics endpoint
    * @param actorNames names the users of history rows (SaaS); none in self-host
+   * @param dtos turns documents into the DTOs the SPA receives
    */
   public InvoiceController(
       InvoiceRepository invoiceRepository,
-      InvoiceDtoAssembler dtos,
       DocumentFileNames fileNames,
       DocumentHistoryRepository historyRepository,
       DocumentPdfService documentPdfService,
@@ -110,12 +106,11 @@ public class InvoiceController {
       InvoiceLifecycleService lifecycleService,
       EInvoiceService eInvoiceService,
       DocumentStrategyRegistry registry,
-      DocumentNumberSeriesRepository seriesRepository,
-      UserSettingsRepository settingsRepository,
+      DocumentNumberService numbers,
       InvoiceStatisticsService statisticsService,
-      ActorNames actorNames) {
+      ActorNames actorNames,
+      InvoiceDtoMapper dtos) {
     this.invoiceRepository = invoiceRepository;
-    this.dtos = dtos;
     this.fileNames = fileNames;
     this.historyRepository = historyRepository;
     this.documentPdfService = documentPdfService;
@@ -123,10 +118,10 @@ public class InvoiceController {
     this.lifecycleService = lifecycleService;
     this.eInvoiceService = eInvoiceService;
     this.registry = registry;
-    this.seriesRepository = seriesRepository;
-    this.settingsRepository = settingsRepository;
+    this.numbers = numbers;
     this.statisticsService = statisticsService;
     this.actorNames = actorNames;
+    this.dtos = dtos;
   }
 
   /**
@@ -251,16 +246,12 @@ public class InvoiceController {
   @GetMapping("/next-number")
   public ResponseEntity<String> getNextInvoiceNumber(
       @RequestParam(required = false, defaultValue = "1") int documentTypeId) {
-    int year = LocalDate.now().getYear();
-    int lastNumber = seriesRepository.getLastNumber(documentTypeId, year);
-    String prefix = settingsRepository.getPrefixForDocumentType(documentTypeId);
-    String nextNumber = String.format("%s-%d-%03d", prefix, year, lastNumber + 1);
-    return ResponseEntity.ok(nextNumber);
+    return ResponseEntity.ok(numbers.preview(documentTypeId, LocalDate.now()));
   }
 
   @GetMapping("/by-customer/{customerId}")
   public List<InvoiceDto> getInvoicesByCustomer(@PathVariable Integer customerId) {
-    return dtos.byCustomer(customerId);
+    return dtos.forCustomer(customerId);
   }
 
   @PostMapping

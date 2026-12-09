@@ -56,9 +56,9 @@
 
 <script>
 import { askConfirm } from '../composables/useConfirm.ts'
-import ownerAPI from '../services/ownerService.js'
-import OwnerModal from '../components/OwnerModal.vue'
-import { TOUR_CLEANUP_EVENT, notifyOwnerCreated } from '../utils/guidedTour.ts'
+import ownerAPI from '../services/api/ownerService.js'
+import OwnerModal from '../components/masterdata/OwnerModal.vue'
+import { TOUR_CLEANUP_EVENT, notifyOwnerCreated } from '../utils/tour/guidedTour.ts'
 
 export default {
   name: 'OwnersView',

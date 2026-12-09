@@ -110,6 +110,8 @@ services:
       EXPORT_MAX_OUTPUT_BYTES: ${EXPORT_MAX_OUTPUT_BYTES:-1073741824}
       EXPORT_MAX_CONCURRENT: ${EXPORT_MAX_CONCURRENT:-2}
       EXPORT_MAX_DURATION_MINUTES: ${EXPORT_MAX_DURATION_MINUTES:-30}
+      # Largest company export the import accepts (below the 256 MB tmpfs /tmp).
+      COMPANY_IMPORT_MAX_BYTES: ${COMPANY_IMPORT_MAX_BYTES:-209715200}
     ports:
       # Loopback by default: the app has no login of its own, so it must only be reachable
       # through your proxy (with HTTPS and an access control such as basic_auth).

@@ -6,7 +6,7 @@ import de.billery.TestWiring;
 import de.billery.data.Article;
 import de.billery.data.Equipment;
 import de.billery.data.Service;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.function.Function;

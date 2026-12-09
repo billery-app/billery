@@ -2,15 +2,15 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ArticlesServicesView from './ArticlesServicesView.vue'
-import equipmentAPI from '../services/equipmentService.js'
+import equipmentAPI from '../services/api/equipmentService.js'
 
-vi.mock('../services/articleService.js', () => ({
+vi.mock('../services/api/articleService.js', () => ({
   default: {
     getArticles: vi.fn(() => Promise.resolve({ data: [] })),
     getServices: vi.fn(() => Promise.resolve({ data: [] }))
   }
 }))
-vi.mock('../services/equipmentService.js', () => ({
+vi.mock('../services/api/equipmentService.js', () => ({
   default: {
     getAll: vi.fn(() => Promise.resolve({ data: [] })),
     getSummary: vi.fn(() => Promise.resolve({ data: [] })),

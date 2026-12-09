@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 
-vi.mock('../../services/documentService.js', () => ({
+vi.mock('../../services/api/documentService.js', () => ({
   default: { importDocument: vi.fn() }
 }))
-import documentAPI from '../../services/documentService.js'
+import documentAPI from '../../services/api/documentService.js'
 import TemplateStartModal from './TemplateStartModal.vue'
 import TemplateThumbnail from './TemplateThumbnail.vue'
-import { validateBlocks } from '../../utils/blockValidation.ts'
+import { validateBlocks } from '../../utils/template/blockValidation.ts'
 
 describe('TemplateStartModal', () => {
   it('offers the document types (without credit notes) and one thumbnail per preset', () => {

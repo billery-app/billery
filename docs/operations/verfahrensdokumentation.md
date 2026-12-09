@@ -23,16 +23,25 @@ Technische Details für Entwickler stehen in
 | Angebot | `AN-JJJJ-NNN` | nein |
 | Kostenvoranschlag | `KV-JJJJ-NNN` | nein |
 
-Je Belegart und Jahr gibt es einen eigenen, lückenlos fortlaufenden Nummernkreis
-(Tabelle `document_number_series`). Eine Nummer ist im ganzen System eindeutig.
+Je Belegart gibt es einen eigenen, lückenlos fortlaufenden Nummernkreis, der jedes Jahr
+neu beginnt oder über die Jahre fortläuft (Tabelle `document_number_series`). Eine Nummer
+ist im ganzen System eindeutig: Billery vergibt keine Nummer, die ein Beleg schon trägt.
 
-Das Präfix jeder Belegart kann unter Einstellungen → Nummernkreise geändert werden
-(1 bis 10 Buchstaben, Ziffern, `-`, `_`). Die Änderung gilt nur für Nummern, die danach
-vergeben werden; ausgestellte Belege behalten ihre Nummer, der Zähler läuft weiter.
-Ein Präfix, das eine andere Belegart schon hat oder das Belege einer anderen Belegart
-bereits tragen, wird abgelehnt, damit keine Nummer doppelt vergeben werden kann.
-Wer die Präfixe ändert, hält die neuen Präfixe und das Datum der Änderung in dieser
-Dokumentation fest.
+Unter Einstellungen → Nummernkreise lassen sich je Belegart ändern:
+
+- das Präfix (1 bis 10 Buchstaben, Ziffern, `-`, `_`);
+- der Aufbau der Nummer, zum Beispiel `{präfix}-{jahr}-{nr:3}` (`RE-2026-007`) oder
+  `{jahr}-{nr:4}` (`2026-0815`), mit genau einem Zähler;
+- ob der Zähler jedes Jahr neu beginnt oder fortläuft (ein jährlich neuer Zähler braucht
+  das Jahr in der Nummer);
+- der nächste Zähler, um einen bisherigen Nummernkreis fortzusetzen (nur erhöhbar).
+
+Eine Änderung gilt nur für Nummern, die danach vergeben werden; ausgestellte Belege
+behalten ihre Nummer. Abgelehnt wird jede Änderung, durch die eine Nummer doppelt vergeben
+werden könnte: ein Präfix oder Aufbau, den eine andere Belegart schon hat, ein niedrigerer
+Zähler oder ein Aufbau, der eine bereits vergebene Nummer noch einmal ergäbe. Wer den
+Nummernkreis ändert, hält den neuen Aufbau, den Zählerstand und das Datum der Änderung in
+dieser Dokumentation fest.
 
 ### 2. Lebenszyklus einer Rechnung
 
@@ -100,6 +109,20 @@ Annehmen und Zurückziehen von Einladungen, Rollenwechsel, Entfernen und
 Verlassen von Mitgliedern, Anlegen und Schließen des Unternehmens) stehen mit
 Zeitpunkt, ausführendem Benutzer und Betroffenem in einem eigenen Protokoll
 (Einstellungen → Team & Zugriff, für Inhaber und Administratoren).
+
+**Übernommene Belege.** Ein Unternehmen kann mit dem Firmen-Export von einer
+Billery-Installation in eine andere umziehen (Desktop, eigener Server, SaaS;
+Einstellungen → Daten & Export). Die Übernahme ist nur in ein leeres
+Unternehmen möglich. Belege behalten dabei Nummer, eingefrorenen Stand,
+Zahlungen und ihr Änderungsprotokoll; nur die Adressen hochgeladener Logos im
+eingefrorenen Stand werden auf den neuen Speicherort umgeschrieben. Jeder
+übernommene Beleg erhält im Änderungsprotokoll den Eintrag „Aus
+Firmen-Export übernommen“ mit der Billery-Version und dem Zeitpunkt des
+Exports. Was vor diesem Eintrag steht, hat die frühere Installation
+protokolliert: Billery kann nicht prüfen, ob eine Export-Datei unverändert aus
+einer anderen Installation stammt (ihre Prüfsummen schützen nur vor
+Beschädigung). Das Unternehmen bewahrt die Export-Datei daher auf und hält den
+Umzug in Teil 2 fest.
 
 Die Anwendung kann Protokolleinträge nur anlegen und lesen, nicht ändern; das
 setzt die Datenbank über Berechtigungen durch. Das ist **kein**

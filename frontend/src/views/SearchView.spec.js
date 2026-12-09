@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SearchView from './SearchView.vue'
-import searchService from '../services/searchService.js'
+import searchService from '../services/api/searchService.js'
 
-vi.mock('../services/searchService.js', () => ({ default: { search: vi.fn() } }))
+vi.mock('../services/api/searchService.js', () => ({ default: { search: vi.fn() } }))
 
 const router = { push: vi.fn() }
 const mountSearch = () => mount(SearchView, { global: { mocks: { $router: router } } })

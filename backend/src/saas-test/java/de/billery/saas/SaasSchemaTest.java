@@ -2,9 +2,9 @@ package de.billery.saas;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import de.billery.data.Database;
-import de.billery.data.SchemaMigrator;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.SchemaMigrator;
+import de.billery.db.TestDatabaseConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.sql.Connection;

@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import VariablePicker from './VariablePicker.vue'
-import { getChipLabel, getPickerGroups } from '../../utils/variableRegistry.ts'
+import { getChipLabel, getPickerGroups } from '../../utils/template/variableRegistry.ts'
 
 const allVariables = () => getPickerGroups().flatMap(group => group.variables)
 const items = wrapper => wrapper.findAll('.picker-item')

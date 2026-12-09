@@ -4,7 +4,8 @@ import { test, expect } from '@playwright/test'
  * The core write flows of the built product in a real browser (#24, threat model G11): a customer
  * and an invoice created through the forms, issued, paid in two parts, sent by mail, cancelled by
  * a credit note and exported for GoBD; an invoice paid with "Bezahlt" in the list and undone (#72);
- * an overdue invoice reminded from its view (#70); an offer created and accepted. Like `smoke.spec.js` every
+ * an invoice set up as a series and deleted again (#71); an overdue invoice reminded from its view (#70);
+ * an offer created and accepted. Like `smoke.spec.js` every
  * step fails on a console error, an uncaught exception or an /api response >= 400.
  *
  * Issued documents are retained by design (GoBD): run this against the empty CI database or a
@@ -245,6 +246,43 @@ test('an open invoice is paid with one click in the list and undone (#72)', asyn
   await expect(page.getByTestId('toast').last()).toContainText(`${number}: Zahlung storniert`)
   await expect(row.locator('.status')).toHaveText('Gesendet')
   await expect(row.getByTestId('quick-pay')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('an invoice is set up as a series, shown in the settings and deleted again (#71)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const customer = await page.request.post('/api/customers', {
+    headers,
+    data: { firstName: `Serie${STAMP}`, lastName: 'Abo', postalCode: '12345', city: 'Teststadt', street: 'Weg', houseNumber: 1 }
+  })
+  expect(customer.ok(), 'creating the customer failed').toBeTruthy()
+  const draft = await page.request.post('/api/invoices', {
+    headers,
+    data: {
+      customerId: (await customer.json()).id, documentTypeId: 1, invoiceDate: TODAY, taxRate: 19,
+      items: [{ itemType: 'custom', itemName: 'Wartung {{leistungszeitraum}}', quantity: 1, unit: 'Stk', unitPrice: 50, taxRate: 19, children: [] }]
+    }
+  })
+  expect(draft.ok(), 'creating the invoice failed').toBeTruthy()
+
+  await page.goto(`/invoices?type=invoice&view=${(await draft.json()).id}`)
+  const bar = page.locator('.modal-footer .action-bar')
+  await bar.getByRole('button', { name: 'Mehr' }).click()
+  await page.getByRole('menuitem', { name: 'Als Serie einrichten' }).click()
+  const dialog = page.getByTestId('recurring-plan')
+  await dialog.getByTestId('recurring-interval').selectOption('3')
+  await dialog.getByTestId('recurring-save').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByTestId('toast').first()).toContainText('Serie eingerichtet')
+  await page.keyboard.press('Escape')
+
+  await page.goto('/settings/recurring')
+  const row = page.getByTestId('recurring-row').filter({ hasText: `Serie${STAMP}` })
+  await expect(row).toContainText('vierteljährlich')
+  await row.getByTestId('recurring-delete').click()
+  await answer(page, true)
+  await expect(row).toHaveCount(0)
   expect(problems).toEqual([])
 })
 

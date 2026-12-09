@@ -42,8 +42,8 @@
 
 <script>
 import VariablePicker from './VariablePicker.vue'
-import { parseVariableText } from '../../utils/variableText.js'
-import { getChipLabel, isKnownVariable } from '../../utils/variableRegistry.ts'
+import { parseVariableText } from '../../utils/template/variableText.js'
+import { getChipLabel, isKnownVariable } from '../../utils/template/variableRegistry.ts'
 
 /**
  * Text field for template texts that may contain variables.

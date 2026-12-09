@@ -74,7 +74,7 @@ the same moment all buckets are dropped rather than kept (everyone starts with a
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `VITE_API_BASE_URL` | *(empty)* = same origin | Baked into the JS bundle at build time (Docker: build arg). Empty → `window.location.origin` (see `src/services/baseService.js`), which is what the backend image, the single-JAR deploy and every reverse-proxy setup need. Set it only for an API on another origin (and add that frontend origin to `CORS_ALLOWED_ORIGINS`). |
+| `VITE_API_BASE_URL` | *(empty)* = same origin | Baked into the JS bundle at build time (Docker: build arg). Empty → `window.location.origin` (see `src/services/platform/baseService.js`), which is what the backend image, the single-JAR deploy and every reverse-proxy setup need. Set it only for an API on another origin (and add that frontend origin to `CORS_ALLOWED_ORIGINS`). |
 
 ## Docker Compose (root `docker-compose.yml`, read from `.env`)
 
@@ -159,11 +159,12 @@ beyond the limit (its thread is released by the proxy's write timeout, see
 | `EXPORT_MAX_DOCUMENTS_WITH_FILES` | `5000` | Most documents when the PDF and XRechnung of each are rendered too (`documents=true`); rendering is the expensive part. |
 | `EXPORT_MAX_OUTPUT_BYTES` | `1073741824` (1 GiB) | Largest ZIP one export may send; checked while streaming, the export breaks off beyond it. Not for the server's heap (nothing holds the whole ZIP) but for bandwidth and for the browser: the SPA receives the download as one blob before saving it. Logos are embedded in every PDF, so large logos make large exports. |
 | `EXPORT_MAX_CONCURRENT` | `2` | Exports allowed to run at the same time per instance (each holds a database connection while it reads; keep it well below the pool size of 10). A running export holds its slot until the download has finished or the time limit has passed. One export per tenant (company) is produced at a time, **across all instances**: on PostgreSQL a transaction-level advisory lock per tenant, held while the export reads (not during the download of the finished ZIP), enforces it on the shared database (H2 serves a single desktop instance and needs none), so one tenant can neither take every slot of an instance nor run exports on several instances at once. |
+| `COMPANY_IMPORT_MAX_BYTES` | `209715200` (200 MB) | Largest company export (after decryption) that Settings → Daten & Export → Firma übernehmen accepts (#76; `company-import.max-bytes`); larger uploads answer 413, and the files it contains may not unpack to more. The import keeps the file in the system's temporary folder while it checks it, so this must stay below the space there: the Docker images mount `/tmp` as tmpfs of 256 MB. |
 | `EXPORT_MAX_DURATION_MINUTES` | `30` | Longest time one export may take from its checks on, transfer included; beyond it the export breaks off (unreadable) and frees its slot, its database transaction and the tenant's export lock, so a slow client cannot hold them longer. Database queries of the export carry the remaining time as query timeout. A client that stops reading holds only the request thread and the sender thread, never the slot or the connection: Tomcat's write timeout ends a write that makes no progress at all (the connection timeout, 60 s unless `server.tomcat.connection-timeout` is set), but restarts with every byte, so a client that reads a trickle is cut off only by the reverse proxy's write timeout (`docs/operations/ops-gotchas.md` > *Slow clients*). |
 
 ## Files and startup
 
-Read by `config/AppConfig.java` and `data/DatabaseInitializer.java`.
+Read by `config/AppConfig.java` and `db/DatabaseInitializer.java`.
 
 | Variable | Default | Notes |
 |----------|---------|-------|

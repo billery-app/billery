@@ -49,7 +49,7 @@ public class DocumentNumberSeriesRepository extends BaseRepository {
    * @param documentTypeId the document type
    * @param year the calendar year
    * @return the reserved number
-   * @throws de.billery.data.DatabaseException if the counter cannot be updated
+   * @throws de.billery.db.DatabaseException if the counter cannot be updated
    */
   public int getNextNumber(int documentTypeId, int year) {
     return transactions.execute(
@@ -98,6 +98,100 @@ public class DocumentNumberSeriesRepository extends BaseRepository {
                     .query(Integer.class)
                     .single()
                 > 0);
+  }
+
+  /**
+   * Sets the last number of a series, so the next one continues from there ("Nächste Nummer", #82).
+   * Only ever raises it: a lower value is ignored, so no number can come twice.
+   *
+   * @param documentTypeId the document type
+   * @param year the year of the series, 0 for a counter that never starts again
+   * @param lastNumber the new last number
+   */
+  public void raiseLastNumber(int documentTypeId, int year, int lastNumber) {
+    run(
+        "raiseLastNumber",
+        () -> {
+          int current = readLastNumber(documentTypeId, year);
+          if (lastNumber <= current) {
+            return null;
+          }
+          if (jdbc.sql(
+                      "UPDATE document_number_series SET last_number = :last"
+                          + " WHERE document_type_id = :type AND doc_year = :year")
+                  .param("last", lastNumber)
+                  .param("type", documentTypeId)
+                  .param("year", year)
+                  .update()
+              == 0) {
+            jdbc.sql(
+                    "INSERT INTO document_number_series (document_type_id, doc_year, last_number)"
+                        + " VALUES (:type, :year, :last)")
+                .param("type", documentTypeId)
+                .param("year", year)
+                .param("last", lastNumber)
+                .update();
+          }
+          return null;
+        });
+  }
+
+  /**
+   * @param number a document number
+   * @return whether a document already carries it (case ignored, as people read numbers)
+   */
+  public boolean isNumberTaken(String number) {
+    return run(
+        "isNumberTaken",
+        () ->
+            jdbc.sql("SELECT COUNT(*) FROM invoice WHERE LOWER(document_number) = :number")
+                    .param("number", number.toLowerCase(java.util.Locale.ROOT))
+                    .query(Integer.class)
+                    .single()
+                > 0);
+  }
+
+  /**
+   * @return every number documents carry, without version suffixes, with its document type
+   */
+  public java.util.List<java.util.Map.Entry<Integer, String>> takenNumbers() {
+    return run(
+        "takenNumbers",
+        () ->
+            jdbc.sql(
+                    "SELECT document_type_id, document_number FROM invoice"
+                        + " WHERE document_number IS NOT NULL AND document_number <> ''")
+                .query(
+                    (rs, row) -> {
+                      String number = rs.getString("document_number");
+                      int slash = number.indexOf('/');
+                      return java.util.Map.entry(
+                          rs.getInt("document_type_id"),
+                          slash < 0 ? number : number.substring(0, slash));
+                    })
+                .list());
+  }
+
+  /**
+   * Records where a document's number stands in the order numbers were given: the year of its date
+   * and its counter. The document list sorts by them (#82), because the number's text sorts wrong
+   * for structures like {@code R9} / {@code R10}.
+   *
+   * @param documentNumber the number just given (unique)
+   * @param year the year of the document's date
+   * @param sequence its counter
+   */
+  public void recordOrder(String documentNumber, int year, int sequence) {
+    run(
+        "recordOrder",
+        () ->
+            jdbc.sql(
+                    "UPDATE invoice SET number_year = :year, number_sequence = :sequence"
+                        + " WHERE document_number = :number")
+                .param("year", year)
+                .param("sequence", sequence)
+                .param("number", documentNumber)
+                .update());
   }
 
   private int execute(String sql, int documentTypeId, int year) {

@@ -54,7 +54,7 @@ public class TenantFileStorage implements FileStorage {
     if (tenant == null) {
       throw new IllegalStateException("No tenant is active");
     }
-    String name = UUID.randomUUID() + "." + extension;
+    String name = UUID.randomUUID() + "." + FileStorage.safeExtension(extension);
     store.put(key(tenant, name), content);
     return "/uploads/" + tenant + "/" + name + "?sig=" + signer.sign(tenant, name);
   }
@@ -77,6 +77,21 @@ public class TenantFileStorage implements FileStorage {
     try (InputStream in = file.get()) {
       return Optional.of(in.readAllBytes());
     }
+  }
+
+  /** Deletes a file, but only one of the active tenant. */
+  @Override
+  public void delete(String uri) throws IOException {
+    Integer active = TenantContext.tenantId();
+    Matcher matcher = match(uri);
+    if (active == null
+        || matcher == null
+        || !Integer.toString(active).equals(matcher.group(1))
+        || !NAME.matcher(matcher.group(2)).matches()
+        || matcher.group(2).matches("\\.+")) {
+      return;
+    }
+    store.delete(key(active, matcher.group(2)));
   }
 
   /**

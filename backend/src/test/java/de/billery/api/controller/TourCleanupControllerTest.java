@@ -17,14 +17,13 @@ import de.billery.api.dto.TourCleanupRequest;
 import de.billery.api.dto.TourCleanupResult;
 import de.billery.data.Article;
 import de.billery.data.Customer;
-import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.data.Service;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
+import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
-import de.billery.service.DocumentStateException;
-import de.billery.service.TourCleanupService;
+import de.billery.tour.TourCleanupService;
 import de.billery.tour.TourRecords;
 import java.math.BigDecimal;
 import java.util.List;
@@ -48,14 +47,7 @@ class TourCleanupControllerTest {
 
   @BeforeEach
   void fresh() throws Exception {
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(DEFAULT_BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(DEFAULT_BLOCKS);
     records = new TourRecords(TestWiring.settingsRepository());
     TourCleanupService service =
         new TourCleanupService(
@@ -73,23 +65,7 @@ class TourCleanupControllerTest {
   }
 
   private Owner createOwner() {
-    Owner owner =
-        new Owner(
-            0,
-            "Max",
-            "Mustermann",
-            "Muster GmbH",
-            "GmbH",
-            "12345",
-            "Musterstadt",
-            "Musterweg",
-            1,
-            "01234",
-            "info@muster.invalid",
-            "",
-            "DE123456789",
-            "DE02120300000000202051",
-            false);
+    Owner owner = TestFixtures.owner();
     Owner saved = TestWiring.ownerRepository().save(owner);
     records.note(TourRecords.Kind.OWNER, saved.getId());
     return saved;

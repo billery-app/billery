@@ -1,12 +1,12 @@
 package de.billery.repository;
 
-import static de.billery.data.DatabaseUtils.emptyToNull;
-import static de.billery.data.DatabaseUtils.nullToEmpty;
+import static de.billery.db.DatabaseUtils.emptyToNull;
+import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.api.dto.SearchResult.SearchInvoice;
-import de.billery.data.Database;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
+import de.billery.db.Database;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -93,12 +93,14 @@ public class InvoiceRepository extends BaseRepository {
       """;
 
   /**
-   * Stable order of the paged list: drafts without number first, then by number (newest first), the
-   * id breaking ties. Explicit, because PostgreSQL and H2 sort {@code NULL} differently.
+   * The order of documents (#82): drafts without number first, then the numbers newest first by the
+   * year and counter recorded when they were given, not by their text (which sorts {@code R9} after
+   * {@code R10}). A version of an offer ({@code AN-2026-005/2}) stands where its group's first
+   * document stands; the id breaks ties. Explicit, because PostgreSQL and H2 sort {@code NULL}
+   * differently.
    */
   private static final String PAGE_ORDER =
-      " ORDER BY CASE WHEN i.document_number IS NULL THEN 0 ELSE 1 END,"
-          + " i.document_number DESC, i.id DESC";
+      " ORDER BY CASE WHEN i.document_number IS NULL THEN 0 ELSE 1 END, COALESCE(i.number_year, (SELECT g.number_year FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, COALESCE(i.number_sequence, (SELECT g.number_sequence FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, i.document_number DESC, i.id DESC";
 
   /** Source of the paged list; the customer join serves the name search. */
   private static final String PAGE_FROM =
@@ -201,10 +203,7 @@ public class InvoiceRepository extends BaseRepository {
   public List<Invoice> findAll() {
     return run(
         "findAll invoices",
-        () ->
-            jdbc.sql("SELECT * FROM invoice ORDER BY document_number DESC")
-                .query(INVOICE_MAPPER)
-                .list());
+        () -> jdbc.sql("SELECT * FROM invoice i" + PAGE_ORDER).query(INVOICE_MAPPER).list());
   }
 
   /**
@@ -219,8 +218,7 @@ public class InvoiceRepository extends BaseRepository {
         "findByInvoiceDateBetween invoices",
         () ->
             jdbc.sql(
-                    "SELECT * FROM invoice WHERE invoice_date BETWEEN :from AND :to"
-                        + " ORDER BY document_number DESC")
+                    "SELECT * FROM invoice i WHERE invoice_date BETWEEN :from AND :to" + PAGE_ORDER)
                 .param("from", from)
                 .param("to", to)
                 .query(INVOICE_MAPPER)
@@ -277,9 +275,7 @@ public class InvoiceRepository extends BaseRepository {
     return run(
         OPERATION,
         () ->
-            jdbc.sql(
-                    "SELECT * FROM invoice WHERE customer_id = :customerId"
-                        + " ORDER BY document_number DESC")
+            jdbc.sql("SELECT * FROM invoice i WHERE customer_id = :customerId" + PAGE_ORDER)
                 .param("customerId", customerId)
                 .query(INVOICE_MAPPER)
                 .list());

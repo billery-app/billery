@@ -142,8 +142,9 @@ proxies nothing — the API base URL is configured by
 
 ## 8. Next steps
 
-- [`../../AGENTS.md`](../../AGENTS.md) — the day-to-day commands
-  (formatting, linting, testing) and architecture gotchas.
+- [`../../AGENTS.md`](../../AGENTS.md) — the checks before a push and the
+  architecture rules that are easy to get wrong; commands in detail in
+  [`testing.md`](./testing.md).
 - [`testing.md`](./testing.md) — how the test suites are organised
   and how to add a test.
 - [`extending.md`](./extending.md) — recipes for adding a new

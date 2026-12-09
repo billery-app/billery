@@ -88,7 +88,9 @@ class SaasIsolationTest extends SaasApiTestBase {
       String member,
       String invitation,
       int mailAccount,
-      int spareMailAccount) {
+      int spareMailAccount,
+      int plan,
+      int sparePlan) {
 
     /** Ids that exist nowhere: the reference answer of every attack. */
     static Fixture missing() {
@@ -110,6 +112,8 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           "00000000-0000-0000-0000-000000000000",
           "00000000-0000-0000-0000-000000000000",
+          MISSING,
+          MISSING,
           MISSING,
           MISSING);
     }
@@ -350,7 +354,16 @@ class SaasIsolationTest extends SaasApiTestBase {
         member,
         invitation,
         mailAccount(token, tenant, "Mail" + tag),
-        mailAccount(token, tenant, "MailS" + tag));
+        mailAccount(token, tenant, "MailS" + tag),
+        create("/api/recurring-plans", token, tenant, planBody(issued)),
+        create("/api/recurring-plans", token, tenant, planBody(draft)));
+  }
+
+  /** A recurring plan of an invoice, starting far in the future (the job creates nothing). */
+  private static String planBody(int invoice) {
+    return "{\"sourceInvoiceId\":"
+        + invoice
+        + ",\"intervalMonths\":1,\"startDate\":\"2099-01-01\"}";
   }
 
   /** A mail account of the tenant, pointing at the suite's fake SMTP server. */
@@ -581,12 +594,26 @@ class SaasIsolationTest extends SaasApiTestBase {
                     + f.mailAccount()
                     + ",\"to\":[\"kunde@example.com\"],\"subject\":\"Rechnung\","
                     + "\"text\":\"Anbei\"}"));
+    // recurring invoices (#71): another tenant's plan, and another tenant's invoice as source
+    a.put("GET /api/recurring-plans", Attack.get(Kind.LIST, f -> "/api/recurring-plans"));
+    a.put(
+        "POST /api/recurring-plans",
+        Attack.send("POST", f -> "/api/recurring-plans", f -> planBody(f.issued())));
+    a.put(
+        "PUT /api/recurring-plans/{id}",
+        Attack.send(
+            "PUT",
+            f -> "/api/recurring-plans/" + f.sparePlan(),
+            f -> "{\"intervalMonths\":3,\"active\":false}"));
+    a.put(
+        "DELETE /api/recurring-plans/{id}",
+        Attack.send("DELETE", f -> "/api/recurring-plans/" + f.sparePlan(), f -> null));
     // mail accounts
     a.put("GET /api/mail/accounts", Attack.get(Kind.LIST, f -> "/api/mail/accounts"));
     a.put("GET /api/mail/settings", Attack.get(Kind.LIST, f -> "/api/mail/settings"));
     a.put(
-        "GET /api/settings/number-prefixes",
-        Attack.get(Kind.LIST, f -> "/api/settings/number-prefixes"));
+        "GET /api/settings/number-schemes",
+        Attack.get(Kind.LIST, f -> "/api/settings/number-schemes"));
     a.put("GET /api/settings/dunning", Attack.get(Kind.LIST, f -> "/api/settings/dunning"));
     a.put(
         "PUT /api/mail/accounts/{id}",
@@ -660,6 +687,10 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/export/gobd",
         Attack.get(
             Kind.LIST, f -> "/api/export/gobd?from=2026-01-01&to=2026-12-31&documents=false"));
+    a.put("GET /api/company/export", Attack.get(Kind.LIST, f -> "/api/company/export"));
+    a.put(
+        "POST /api/company/export",
+        new Attack(Kind.LIST, "POST", f -> "/api/company/export", f -> "{\"password\":\"\"}"));
     // tenant administration: members and invitations of another tenant
     a.put("GET /api/tenant/members", Attack.get(Kind.LIST, f -> "/api/tenant/members"));
     a.put("GET /api/tenant/invitations", Attack.get(Kind.LIST, f -> "/api/tenant/invitations"));
@@ -692,12 +723,14 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/upload",
           "POST /api/tenant/invitations",
           "POST /api/tenant/close",
+          "POST /api/company/import",
           "GET /api/tenant/legal",
           "POST /api/tenant/legal/accept",
           "POST /api/mail/accounts",
           "PUT /api/mail/templates",
-          "PUT /api/settings/number-prefixes",
-          "PUT /api/settings/dunning");
+          "PUT /api/settings/number-schemes",
+          "PUT /api/settings/dunning",
+          "POST /api/recurring-plans/seen");
 
   /** Endpoints with no tenant data at all. */
   private static final Set<String> TENANT_FREE =
@@ -982,7 +1015,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/tenant/close", null},
       {"POST", "/api/mail/accounts", "{}"},
       {"PUT", "/api/mail/templates", "{}"},
-      {"PUT", "/api/settings/number-prefixes", "{}"},
+      {"PUT", "/api/settings/number-schemes", "[]"},
       {"PUT", "/api/settings/dunning", "[]"},
       {"POST", "/api/upload", null}
     };

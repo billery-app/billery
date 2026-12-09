@@ -1,12 +1,12 @@
 package de.billery;
 
 import de.billery.config.AppConfig;
-import de.billery.data.AppProfiles;
-import de.billery.data.Database;
-import de.billery.data.DatabaseException;
-import de.billery.data.DatabaseInitializer;
-import de.billery.data.DatabaseMigration;
-import de.billery.data.SchemaMigrator;
+import de.billery.config.AppProfiles;
+import de.billery.db.Database;
+import de.billery.db.DatabaseException;
+import de.billery.db.DatabaseInitializer;
+import de.billery.db.DatabaseMigration;
+import de.billery.db.SchemaMigrator;
 import de.billery.desktop.BackupLocations;
 import de.billery.desktop.PendingRestore;
 import java.io.IOException;

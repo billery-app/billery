@@ -2,8 +2,8 @@
 
 > **Audience:** contributors writing or running tests.
 > **Scope:** the backend and frontend test stacks, how to run them,
-> how they are organised, and how to add a new test. For the
-> day-to-day commands see [`AGENTS.md`](../../AGENTS.md).
+> how they are organised, and how to add a new test. The rules an agent would likely get wrong
+> are in [`AGENTS.md`](../../AGENTS.md).
 
 ## At a glance
 
@@ -33,8 +33,8 @@
 
 ### Layout
 
-Tests mirror the main packages (`data/`, `repository/`, `service/`,
-`pdf/`, `api/`, `api/controller/`). The ones worth knowing about:
+Tests mirror the main packages (`data/`, `db/`, `repository/`, `document/`,
+`numbering/`, `pdf/`, `api/`, `api/controller/`, …). The ones worth knowing about:
 
 | Test | What it protects |
 |------|------------------|
@@ -60,7 +60,7 @@ Tests mirror the main packages (`data/`, `repository/`, `service/`,
 | `service/DunningServiceTest`, `api/controller/DunningDocumentTest`, `api/controller/DunningMailTest` | Payment reminders and dunning letters (#70): what a dunning row holds (type 7, no number, frozen letter and snapshot, history on both documents), every refusal (not overdue, stage not higher, fee, deadline), that it cannot be changed in any way, never appears in a list, search or the statistics, the `dunningDue` filter, its PDF name, and mailing it with the stage's template. Test data from `DunningScenario`. |
 | `service/DunningSettingsServiceTest`, `pdf/DunningRenderingTest`, `data/DunningSchemaTest` | The dunning defaults per stage; the dunning variables (JSON-escaped in blocks, the render copy with the invoice number); the seeded template's blocks identical in V5, both `scheme-h2.sql` and `DatabaseMigration`, the idempotent H2 step and the constraints. |
 | `document/OfferStatusTransitionsTest` | The offer / cost calculation lifecycle: every pair of statuses against `src/test/resources/status-parity/transitions.json`, which `useDocumentType.spec.js` reads too, so backend rules and SPA buttons cannot drift apart. |
-| `api/controller/CustomerPageTest` | `GET /api/customers/page`: every searched field case-insensitive, "first last", literal `%`/`_`, order by id vs. name, paging without overlap, the 400 limits. SPA side: `components/CustomerPicker.spec.js` (search, keyboard, Enter does not submit, existing customer by id, stale results) and `views/CustomersView.spec.js`. |
+| `api/controller/CustomerPageTest` | `GET /api/customers/page`: every searched field case-insensitive, "first last", literal `%`/`_`, order by id vs. name, paging without overlap, the 400 limits. SPA side: `components/masterdata/CustomerPicker.spec.js` (search, keyboard, Enter does not submit, existing customer by id, stale results) and `views/CustomersView.spec.js`. |
 | `api/controller/InvoicePageTest` | `GET /api/invoices/page`: every filter of the document list (tab, archive, year, search with literal `%`/`_`, status incl. overdue / expired), paging without gaps or overlap, drafts first, page items equal to the single-document DTO, the 400 limits, and the dashboard's date range across the archive with `issued` / `paid` / `open`. The SPA side is `views/InvoicesView.spec.js` (requests, pager, debounce, stale responses, unknown filter keys from links) and `views/DashboardView.spec.js` (statistics and first five rows per card and period, no unpaged list). Statistics: `DocumentLifecycleTest` (counted documents, credit notes, gross, the 400 cases). |
 | `api/controller/OfferStatusFlowTest` | `PATCH /status` for offers and cost calculations: the full flows, accepting from a draft, setting the current status again is a no-op, a refused change names both statuses and what is possible. |
 | `api/controller/VatAndEInvoiceTest` | VAT per line (rounding per rate, payments, PDF lines and "USt." column), allowed rates, Kleinunternehmer / reverse charge / tax-exempt rules and notes, XRechnung (frozen parties, credit note, missing data). Its `generatedXRechnungsPassTheKositValidator` runs only with `XRECHNUNG_VALIDATOR_DIR` (the `xrechnung` job in `maven.yml` sets it). |
@@ -71,7 +71,7 @@ Tests mirror the main packages (`data/`, `repository/`, `service/`,
 | `api/controller/EquipmentUsageTest` | Equipment amortisation: summary and usage list count only service lines on fully paid invoices, agree with each other and with the former per-service queries, real `paybackPercent` above 100 %, 404 for unknown equipment. |
 | `data/DatabaseTransactionTest` | The application's transaction configuration: commit, rollback of every repository write, nesting, handled nested failures, plain JDBC inside a transaction, number reservations released on failure. |
 | `repository/UserSettingsRepositoryTest` | Settings defaults and the `INSERT ... ON DUPLICATE KEY UPDATE` upsert. |
-| `pdf/TemplateParityTest` | Renders every case of `src/test/resources/template-parity/cases.json` with the PDF renderer; `frontend/src/utils/templateParity.spec.js` renders the same cases with the editor preview. Both must show the same texts and styles. |
+| `pdf/TemplateParityTest` | Renders every case of `src/test/resources/template-parity/cases.json` with the PDF renderer; `frontend/src/utils/template/templateParity.spec.js` renders the same cases with the editor preview. Both must show the same texts and styles. |
 | `pdf/RestrictedUserAgentTest` | The PDF renderer only loads uploads (any host/port), its own classpath stylesheet and `data:` images — no network, `file:` or traversal URIs; template CSS cannot close `<style>`. |
 | `api/controller/InvoiceTemplateControllerTest` | Per-document overrides (clone on save, cleanup) and `POST /api/templates/preview` (sample PDF, nothing stored, no CSS printed as text). |
 
@@ -97,7 +97,7 @@ an edit in every test. `TestFixturesTest` pins the defaults the other tests rely
 
 ### Conventions
 
-- A test class that uses the database carries `@TestDatabase` (`data/TestDatabase`, a JUnit
+- A test class that uses the database carries `@TestDatabase` (`db/TestDatabase`, a JUnit
   extension). It runs `setupH2Database()` before all tests, `clearData()` before each test
   (`@TestDatabase(clearBeforeEach = false)` when the tests share their rows) and
   `resetDatabaseConfig()` at the end. JUnit runs it before the class's own `@BeforeAll` /
@@ -139,6 +139,8 @@ POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/rp?user=rp&password=rp' mvn
 # the SaaS build: SaaS code, SaaS migrations, the Spring profile "saas" for the whole suite
 # (switching between the default and the saas build needs `mvn clean` in between)
 POSTGRES_TEST_URL='jdbc:postgresql://127.0.0.1:55432/rp?user=rp&password=rp' mvn clean -Psaas test
+# SaaS sources are only formatted and checked by a -Psaas build
+mvn -Psaas spotless:apply
 
 # generated XRechnungs against the KoSIT validator (fetched from its official release, checksummed)
 ../scripts/fetch-kosit-validator.sh /tmp/kosit
@@ -245,7 +247,7 @@ the repo no longer holds a generated SVG for it. See
 1. Identify the layer:
    - **Data / entity** → `src/test/java/de/billery/data/`
    - **Repository** → `src/test/java/de/billery/repository/`
-   - **Service** → `src/test/java/de/billery/service/`
+   - **Feature logic** → the test package of its feature, e.g. `src/test/java/de/billery/document/`
 2. Create `XxxTest.java` next to the existing tests in that layer.
 3. Annotate the class with `@TestDatabase` if the test touches the
    database, then get repositories / services from `TestWiring`.
@@ -276,7 +278,7 @@ the repo no longer holds a generated SVG for it. See
   export as a complete ZIP; an offer accepted). Every step fails on console
   errors, CSP violations and `/api` errors. Not covered in the browser: the
   SaaS build (sign-in, tenants, team) and the DOCX/ODT exchange.
-- **DOCX / ODT** has unit tests in `service/DocumentConversionServiceTest`
+- **DOCX / ODT** has unit tests in `template/DocumentConversionServiceTest`
   (sections round trip in both formats, Word heading styles and tables,
   an ODT with LibreOffice-style markup built in the test, change tracking,
   nesting depth, the empty document, export limits),
@@ -287,7 +289,7 @@ the repo no longer holds a generated SVG for it. See
   billion laughs in every XML part: refused by the DOCTYPE check, and the
   libraries alone resolve nothing either; a local HTTP server counts any
   request) and, for the mapping to
-  blocks, `utils/documentExchange.spec.js`, `TemplateStartModal.spec.js` and
+  blocks, `utils/documents/documentExchange.spec.js`, `TemplateStartModal.spec.js` and
   `TemplatesView.spec.js`. The fixtures are hand-made or written by the app,
   not by Word or LibreOffice.
 - **Mail** is a preparation for a future feature and has no tests yet.

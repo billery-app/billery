@@ -12,18 +12,17 @@ import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.SearchResult;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.DatabaseException;
+import de.billery.api.error.BadRequestException;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.InvoiceTemplate;
-import de.billery.data.Owner;
 import de.billery.data.Payment;
-import de.billery.data.TestDatabase;
+import de.billery.db.DatabaseException;
+import de.billery.db.TestDatabase;
+import de.billery.document.DocumentNotFoundException;
+import de.billery.document.DocumentStateException;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
-import de.billery.service.BadRequestException;
-import de.billery.service.DocumentNotFoundException;
-import de.billery.service.DocumentStateException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -60,14 +59,7 @@ class DocumentLifecycleTest {
   @BeforeEach
   void freshData() throws Exception {
     // clearData() empties the template table; restore one default per type.
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(DEFAULT_BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(DEFAULT_BLOCKS);
     controller = TestWiring.invoiceController();
     customerId =
         TestWiring.customerController()
@@ -99,7 +91,8 @@ class DocumentLifecycleTest {
     InvoiceDto first = issue(create(INVOICE, item(1, 10)).id());
     assertEquals("RE-" + YEAR + "-001", first.invoiceNumber());
 
-    TestWiring.numberPrefixService().update(java.util.Map.of(INVOICE, " R "));
+    TestWiring.numberSchemeService()
+        .update(TestFixtures.prefixChanges(java.util.Map.of(INVOICE, " R ")));
 
     assertEquals("R-" + YEAR + "-002", issue(create(INVOICE, item(1, 10)).id()).invoiceNumber());
     assertEquals(
@@ -112,19 +105,20 @@ class DocumentLifecycleTest {
   void aPrefixOfAnotherTypesDocumentsIsRefused() {
     saveOwner(false);
     create(OFFER, item(1, 10)); // AN-<year>-001
-    var service = TestWiring.numberPrefixService();
-    service.update(java.util.Map.of(OFFER, "ANG"));
+    var service = TestWiring.numberSchemeService();
+    service.update(TestFixtures.prefixChanges(java.util.Map.of(OFFER, "ANG")));
 
     BadRequestException refused =
         assertThrows(
-            BadRequestException.class, () -> service.update(java.util.Map.of(INVOICE, "AN")));
+            BadRequestException.class,
+            () -> service.update(TestFixtures.prefixChanges(java.util.Map.of(INVOICE, "AN"))));
     assertEquals("numberPrefix.inUse", refused.userMessage().code().code());
     assertThrows(
         BadRequestException.class,
-        () -> service.update(java.util.Map.of(INVOICE, "an")),
+        () -> service.update(TestFixtures.prefixChanges(java.util.Map.of(INVOICE, "an"))),
         "an-<year>-001 reads like AN-<year>-001");
     assertEquals("RE", TestWiring.settingsRepository().getPrefixForDocumentType(INVOICE));
-    service.update(java.util.Map.of(OFFER, "AN")); // its own old prefix: fine
+    service.update(TestFixtures.prefixChanges(java.util.Map.of(OFFER, "AN"))); // its own old prefix
   }
 
   @Test
@@ -569,7 +563,7 @@ class DocumentLifecycleTest {
     int cancelled = issue(create(INVOICE, item(1, 40)).id()).id();
     controller.cancelInvoice(cancelled);
     // The app cannot pay a credit note; simulate legacy / hand-edited data.
-    try (java.sql.Connection conn = de.billery.data.Database.getConnection();
+    try (java.sql.Connection conn = de.billery.db.Database.getConnection();
         java.sql.Statement stmt = conn.createStatement()) {
       stmt.executeUpdate(
           "UPDATE invoice SET document_status_id = 6, paid_date = CURRENT_DATE"
@@ -724,23 +718,7 @@ class DocumentLifecycleTest {
   private static void saveOwner(boolean smallBusiness) {
     OwnerRepository owners = TestWiring.ownerRepository();
     owners.findAll().forEach(o -> owners.delete(o.getId()));
-    owners.save(
-        new Owner(
-            0,
-            "Erika",
-            "Muster",
-            "Muster & Partner",
-            "GmbH",
-            "12345",
-            "Ort",
-            "Weg",
-            1,
-            "",
-            "",
-            "",
-            "DE1",
-            "DE02120300000000202051",
-            smallBusiness));
+    owners.save(TestFixtures.owner(smallBusiness));
   }
 
   /**

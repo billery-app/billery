@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.config.DemoMode;
-import de.billery.data.Database;
-import de.billery.data.TestDatabaseConfig;
+import de.billery.db.Database;
+import de.billery.db.TestDatabaseConfig;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -170,9 +170,9 @@ class ClientConfigControllerTest {
             "legal",
             NO_LEGAL),
         new ClientConfigController(new MockEnvironment(), demo, VERSION).config());
-    de.billery.service.DocumentStateException refused =
+    de.billery.document.DocumentStateException refused =
         org.junit.jupiter.api.Assertions.assertThrows(
-            de.billery.service.DocumentStateException.class,
+            de.billery.document.DocumentStateException.class,
             () -> demo.refuse(ErrorCode.DEMO_MAIL_DISABLED));
     assertEquals("Der Mailversand ist in der Demo abgeschaltet.", refused.getMessage());
     NO_DEMO.refuse(ErrorCode.DEMO_MAIL_DISABLED); // outside the demo nothing is refused

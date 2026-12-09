@@ -10,11 +10,10 @@ import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
-import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
-import de.billery.data.TestDatabase;
+import de.billery.db.TestDatabase;
+import de.billery.document.DocumentStateException;
 import de.billery.repository.OwnerRepository;
-import de.billery.service.DocumentStateException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -53,14 +52,7 @@ class VatAndEInvoiceTest {
 
   @BeforeEach
   void freshData() throws Exception {
-    for (int type = 1; type <= 4; type++) {
-      InvoiceTemplate template = new InvoiceTemplate();
-      template.setName("Default " + type);
-      template.setDocumentTypeId(type);
-      template.setDefault(true);
-      template.setBlocks(BLOCKS);
-      TestWiring.templateRepository().save(template);
-    }
+    TestFixtures.saveDefaultTemplates(BLOCKS);
     controller = TestWiring.invoiceController();
     customers = TestWiring.customerController();
     customerId = customers.createCustomer(customer("", "")).getId();
@@ -400,23 +392,9 @@ class VatAndEInvoiceTest {
   static void saveOwner(boolean smallBusiness, String phone) {
     OwnerRepository owners = TestWiring.ownerRepository();
     owners.findAll().forEach(o -> owners.delete(o.getId()));
-    owners.save(
-        new Owner(
-            0,
-            "Erika",
-            "Muster",
-            "Muster & Partner GmbH",
-            "GmbH",
-            "12345",
-            "Ort",
-            "Weg",
-            1,
-            phone,
-            "info@muster.de",
-            "",
-            "DE987654321",
-            "DE02120300000000202051",
-            smallBusiness));
+    Owner owner = TestFixtures.owner(smallBusiness);
+    owner.setPhone(phone);
+    owners.save(owner);
   }
 
   private static void assertWellFormed(String xml) throws Exception {

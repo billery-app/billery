@@ -33,6 +33,11 @@ public class DirectoryObjectStore implements ObjectStore {
   }
 
   @Override
+  public void delete(String key) throws IOException {
+    Files.deleteIfExists(file(key));
+  }
+
+  @Override
   public Optional<InputStream> open(String key) throws IOException {
     Path file = file(key);
     if (!Files.isRegularFile(file)) {

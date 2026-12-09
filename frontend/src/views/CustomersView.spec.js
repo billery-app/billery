@@ -2,9 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CustomersView from './CustomersView.vue'
-import customerAPI from '../services/customerService.js'
+import customerAPI from '../services/api/customerService.js'
 
-vi.mock('../services/customerService.js', () => ({
+vi.mock('../services/api/customerService.js', () => ({
   default: { getCustomerPage: vi.fn(), getCustomer: vi.fn(), deleteCustomer: vi.fn() }
 }))
 

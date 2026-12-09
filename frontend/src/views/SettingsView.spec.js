@@ -3,7 +3,7 @@ import { applyLanguage } from '../i18n/index.js'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import SettingsView from './SettingsView.vue'
-import { session } from '../services/session.js'
+import { session } from '../services/platform/session.js'
 
 function mountWithRouter() {
   const router = createRouter({
@@ -95,7 +95,6 @@ describe('SettingsView', () => {
     const wrapper = mountWithRouter()
     const upcoming = wrapper.findAll('.settings-card.is-disabled')
     expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
-      'Wiederkehrende Rechnungen Demnächst verfügbar',
       'Dokumentsprache Demnächst verfügbar',
       'E-Rechnungen empfangen Demnächst verfügbar',
       'Steuerberatung Demnächst verfügbar',

@@ -1,0 +1,24 @@
+{
+  "_comment": "Number structures (#82): the backend (NumberPattern, NumberPatternParityTest) and the SPA's preview (utils/documents/numberPattern.ts, numberPattern.spec.ts) must agree on every case.",
+  "valid": [
+    { "pattern": "{präfix}-{jahr}-{nr:3}", "prefix": "RE", "date": "2026-03-09", "sequence": 7, "number": "RE-2026-007", "hasYear": true },
+    { "pattern": "{praefix}-{jahr}-{nr:3}", "prefix": "RE", "date": "2026-03-09", "sequence": 1234, "number": "RE-2026-1234", "hasYear": true },
+    { "pattern": "{jahr}-{nr:4}", "prefix": "RE", "date": "2026-12-31", "sequence": 815, "number": "2026-0815", "hasYear": true },
+    { "pattern": "R{jahr2}-{nr}", "prefix": "RE", "date": "2026-01-01", "sequence": 15, "number": "R26-15", "hasYear": true },
+    { "pattern": "RG{nr:5}", "prefix": "RE", "date": "2026-01-01", "sequence": 42, "number": "RG00042", "hasYear": false },
+    { "pattern": "{präfix}{jahr}{monat}-{nr:2}", "prefix": "INV", "date": "2027-02-14", "sequence": 3, "number": "INV202702-03", "hasYear": true },
+    { "pattern": "Rechnung_{JAHR}.{Nr:3}", "prefix": "RE", "date": "2026-05-01", "sequence": 9, "number": "Rechnung_2026.009", "hasYear": true }
+  ],
+  "invalid": [
+    "",
+    "{jahr}-{monat}",
+    "{nr}-{nr}",
+    "{präfix}/{nr}",
+    "R {nr}",
+    "{tag}-{nr}",
+    "{nr:0}",
+    "{nr:10}",
+    "{präfix-{nr}",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNO{nr}"
+  ]
+}

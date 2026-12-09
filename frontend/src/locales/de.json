@@ -76,7 +76,7 @@
       },
       "numbers": {
         "title": "Nummernkreise",
-        "description": "Präfixe der Rechnungs-, Angebots- und weiterer Dokumentnummern"
+        "description": "Präfixe und Aufbau der Rechnungs-, Angebots- und weiterer Dokumentnummern"
       },
       "reminders": {
         "title": "Mahnungen",
@@ -84,7 +84,7 @@
       },
       "recurring": {
         "title": "Wiederkehrende Rechnungen",
-        "description": "Rechnungen in festen Abständen vorbereiten"
+        "description": "Rechnungen monatlich, vierteljährlich oder jährlich als Entwurf vorbereiten"
       },
       "documentLanguage": {
         "title": "Dokumentsprache",
@@ -668,7 +668,11 @@
       "GOBD_EXPORT_REFUSED": "Datenexport abgelehnt",
       "GOBD_EXPORTED": "Datenexport erstellt",
       "LEGAL_ACCEPTED": "AGB und AV-Vertrag akzeptiert",
-      "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert"
+      "LEGAL_NOTIFIED": "Über neue Vertragsunterlagen informiert",
+      "COMPANY_EXPORT_REQUESTED": "Firmen-Export angefordert",
+      "COMPANY_EXPORT_REFUSED": "Firmen-Export abgelehnt",
+      "COMPANY_EXPORTED": "Firmen-Export",
+      "COMPANY_IMPORTED": "Firmen-Export übernommen"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1066,7 +1070,8 @@
       "CANCELLED": "Storniert",
       "MAIL_SENT": "Per E-Mail gesendet",
       "DUNNING_CREATED": "Mahnung erstellt",
-      "DUNNING_SENT": "Mahnung versendet"
+      "DUNNING_SENT": "Mahnung versendet",
+      "IMPORTED": "Aus Firmen-Export übernommen"
     }
   },
   "docForm": {
@@ -1821,6 +1826,28 @@
       "stageInvalid": "Unbekannte Mahnstufe.",
       "stageNotHigher": "Für diese Rechnung gibt es bereits die Stufe „{stage}“; wählen Sie eine höhere Stufe.",
       "textTooLong": "Der Text darf höchstens {max} Zeichen lang sein."
+    },
+    "companyImport": {
+      "damaged": "Der Firmen-Export ist beschädigt oder unvollständig ({detail}).",
+      "notAnExport": "Die Datei ist kein Billery-Firmen-Export.",
+      "notEmpty": "Die Firma enthält schon Daten. Ein Firmen-Export wird nur in eine leere Firma übernommen.",
+      "passwordRequired": "Der Firmen-Export ist verschlüsselt. Bitte das Passwort angeben.",
+      "tooLarge": "Der Firmen-Export ist größer als {max} MB, die diese Installation annimmt.",
+      "unknownVersion": "Dieser Firmen-Export hat das Format {version}; diese Billery-Version liest Format {supported}. Bitte Billery aktualisieren.",
+      "wrongPassword": "Das Passwort ist falsch oder die Datei wurde verändert."
+    },
+    "recurring": {
+      "dates": "Das Ende einer Serie darf nicht vor ihrem Beginn liegen.",
+      "interval": "Eine Serie wiederholt sich monatlich, vierteljährlich oder jährlich.",
+      "source": "Nur eine Rechnung kann als Serie wiederholt werden (keine Gutschrift).",
+      "startMissing": "Bitte das Datum der ersten Rechnung angeben."
+    },
+    "numbering": {
+      "nextLower": "Die nächste Nummer kann nur erhöht werden (mindestens {min}), sonst käme eine Nummer doppelt.",
+      "numberTaken": "Mit diesem Schema käme die Nummer {number} noch einmal, die schon vergeben ist. Bitte die nächste Nummer erhöhen oder das Schema ändern.",
+      "patternInvalid": "Das Nummernschema „{pattern}“ ist ungültig. Es braucht genau einen Zähler (nr, oder nr:3 für drei Stellen), darf Präfix, Jahr, Jahr2 und Monat enthalten, keinen Schrägstrich, keine Leerzeichen und höchstens 40 Zeichen.",
+      "sameStructure": "Zwei Dokumenttypen hätten dasselbe Nummernschema („{pattern}“); getrennte Zähler würden dieselbe Nummer zweimal vergeben.",
+      "yearlyNeedsYear": "Ein Zähler, der jedes Jahr wieder bei 1 beginnt, braucht das Jahr im Schema (jahr oder jahr2), sonst kämen die Nummern jedes Jahr wieder."
     }
   },
   "upload": {
@@ -1838,13 +1865,22 @@
     "open": "Offen"
   },
   "numbers": {
-    "hint": "Das Präfix steht vor jeder neuen Nummer (RE in RE-2026-007). Bereits vergebene Nummern bleiben unverändert; der Zähler jedes Dokumenttyps läuft weiter.",
+    "hint": "Jeder Dokumenttyp hat sein eigenes Nummernschema. Bereits vergebene Nummern bleiben unverändert; geändert wird nur, wie die nächsten Nummern aussehen.",
     "type": "Dokumenttyp",
     "prefix": "Präfix",
     "next": "Nächste Nummer",
     "invalid": "Das Präfix „{prefix}“ geht nicht: 1 bis 10 Zeichen, nur Buchstaben, Ziffern, - und _.",
     "duplicate": "Das Präfix „{prefix}“ ist mehrfach vergeben; jeder Dokumenttyp braucht ein eigenes.",
-    "saved": "Nummernkreise gespeichert."
+    "saved": "Nummernkreise gespeichert.",
+    "patternHelp": "Im Schema stehen beliebiger Text und Platzhalter: {'{'}präfix{'}'}, {'{'}jahr{'}'} (2026), {'{'}jahr2{'}'} (26), {'{'}monat{'}'} (03) und genau ein Zähler {'{'}nr{'}'} oder {'{'}nr:4{'}'} (mindestens vier Stellen). Beispiele: {'{'}präfix{'}'}-{'{'}jahr{'}'}-{'{'}nr:3{'}'} ergibt RE-2026-007, {'{'}jahr{'}'}-{'{'}nr:4{'}'} ergibt 2026-0815. Ein Schrägstrich ist nicht erlaubt.",
+    "pattern": "Schema",
+    "counter": "Zähler",
+    "yearly": "jährlich neu",
+    "continuous": "fortlaufend",
+    "nextSequence": "Nächster Zähler",
+    "patternInvalid": "Das Schema „{pattern}“ geht nicht: genau ein Zähler nr, nur die Platzhalter präfix, jahr, jahr2 und monat, kein Schrägstrich, keine Leerzeichen, höchstens 40 Zeichen.",
+    "yearlyNeedsYear": "{type}: Ein Zähler, der jedes Jahr neu beginnt, braucht das Jahr im Schema.",
+    "nextLower": "{type}: Der nächste Zähler kann nur erhöht werden (mindestens {min})."
   },
   "about": {
     "heading": "Über diese Version",
@@ -1943,5 +1979,57 @@
       "mailHint": "Die Texte der E-Mails je Stufe stehen unter",
       "saved": "Mahnungsvorgaben gespeichert"
     }
+  },
+  "companyExport": {
+    "heading": "Firmen-Export",
+    "description": "Alle Daten Ihrer Firma in einer Datei: Stammdaten, Dokumente mit ihrem ausgestellten Stand, Zahlungen, Historie, Vorlagen, Einstellungen und hochgeladene Dateien. Damit sichern Sie Ihre Firma oder ziehen sie in eine andere Billery-Installation um (Desktop, Server oder Cloud). Passwörter von Mail-Konten sind nicht enthalten.",
+    "download": "Firmen-Export herunterladen",
+    "toFolder": "Firmen-Export in Ordner speichern",
+    "exporting": "Wird exportiert …",
+    "incomplete": "Der Export ist unterwegs abgebrochen und wurde nicht gespeichert. Bitte erneut versuchen.",
+    "failed": "Der Firmen-Export ist fehlgeschlagen: {reason}",
+    "password": "Passwort (optional)",
+    "passwordRepeat": "Passwort wiederholen",
+    "passwordHint": "Mit Passwort wird der Export verschlüsselt (AES-256). Ohne das Passwort lässt er sich nicht mehr öffnen; es wird nirgends gespeichert.",
+    "passwordMismatch": "Die Passwörter stimmen nicht überein."
+  },
+  "companyImport": {
+    "heading": "Firma übernehmen",
+    "description": "Übernimmt einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
+    "password": "Passwort des Exports",
+    "import": "Firma übernehmen",
+    "importing": "Wird übernommen …",
+    "confirm": "Den Firmen-Export jetzt in diese Firma übernehmen? Danach lädt Billery neu.",
+    "done": "Übernommen: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
+    "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
+  },
+  "recurring": {
+    "hint": "Eine Serie kopiert eine Rechnung an jedem Termin in einen neuen Entwurf, mit dem Leistungszeitraum bis zum nächsten Termin. {'{{'}leistungszeitraum{'}}'} in Positionstexten wird dabei durch den Zeitraum ersetzt. Ausgestellt und versendet wird jeder Entwurf von Ihnen. Eine Serie richten Sie in der Ansicht einer Rechnung unter „Mehr“ ein.",
+    "empty": "Noch keine Serien. Öffnen Sie eine Rechnung und wählen Sie unter „Mehr“ „Als Serie einrichten“.",
+    "source": "Rechnung",
+    "draftSource": "Entwurf vom {date}",
+    "interval": "Intervall",
+    "intervals": {
+      "1": "monatlich",
+      "3": "vierteljährlich",
+      "12": "jährlich"
+    },
+    "next": "Nächste Rechnung",
+    "end": "Ende",
+    "noEnd": "ohne Ende",
+    "state": "Status",
+    "active": "aktiv",
+    "paused": "pausiert",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "deleteConfirm": "Serie löschen? Die bereits erzeugten Entwürfe bleiben erhalten.",
+    "setUp": "Als Serie einrichten",
+    "setUpTitle": "Als Serie einrichten",
+    "setUpHint": "Billery legt an jedem Termin einen Entwurf dieser Rechnung an. Sie prüfen, stellen aus und versenden ihn selbst.",
+    "start": "Erste Rechnung am",
+    "endOptional": "Letzte Rechnung spätestens am (optional)",
+    "created": "Serie eingerichtet: der erste Entwurf entsteht am {date}.",
+    "banner": "{count} neuer Rechnungsentwurf aus einer Serie | {count} neue Rechnungsentwürfe aus Serien",
+    "bannerShow": "Entwürfe anzeigen"
   }
 }

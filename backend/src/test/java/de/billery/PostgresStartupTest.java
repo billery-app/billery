@@ -6,12 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
-import de.billery.data.Database;
 import de.billery.data.Invoice;
-import de.billery.data.Owner;
-import de.billery.data.TestDatabaseConfig;
-import de.billery.service.DocumentService;
-import de.billery.service.InvoiceLifecycleService;
+import de.billery.db.Database;
+import de.billery.db.TestDatabaseConfig;
+import de.billery.document.DocumentService;
+import de.billery.document.InvoiceLifecycleService;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -65,24 +64,7 @@ class PostgresStartupTest {
     // In the SaaS build the application runs as the application role under row-level security.
     TestDatabaseConfig.useAppRoleIfSaas();
 
-    TestWiring.ownerRepository()
-        .save(
-            new Owner(
-                0,
-                "Erika",
-                "Muster",
-                "Muster & Söhne GmbH",
-                "GmbH",
-                "12345",
-                "Ort",
-                "Weg",
-                1,
-                "",
-                "a@b.de",
-                "https://example.de",
-                "DE1",
-                "DE02120300000000202051",
-                false));
+    TestWiring.ownerRepository().save(TestFixtures.owner());
     int customerId =
         TestWiring.customerRepository()
             .save(new Customer("Max", "<Kunde>", "1", "Ort", "Weg", 1, "", "", "", ""))

@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import SettingsAreaView from './SettingsAreaView.vue'
 
-vi.mock('../services/backupService.js', () => ({
+vi.mock('../services/api/backupService.js', () => ({
   default: { getStatus: vi.fn(() => new Promise(() => {})) }
 }))
 

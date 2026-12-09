@@ -56,6 +56,7 @@
       </span>
     </div>
     <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
+    <RecurringDraftsBanner v-if="session.status === 'ready'" />
     <!-- SaaS: the owner accepts a new version of the operator's terms / AV-Vertrag (#36) -->
     <LegalNotice v-if="session.mode === 'saas' && session.status === 'ready'" />
     <main>
@@ -66,7 +67,7 @@
     <GuidedTourBar />
     <ToastHost />
     <ConfirmHost />
-    <!-- the first start (utils/firstRun.ts): language, then the tour, then the company data -->
+    <!-- the first start (utils/tour/firstRun.ts): language, then the tour, then the company data -->
     <WelcomeLanguageDialog v-if="askLanguage" @done="languageChosen" />
     <OwnerModal
       v-model:visible="offerOwner"
@@ -78,24 +79,25 @@
 </template>
 
 <script>
-import SpotlightSearch from './components/SpotlightSearch.vue'
-import AccountMenu from './components/AccountMenu.vue'
-import NoTenantNotice from './components/NoTenantNotice.vue'
-import { session } from './services/session.js'
-import WelcomeLanguageDialog from './components/WelcomeLanguageDialog.vue'
-import UpdateBanner from './components/UpdateBanner.vue'
-import DemoFeedback from './components/DemoFeedback.vue'
-import LegalNotice from './components/LegalNotice.vue'
-import OwnerModal from './components/OwnerModal.vue'
-import GuidedTourBar from './components/GuidedTourBar.vue'
-import ToastHost from './components/ToastHost.vue'
-import ConfirmHost from './components/ConfirmHost.vue'
-import { maybeStartTour, runGuidedTour, runTour } from './utils/tour.js'
-import { shouldAskLanguage, shouldOfferOwner } from './utils/firstRun.ts'
+import SpotlightSearch from './components/shell/SpotlightSearch.vue'
+import AccountMenu from './components/shell/AccountMenu.vue'
+import NoTenantNotice from './components/shell/NoTenantNotice.vue'
+import { session } from './services/platform/session.js'
+import WelcomeLanguageDialog from './components/shell/WelcomeLanguageDialog.vue'
+import UpdateBanner from './components/shell/UpdateBanner.vue'
+import RecurringDraftsBanner from './components/shell/RecurringDraftsBanner.vue'
+import DemoFeedback from './components/shell/DemoFeedback.vue'
+import LegalNotice from './components/shell/LegalNotice.vue'
+import OwnerModal from './components/masterdata/OwnerModal.vue'
+import GuidedTourBar from './components/shell/GuidedTourBar.vue'
+import ToastHost from './components/ui/ToastHost.vue'
+import ConfirmHost from './components/ui/ConfirmHost.vue'
+import { maybeStartTour, runGuidedTour, runTour } from './utils/tour/tour.js'
+import { shouldAskLanguage, shouldOfferOwner } from './utils/tour/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
   data() {
     return {
       showSearch: false,
@@ -115,8 +117,8 @@ export default {
   },
   methods: {
     /**
-     * The first start (utils/firstRun.ts): asks for the language while none is stored, then the
-     * introductory tour starts by itself (rules in utils/tour.js), and when it is over the company
+     * The first start (utils/tour/firstRun.ts): asks for the language while none is stored, then the
+     * introductory tour starts by itself (rules in utils/tour/tour.js), and when it is over the company
      * data are offered if there are none.
      */
     async firstRun() {

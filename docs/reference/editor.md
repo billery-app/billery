@@ -56,7 +56,7 @@ declared in `package.json` but has zero imports.
 ## Simple mode ("Design")
 
 `components/editor/DesignPanel.vue` changes the whole document with a
-few controls; each is a pure function in `utils/designActions.js` that
+few controls; each is a pure function in `utils/template/designActions.js` that
 writes the same per-block settings the advanced mode edits:
 
 | Control | Effect |
@@ -74,7 +74,7 @@ Courier) according to its generic family (`genericFontFamily`, same
 rule in Java).
 
 "Für Fortgeschrittene: eigenes CSS" edits `cssContent`. In the preview
-it is confined to the page by `utils/scopeCss.js` (selectors prefixed,
+it is confined to the page by `utils/template/scopeCss.js` (selectors prefixed,
 `body` / `.invoice-box` rebased onto the page, `@import` and remote
 `url()` removed); the PDF renderer escapes `<` / `&` and loads no
 external resources.
@@ -111,9 +111,9 @@ external resources.
 
 `BlockConfigPanel.vue` is generated from the block type's `fields`
 (tab "Inhalt") and `settings` + font format (tab "Darstellung") in
-`utils/blockRegistry.ts`. Field kinds: `text`, `multiline` (both with
+`utils/template/blockRegistry.ts`. Field kinds: `text`, `multiline` (both with
 variable chips), `select`, `image` (logo upload via
-`services/uploadService.js`), `columns` (line-item columns: visible,
+`services/api/uploadService.js`), `columns` (line-item columns: visible,
 label, order). Setting kinds: `toggle`, `select`, `text`, `color`;
 `showIf` hides a setting while another one is off. Changes apply
 immediately; there is no separate save button in the panel. Switching
@@ -138,14 +138,14 @@ as a chip with an unambiguous German label ("Kundenname",
   issues bar. The PDF renderer removes unknown placeholders.
 
 Labels, groups and accepted English aliases come from
-`utils/variableRegistry.ts` (`getPickerGroups`, `getChipLabel`,
+`utils/template/variableRegistry.ts` (`getPickerGroups`, `getChipLabel`,
 `isKnownVariable`); see [`variables.md`](./variables.md).
 
 ---
 
 ## Validation
 
-`utils/blockValidation.ts` checks the block list on every change:
+`utils/template/blockValidation.ts` checks the block list on every change:
 
 - **Errors** (saving disabled, the reason is the save button's tooltip):
   a required block is missing (`invoice-meta`, `line-items`, `totals`)
@@ -161,8 +161,8 @@ Blocks with issues are marked in the preview and the outline.
 ## Preview and PDF preview
 
 The page preview renders each block with
-`utils/renderBlockPreview.js` from a preview context
-(`utils/previewData.ts > buildPreviewContext`): sample document →
+`utils/template/renderBlockPreview.js` from a preview context
+(`utils/template/previewData.ts > buildPreviewContext`): sample document →
 the company data (owner; empty owner fields stay empty, like in the
 PDF) → the real document when `liveData` is given. Amounts, dates and
 VAT groups are formatted like the PDF; line items include sub-items,
@@ -172,7 +172,7 @@ reverse charge / tax-exempt documents.
 
 The block markup mirrors the Java renderer (tables instead of flexbox,
 same sizes). `TemplateParityTest` (Java) and
-`utils/templateParity.spec.js` render the shared cases in
+`utils/template/templateParity.spec.js` render the shared cases in
 `backend/src/test/resources/template-parity/cases.json` and must show
 the same texts and styles; add a case there when a block changes.
 
@@ -188,7 +188,7 @@ scales down to the available height as well as width. Nothing is stored.
 ## Configuration contract (the editor–registry invariant)
 
 A block type is described completely in `BLOCK_TYPES`
-(`utils/blockRegistry.ts`); the config panel, validation, simple mode
+(`utils/template/blockRegistry.ts`); the config panel, validation, simple mode
 and library read it from there.
 
 - **When you add a data field** — add it to `defaultData` *and*
@@ -210,7 +210,7 @@ block-extension recipe.
 ## New templates
 
 "+ Neue Vorlage" opens `TemplateStartModal`: the user picks the document
-type and one of the presets in `utils/templatePresets.js` (Modern,
+type and one of the presets in `utils/template/templatePresets.js` (Modern,
 Klassisch, Minimal, Leer), each shown as a live thumbnail. The preset
 (without `id`) seeds the editor; the invoice-meta title is the document
 type's name and follows a later type change while it is unchanged.
@@ -267,7 +267,7 @@ function onCancelRequest() {
 
 Both production call sites follow this pattern:
 `src/views/TemplatesView.vue` (global editor) and
-`src/components/DocumentModal.vue` (per-document clone editor).
+`src/components/documents/DocumentModal.vue` (per-document clone editor).
 
 ---
 
@@ -275,7 +275,7 @@ Both production call sites follow this pattern:
 
 `TemplateEditor.vue` is reused as the editor for per-document template
 clones. The flow is initiated from the document modal's "Layout"
-section (`frontend/src/components/DocumentModal.vue`):
+section (`frontend/src/components/documents/DocumentModal.vue`):
 
 1. The user clicks **Layout für dieses Dokument anpassen…** in the
    document modal (the button is disabled until the document has been
@@ -352,7 +352,7 @@ common case (no customisation) is unaffected. The backend
 the guards are purely UX.
 
 The corresponding test suite is
-`frontend/src/components/DocumentModal.spec.js`.
+`frontend/src/components/documents/DocumentModal.spec.js`.
 
 ### Live preview data (only for the "Customize…" flow)
 
@@ -368,7 +368,7 @@ builds a `liveData` object and passes it as the `:live-data` prop:
 }
 ```
 
-`buildPreviewVariables` / `buildLineItemsData` (`utils/invoiceVariables.ts`)
+`buildPreviewVariables` / `buildLineItemsData` (`utils/template/invoiceVariables.ts`)
 produce it from the invoice DTO (`vatGroups`, `taxTreatment`, items with
 `taxRate`) and the customer. The preview toolbar switches between
 "Dieses Dokument" and "Beispieldaten".

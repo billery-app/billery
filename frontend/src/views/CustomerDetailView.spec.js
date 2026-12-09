@@ -1,13 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CustomerDetailView from './CustomerDetailView.vue'
-import customerAPI from '../services/customerService.js'
-import invoiceAPI from '../services/invoiceService.js'
-import { convertDocument } from '../utils/documentConversion.js'
+import customerAPI from '../services/api/customerService.js'
+import invoiceAPI from '../services/api/invoiceService.js'
+import { convertDocument } from '../utils/documents/documentConversion.js'
 
-vi.mock('../services/customerService.js', () => ({ default: { getCustomer: vi.fn() } }))
-vi.mock('../services/invoiceService.js', () => ({ default: { getInvoicesByCustomer: vi.fn() } }))
-vi.mock('../utils/documentConversion.js', () => ({ convertDocument: vi.fn() }))
+vi.mock('../services/api/customerService.js', () => ({ default: { getCustomer: vi.fn() } }))
+vi.mock('../services/api/invoiceService.js', () => ({ default: { getInvoicesByCustomer: vi.fn() } }))
+vi.mock('../utils/documents/documentConversion.js', () => ({ convertDocument: vi.fn() }))
 
 const router = { push: vi.fn() }
 const CUSTOMER = {

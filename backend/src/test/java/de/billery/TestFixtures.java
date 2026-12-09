@@ -3,6 +3,7 @@ package de.billery;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
+import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.tax.VatBreakdown;
 import java.math.BigDecimal;
@@ -106,11 +107,22 @@ public final class TestFixtures {
   }
 
   /**
-   * Complete company data: name, address, contact, tax id and IBAN, no Kleinunternehmer.
+   * Complete company data: name, address, contact (phone and e-mail: an XRechnung needs both), tax
+   * id and IBAN, no Kleinunternehmer.
    *
    * @return a new owner (id 0, not stored)
    */
   public static Owner owner() {
+    return owner(false);
+  }
+
+  /**
+   * Like {@link #owner()}, as a Kleinunternehmer or not.
+   *
+   * @param smallBusiness whether VAT is waived (§ 19 UStG)
+   * @return a new owner (id 0, not stored)
+   */
+  public static Owner owner(boolean smallBusiness) {
     return new Owner(
         0,
         "Erika",
@@ -121,12 +133,62 @@ public final class TestFixtures {
         "Ort",
         "Weg",
         1,
-        "",
+        "030 123456",
         "info@example.de",
         "https://example.de",
         "DE123456789",
         "DE02120300000000202051",
-        false);
+        smallBusiness);
+  }
+
+  /** Template blocks with the totals only: enough for a PDF and an e-invoice. */
+  public static final String TOTALS_BLOCKS =
+      "[{\"id\":\"t\",\"type\":\"totals\",\"order\":0,\"data\":{},\"config\":{}}]";
+
+  /**
+   * Stores a default template for each document type (1 to 4: invoice, offer, credit note, order
+   * confirmation), as a fresh company has.
+   *
+   * @param blocks the blocks of every template
+   */
+  public static void saveDefaultTemplates(String blocks) {
+    for (int type = 1; type <= 4; type++) {
+      saveDefaultTemplate(type, "Default " + type, blocks);
+    }
+  }
+
+  /**
+   * Stores the default template of one document type.
+   *
+   * @param documentTypeId the document type
+   * @param name the template's name
+   * @param blocks its blocks
+   * @return the stored template
+   */
+  public static InvoiceTemplate saveDefaultTemplate(
+      int documentTypeId, String name, String blocks) {
+    InvoiceTemplate template = new InvoiceTemplate();
+    template.setName(name);
+    template.setDocumentTypeId(documentTypeId);
+    template.setDefault(true);
+    template.setBlocks(blocks);
+    return TestWiring.templateRepository().save(template);
+  }
+
+  /**
+   * New number prefixes as the SPA sends them (#82): one change per type, everything else kept.
+   *
+   * @param prefixes the new prefix per document type
+   * @return the changes for {@code NumberSchemeService.update}
+   */
+  public static java.util.List<de.billery.numbering.NumberSchemeService.SchemeChange> prefixChanges(
+      java.util.Map<Integer, String> prefixes) {
+    return prefixes.entrySet().stream()
+        .map(
+            e ->
+                new de.billery.numbering.NumberSchemeService.SchemeChange(
+                    e.getKey(), e.getValue(), null, null, null))
+        .toList();
   }
 
   /**
