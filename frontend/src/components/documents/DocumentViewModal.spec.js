@@ -65,13 +65,13 @@ const stripCaption = wrapper => {
   return caption.exists() ? caption.text() : null
 }
 const primaries = wrapper => texts(wrapper, '.action-bar .btn-primary')
-const moreButton = wrapper => wrapper.find('.more-menu > button')
+const moreButton = wrapper => wrapper.find('.action-menu > button')
 
 /** The entries of the "Mehr" menu (opened for it); empty when the bar has no menu. */
 async function menu(wrapper) {
   if (!moreButton(wrapper).exists()) return []
-  if (!wrapper.find('.more-menu-list').exists()) await moreButton(wrapper).trigger('click')
-  return texts(wrapper, '.more-menu-list [role="menuitem"]')
+  if (!wrapper.find('.action-menu-list').exists()) await moreButton(wrapper).trigger('click')
+  return texts(wrapper, '.action-menu-list [role="menuitem"]')
 }
 
 async function chooseFromMenu(wrapper, label) {

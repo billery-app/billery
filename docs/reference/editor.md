@@ -228,7 +228,7 @@ recognizable in the template list and the preset gallery on narrow screens.
   margins, `cssContent`, `blocks` (JSON string, `order` = position) and
   `htmlContent` (blocks rendered with placeholders kept; a legacy column
   nothing reads, neither the PDF nor the DOCX/ODT exchange). The parent
-  posts it (`TemplatesView.handleSave` / `DocumentModal.onCustomTemplateSaved`).
+  posts it (`TemplatesView.handleSave` / `DocumentLayoutSection.onCustomTemplateSaved`).
 - **Cancel** — emits `cancel` to the parent view; no network call.
 
 ### Unsaved-changes guard
@@ -267,7 +267,7 @@ function onCancelRequest() {
 
 Both production call sites follow this pattern:
 `src/views/TemplatesView.vue` (global editor) and
-`src/components/documents/DocumentModal.vue` (per-document clone editor).
+`src/components/documents/DocumentLayoutSection.vue` (per-document clone editor).
 
 ---
 
@@ -275,12 +275,12 @@ Both production call sites follow this pattern:
 
 `TemplateEditor.vue` is reused as the editor for per-document template
 clones. The flow is initiated from the document modal's "Layout"
-section (`frontend/src/components/documents/DocumentModal.vue`):
+section (`frontend/src/components/documents/DocumentLayoutSection.vue`, part of `DocumentModal.vue`):
 
 1. The user clicks **Layout für dieses Dokument anpassen…** in the
    document modal (the button is disabled until the document has been
    saved at least once).
-2. `DocumentModal.openCustomize` picks a template to open the editor
+2. `DocumentLayoutSection.openCustomize` picks a template to open the editor
    against: if the document already has a per-document override
    (`form.templateId` set), the modal fetches the existing clone via
    `GET /api/templates/{id}`. If not, the modal fetches the document's
@@ -292,7 +292,7 @@ section (`frontend/src/components/documents/DocumentModal.vue`):
    form when it is created (`loadTemplate`) so it round-trips on save.
    With `liveData` the editor hides the document-type select and the
    "Standard" checkbox (the server forces both for clones).
-4. On save, `DocumentModal.onCustomTemplateSaved` dispatches on
+4. On save, `DocumentLayoutSection.onCustomTemplateSaved` dispatches on
    `editingIsNewOverride`:
    - **New override** — calls
      `templateService.cloneForDocument(invoice.id, sourceId, savedTemplate)`.
@@ -328,11 +328,11 @@ survive (see
 
 The per-document override is durable on the server, but easy to throw
 away by accident from the SPA's "Layout" section. Two confirmation
-guards in `DocumentModal.vue` prevent that:
+guards prevent that, one in `DocumentLayoutSection.vue` and one in `DocumentModal.vue`:
 
 - **Guard A — `onLayoutModeDefault`** (the "Standardvorlage" radio click).
   When the document already has a per-document override
-  (`props.invoice.templateId != null`), the radio click is intercepted
+  (`document.templateId != null`), the radio click is intercepted
   and a `confirm()` asks the user to confirm. On cancel, the form's
   `templateId` is reverted to the existing override so the radio state
   reflects the actual server state.
@@ -351,8 +351,9 @@ common case (no customisation) is unaffected. The backend
 (`DocumentService.updateDocument`) just persists what the SPA sends —
 the guards are purely UX.
 
-The corresponding test suite is
-`frontend/src/components/documents/DocumentModal.spec.js`.
+The corresponding test suites are
+`frontend/src/components/documents/DocumentLayoutSection.spec.ts` (Guard A and the
+clone flow) and `DocumentModal.spec.js` (Guard D).
 
 ### Live preview data (only for the "Customize…" flow)
 
@@ -381,6 +382,6 @@ mode without saving its data`). The global editor (opened from
 `/templates`) does not pass `liveData`; it shows the sample document with
 the real company data.
 
-The customer is fetched on click (`DocumentModal.openCustomize`),
+The customer is fetched on click (`DocumentLayoutSection.openCustomize`),
 reusing the modal's `customers` prop if the customer is already
 loaded.
