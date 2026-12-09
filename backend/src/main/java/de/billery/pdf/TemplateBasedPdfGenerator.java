@@ -9,6 +9,7 @@ import de.billery.document.DocumentStrategyRegistry;
 import de.billery.document.DocumentType;
 import de.billery.einvoice.XmlChars;
 import de.billery.repository.*;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.storage.FileStorage;
 import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
@@ -65,6 +66,7 @@ public class TemplateBasedPdfGenerator {
   private final CustomerRepository customerRepository;
   private final OwnerRepository ownerRepository;
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final InvoiceTemplateRepository templateRepository;
   private final FileStorage files;
   private final DunningRendering dunnings;
@@ -77,6 +79,7 @@ public class TemplateBasedPdfGenerator {
    * @param customerRepository reads the document's customer
    * @param ownerRepository reads the company data for the letterhead
    * @param invoiceRepository reads the document and its line items
+   * @param invoiceItems the line items of the documents
    * @param templateRepository resolves the block template (type default or per-document override)
    * @param files resolves the logos a template refers to (only files of the active tenant)
    * @param dunnings resolves what a dunning letter adds to the render path (#70)
@@ -85,6 +88,7 @@ public class TemplateBasedPdfGenerator {
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository,
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       InvoiceTemplateRepository templateRepository,
       FileStorage files,
       DunningRendering dunnings) {
@@ -93,6 +97,7 @@ public class TemplateBasedPdfGenerator {
     this.customerRepository = customerRepository;
     this.ownerRepository = ownerRepository;
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.templateRepository = templateRepository;
   }
 
@@ -125,7 +130,7 @@ public class TemplateBasedPdfGenerator {
   public String generateInvoiceHtml(Invoice storedInvoice) throws IOException {
     Customer customer = customerRepository.findById(storedInvoice.getCustomerId());
     Owner owner = getOwner();
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(storedInvoice.getId());
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(storedInvoice.getId());
     Dunning dunning = dunnings.view(storedInvoice);
     InvoiceTemplate template =
         DunningRendering.withValues(dunning, loadTemplateForInvoice(storedInvoice));
@@ -168,7 +173,7 @@ public class TemplateBasedPdfGenerator {
       return text == null ? "" : text;
     }
     Customer customer = customerRepository.findById(stored.getCustomerId());
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(stored.getId());
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(stored.getId());
     VatBreakdown vat = VatCalculator.calculate(items, TaxTreatment.parse(stored.getTaxTreatment()));
     Dunning dunning = dunnings.view(stored);
     Invoice doc = DunningRendering.renderCopy(dunning, stored);
@@ -219,7 +224,7 @@ public class TemplateBasedPdfGenerator {
         throw new DocumentNotFoundException(invoiceId);
       }
       customer = customerRepository.findById(stored.getCustomerId());
-      items = invoiceRepository.findItemsByInvoiceId(invoiceId);
+      items = invoiceItems.findByInvoiceId(invoiceId);
       Dunning dunning = dunnings.view(stored);
       template = DunningRendering.withValues(dunning, draft);
       invoice = DunningRendering.renderCopy(dunning, stored);
@@ -759,28 +764,21 @@ public class TemplateBasedPdfGenerator {
         .append("; text-align: ")
         .append(textAlign)
         .append(";\">");
-    html.append("<div style=\"margin-bottom: 8px;\"><strong>")
-        .append(strategies.getStrategy(invoice.getDocumentTypeId()).getNumberLabel())
-        .append(":</strong> ")
-        .append(invoiceId)
-        .append("</div>");
-    html.append("<div style=\"margin-bottom: 8px;\"><strong>Datum:</strong> ")
-        .append(invoiceDate)
-        .append("</div>");
+    metaLine(html, strategies.getStrategy(invoice.getDocumentTypeId()).getNumberLabel(), invoiceId);
+    metaLine(html, "Datum", invoiceDate);
     if (invoice.getCancelsInvoiceId() > 0) {
       // §14 UStG: the Stornorechnung must name the invoice it cancels.
       Invoice cancelled = invoiceRepository.findById(invoice.getCancelsInvoiceId());
       if (cancelled != null) {
-        html.append("<div style=\"margin-bottom: 8px;\"><strong>Storno zu Rechnung:</strong> ")
-            .append(escapeHtml(cancelled.getFormattedInvoiceNumber()))
-            .append(" vom ")
-            .append(formatDate(cancelled.getInvoiceDate()))
-            .append("</div>");
+        metaLine(
+            html,
+            "Storno zu Rechnung",
+            escapeHtml(cancelled.getFormattedInvoiceNumber())
+                + " vom "
+                + formatDate(cancelled.getInvoiceDate()));
       }
     } else {
-      html.append("<div style=\"margin-bottom: 8px;\"><strong>Fällig am:</strong> ")
-          .append(dueDate)
-          .append("</div>");
+      metaLine(html, "Fällig am", dueDate);
     }
     if (showOrderNumber && orderNumber != null && !orderNumber.isEmpty()) {
       html.append("<div><strong>Bestellnummer:</strong> ").append(orderNumber).append("</div>");
@@ -788,19 +786,26 @@ public class TemplateBasedPdfGenerator {
     if (leistungsdatum != null
         && !leistungsdatum.isEmpty()
         && (leistungszeitraum == null || leistungszeitraum.isEmpty())) {
-      html.append("<div style=\"margin-bottom: 8px;\"><strong>Leistungsdatum:</strong> ")
-          .append(leistungsdatum)
-          .append("</div>");
+      metaLine(html, "Leistungsdatum", leistungsdatum);
     }
     if (leistungszeitraum != null && !leistungszeitraum.isEmpty()) {
-      html.append("<div style=\"margin-bottom: 8px;\"><strong>Leistungszeitraum:</strong> ")
-          .append(leistungszeitraum)
-          .append("</div>");
+      metaLine(html, "Leistungszeitraum", leistungszeitraum);
     }
     html.append("</div>");
     html.append("</div>");
 
     return html.toString();
+  }
+
+  /**
+   * One line of the document data block: {@code <strong>label:</strong> value}, already escaped.
+   */
+  private static void metaLine(StringBuilder html, String label, String value) {
+    html.append("<div style=\"margin-bottom: 8px;\"><strong>")
+        .append(label)
+        .append(":</strong> ")
+        .append(value)
+        .append("</div>");
   }
 
   /**

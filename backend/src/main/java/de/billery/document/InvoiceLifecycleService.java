@@ -2,13 +2,13 @@ package de.billery.document;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceItem;
 import de.billery.data.InvoiceTemplate;
 import de.billery.data.PartySnapshot;
 import de.billery.data.Payment;
 import de.billery.numbering.DocumentNumberService;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
@@ -49,6 +49,7 @@ public class InvoiceLifecycleService {
       DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMAN);
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final DocumentNumberService numberService;
   private final PaymentRepository paymentRepository;
   private final DocumentHistoryRepository historyRepository;
@@ -64,6 +65,7 @@ public class InvoiceLifecycleService {
    * Creates the service.
    *
    * @param invoiceRepository the document repository
+   * @param invoiceItems the line items of the documents
    * @param numberService reserves document numbers
    * @param paymentRepository the append-only payments
    * @param historyRepository the audit trail
@@ -75,6 +77,7 @@ public class InvoiceLifecycleService {
    */
   public InvoiceLifecycleService(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       DocumentNumberService numberService,
       PaymentRepository paymentRepository,
       DocumentHistoryRepository historyRepository,
@@ -85,6 +88,7 @@ public class InvoiceLifecycleService {
       TransactionTemplate transactions) {
     this.transactions = transactions;
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.numberService = numberService;
     this.paymentRepository = paymentRepository;
     this.historyRepository = historyRepository;
@@ -102,7 +106,7 @@ public class InvoiceLifecycleService {
    */
   public BigDecimal grossAmount(Invoice invoice) {
     return VatCalculator.calculate(
-            invoiceRepository.findItemsByInvoiceId(invoice.getId()),
+            invoiceItems.findByInvoiceId(invoice.getId()),
             TaxTreatment.parse(invoice.getTaxTreatment()))
         .gross();
   }
@@ -141,7 +145,7 @@ public class InvoiceLifecycleService {
     }
     InvoiceIssueCheck.requireMandatoryFields(
         invoice,
-        invoiceRepository.findItemsByInvoiceId(id),
+        invoiceItems.findByInvoiceId(id),
         () -> customerRepository.findById(invoice.getCustomerId()));
 
     String number = invoice.getDocumentNumber();
@@ -351,9 +355,7 @@ public class InvoiceLifecycleService {
     invoiceRepository.save(creditNote);
     creditNote.setVersionGroupId(creditNote.getId());
     invoiceRepository.update(creditNote);
-    for (InvoiceItem item : invoiceRepository.findItemsByInvoiceId(invoiceId)) {
-      copyItemTree(creditNote.getId(), item, 0);
-    }
+    invoiceItems.copyTree(invoiceId, creditNote.getId(), item -> {});
 
     invoiceRepository.updateStatus(invoiceId, DocumentStatus.CANCELLED, null);
     // The credit note names the same parties as the invoice it reverses.
@@ -450,29 +452,6 @@ public class InvoiceLifecycleService {
       throw new DocumentNotFoundException(id);
     }
     return invoice;
-  }
-
-  private void copyItemTree(int invoiceId, InvoiceItem source, int parentId) {
-    InvoiceItem copy =
-        new InvoiceItem(
-            0,
-            invoiceId,
-            source.getItemType(),
-            source.getItemId(),
-            source.getQuantity(),
-            source.getUnitPrice(),
-            source.getTotalPrice());
-    copy.setParentItemId(parentId);
-    copy.setUnit(source.getUnit());
-    copy.setItemName(source.getItemName());
-    copy.setItemDescription(source.getItemDescription());
-    copy.setTaxRatePercent(source.getTaxRatePercent());
-    invoiceRepository.saveInvoiceItem(copy);
-    if (source.getChildren() != null) {
-      for (InvoiceItem child : source.getChildren()) {
-        copyItemTree(invoiceId, child, copy.getId());
-      }
-    }
   }
 
   private static String euro(BigDecimal amount) {

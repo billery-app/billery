@@ -6,6 +6,8 @@ import de.billery.data.InvoiceItem;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.repository.ArticleRepository;
+import de.billery.repository.InvoiceItemRepository;
+import de.billery.repository.InvoiceListRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
@@ -55,18 +57,28 @@ public class InvoiceStatisticsService {
   /** Repository for accessing invoice data */
   private final InvoiceRepository invoiceRepository;
 
+  private final InvoiceItemRepository invoiceItems;
+  private final InvoiceListRepository invoiceList;
+
   /** Repository for the purchase value of the articles sold */
   private final ArticleRepository articleRepository;
 
   /**
    * Creates a new statistics service instance.
    *
-   * @param invoiceRepository reads the documents and their line items
+   * @param invoiceRepository reads the documents
+   * @param invoiceItems the line items of the documents
+   * @param invoiceList which listed invoices are cancelled
    * @param articleRepository reads the article purchase values
    */
   public InvoiceStatisticsService(
-      InvoiceRepository invoiceRepository, ArticleRepository articleRepository) {
+      InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
+      InvoiceListRepository invoiceList,
+      ArticleRepository articleRepository) {
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
+    this.invoiceList = invoiceList;
     this.articleRepository = articleRepository;
   }
 
@@ -82,7 +94,7 @@ public class InvoiceStatisticsService {
   public InvoiceStatistics generateStatistics(LocalDate startDate, LocalDate endDate) {
     List<Invoice> allInvoices = revenueRelevantInvoicesIn(startDate, endDate);
     List<Integer> ids = allInvoices.stream().map(Invoice::getId).toList();
-    Map<Integer, List<InvoiceItem>> items = invoiceRepository.findItemsGroupedByInvoiceIds(ids);
+    Map<Integer, List<InvoiceItem>> items = invoiceItems.findGroupedByInvoiceIds(ids);
     Map<Integer, VatBreakdown> vat = new HashMap<>();
     for (Invoice invoice : allInvoices) {
       vat.put(
@@ -167,7 +179,7 @@ public class InvoiceStatisticsService {
             .map(Invoice::getId)
             .toList();
     Set<Integer> cancelledByCreditNote =
-        invoiceRepository.findCreditNoteIdsForInvoices(cancelled).keySet();
+        invoiceList.findCreditNoteIdsForInvoices(cancelled).keySet();
     return inPeriod.stream()
         .filter(invoice -> isRevenueRelevant(invoice, cancelledByCreditNote))
         .toList();

@@ -3,19 +3,10 @@ package de.billery.repository;
 import static de.billery.db.DatabaseUtils.emptyToNull;
 import static de.billery.db.DatabaseUtils.nullToEmpty;
 
-import de.billery.api.dto.SearchResult.SearchInvoice;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceItem;
 import de.billery.db.Database;
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -44,54 +35,6 @@ public class InvoiceRepository extends BaseRepository {
    */
   private static final int EXPORT_LOCK_KIND = 0x62696C6C;
 
-  /** Columns and joins of {@link #search}. */
-  private static final String SEARCH_SELECT =
-      """
-      SELECT i.*,
-             CONCAT(c.first_name, ' ', c.last_name) as customer_name,
-             dt.name as document_type_name,
-             ds.name as document_status_name
-      FROM invoice i
-      LEFT JOIN customer c ON i.customer_id = c.id
-      LEFT JOIN document_type dt ON i.document_type_id = dt.id
-      LEFT JOIN document_status ds ON i.document_status_id = ds.id
-      """;
-
-  /** Search predicate over number, customer, notes and dates (raw and transliterated query). */
-  private static final String SEARCH_PREDICATE =
-      """
-      COALESCE(i.document_type_id, 1) <> 7 AND (CAST(i.id AS VARCHAR(50)) LIKE :pattern
-       OR LOWER(i.document_number) LIKE LOWER(:pattern)
-       OR LOWER(c.first_name) LIKE LOWER(:pattern)
-       OR LOWER(c.last_name) LIKE LOWER(:pattern)
-       OR LOWER(c.email) LIKE LOWER(:pattern)
-       OR LOWER(i.notes) LIKE LOWER(:pattern)
-       OR CAST(i.invoice_date AS VARCHAR(10)) LIKE :date OR CAST(i.due_date AS VARCHAR(10)) LIKE :date OR CAST(i.paid_date AS VARCHAR(10)) LIKE :date
-       OR LOWER(i.document_number) LIKE LOWER(:normalized)
-       OR LOWER(c.first_name) LIKE LOWER(:normalized)
-       OR LOWER(c.last_name) LIKE LOWER(:normalized)
-       OR LOWER(c.email) LIKE LOWER(:normalized)
-       OR LOWER(i.notes) LIKE LOWER(:normalized)
-       OR CAST(i.invoice_date AS VARCHAR(10)) LIKE :date OR CAST(i.due_date AS VARCHAR(10)) LIKE :date OR CAST(i.paid_date AS VARCHAR(10)) LIKE :date)
-      """;
-
-  /**
-   * Items with display fallbacks: a missing unit, name or description comes from the referenced
-   * article or service. Callers append a {@code WHERE} clause and {@code ORDER BY ii.id}.
-   */
-  private static final String ITEM_DISPLAY_SELECT =
-      """
-      SELECT ii.id, ii.invoice_id, ii.item_type, ii.item_id, ii.parent_item_id,
-             ii.quantity, ii.unit_price, ii.total_price, ii.tax_rate_percent,
-             COALESCE(ii.unit, a.unit, s.unit) as unit,
-             COALESCE(ii.item_name, a.article_name, s.servicename) as item_name,
-             COALESCE(ii.item_description, a.article_description, s.service_description)
-               as item_description
-      FROM invoice_item ii
-      LEFT JOIN article a ON UPPER(ii.item_type) = 'ARTICLE' AND ii.item_id = a.id
-      LEFT JOIN service s ON UPPER(ii.item_type) = 'SERVICE' AND ii.item_id = s.id
-      """;
-
   /**
    * The order of documents (#82): drafts without number first, then the numbers newest first by the
    * year and counter recorded when they were given, not by their text (which sorts {@code R9} after
@@ -99,15 +42,11 @@ public class InvoiceRepository extends BaseRepository {
    * document stands; the id breaks ties. Explicit, because PostgreSQL and H2 sort {@code NULL}
    * differently.
    */
-  private static final String PAGE_ORDER =
+  static final String PAGE_ORDER =
       " ORDER BY CASE WHEN i.document_number IS NULL THEN 0 ELSE 1 END, COALESCE(i.number_year, (SELECT g.number_year FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, COALESCE(i.number_sequence, (SELECT g.number_sequence FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, i.document_number DESC, i.id DESC";
 
-  /** Source of the paged list; the customer join serves the name search. */
-  private static final String PAGE_FROM =
-      " FROM invoice i LEFT JOIN customer c ON c.id = i.customer_id";
-
   /** Maps an {@code invoice} row ({@code SELECT *}). */
-  private static final RowMapper<Invoice> INVOICE_MAPPER =
+  static final RowMapper<Invoice> INVOICE_MAPPER =
       (rs, rowNum) -> {
         Invoice invoice =
             new Invoice(
@@ -143,45 +82,6 @@ public class InvoiceRepository extends BaseRepository {
         invoice.setPartySnapshot(nullToEmpty(rs.getString("party_snapshot")));
         return invoice;
       };
-
-  /** Maps an {@code invoice_item} row ({@code SELECT *}), using the item's own stored texts. */
-  private static final RowMapper<InvoiceItem> ITEM_MAPPER =
-      (rs, rowNum) -> {
-        InvoiceItem item =
-            new InvoiceItem(
-                rs.getInt("id"),
-                rs.getInt("invoice_id"),
-                rs.getString("item_type"),
-                rs.getInt("item_id"),
-                decimalOrZero(rs, "quantity"),
-                decimalOrZero(rs, "unit_price"),
-                decimalOrZero(rs, "total_price"));
-        item.setParentItemId(rs.getInt("parent_item_id"));
-        item.setItemName(nullToEmpty(rs.getString("item_name")));
-        item.setItemDescription(nullToEmpty(rs.getString("item_description")));
-        item.setUnit(nullToEmpty(rs.getString("unit")));
-        item.setTaxRatePercent(decimalOrZero(rs, "tax_rate_percent"));
-        return item;
-      };
-
-  /** Maps a search hit (the {@link #SEARCH_SELECT} columns). */
-  private static final RowMapper<SearchInvoice> SEARCH_MAPPER =
-      (rs, rowNum) ->
-          new SearchInvoice(
-              rs.getInt("id"),
-              rs.getInt("customer_id"),
-              nullToEmpty(rs.getString("customer_name")),
-              nullToEmpty(rs.getString("document_number")),
-              nullToEmpty(rs.getString("invoice_date")),
-              nullToEmpty(rs.getString("due_date")),
-              decimalOrZero(rs, "total_price"),
-              decimalOrZero(rs, "tax_rate").movePointRight(2),
-              nullToEmpty(rs.getString("paid_date")),
-              nullToEmpty(rs.getString("notes")),
-              rs.getInt("document_type_id"),
-              nullToEmpty(rs.getString("document_type_name")),
-              rs.getInt("document_status_id"),
-              nullToEmpty(rs.getString("document_status_name")));
 
   private final JdbcClient jdbc;
 
@@ -525,182 +425,6 @@ public class InvoiceRepository extends BaseRepository {
         () -> queryOne("SELECT * FROM invoice WHERE cancels_invoice_id = :v", invoiceId));
   }
 
-  /**
-   * Returns a document's items as a tree (roots with their children). Missing unit, name and
-   * description fall back to the referenced article or service.
-   *
-   * @param invoiceId the document id
-   * @return the root items, in insertion order
-   */
-  public List<InvoiceItem> findItemsByInvoiceId(int invoiceId) {
-    return nestInvoiceItems(
-        run(
-            OPERATION,
-            () ->
-                jdbc.sql(ITEM_DISPLAY_SELECT + " WHERE ii.invoice_id = :invoiceId ORDER BY ii.id")
-                    .param("invoiceId", invoiceId)
-                    .query(ITEM_MAPPER)
-                    .list()));
-  }
-
-  /**
-   * Loads the items of one customer's documents in one query, grouped by document and nested like
-   * {@link #findItemsByInvoiceId}. Used by list endpoints instead of one query per document.
-   *
-   * @param customerId the customer id
-   * @return document id → root items; documents without items are absent
-   */
-  public Map<Integer, List<InvoiceItem>> findItemsGroupedByInvoiceForCustomer(int customerId) {
-    return groupAndNest(
-        run(
-            OPERATION,
-            () ->
-                jdbc.sql(
-                        ITEM_DISPLAY_SELECT
-                            + " WHERE ii.invoice_id IN"
-                            + " (SELECT id FROM invoice WHERE customer_id = :customerId)"
-                            + " ORDER BY ii.id")
-                    .param("customerId", customerId)
-                    .query(ITEM_MAPPER)
-                    .list()));
-  }
-
-  /** Splits a flat, id-ordered item list by document and nests each document's items. */
-  private Map<Integer, List<InvoiceItem>> groupAndNest(List<InvoiceItem> flat) {
-    Map<Integer, List<InvoiceItem>> byInvoice = new HashMap<>();
-    for (InvoiceItem item : flat) {
-      byInvoice.computeIfAbsent(item.getInvoiceId(), id -> new ArrayList<>()).add(item);
-    }
-    byInvoice.replaceAll((id, items) -> nestInvoiceItems(items));
-    return byInvoice;
-  }
-
-  /**
-   * Inserts an item; the generated id is set on the passed object. CUSTOM notes are forced to
-   * quantity 1, price 0 and no unit.
-   *
-   * @param item the item to insert
-   */
-  public void saveInvoiceItem(InvoiceItem item) {
-    boolean isNote = isCustomType(item.getItemType());
-    if (isNote) {
-      item.setUnit("");
-    }
-    run(
-        OPERATION,
-        () -> {
-          KeyHolder keys = new GeneratedKeyHolder();
-          bindItem(
-                  jdbc.sql(
-                      """
-                      INSERT INTO invoice_item (invoice_id, item_type, item_id, item_name,
-                                               item_description, quantity, unit_price,
-                                               total_price, parent_item_id, unit,
-                                               tax_rate_percent)
-                      VALUES (:invoiceId, :itemType, :itemId, :itemName, :itemDescription,
-                              :quantity, :unitPrice, :totalPrice, :parentItemId, :unit,
-                              :taxRatePercent)
-                      """),
-                  item,
-                  isNote)
-              .param("parentItemId", item.getParentItemId() > 0 ? item.getParentItemId() : null)
-              .param("unit", emptyToNull(item.getUnit()))
-              .param("taxRatePercent", item.getTaxRatePercent())
-              .update(keys);
-          item.setId(generatedId(keys));
-          return null;
-        });
-  }
-
-  private static boolean isCustomType(String itemType) {
-    return itemType != null && InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(itemType);
-  }
-
-  /**
-   * Deletes all items of a document.
-   *
-   * @param invoiceId the document id
-   */
-  public void deleteAllItemsByInvoiceId(int invoiceId) {
-    run(OPERATION, () -> update("DELETE FROM invoice_item WHERE invoice_id = :v", invoiceId));
-  }
-
-  /**
-   * Returns a document's items as a tree, using only the texts stored on the items.
-   *
-   * @param invoiceId the document id
-   * @return the root items, in insertion order
-   */
-  public List<InvoiceItem> findInvoiceItemsById(int invoiceId) {
-    return nestInvoiceItems(
-        run(
-            OPERATION,
-            () ->
-                jdbc.sql("SELECT * FROM invoice_item WHERE invoice_id = :invoiceId ORDER BY id")
-                    .param("invoiceId", invoiceId)
-                    .query(ITEM_MAPPER)
-                    .list()));
-  }
-
-  private List<InvoiceItem> nestInvoiceItems(List<InvoiceItem> flat) {
-    resolveCatalogNames(flat);
-    List<InvoiceItem> roots = new ArrayList<>();
-    for (InvoiceItem item : flat) {
-      if (item.getParentItemId() == 0) {
-        roots.add(item);
-      } else {
-        for (InvoiceItem parent : flat) {
-          if (parent.getId() == item.getParentItemId()) {
-            List<InvoiceItem> children = parent.getChildren();
-            if (children == null) {
-              children = new ArrayList<>();
-              parent.setChildren(children);
-            }
-            children.add(item);
-            break;
-          }
-        }
-      }
-    }
-    return roots;
-  }
-
-  /**
-   * Backfills the catalog name of legacy rows that were saved without one (the entity used to
-   * resolve these lazily in {@code getItemName()}; the SPA always stores a name). Rows saved
-   * through the API keep their frozen name and are never re-resolved.
-   *
-   * @param flat the flat item rows of one document
-   */
-  private void resolveCatalogNames(List<InvoiceItem> flat) {
-    for (InvoiceItem item : flat) {
-      if (item.getItemName() == null || item.getItemName().isEmpty()) {
-        item.setItemName(catalogNameOf(item));
-      }
-    }
-  }
-
-  /** The catalog name of the referenced article or service, or {@code ""} for CUSTOM rows. */
-  private String catalogNameOf(InvoiceItem item) {
-    String sql =
-        switch (item.getItemTypeEnum()) {
-          case ARTICLE -> "SELECT article_name FROM article WHERE id = :id";
-          case SERVICE -> "SELECT servicename FROM service WHERE id = :id";
-          case CUSTOM -> null;
-        };
-    if (sql == null || item.getItemId() <= 0) {
-      return "";
-    }
-    return run(
-        OPERATION,
-        () ->
-            jdbc.sql(sql)
-                .param("id", item.getItemId())
-                .query((rs, rowNum) -> nullToEmpty(rs.getString(1)))
-                .optional()
-                .orElse(""));
-  }
-
   /** Runs a single-row {@code SELECT *} on {@code invoice} with one parameter {@code :v}. */
   private Invoice queryOne(String sql, Object value) {
     return jdbc.sql(sql).param("v", value).query(INVOICE_MAPPER).optional().orElse(null);
@@ -740,138 +464,6 @@ public class InvoiceRepository extends BaseRepository {
   }
 
   /**
-   * Binds the item columns shared by insert and update. A CUSTOM note references nothing and
-   * carries quantity 1 and price 0.
-   */
-  private static JdbcClient.StatementSpec bindItem(
-      JdbcClient.StatementSpec spec, InvoiceItem item, boolean isNote) {
-    return spec.param("invoiceId", item.getInvoiceId())
-        .param(
-            "itemType",
-            item.getItemType() == null ? null : item.getItemType().toUpperCase(Locale.ROOT))
-        .param("itemId", isNote ? 0 : item.getItemId())
-        .param("itemName", emptyToNull(item.getItemName()))
-        .param("itemDescription", emptyToNull(item.getItemDescription()))
-        .param("quantity", isNote ? BigDecimal.ONE : item.getQuantity())
-        .param("unitPrice", isNote ? BigDecimal.ZERO : item.getUnitPrice())
-        .param("totalPrice", isNote ? BigDecimal.ZERO : item.getTotalPrice());
-  }
-
-  /**
-   * One page of the document list, filtered in SQL.
-   *
-   * @param query the filters
-   * @param offset rows to skip
-   * @param limit rows to return
-   * @return the documents of the page in {@link #PAGE_ORDER}
-   */
-  public List<Invoice> findPage(InvoiceListQuery query, int offset, int limit) {
-    InvoiceListQuery.Where where = query.toWhere();
-    return run(
-        "findPage invoices",
-        () ->
-            jdbc.sql(
-                    "SELECT i.*"
-                        + PAGE_FROM
-                        + where.sql()
-                        + PAGE_ORDER
-                        + " LIMIT :limit OFFSET :offset")
-                .params(where.params())
-                .param("limit", limit)
-                .param("offset", offset)
-                .query(INVOICE_MAPPER)
-                .list());
-  }
-
-  /**
-   * Number of documents matching the filters, for the pager.
-   *
-   * @param query the filters
-   * @return the total across all pages
-   */
-  public long count(InvoiceListQuery query) {
-    InvoiceListQuery.Where where = query.toWhere();
-    return run(
-        "count invoices",
-        () ->
-            jdbc.sql("SELECT COUNT(*)" + PAGE_FROM + where.sql())
-                .params(where.params())
-                .query(Long.class)
-                .single());
-  }
-
-  /**
-   * The years that have documents, for the year filter. Like the former in-browser list it covers
-   * all document types and only depends on active / archived.
-   *
-   * @param archived {@code true} for the archive
-   * @return the years, newest first
-   */
-  public List<Integer> findYears(boolean archived) {
-    return run(
-        "findYears invoices",
-        () ->
-            jdbc
-                .sql(
-                    "SELECT DISTINCT EXTRACT(YEAR FROM invoice_date) AS y FROM invoice"
-                        + " WHERE invoice_date IS NOT NULL AND COALESCE(archived, 0) = :archived"
-                        + " AND COALESCE(document_type_id, 1) <> 7") // dunnings are not listed
-                .param("archived", archived ? 1 : 0)
-                .query((rs, row) -> rs.getInt("y"))
-                .list()
-                .stream()
-                .sorted(Comparator.reverseOrder())
-                .toList());
-  }
-
-  /**
-   * Like {@link #findItemsGroupedByInvoiceForCustomer(int)}, restricted to the given documents (one
-   * page).
-   *
-   * @param invoiceIds the document ids
-   * @return document id → root items; documents without items are absent
-   */
-  public Map<Integer, List<InvoiceItem>> findItemsGroupedByInvoiceIds(
-      Collection<Integer> invoiceIds) {
-    if (invoiceIds.isEmpty()) {
-      return new HashMap<>();
-    }
-    return groupAndNest(
-        run(
-            OPERATION,
-            () ->
-                jdbc.sql(ITEM_DISPLAY_SELECT + " WHERE ii.invoice_id IN (:ids) ORDER BY ii.id")
-                    .param("ids", invoiceIds)
-                    .query(ITEM_MAPPER)
-                    .list()));
-  }
-
-  /**
-   * Maps the cancelled ones of the given documents to the credit notes that cancel them, in one
-   * query.
-   *
-   * @param invoiceIds the document ids
-   * @return cancelled invoice id → credit note id
-   */
-  public Map<Integer, Integer> findCreditNoteIdsForInvoices(Collection<Integer> invoiceIds) {
-    if (invoiceIds.isEmpty()) {
-      return new HashMap<>();
-    }
-    return run(
-        "findCreditNoteIdsForInvoices",
-        () -> {
-          Map<Integer, Integer> result = new HashMap<>();
-          jdbc.sql("SELECT id, cancels_invoice_id FROM invoice WHERE cancels_invoice_id IN (:ids)")
-              .param("ids", invoiceIds)
-              .query(
-                  rs -> {
-                    result.put(rs.getInt("cancels_invoice_id"), rs.getInt("id"));
-                  });
-          return result;
-        });
-  }
-
-  /**
    * Marks a document as archived.
    *
    * @param invoiceId the document id
@@ -887,45 +479,6 @@ public class InvoiceRepository extends BaseRepository {
    */
   public void unarchive(int invoiceId) {
     run("unarchive", () -> update("UPDATE invoice SET archived = 0 WHERE id = :v", invoiceId));
-  }
-
-  /**
-   * Searches documents by id, number, customer, notes and dates, case-insensitively, against the
-   * raw query and a variant with umlauts and ß transliterated.
-   *
-   * @param query the user's search text
-   * @return up to 50 hits, newest invoice date first
-   */
-  public List<SearchInvoice> search(String query) {
-    return run(
-        "search invoices",
-        () ->
-            bindSearch(
-                    jdbc.sql(
-                        SEARCH_SELECT
-                            + " WHERE "
-                            + SEARCH_PREDICATE
-                            + " ORDER BY i.invoice_date DESC LIMIT 50"),
-                    query)
-                .query(SEARCH_MAPPER)
-                .list());
-  }
-
-  /** Binds the three search patterns: raw, transliterated (ä → a, ß → ss) and date. */
-  private static JdbcClient.StatementSpec bindSearch(JdbcClient.StatementSpec spec, String query) {
-    String normalizedQuery =
-        query
-            .replace("ä", "a")
-            .replace("ö", "o")
-            .replace("ü", "u")
-            .replace("Ä", "A")
-            .replace("Ö", "O")
-            .replace("Ü", "U")
-            .replace("ß", "ss");
-    String searchPattern = "%" + query + "%";
-    return spec.param("pattern", searchPattern)
-        .param("normalized", "%" + normalizedQuery + "%")
-        .param("date", searchPattern);
   }
 
   /**

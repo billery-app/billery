@@ -71,7 +71,7 @@ class RecurringInvoiceServiceTest {
     assertEquals("2027-03-30", february.getWorkEndDate(), "the period ends before the next date");
     assertEquals("2027-03-14", february.getDueDate(), "the source's 14 days to pay");
     assertEquals(1, february.getDocumentStatusId(), "a draft, never issued by itself");
-    var item = TestWiring.invoiceRepository().findItemsByInvoiceId(february.getId()).get(0);
+    var item = TestWiring.invoiceItemRepository().findByInvoiceId(february.getId()).get(0);
     assertEquals("Wartung 28.02.2027 – 30.03.2027", item.getItemName());
     var history = TestWiring.historyRepository().findByInvoiceId(february.getId());
     assertEquals(

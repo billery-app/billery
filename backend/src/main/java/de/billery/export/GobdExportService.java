@@ -13,6 +13,7 @@ import de.billery.document.DocumentType;
 import de.billery.einvoice.EInvoiceService;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.PaymentRepository;
 import de.billery.tax.TaxTreatment;
@@ -28,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,6 +67,7 @@ public class GobdExportService {
   private static final int CHUNK = 500;
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final PaymentRepository paymentRepository;
   private final DocumentHistoryRepository historyRepository;
   private final CustomerRepository customerRepository;
@@ -81,6 +84,7 @@ public class GobdExportService {
    * Creates the service.
    *
    * @param invoiceRepository reads the documents and their line items
+   * @param invoiceItems the line items of the documents
    * @param paymentRepository reads the payments
    * @param historyRepository reads the audit trail
    * @param customerRepository reads the customer master data
@@ -90,6 +94,7 @@ public class GobdExportService {
    */
   public GobdExportService(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       PaymentRepository paymentRepository,
       DocumentHistoryRepository historyRepository,
       CustomerRepository customerRepository,
@@ -97,6 +102,7 @@ public class GobdExportService {
       DocumentPdfService documentPdfService,
       ExportRuns runs) {
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.paymentRepository = paymentRepository;
     this.historyRepository = historyRepository;
     this.customerRepository = customerRepository;
@@ -288,8 +294,7 @@ public class GobdExportService {
         out -> {
           for (List<Invoice> chunk : chunks(documents)) {
             List<Integer> ids = ids(chunk);
-            Map<Integer, List<InvoiceItem>> items =
-                invoiceRepository.findItemsGroupedByInvoiceIds(ids);
+            Map<Integer, List<InvoiceItem>> items = invoiceItems.findGroupedByInvoiceIds(ids);
             Map<Integer, BigDecimal> paid = paymentRepository.sumsByInvoiceIds(ids);
             for (Invoice doc : chunk) {
               VatBreakdown vat =
@@ -342,7 +347,7 @@ public class GobdExportService {
         out -> {
           for (List<Invoice> chunk : chunks(documents)) {
             Map<Integer, List<InvoiceItem>> items =
-                invoiceRepository.findItemsGroupedByInvoiceIds(ids(chunk));
+                invoiceItems.findGroupedByInvoiceIds(ids(chunk));
             for (Invoice doc : chunk) {
               addItems(
                   out, doc.getDocumentNumber(), items.get(doc.getId()), "", new AtomicInteger());
@@ -470,27 +475,17 @@ public class GobdExportService {
     return documents.stream().map(Invoice::getId).toList();
   }
 
-  /** Issued invoices and credit notes whose document date lies in the period. */
+  /**
+   * Issued invoices and credit notes whose document date lies in the period (the period itself is
+   * filtered in SQL, inclusive), by date and then number.
+   */
   private List<Invoice> documentsIn(LocalDate from, LocalDate to) {
-    List<Invoice> result = new ArrayList<>();
-    for (Invoice doc : invoiceRepository.findByInvoiceDateBetween(from, to)) {
-      if (!DocumentType.isBookkeepingRecord(doc.getDocumentTypeId())
-          || doc.getDocumentStatusId() == DocumentStatus.DRAFT
-          || doc.getInvoiceDate() == null
-          || doc.getInvoiceDate().isEmpty()) {
-        continue;
-      }
-      LocalDate date = LocalDate.parse(doc.getInvoiceDate());
-      if (!date.isBefore(from) && !date.isAfter(to)) {
-        result.add(doc);
-      }
-    }
-    result.sort(
-        (a, b) -> {
-          int byDate = a.getInvoiceDate().compareTo(b.getInvoiceDate());
-          return byDate == 0 ? a.getDocumentNumber().compareTo(b.getDocumentNumber()) : byDate;
-        });
-    return result;
+    return invoiceRepository.findByInvoiceDateBetween(from, to).stream()
+        .filter(doc -> DocumentType.isBookkeepingRecord(doc.getDocumentTypeId()))
+        .filter(doc -> doc.getDocumentStatusId() != DocumentStatus.DRAFT)
+        .sorted(
+            Comparator.comparing(Invoice::getInvoiceDate).thenComparing(Invoice::getDocumentNumber))
+        .toList();
   }
 
   /**

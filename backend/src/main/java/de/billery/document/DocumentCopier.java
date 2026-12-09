@@ -1,14 +1,13 @@
 package de.billery.document;
 
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceItem;
 import de.billery.numbering.DocumentNumberService;
 import de.billery.repository.DocumentHistoryRepository;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatCalculator;
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
@@ -23,6 +22,7 @@ import java.util.function.UnaryOperator;
 final class DocumentCopier {
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final DocumentHistoryRepository historyRepository;
   private final DocumentNumberService documentNumberService;
   private final UnaryOperator<TaxTreatment> draftTreatment;
@@ -48,6 +48,7 @@ final class DocumentCopier {
 
   /**
    * @param invoiceRepository reads the source, stores the copy
+   * @param invoiceItems the line items of the documents
    * @param historyRepository logs the copy's creation
    * @param documentNumberService reserves the number of a non-invoice copy
    * @param draftTreatment the tax treatment a new draft gets for the requested one
@@ -55,11 +56,13 @@ final class DocumentCopier {
    */
   DocumentCopier(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       DocumentHistoryRepository historyRepository,
       DocumentNumberService documentNumberService,
       UnaryOperator<TaxTreatment> draftTreatment,
       Consumer<Invoice> snapshot) {
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.historyRepository = historyRepository;
     this.documentNumberService = documentNumberService;
     this.draftTreatment = draftTreatment;
@@ -117,50 +120,21 @@ final class DocumentCopier {
     clone.setVersionGroupId(clone.getId());
     invoiceRepository.update(clone);
 
-    List<InvoiceItem> sourceItems = invoiceRepository.findItemsByInvoiceId(source.getId());
-    for (InvoiceItem item : sourceItems) {
-      copyItemTree(clone.getId(), item, 0, taxRate, copy.itemText());
-    }
+    // A rate not allowed under STANDARD (e.g. 0 from a Kleinunternehmer document) becomes the
+    // copy's default rate.
+    invoiceItems.copyTree(
+        source.getId(),
+        clone.getId(),
+        item -> {
+          item.setItemName(copy.itemText().apply(item.getItemName()));
+          item.setItemDescription(copy.itemText().apply(item.getItemDescription()));
+          if (!VatCalculator.isAllowedRate(item.getTaxRatePercent())) {
+            item.setTaxRatePercent(taxRate);
+          }
+        });
     snapshot.accept(clone);
     historyRepository.log(
         clone.getId(), DocumentHistoryRepository.ACTION_CREATED, copy.historyNote());
     return clone;
-  }
-
-  /**
-   * Copies a line and its sub-items. A line whose rate is not allowed under STANDARD (e.g. 0 from a
-   * Kleinunternehmer document) gets the copy's default rate; a note line keeps only its text.
-   */
-  private void copyItemTree(
-      int invoiceId,
-      InvoiceItem source,
-      int parentId,
-      BigDecimal defaultRate,
-      UnaryOperator<String> itemText) {
-    boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(source.getItemType());
-    InvoiceItem copy =
-        new InvoiceItem(
-            0,
-            invoiceId,
-            source.getItemType(),
-            isNote ? 0 : source.getItemId(),
-            isNote ? BigDecimal.ONE : source.getQuantity(),
-            isNote ? BigDecimal.ZERO : source.getUnitPrice(),
-            isNote ? BigDecimal.ZERO : source.getTotalPrice());
-    copy.setParentItemId(parentId);
-    copy.setItemName(itemText.apply(source.getItemName() != null ? source.getItemName() : ""));
-    copy.setItemDescription(
-        itemText.apply(source.getItemDescription() != null ? source.getItemDescription() : ""));
-    copy.setUnit(isNote ? "" : source.getUnit());
-    copy.setTaxRatePercent(
-        VatCalculator.isAllowedRate(source.getTaxRatePercent())
-            ? source.getTaxRatePercent()
-            : defaultRate);
-    invoiceRepository.saveInvoiceItem(copy);
-    if (source.getChildren() != null) {
-      for (InvoiceItem child : source.getChildren()) {
-        copyItemTree(invoiceId, child, copy.getId(), defaultRate, itemText);
-      }
-    }
   }
 }

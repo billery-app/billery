@@ -28,6 +28,7 @@ import org.junit.jupiter.api.*;
 class CustomItemInvariantTest {
 
   private static InvoiceRepository invoiceRepository;
+  private static de.billery.repository.InvoiceItemRepository invoiceItems;
   private static CustomerRepository customerRepository;
   private static DocumentService documentService;
   private static int customerId;
@@ -36,6 +37,7 @@ class CustomItemInvariantTest {
   @BeforeAll
   static void setup() throws Exception {
     invoiceRepository = TestWiring.invoiceRepository();
+    invoiceItems = TestWiring.invoiceItemRepository();
     customerRepository = TestWiring.customerRepository();
     documentService = TestWiring.documentService();
   }
@@ -65,9 +67,9 @@ class CustomItemInvariantTest {
             bd(495.0)); // totalPrice — must be cleared
     item.setUnit("Stk");
 
-    invoiceRepository.saveInvoiceItem(item);
+    invoiceItems.save(item);
 
-    InvoiceItem loaded = invoiceRepository.findItemsByInvoiceId(invoiceId).get(0);
+    InvoiceItem loaded = invoiceItems.findByInvoiceId(invoiceId).get(0);
     assertEquals(0.0, loaded.getItemId(), 0.001, "itemId must be 0 for CUSTOM");
     assertAmount(1.0, loaded.getQuantity(), 0.001, "quantity must be normalised to 1 for CUSTOM");
     assertAmount(0.0, loaded.getUnitPrice(), 0.001, "unitPrice must be 0 for CUSTOM");
@@ -84,7 +86,7 @@ class CustomItemInvariantTest {
             baseInvoiceDto(java.util.List.of(custom, article("Standard", 1, 50.0))));
     int createdInvoiceId = created.getId();
 
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(createdInvoiceId);
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(createdInvoiceId);
     assertEquals(2, items.size(), "one custom note + one priced article expected");
 
     InvoiceItem noteRow = findByName(items, "Anfahrt");
@@ -109,7 +111,7 @@ class CustomItemInvariantTest {
 
     Invoice clone = documentService.cloneDocument(sourceId, new HashMap<>());
     int cloneId = clone.getId();
-    List<InvoiceItem> cloned = invoiceRepository.findItemsByInvoiceId(cloneId);
+    List<InvoiceItem> cloned = invoiceItems.findByInvoiceId(cloneId);
     assertEquals(1, cloned.size());
     InvoiceItem clonedRoot = cloned.get(0);
     assertAmount(100.0, clonedRoot.getTotalPrice(), 0.001, "priced parent keeps its price");
@@ -130,7 +132,7 @@ class CustomItemInvariantTest {
             baseInvoiceDto(java.util.List.of(withChildren(parent, java.util.List.of(note)))));
     int createdInvoiceId = created.getId();
 
-    List<InvoiceItem> loaded = invoiceRepository.findItemsByInvoiceId(createdInvoiceId);
+    List<InvoiceItem> loaded = invoiceItems.findByInvoiceId(createdInvoiceId);
     assertEquals(1, loaded.size(), "one priced root expected");
     InvoiceItem loadedParent = loaded.get(0);
     assertAmount(80.0, loadedParent.getTotalPrice(), 0.001);

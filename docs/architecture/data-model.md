@@ -368,9 +368,8 @@ sub-items).
   `DocumentService.saveChildItems` do a recursive DFS insert
   (`DocumentService.java:290-318`); new IDs are assigned by the DB and
   threaded into the recursive call as the parent id.
-- **Clone** — `DocumentService.cloneItemTree`
-  (`DocumentService.java:271-288`) walks the nested tree returned by
-  `findItemsByInvoiceId` and re-inserts with the cloned parent ids.
+- **Clone** — `DocumentCopier.copyItemTree` walks the nested tree returned by
+  `InvoiceItemRepository.findByInvoiceId` and re-inserts with the cloned parent ids.
 - **XRechnung** — `XRechnungGenerator` flattens the tree: every
   priced sub-item is its own invoice line; `CUSTOM` notes become the
   line note of the line above them.

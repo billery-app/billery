@@ -3,7 +3,7 @@ package de.billery.api.controller;
 import de.billery.api.dto.SearchResult;
 import de.billery.repository.ArticleRepository;
 import de.billery.repository.CustomerRepository;
-import de.billery.repository.InvoiceRepository;
+import de.billery.repository.InvoiceListRepository;
 import de.billery.repository.ServiceRepository;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -16,17 +16,17 @@ public class SearchController {
   private final CustomerRepository customerRepository;
   private final ArticleRepository articleRepository;
   private final ServiceRepository serviceRepository;
-  private final InvoiceRepository invoiceRepository;
+  private final InvoiceListRepository invoiceList;
 
   public SearchController(
       CustomerRepository customerRepository,
       ArticleRepository articleRepository,
       ServiceRepository serviceRepository,
-      InvoiceRepository invoiceRepository) {
+      InvoiceListRepository invoiceList) {
     this.customerRepository = customerRepository;
     this.articleRepository = articleRepository;
     this.serviceRepository = serviceRepository;
-    this.invoiceRepository = invoiceRepository;
+    this.invoiceList = invoiceList;
   }
 
   @GetMapping
@@ -38,7 +38,7 @@ public class SearchController {
     List<SearchResult.SearchCustomer> customers = customerRepository.search(query);
     List<SearchResult.SearchArticle> articles = articleRepository.search(query);
     List<SearchResult.SearchService> services = serviceRepository.search(query);
-    List<SearchResult.SearchInvoice> allInvoices = invoiceRepository.search(query);
+    List<SearchResult.SearchInvoice> allInvoices = invoiceList.search(query);
 
     List<SearchResult.SearchInvoice> invoices =
         allInvoices.stream().filter(i -> i.documentTypeId() == 1).toList();

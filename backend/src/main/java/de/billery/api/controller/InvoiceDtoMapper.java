@@ -2,6 +2,7 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
+import de.billery.api.dto.InvoicePageDto;
 import de.billery.data.Customer;
 import de.billery.data.DunningSummary;
 import de.billery.data.Invoice;
@@ -11,6 +12,9 @@ import de.billery.document.DocumentType;
 import de.billery.document.InvoiceLifecycleService;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DunningRepository;
+import de.billery.repository.InvoiceItemRepository;
+import de.billery.repository.InvoiceListQuery;
+import de.billery.repository.InvoiceListRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.PaymentRepository;
 import de.billery.tax.TaxTreatment;
@@ -36,6 +40,8 @@ import org.springframework.stereotype.Component;
 public class InvoiceDtoMapper {
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
+  private final InvoiceListRepository invoiceList;
   private final CustomerRepository customerRepository;
   private final PaymentRepository paymentRepository;
   private final DunningRepository dunningRepository;
@@ -44,7 +50,9 @@ public class InvoiceDtoMapper {
   /**
    * Creates the mapper.
    *
-   * @param invoiceRepository the documents, their items and credit notes
+   * @param invoiceRepository the documents
+   * @param invoiceItems the line items of the documents
+   * @param invoiceList the document list: pages, totals, years, cancelled invoices
    * @param customerRepository the customer names
    * @param paymentRepository the payment sums
    * @param dunningRepository the dunning stage of invoices (#70)
@@ -52,11 +60,15 @@ public class InvoiceDtoMapper {
    */
   public InvoiceDtoMapper(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
+      InvoiceListRepository invoiceList,
       CustomerRepository customerRepository,
       PaymentRepository paymentRepository,
       DunningRepository dunningRepository,
       InvoiceLifecycleService lifecycleService) {
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
+    this.invoiceList = invoiceList;
     this.customerRepository = customerRepository;
     this.paymentRepository = paymentRepository;
     this.dunningRepository = dunningRepository;
@@ -78,7 +90,7 @@ public class InvoiceDtoMapper {
     return toDto(
         invoice,
         customerName(customerRepository.findById(invoice.getCustomerId())),
-        invoiceRepository.findItemsByInvoiceId(invoice.getId()),
+        invoiceItems.findByInvoiceId(invoice.getId()),
         paidAmount,
         creditNoteIdOf(invoice),
         hasPayments(invoice)
@@ -87,15 +99,25 @@ public class InvoiceDtoMapper {
   }
 
   /**
-   * Converts one page of documents; every query is restricted to the page's documents and
-   * customers.
+   * One page of the document list: its documents filtered and ordered in SQL, converted with every
+   * query restricted to the page's documents and customers, the total for the pager and the years
+   * for the year filter.
    *
-   * @param invoices the page
-   * @return the DTOs in the order of {@code invoices}
+   * @param query the filters
+   * @param page the page, from 0
+   * @param size documents per page
+   * @param archived whether the year filter is the archive's
+   * @return the page
    */
-  public List<InvoiceDto> page(List<Invoice> invoices) {
+  public InvoicePageDto page(InvoiceListQuery query, int page, int size, boolean archived) {
+    List<Invoice> invoices = invoiceList.findPage(query, page * size, size);
     List<Integer> ids = invoices.stream().map(Invoice::getId).toList();
-    return convertAll(invoices, ids, invoiceRepository.findItemsGroupedByInvoiceIds(ids));
+    return new InvoicePageDto(
+        convertAll(invoices, ids, invoiceItems.findGroupedByInvoiceIds(ids)),
+        page,
+        size,
+        invoiceList.count(query),
+        invoiceList.findYears(archived));
   }
 
   /**
@@ -111,8 +133,7 @@ public class InvoiceDtoMapper {
             .filter(i -> i.getDocumentTypeId() != DocumentType.DUNNING)
             .toList();
     List<Integer> ids = invoices.stream().map(Invoice::getId).toList();
-    return convertAll(
-        invoices, ids, invoiceRepository.findItemsGroupedByInvoiceForCustomer(customerId));
+    return convertAll(invoices, ids, invoiceItems.findGroupedByCustomer(customerId));
   }
 
   /** The shared list conversion with a fixed number of queries. */
@@ -124,7 +145,7 @@ public class InvoiceDtoMapper {
       customerNames.put(customer.getId(), customerName(customer));
     }
     Map<Integer, BigDecimal> paidByInvoice = paymentRepository.sumsByInvoiceIds(ids);
-    Map<Integer, Integer> creditNotes = invoiceRepository.findCreditNoteIdsForInvoices(ids);
+    Map<Integer, Integer> creditNotes = invoiceList.findCreditNoteIdsForInvoices(ids);
     Map<Integer, DunningSummary> dunnings = dunningRepository.summariesFor(ids);
     BigDecimal zero = BigDecimal.ZERO.setScale(2);
 

@@ -397,6 +397,7 @@ class GobdExportTest {
     GobdExportService service =
         new GobdExportService(
             TestWiring.invoiceRepository(),
+            TestWiring.invoiceItemRepository(),
             TestWiring.paymentRepository(),
             TestWiring.historyRepository(),
             TestWiring.customerRepository(),
@@ -463,6 +464,7 @@ class GobdExportTest {
     EInvoiceService failing =
         new EInvoiceService(
             TestWiring.invoiceRepository(),
+            TestWiring.invoiceItemRepository(),
             TestWiring.customerRepository(),
             TestWiring.ownerRepository()) {
           @Override
@@ -590,6 +592,7 @@ class GobdExportTest {
     GobdExportService service =
         new GobdExportService(
             TestWiring.invoiceRepository(),
+            TestWiring.invoiceItemRepository(),
             TestWiring.paymentRepository(),
             TestWiring.historyRepository(),
             TestWiring.customerRepository(),

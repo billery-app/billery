@@ -105,6 +105,16 @@ public final class TestWiring {
     return new InvoiceRepository(jdbcClient());
   }
 
+  /** Returns a new {@link de.billery.repository.InvoiceItemRepository}. */
+  public static de.billery.repository.InvoiceItemRepository invoiceItemRepository() {
+    return new de.billery.repository.InvoiceItemRepository(jdbcClient());
+  }
+
+  /** Returns a new {@link de.billery.repository.InvoiceListRepository}. */
+  public static de.billery.repository.InvoiceListRepository invoiceListRepository() {
+    return new de.billery.repository.InvoiceListRepository(jdbcClient());
+  }
+
   /** Returns a new {@link InvoiceTemplateRepository}. */
   public static InvoiceTemplateRepository templateRepository() {
     return new InvoiceTemplateRepository(jdbcClient());
@@ -141,6 +151,7 @@ public final class TestWiring {
         customerRepository(),
         ownerRepository(),
         invoiceRepository(),
+        invoiceItemRepository(),
         templateRepository(),
         new LocalFileStorage(),
         dunningRendering());
@@ -160,6 +171,7 @@ public final class TestWiring {
   public static DocumentService documentService() {
     return new DocumentService(
         invoiceRepository(),
+        invoiceItemRepository(),
         historyRepository(),
         ownerRepository(),
         documentNumberService(),
@@ -183,6 +195,7 @@ public final class TestWiring {
   public static InvoiceLifecycleService lifecycleService() {
     return new InvoiceLifecycleService(
         invoiceRepository(),
+        invoiceItemRepository(),
         documentNumberService(),
         paymentRepository(),
         historyRepository(),
@@ -224,13 +237,15 @@ public final class TestWiring {
 
   /** Returns a new {@link EInvoiceService}. */
   public static EInvoiceService eInvoiceService() {
-    return new EInvoiceService(invoiceRepository(), customerRepository(), ownerRepository());
+    return new EInvoiceService(
+        invoiceRepository(), invoiceItemRepository(), customerRepository(), ownerRepository());
   }
 
   /** Returns a new {@link GobdExportService}. */
   public static GobdExportService gobdExportService() {
     return new GobdExportService(
         invoiceRepository(),
+        invoiceItemRepository(),
         paymentRepository(),
         historyRepository(),
         customerRepository(),
@@ -282,7 +297,8 @@ public final class TestWiring {
 
   /** Returns a new {@link InvoiceStatisticsService}. */
   public static InvoiceStatisticsService statisticsService() {
-    return new InvoiceStatisticsService(invoiceRepository(), articleRepository());
+    return new InvoiceStatisticsService(
+        invoiceRepository(), invoiceItemRepository(), invoiceListRepository(), articleRepository());
   }
 
   /** Returns a new {@link InvoiceController}. */
@@ -301,6 +317,8 @@ public final class TestWiring {
         new de.billery.audit.NoActorNames(),
         new de.billery.api.controller.InvoiceDtoMapper(
             invoiceRepository(),
+            invoiceItemRepository(),
+            invoiceListRepository(),
             customerRepository(),
             paymentRepository(),
             dunningRepository(),
@@ -358,7 +376,7 @@ public final class TestWiring {
   /** Returns a new {@link SearchController}. */
   public static SearchController searchController() {
     return new SearchController(
-        customerRepository(), articleRepository(), serviceRepository(), invoiceRepository());
+        customerRepository(), articleRepository(), serviceRepository(), invoiceListRepository());
   }
 
   /** Returns a new {@link ExportController}. */
