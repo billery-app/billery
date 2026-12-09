@@ -24,11 +24,19 @@ TemplatesView
    ├─ DesignPanel             "Design": simple mode (collapsible tools on wide screens)
    ├─ BlockOutline            "Blöcke": order of the blocks (layers)
    ├─ BlockLibrary            "Blöcke": add a block
-   ├─ (page preview)          primary workspace, rendered with renderBlockPreview()
-   └─ BlockConfigPanel        settings of the selected block
-      └─ VariableTextInput    text fields with variable chips
-         └─ VariablePicker    searchable variable list
+   ├─ TemplateCanvas          the page, primary workspace, rendered with renderBlockPreview();
+   │  │                       zoom, drag and drop (useSheetDrop.ts)
+   │  ├─ PreviewToolbar       tools switch, real document / sample data, zoom
+   │  ├─ CanvasBlock          one block on the page: label, move / duplicate / remove
+   │  └─ IssuesBar            the template's errors and warnings
+   ├─ BlockConfigPanel        settings of the selected block
+   │  └─ VariableTextInput    text fields with variable chips; VariablePicker: the variable list
+   ├─ PdfPreviewDialog        "PDF-Vorschau": the server's PDF of the draft
+   └─ UnsavedChangesDialog    asks before closing over unsaved changes
 ```
+
+Notices (a block that may occur only once, a failed PDF preview) are the
+app's toasts (`showToast`), not a list of the editor's own.
 
 Drag-and-drop is **native HTML5**. The `vuedraggable` dependency is
 declared in `package.json` but has zero imports.
@@ -238,8 +246,9 @@ populated. Closing attempts (the in-header **Abbrechen** button or the
 parent modal's backdrop click) are routed through
 `requestClose()`, which is exposed by the editor and handled by
 `src/composables/useUnsavedChangesGuard.ts`. When the form is dirty,
-the editor renders a confirmation dialog (rendered inside
-`TemplateEditor.vue` at `z-index: 1100`, above the parent modal):
+the editor renders a confirmation dialog (`UnsavedChangesDialog.vue`,
+at `z-index: 1100`, above the parent modal; it takes the focus when it
+opens):
 
 - **Speichern** — emits `save` (the parent's existing save handler
   runs and closes the editor on success).

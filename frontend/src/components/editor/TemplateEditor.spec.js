@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import TemplateEditor from './TemplateEditor.vue'
+import { toasts } from '../../composables/useToast.ts'
 import ownerService from '../../services/api/ownerService.js'
 import templateAPI from '../../services/api/templateService.js'
 
@@ -212,7 +213,7 @@ describe('TemplateEditor — block model', () => {
     wrapper.vm.addBlockAt('totals', 0)
     await flushPromises()
     expect(wrapper.vm.form.blocks.filter(b => b.type === 'totals')).toHaveLength(1)
-    expect(wrapper.find('.toast').text()).toContain('bereits vorhanden')
+    expect(toasts.at(-1)?.message).toContain('bereits vorhanden')
   })
 
   it('a second address becomes the missing receiver/sender automatically', async () => {
@@ -251,7 +252,7 @@ describe('TemplateEditor — validation and saving', () => {
     wrapper.vm.saveTemplate()
     await flushPromises()
     expect(wrapper.emitted('save')).toBeFalsy()
-    expect(wrapper.find('.toast').exists()).toBe(true)
+    expect(toasts.at(-1)?.message).toBe(wrapper.vm.saveHint)
   })
 
   it('warns about unknown variables without blocking the save', async () => {
@@ -401,10 +402,11 @@ describe('TemplateEditor — editing comfort', () => {
 
   it('zoom stays on clean steps within bounds', async () => {
     const wrapper = await mountEditor()
-    wrapper.vm.zoom = 0.7
-    for (let i = 0; i < 20; i++) wrapper.vm.zoomBy(0.1)
-    expect(wrapper.vm.zoom).toBe(1.5)
-    wrapper.vm.zoomBy(-0.1)
-    expect(wrapper.vm.zoom).toBe(1.4)
+    const canvas = wrapper.findComponent({ name: 'TemplateCanvas' }).vm
+    canvas.zoom = 0.7
+    for (let i = 0; i < 20; i++) canvas.zoomBy(0.1)
+    expect(canvas.zoom).toBe(1.5)
+    canvas.zoomBy(-0.1)
+    expect(canvas.zoom).toBe(1.4)
   })
 })
