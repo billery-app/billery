@@ -170,15 +170,7 @@ public class InvoiceController {
     InvoiceListQuery query =
         new InvoiceListQuery(
             types, includeArchived ? null : archived, year, from, to, q, status, LocalDate.now());
-    List<Invoice> invoices =
-        invoiceRepository.findPage(query, page * size, size); // at most 10 000 × 200
-    return ResponseEntity.ok(
-        new InvoicePageDto(
-            dtos.page(invoices),
-            page,
-            size,
-            invoiceRepository.count(query),
-            invoiceRepository.findYears(archived)));
+    return ResponseEntity.ok(dtos.page(query, page, size, archived)); // at most 10 000 × 200
   }
 
   /**

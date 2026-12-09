@@ -9,6 +9,7 @@ import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.repository.CustomerRepository;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.OwnerRepository;
 import java.util.List;
@@ -30,6 +31,7 @@ public class EInvoiceService {
   private static final String NUMBER_FIELD = "Rechnungsnummer (erst nach dem Ausstellen)";
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final CustomerRepository customerRepository;
   private final OwnerRepository ownerRepository;
   private final XRechnungGenerator generator = new XRechnungGenerator();
@@ -39,14 +41,17 @@ public class EInvoiceService {
    * Creates the service.
    *
    * @param invoiceRepository the document repository
+   * @param invoiceItems the line items of the documents
    * @param customerRepository reads the buyer data when no party snapshot exists
    * @param ownerRepository reads the seller data when no party snapshot exists
    */
   public EInvoiceService(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository) {
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.customerRepository = customerRepository;
     this.ownerRepository = ownerRepository;
   }
@@ -61,7 +66,7 @@ public class EInvoiceService {
    */
   public List<String> check(int id) {
     Invoice invoice = requireEInvoiceDocument(id);
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(id);
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(id);
     List<String> missing = generator.missingFields(invoice, items, partiesOf(invoice));
     if (invoice.getDocumentStatusId() == DocumentStatus.DRAFT) {
       missing.remove(NUMBER_FIELD);
@@ -82,7 +87,7 @@ public class EInvoiceService {
     if (invoice.getDocumentStatusId() == DocumentStatus.DRAFT) {
       throw new DocumentStateException(ErrorCode.EINVOICE_NOT_ISSUED.with());
     }
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(id);
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(id);
     PartySnapshot parties = partiesOf(invoice);
     List<String> missing = generator.missingFields(invoice, items, parties);
     if (!missing.isEmpty()) {
@@ -106,7 +111,7 @@ public class EInvoiceService {
         || invoice.getDocumentStatusId() == DocumentStatus.DRAFT) {
       return Optional.empty();
     }
-    List<InvoiceItem> items = invoiceRepository.findItemsByInvoiceId(invoice.getId());
+    List<InvoiceItem> items = invoiceItems.findByInvoiceId(invoice.getId());
     PartySnapshot parties = partiesOf(invoice);
     if (!generator.missingFields(invoice, items, parties).isEmpty()) {
       return Optional.empty();

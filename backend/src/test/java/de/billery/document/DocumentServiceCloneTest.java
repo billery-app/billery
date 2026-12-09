@@ -26,6 +26,7 @@ import org.junit.jupiter.api.*;
 class DocumentServiceCloneTest {
 
   private static InvoiceRepository invoiceRepository;
+  private static de.billery.repository.InvoiceItemRepository invoiceItems;
   private static CustomerRepository customerRepository;
   private static DocumentService documentService;
   private static int customerId;
@@ -33,6 +34,7 @@ class DocumentServiceCloneTest {
   @BeforeAll
   static void setup() throws Exception {
     invoiceRepository = TestWiring.invoiceRepository();
+    invoiceItems = TestWiring.invoiceItemRepository();
     customerRepository = TestWiring.customerRepository();
     documentService = TestWiring.documentService();
   }
@@ -54,7 +56,7 @@ class DocumentServiceCloneTest {
     assertNotNull(clone, "clone should exist");
     assertNotEquals(source.getId(), clone.getId(), "clone should have a fresh id");
 
-    List<InvoiceItem> cloneItems = invoiceRepository.findItemsByInvoiceId(clone.getId());
+    List<InvoiceItem> cloneItems = invoiceItems.findByInvoiceId(clone.getId());
     assertEquals(2, cloneItems.size(), "only the two roots should be at top level");
     for (InvoiceItem root : cloneItems) {
       assertEquals(0, root.getParentItemId(), "roots have no parent");
@@ -80,7 +82,7 @@ class DocumentServiceCloneTest {
     saveItem(source.getId(), mid.getId(), "custom", 0, 1.0, 5.0);
 
     Invoice clone = documentService.cloneDocument(source.getId(), new HashMap<>());
-    List<InvoiceItem> cloneItems = invoiceRepository.findItemsByInvoiceId(clone.getId());
+    List<InvoiceItem> cloneItems = invoiceItems.findByInvoiceId(clone.getId());
 
     assertEquals(1, cloneItems.size());
     InvoiceItem clonedRoot = cloneItems.get(0);
@@ -96,7 +98,7 @@ class DocumentServiceCloneTest {
     saveItem(source.getId(), 0, "article", 1, 1.0, 50.0);
 
     Invoice clone = documentService.cloneDocument(source.getId(), new HashMap<>());
-    List<InvoiceItem> cloneItems = invoiceRepository.findItemsByInvoiceId(clone.getId());
+    List<InvoiceItem> cloneItems = invoiceItems.findByInvoiceId(clone.getId());
 
     assertEquals(1, cloneItems.size());
     assertNull(cloneItems.get(0).getChildren());
@@ -123,7 +125,7 @@ class DocumentServiceCloneTest {
             bd(price),
             bd(qty * price));
     item.setParentItemId(parentId);
-    invoiceRepository.saveInvoiceItem(item);
+    invoiceItems.save(item);
     return item;
   }
 

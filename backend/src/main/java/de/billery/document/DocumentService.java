@@ -10,6 +10,7 @@ import de.billery.numbering.DocumentNumberService;
 import de.billery.pdf.MissingConfigurationException;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.DocumentHistoryRepository;
+import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.OwnerRepository;
 import de.billery.tax.TaxTreatment;
@@ -42,6 +43,7 @@ public class DocumentService {
   private static final int STATUS_DRAFT = DocumentStatus.DRAFT;
 
   private final InvoiceRepository invoiceRepository;
+  private final InvoiceItemRepository invoiceItems;
   private final DocumentHistoryRepository historyRepository;
   private final OwnerRepository ownerRepository;
   private final DocumentNumberService documentNumberService;
@@ -57,6 +59,7 @@ public class DocumentService {
    * Creates the service.
    *
    * @param invoiceRepository persists documents
+   * @param invoiceItems the line items of the documents
    * @param historyRepository writes the audit trail
    * @param ownerRepository reads the company data (Kleinunternehmer rule)
    * @param documentNumberService reserves document numbers
@@ -66,6 +69,7 @@ public class DocumentService {
    */
   public DocumentService(
       InvoiceRepository invoiceRepository,
+      InvoiceItemRepository invoiceItems,
       DocumentHistoryRepository historyRepository,
       OwnerRepository ownerRepository,
       DocumentNumberService documentNumberService,
@@ -74,6 +78,7 @@ public class DocumentService {
       TransactionTemplate transactions) {
     this.transactions = transactions;
     this.invoiceRepository = invoiceRepository;
+    this.invoiceItems = invoiceItems;
     this.historyRepository = historyRepository;
     this.ownerRepository = ownerRepository;
     this.documentNumberService = documentNumberService;
@@ -82,6 +87,7 @@ public class DocumentService {
     this.copier =
         new DocumentCopier(
             invoiceRepository,
+            invoiceItems,
             historyRepository,
             documentNumberService,
             this::draftTreatment,
@@ -217,7 +223,7 @@ public class DocumentService {
       invoiceRepository.resetIsLatestForGroup(versionGroupId, invoice.getId());
     }
 
-    saveItems(invoice.getId(), dto.items(), treatment, taxRate);
+    saveItems(invoice.getId(), dto.items(), 0, treatment, taxRate);
     generateAndStoreRenderedHtml(invoice);
     historyRepository.log(
         invoice.getId(), DocumentHistoryRepository.ACTION_CREATED, invoice.getDocumentNumber());
@@ -335,8 +341,8 @@ public class DocumentService {
     invoiceRepository.update(updated);
 
     if (dto.items() != null) {
-      invoiceRepository.deleteAllItemsByInvoiceId(id);
-      saveItems(id, dto.items(), treatment, taxRate);
+      invoiceItems.deleteByInvoiceId(id);
+      saveItems(id, dto.items(), 0, treatment, taxRate);
     }
 
     generateAndStoreRenderedHtml(updated);
@@ -434,17 +440,13 @@ public class DocumentService {
   /**
    * Saves an item tree depth-first.
    *
+   * @param parentId the item the {@code items} hang under, 0 for the roots
    * @param treatment the document's treatment; under STANDARD every priced line must carry 19 % or
    *     7 %
    * @param defaultRate the rate of lines that were sent without one
    * @throws DocumentStateException for a rate that is not allowed
    */
   private void saveItems(
-      int invoiceId, List<InvoiceItemDto> items, TaxTreatment treatment, BigDecimal defaultRate) {
-    saveChildItems(invoiceId, items, 0, treatment, defaultRate);
-  }
-
-  private void saveChildItems(
       int invoiceId,
       List<InvoiceItemDto> items,
       int parentId,
@@ -456,10 +458,8 @@ public class DocumentService {
     for (InvoiceItemDto itemDto : items) {
       InvoiceItem item = buildItem(invoiceId, itemDto, treatment, defaultRate);
       item.setParentItemId(parentId);
-      invoiceRepository.saveInvoiceItem(item);
-      if (itemDto.children() != null && !itemDto.children().isEmpty()) {
-        saveChildItems(invoiceId, itemDto.children(), item.getId(), treatment, defaultRate);
-      }
+      invoiceItems.save(item);
+      saveItems(invoiceId, itemDto.children(), item.getId(), treatment, defaultRate);
     }
   }
 
