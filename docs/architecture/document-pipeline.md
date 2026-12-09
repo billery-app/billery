@@ -70,7 +70,7 @@ The "issue an invoice" sequence diagram in
 
 ### `TemplateBasedPdfGenerator`
 
-`pdf/TemplateBasedPdfGenerator.java:45` is the production entry point
+`pdf/TemplateBasedPdfGenerator.java` is the production entry point
 for invoice PDF generation. The method:
 
 1. Loads the `Invoice` (already in scope as the argument), the
@@ -118,7 +118,7 @@ implementing it in both places — see
 
 ### Sub-items in the PDF
 
-`TemplateBasedPdfGenerator.renderItemRow` walks the `InvoiceItem`
+`ItemBlocks.renderItemRow` walks the `InvoiceItem`
 tree recursively. Child rows are rendered immediately after their
 parent, indented in the description cell (`padding-left: 32px`,
 smaller font, grey colour). The XRechnung generator flattens the tree:
@@ -129,8 +129,8 @@ every priced sub-item becomes its own invoice line, and the text of a
 
 A `CUSTOM` ("Freitext") note row is rendered as a **single merged
 cell** that starts at the "Menge" column and spans the rest of the
-table. `renderItemRow` dispatches to `renderNoteItemRow`
-(`TemplateBasedPdfGenerator.java`) which:
+table. `renderItemRow` dispatches to `ItemBlocks.renderNoteItemRow`
+(`ItemBlocks.java`) which:
 
 - keeps a one-cell `Bezeichnung` column for the note's title,
 - emits one `<td colspan="N − 1">` for the description, so the
@@ -194,7 +194,7 @@ PDF via OpenPDF (Flying Saucer 10.x). Practical consequences:
   XHTML stylesheet; without it `<style>` content prints as text). Remote
   logos, `@import` and `url(http…)` in template CSS are not loaded.
 - **Template CSS** is embedded with `<` and `&` CSS-escaped
-  (`cssForStyleElement`), so it can neither break the XML parse nor
+  (`DocumentCss.forStyleElement`), so it can neither break the XML parse nor
   close the `<style>` element.
 
 ### OpenPDF

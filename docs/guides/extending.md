@@ -45,12 +45,14 @@ and a parity test keeps both in step.
      [`../architecture/template-system.md`](../architecture/template-system.md)).
    The config panel, simple mode and validation need no changes.
 
-2. **`backend/src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java`** —
-   add a `case` in `renderBlock` and a `render*` method that:
-   - reads `data` / `config` with `getStringValue` & co.,
-   - resolves text fields with `substituteVariables(text, vars)`
+2. **`backend/src/main/java/de/billery/pdf/`** — add a `case` in
+   `TemplateBasedPdfGenerator.renderBlock` and a `render*` method in the block class it belongs
+   to (`HeaderBlocks`, `ItemBlocks`, `TextBlocks`; a new kind of block may get its own class)
+   that:
+   - reads `data` / `config` with `BlockConfig.text` / `flag` / `number`,
+   - resolves text fields with `TemplateVariables.substitute(text, vars)`
      (resolves every variable, escapes the result),
-   - escapes config labels, uses `buildBodyStyle` / `getFormat*`
+   - escapes config labels, uses `BlockConfig.bodyStyle` / `fontSize` / `fontColor`
      (validated colors and fonts),
    - emits the same markup as the JS `render`, as well-formed XHTML.
 
@@ -98,8 +100,8 @@ Adding a variable is much cheaper than adding a block.
      and, when it comes from the company data, map it in
      `previewData.ts > ownerVariables`; for the per-document editor
      add it in `invoiceVariables.ts > buildPreviewVariables`.
-2. **`backend/src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java`** —
-   add the replacement to `replaceVariables(text, owner, customer, invoice)`
+2. **`backend/src/main/java/de/billery/pdf/TemplateVariables.java`** —
+   add the replacement to `TemplateVariables.replace(text, owner, customer, invoice)`
    in the block for its data source. Without it the PDF **removes**
    the placeholder.
 3. Optionally add a parity case that uses the variable.
@@ -299,7 +301,7 @@ from another document and has no number of its own (like `DUNNING`,
   fails in the other (e.g. `ENUM`, `AUTO_INCREMENT`) breaks the build
   without warning; CI runs the suite on both.
 - **Changing only one renderer.** A block option honoured in
-  `blockRegistry.ts` but not in `TemplateBasedPdfGenerator` (or the
+  `blockRegistry.ts` but not in the Java block classes (or the
   other way round) makes the preview lie. Add a parity case; the
   config panel itself is generated from the registry.
 - **Inserting a template without `blocks`.** The PDF path refuses

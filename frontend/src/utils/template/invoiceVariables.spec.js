@@ -48,7 +48,7 @@ describe('buildPreviewVariables - Real Workflows', () => {
         invoice: fullInvoice,
         customer: { ...fullCustomer, firstName: '', lastName: 'Müller' }
       })
-      // Backend TemplateBasedPdfGenerator.substituteVariables does
+      // Backend TemplateVariables.substitute does
       // firstName + " " + lastName without trimming. The editor preview
       // is the same so the user sees the real rendered output.
       expect(v.kunde).toBe(' Müller')

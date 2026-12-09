@@ -100,7 +100,7 @@ export function formatVariables(values: Record<string, unknown>): Record<string,
 
 /**
  * Company variables from the owner record, formatted like the PDF
- * (`TemplateBasedPdfGenerator.replaceVariables`). Empty fields stay empty,
+ * (`TemplateVariables.replace`). Empty fields stay empty,
  * so the preview shows what the PDF will print.
  */
 export function ownerVariables(owner: Owner | null | undefined): Record<string, string> {

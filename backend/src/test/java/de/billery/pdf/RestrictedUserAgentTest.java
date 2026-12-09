@@ -65,10 +65,10 @@ class RestrictedUserAgentTest {
   void cssCannotCloseTheStyleElement() {
     String css = "h1 { color: red } </style><img src=\"http://internal/\"/> & more";
 
-    String safe = TemplateBasedPdfGenerator.cssForStyleElement(css);
+    String safe = DocumentCss.forStyleElement(css);
 
     assertFalse(safe.contains("<"));
     assertFalse(safe.contains("&"));
-    assertEquals("", TemplateBasedPdfGenerator.cssForStyleElement(null));
+    assertEquals("", DocumentCss.forStyleElement(null));
   }
 }

@@ -1,6 +1,6 @@
 /**
  * Base stylesheet of a rendered document, identical to
- * `TemplateBasedPdfGenerator.getBaseStyles()` (Java). The editor preview and
+ * `DocumentCss.BASE` (Java). The editor preview and
  * the HTML stored in `htmlContent` use it so they match the PDF; keep both in
  * sync when changing it.
  */
