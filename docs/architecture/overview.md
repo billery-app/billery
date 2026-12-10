@@ -60,8 +60,8 @@ Three core user flows cover almost all day-to-day work:
 | Build tool | Vite ^8.0.0 | Dev server on `:5173`. |
 | Router | Vue Router 5.0.0 | Intentional choice; do **not** downgrade to 4.x. The project pins `^5.0.0`. |
 | HTTP client | axios | Base URL configurable via `VITE_API_BASE_URL`; falls back to `window.location.origin` when empty. |
-| Drag-and-drop | Native HTML5 | The template editor uses native HTML5 DnD (`@dragstart` / `@drop` in `TemplateEditor.vue` and `BlockOutline.vue`). The `vuedraggable` dependency is declared in `package.json` but has zero imports. |
-| Sanitisation | DOMPurify | Preview HTML is sanitised via `utils/sanitize.ts`. |
+| Drag-and-drop | Native HTML5 | The template editor uses native HTML5 DnD (`@dragstart` / `@drop` in `TemplateCanvas` / `useSheetDrop.ts` and `BlockOutline.vue`); there is no drag-and-drop library. |
+| Sanitisation | Escaping | Block fields are plain text and escaped before a renderer builds HTML (`escapeBlockData`, `utils/sanitize.ts`); template CSS is confined by `scopeCss`. No HTML sanitiser library. |
 | Desktop shell | Tauri 2 | `app-desktop/`. The Tauri window opens `http://127.0.0.1:8080` directly (the running backend), not the embedded SPA build. |
 | Backend code style | Google Java Format 1.36.1 | Enforced by Spotless; the formatter version is pinned in `backend/pom.xml`, so a Spotless update does not reformat the code. |
 | Backend static analysis | PMD via `maven-pmd-plugin` 3.28.0 | Custom ruleset at `backend/pmd-ruleset.xml` (imports `bestpractices`, `codestyle`, `errorprone` categories with rule exclusions). |

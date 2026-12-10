@@ -3,9 +3,8 @@
  * should merge on top of its existing SAMPLE_DATA + owner-derived defaults.
  *
  * Only the customer, invoice, and invoice-items dummies are replaced. Bank
- * fields, paymentMethod, rabatt, kleinunternehmer_hinweis, and the legacy
- * `positionen` / `footer_notiz` slots are intentionally left to the
- * existing global fallbacks.
+ * fields, paymentMethod, rabatt and kleinunternehmer_hinweis are
+ * intentionally left to the existing global fallbacks.
  *
  * The key set mirrors the German and English aliases that the backend
  * `TemplateVariables.substitute` (Java) and the editor's
@@ -90,9 +89,8 @@ function formatPeriod(workStart: unknown, workEnd: unknown): string {
  * its existing SAMPLE_DATA + owner-derived defaults.
  *
  * Only the customer, invoice, and invoice-items dummies are replaced. Bank
- * fields, paymentMethod, rabatt, kleinunternehmer_hinweis, and the legacy
- * `positionen` / `footer_notiz` slots are intentionally left to the
- * existing global fallbacks.
+ * fields, paymentMethod, rabatt and kleinunternehmer_hinweis are
+ * intentionally left to the existing global fallbacks.
  *
  * The key set mirrors the German and English aliases that the backend
  * `TemplateVariables.substitute` (Java) and the editor's

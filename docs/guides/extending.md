@@ -313,10 +313,9 @@ from another document and has no number of its own (like `DUNNING`,
   `cors.allowed-origins` env var includes the dev frontend URL.
 - **Trusting the `data` field.** Block renderers receive user-supplied
   data. Text fields arrive escaped; escape everything else you insert
-  (config labels, document data from `ctx`) and validate colors. For the
-  legacy HTML path, `DocumentController` does not sanitise the HTML
-  before saving it — the editor's preview runs it through
-  `sanitize.ts` only for display.
+  (config labels, document data from `ctx`) and validate colors. The legacy
+  `htmlContent` column is stored as sent but nothing renders it: the PDF and
+  the preview work from the blocks.
 
 **Next:** For deployment, see
 [`../operations/deployment.md`](../operations/deployment.md). The

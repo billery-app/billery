@@ -41,8 +41,7 @@ TemplatesView
 Notices (a block that may occur only once, a failed PDF preview) are the
 app's toasts (`showToast`), not a list of the editor's own.
 
-Drag-and-drop is **native HTML5**. The `vuedraggable` dependency is
-declared in `package.json` but has zero imports.
+Drag-and-drop is **native HTML5**; there is no drag-and-drop library.
 
 ---
 
