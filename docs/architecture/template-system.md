@@ -334,9 +334,9 @@ through the save payload.** Without it, the controller's
 `convertFromDto` defaults the flag to `false` and the first save
 silently demotes a per-document clone to a global one (it would then
 appear in `GET /api/templates` for every user, not just the toggle
-view). `TemplateEditor.loadTemplate` copies `this.template.documentSpecific`
-into `this.form.documentSpecific`; `buildPayload` spreads `form`
-into the emitted payload so the flag reaches the server.
+view). `templateForm.formFromTemplate` copies the template's `documentSpecific`
+into the form; `templatePayload` spreads the form into the emitted payload so the
+flag reaches the server.
 
 ### Clone inheritance
 
@@ -424,4 +424,4 @@ wrong. Class and file names are current as of the move; the code is the referenc
 - Template variables use **German names** in `{{curly_braces}}**: `{{firma}}`, `{{kunde}}`, `{{rechnungsnummer}}`, `{{betrag}}`, etc. Full list in [`docs/reference/variables.md`](../reference/variables.md). One variable set: `utils/template/variableRegistry.ts` (the former uppercase aliases `OWNER_COMPANY` … and `/api/documents/variables/*` are gone). The canonical date variables are `rechnungsdatum` and `faelligkeitsdatum`.
 - Block types are described completely in `src/utils/template/blockRegistry.ts` (`defaultData` / `defaultConfig`, `fields` / `settings` for the generated config panel, `limits`, `formatDefaults`, preview `render`). A new config option goes into `defaultConfig` **and** `settings` (`blockRegistry.spec.js` fails otherwise), into the JS `render` and the Java `render*` method, plus a parity case. `BlockConfigPanel.vue` needs no change.
 - **Variables in the editor are chips** (`VariableTextInput`): users never see `{{braces}}`; labels and groups come from `variableRegistry.ts` (`getPickerGroups`, `getChipLabel`, `isKnownVariable`). Spaces inside the braces are ignored by both renderers.
-- **Editor dirty state** — `src/composables/useUnsavedChangesGuard.ts` is the canonical place for any new in-modal editor. The composable returns `requestClose(): Promise<'save'|'discard'|'cancel'>` so editors can map each action to the right emit, plus an `isDirty` computed and a `showConfirm` ref. Parents must forward their cancel / backdrop-click handlers to the editor's exposed `requestClose()` method instead of closing the modal directly. The guard must be stored on the instance with `markRaw()` in Options API to keep the inner refs from being auto-unwrapped by the component's reactive proxy. The dialog itself is rendered inside the editor at `z-index: 1100`, above the parent modal's `z-index: 1000`.
+- **Editor dirty state** — `src/composables/useUnsavedChangesGuard.ts` is the canonical place for any new in-modal editor. The composable returns `requestClose(): Promise<'save'|'discard'|'cancel'>` so editors can map each action to the right emit, plus an `isDirty` computed and a `showConfirm` ref. Parents must forward their cancel / backdrop-click handlers to the editor's exposed `requestClose()` method instead of closing the modal directly. The editor keeps the guard (and the history) in `markRaw()`, so their inner refs are not unwrapped. The dialog (`UnsavedChangesDialog.vue`) sits at `z-index: 1100`, above the parent modal's `z-index: 1000`.

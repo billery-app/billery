@@ -20,10 +20,13 @@ not print. The component tree:
 TemplatesView
 ├─ TemplateStartModal         "Neue Vorlage": document type + style preset (thumbnails)
 ├─ TemplateThumbnail          responsive A4 card thumbnails used in both selection screens
-└─ TemplateEditor             top bar: name, document type, default, undo/redo, PDF-Vorschau, save
-   ├─ DesignPanel             "Design": simple mode (collapsible tools on wide screens)
-   ├─ BlockOutline            "Blöcke": order of the blocks (layers)
-   ├─ BlockLibrary            "Blöcke": add a block
+└─ TemplateEditor             the form, history, guard, save / close (<script setup lang="ts">)
+   ├─ EditorHeader            top bar: name, document type, default, undo/redo, PDF-Vorschau, save
+   ├─ WorkspaceTabs           narrow screens: page / tools / block settings, one at a time
+   ├─ EditorSidebar           tools (collapsible on wide screens)
+   │  ├─ DesignPanel          "Design": simple mode, plus the template's own CSS
+   │  ├─ BlockOutline         "Blöcke": order of the blocks (layers)
+   │  └─ BlockLibrary         "Blöcke": add a block
    ├─ TemplateCanvas          the page, primary workspace, rendered with renderBlockPreview();
    │  │                       zoom, drag and drop (useSheetDrop.ts)
    │  ├─ PreviewToolbar       tools switch, real document / sample data, zoom
@@ -58,6 +61,12 @@ declared in `package.json` but has zero imports.
 - Every change goes through `form`, which feeds the undo history
   (`composables/useHistory.ts`, typing is merged into one step) and the
   unsaved-changes guard.
+- The editor's logic is split by concern: `utils/template/templateForm.ts`
+  (form from a template, the saved payload and its `htmlContent`),
+  `useBlockEditing.ts` (selection, workspaces, block operations),
+  `useEditorShortcuts.ts` (keys), `useTemplatePreview.ts` (what the page
+  shows), `usePdfPreview.ts` (the server PDF), `useSheetDrop.ts` (drag
+  and drop on the page).
 
 ---
 
@@ -301,7 +310,7 @@ section (`frontend/src/components/documents/DocumentLayoutSection.vue`, part of 
    documents (fixed in #110; before, a picked shared template was
    overwritten).
 3. The editor copies the template's `documentSpecific` flag into the
-   form when it is created (`loadTemplate`) so it round-trips on save.
+   form when it is created (`templateForm.formFromTemplate`) so it round-trips on save.
    With `liveData` the editor hides the document-type select and the
    "Standard" checkbox (the server forces both for clones).
 4. On save, `DocumentLayoutSection.onCustomTemplateSaved` dispatches on

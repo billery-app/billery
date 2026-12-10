@@ -17,7 +17,7 @@ import type { InvoiceDto, Owner } from '../../api/types.js'
  * the real document (per-document editor, `liveData`).
  */
 
-/** Real document data of the per-document editor (`DocumentModal.openCustomize`). */
+/** Real document data of the per-document editor (`DocumentLayoutSection.openCustomize`). */
 export interface LiveData {
   variables?: Record<string, unknown>
   items?: PreviewItem[]
