@@ -50,9 +50,6 @@ export function isPartiallyPaid(statusId: StatusId): boolean { return statusId =
 /** Issued and not yet fully paid: payments can be recorded. */
 export function isOpenInvoice(statusId: StatusId): boolean { return statusId === SENT || statusId === PARTIALLY_PAID }
 
-export function isDeletable(statusId: StatusId): boolean { return isDraft(statusId) }
-export function isArchivable(statusId: StatusId): boolean { return !isDraft(statusId) }
-
 const TERMINAL_STATUSES: ReadonlySet<number> = new Set([PAID, CANCELLED, CONVERTED, DRAFT])
 
 /**

@@ -1,11 +1,11 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
 import {
-  parseVariableText, serializeVariableText, variablesIn, unknownVariablesIn, resolveVariableText
+  parseVariableText, variablesIn, unknownVariablesIn, resolveVariableText
 } from './variableText.js'
 
 describe('variableText', () => {
-  it('parses text and variables and serializes back losslessly', () => {
+  it('parses text into text and variable segments', () => {
     const text = 'Hallo {{kunde}},\nRechnung {{ rechnungsnummer }}.'
     const segments = parseVariableText(text)
     expect(segments).toEqual([
@@ -15,7 +15,6 @@ describe('variableText', () => {
       { type: 'var', name: 'rechnungsnummer' },
       { type: 'text', value: '.' }
     ])
-    expect(serializeVariableText(segments)).toBe('Hallo {{kunde}},\nRechnung {{rechnungsnummer}}.')
   })
 
   it('handles empty and variable-only text', () => {

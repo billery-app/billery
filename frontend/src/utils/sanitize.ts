@@ -1,34 +1,9 @@
-import DOMPurify from 'dompurify'
-
 /**
- * Sanitizes HTML content to prevent XSS attacks.
- * Use this when rendering user-provided HTML.
- *
- * @param dirtyHtml the HTML content to sanitize
- * @returns the sanitized HTML, safe for rendering ('' for anything that is not a string)
+ * Text for the HTML of the template editor's preview. Block fields are plain text: they are
+ * escaped ({@link escapeBlockData}) right before a block renderer builds its HTML, which is what
+ * keeps user input and customer data out of the markup (the backend escapes the same fields for
+ * the PDF). The template's CSS is confined and kept inside its style element by `scopeCss.js`.
  */
-export function sanitizeHtml(dirtyHtml: unknown): string {
-  if (!dirtyHtml || typeof dirtyHtml !== 'string') {
-    return ''
-  }
-  return DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS: [
-      'p', 'br', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'strong', 'b', 'em', 'i', 'u', 'strike', 'del', 'ins',
-      'table', 'thead', 'tbody', 'tr', 'th', 'td',
-      'ul', 'ol', 'li',
-      'a', 'img',
-      'style'
-    ],
-    ALLOWED_ATTR: [
-      'class', 'id', 'style',
-      'href', 'target', 'rel',
-      'src', 'alt', 'width', 'height',
-      'border', 'cellpadding', 'cellspacing', 'colspan', 'rowspan'
-    ],
-    ALLOW_DATA_ATTR: false
-  })
-}
 
 /**
  * Escapes the HTML special characters of a plain-text value.

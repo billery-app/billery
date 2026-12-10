@@ -130,7 +130,6 @@ export function buildPreviewContext({ owner = null, liveData = null, documentTyp
   documentTypeId?: number
 } = {}): PreviewContext {
   const sample: Record<string, unknown> = { ...SAMPLE_DATA }
-  delete sample.positionen
   const live = liveData && liveData.variables ? liveData.variables : {}
   // Live variables set to '' mean "this document has no value": keep them empty.
   const variables = formatVariables({ ...sample, ...ownerVariables(owner), ...live })

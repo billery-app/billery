@@ -23,13 +23,3 @@ export function debounce<F extends (...args: any[]) => void>(
     timeoutId = setTimeout(() => fn.apply(this, args), delay)
   }
 }
-
-/**
- * A deep copy of JSON data (no dates, functions or cycles).
- *
- * @param obj the value to copy
- * @returns the copy
- */
-export function deepClone<T>(obj: T): T {
-  return JSON.parse(JSON.stringify(obj)) as T
-}

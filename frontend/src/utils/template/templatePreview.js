@@ -41,39 +41,5 @@ export const SAMPLE_DATA = {
   mahnbetrag: '1.197,50 €',
   bezug_rechnungsnummer: 'RE-2025-001',
   bezug_rechnungsdatum: '15.01.2025',
-  bezug_faelligkeitsdatum: '15.02.2025',
-  
-  positionen: `
-    <table class="items-table" border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse: collapse;">
-      <tr style="background: #f0f0f0;">
-        <th>Pos.</th>
-        <th>Beschreibung</th>
-        <th>Menge</th>
-        <th>Einheit</th>
-        <th>Einzelpreis</th>
-        <th>Gesamtpreis</th>
-      </tr>
-      <tr>
-        <td>1</td>
-        <td>Beratung und Planung</td>
-        <td>5</td>
-        <td>Std.</td>
-        <td>100,00 €</td>
-        <td>500,00 €</td>
-      </tr>
-      <tr>
-        <td>2</td>
-        <td>Materialkosten</td>
-        <td>1</td>
-        <td>Pauschal</td>
-        <td>500,00 €</td>
-        <td>500,00 €</td>
-      </tr>
-      <tr style="background: #f8f8f8; font-weight: bold;">
-        <td colspan="4" style="text-align: right;">Gesamt:</td>
-        <td>1.000,00 €</td>
-        <td>1.190,00 €</td>
-      </tr>
-    </table>
-  `
+  bezug_faelligkeitsdatum: '15.02.2025'
 }

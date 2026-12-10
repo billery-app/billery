@@ -25,10 +25,6 @@ export function isCreditNote(typeId: number | null | undefined): boolean {
   return typeId === CREDIT_NOTE
 }
 
-export function isDunning(typeId: number | null | undefined): boolean {
-  return typeId === DUNNING
-}
-
 /**
  * Invoice types and credit notes are bookkeeping records: once issued they can
  * no longer be edited or deleted (GoBD), only cancelled by a credit note.

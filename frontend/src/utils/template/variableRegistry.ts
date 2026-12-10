@@ -1,60 +1,10 @@
 import { t } from '../../i18n/index.js'
 
 /**
- * The template variables (`{{firma}}`, …): their German ids, the sample values of the editor
- * preview, the labels and picker groups in the interface language (TypeScript since #39, step 3).
+ * The template variables (`{{firma}}`, …): their German ids, types and categories, the labels and
+ * picker groups in the interface language (TypeScript since #39, step 3). The sample values of the
+ * editor preview are `SAMPLE_DATA` (`templatePreview.js`).
  */
-
-/** Sample values of the preview (German: documents stay German). */
-export const DEFAULT_VARIABLES: Readonly<Record<string, string | number | unknown[]>> = {
-  firma: 'Musterfirma GmbH',
-  adresse: 'Musterstraße 1\n12345 Musterstadt',
-  telefon: '+49 123 456789',
-  email: 'info@musterfirma.de',
-  website: 'www.musterfirma.de',
-  ust_id: 'DE123456789',
-  
-  kunde: 'Anna Müller',
-  kunde_strasse: 'Beispielweg 5',
-  kunde_plz_ort: '54321 Beispielstadt',
-  kunde_email: 'anna@example.de',
-  kunde_telefon: '+49 987 654321',
-  
-  rechnungsnummer: 'RE-2025-001',
-  rechnungsdatum: '15.01.2025',
-  faelligkeitsdatum: '15.02.2025',
-  leistungsdatum: '10.01.2025',
-  leistungszeitraum: '10.01.2025 – 12.01.2025',
-  
-  positionen: [],
-  
-  netto: 1000,
-  steuersatz: 19,
-  steuer: 190,
-  betrag: 1190,
-  rabatt: 0,
- waehrung: 'EUR',
-  
-  Zahlungsart: 'Banküberweisung',
-  bank_name: 'Commerzbank',
-  iban: 'DE89 3704 0044 0532 0130 00',
-  bic: 'COBADEFFXXX',
-  verwendungszweck: 'RE-2025-001',
-  
-  notizen: 'Hier können zusätzliche Hinweise oder Notizen stehen.',
-  kleinunternehmer_hinweis: 'Hinweis: Als Kleinunternehmer im Sinne von § 19 Abs. 1 UStG wird Umsatzsteuer nicht berechnet.',
-  footer_notiz: 'Vielen Dank für Ihr Vertrauen!',
-
-  // payment reminders and dunning letters (#70)
-  mahnstufe: '1. Mahnung',
-  offener_betrag: '1.190,00 €',
-  mahngebuehr: '5,00 €',
-  bisherige_mahngebuehren: '2,50 €',
-  mahnbetrag: '1.197,50 €',
-  bezug_rechnungsnummer: 'RE-2025-001',
-  bezug_rechnungsdatum: '15.01.2025',
-  bezug_faelligkeitsdatum: '15.02.2025',
-}
 
 export const VARIABLE_TYPES = {
   STRING: 'string',
@@ -137,15 +87,6 @@ export const VARIABLE_REGISTRY: readonly VariableDefinition[] = [
 export function getVariableLabel(name: string): string {
   return VARIABLE_REGISTRY.some(v => v.name === name) ? t(`variables.labels.${name}`) : name
 }
-
-export function getVariablesByCategory(): Partial<Record<VariableCategory, VariableDefinition[]>> {
-  const categories: Partial<Record<VariableCategory, VariableDefinition[]>> = {}
-  for (const variable of VARIABLE_REGISTRY) {
-    (categories[variable.category] ??= []).push(variable)
-  }
-  return categories
-}
-
 
 /**
  * Variables with an unambiguous chip label (`variables.chips.<name>`): the picker and the chips in

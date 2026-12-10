@@ -30,15 +30,6 @@ export function parseVariableText(text) {
 }
 
 /**
- * Joins segments back into the stored form.
- * @param {({type: 'text', value: string}|{type: 'var', name: string})[]} segments
- * @returns {string}
- */
-export function serializeVariableText(segments) {
-  return segments.map(s => (s.type === 'var' ? `{{${s.name}}}` : s.value)).join('')
-}
-
-/**
  * Names of all variables in a text.
  * @param {string} text
  * @returns {string[]}
