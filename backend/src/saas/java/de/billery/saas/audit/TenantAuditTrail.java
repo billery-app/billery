@@ -76,4 +76,9 @@ public class TenantAuditTrail implements AuditTrail {
   public void companyImported(String summary) {
     log.record(TenantAuditLog.COMPANY_IMPORTED, summary);
   }
+
+  @Override
+  public void datevExported(LocalDate from, LocalDate to, int documents) {
+    log.record(TenantAuditLog.DATEV_EXPORTED, from + " bis " + to + ", " + documents + " Belege");
+  }
 }

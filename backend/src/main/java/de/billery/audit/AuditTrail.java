@@ -77,4 +77,14 @@ public interface AuditTrail {
    * @param summary what was imported (rows per table)
    */
   void companyImported(String summary);
+
+  /**
+   * A DATEV Buchungsstapel (#73) is about to be sent. Called after the file was built and before
+   * the first byte goes out; a failure here must stop the export.
+   *
+   * @param from first document date
+   * @param to last document date
+   * @param documents how many documents it books
+   */
+  void datevExported(LocalDate from, LocalDate to, int documents);
 }

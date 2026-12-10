@@ -28,7 +28,7 @@ const routes = [
     path: '/settings',
     children: [
       { path: '', component: SettingsView },
-      ...['account', 'team', 'numbers', 'recurring', 'export', 'backup', 'mail', 'reminders', 'language', 'updates', 'legal', 'help'].map(area => ({
+      ...['account', 'team', 'numbers', 'recurring', 'export', 'datev', 'backup', 'mail', 'reminders', 'language', 'updates', 'legal', 'help'].map(area => ({
         path: area,
         component: SettingsAreaView,
         meta: { area },

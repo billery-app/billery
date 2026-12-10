@@ -13,6 +13,7 @@
 import { findArea } from '../utils/settingsAreas.js'
 import AccountSettings from '../components/settings/AccountSettings.vue'
 import BackupSettings from '../components/settings/BackupSettings.vue'
+import DatevSettings from '../components/settings/DatevSettings.vue'
 import ExportSettings from '../components/settings/ExportSettings.vue'
 import HelpSettings from '../components/settings/HelpSettings.vue'
 import LanguageSettings from '../components/settings/LanguageSettings.vue'
@@ -31,6 +32,7 @@ const COMPONENTS = {
   numbers: NumberSchemeSettings,
   recurring: RecurringSettings,
   export: ExportSettings,
+  datev: DatevSettings,
   backup: BackupSettings,
   mail: MailSettings,
   reminders: DunningSettings,

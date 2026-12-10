@@ -136,6 +136,13 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Mahnungen', level: 1 })).toBeVisible()
   await expect(page.getByTestId('dunning-settings-2')).toBeVisible()
   await page.getByTestId('settings-back').click()
+  // the DATEV settings and export for the tax adviser (#73)
+  await page.getByTestId('settings-card-datev').click()
+  await expect(page).toHaveURL(/\/settings\/datev$/)
+  await expect(page.getByRole('heading', { name: 'Steuerberater (DATEV)', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('datev-consultant')).toBeVisible()
+  await expect(page.getByTestId('datev-export-button')).toBeVisible()
+  await page.getByTestId('settings-back').click()
   // the number ranges (#82): every type with its prefix and the next number
   await page.getByTestId('settings-card-numbers').click()
   await expect(page).toHaveURL(/\/settings\/numbers$/)

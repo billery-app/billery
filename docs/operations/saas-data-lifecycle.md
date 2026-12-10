@@ -93,6 +93,13 @@ Every member of a tenant, whatever the role, can export in the application:
   description `index.xml` (GDPdU) and, when chosen, the PDF and the XRechnung of every document.
   The ZIP is streamed while it is produced. One export holds at most 10 000 documents, 5 000 when
   the files are included, and 1 GiB; larger archives are exported year by year. Limits: [`../reference/env-vars.md`](../reference/env-vars.md).
+- **DATEV export** (`GET /api/export/datev`, #73, a period within one fiscal year): a DATEV
+  Buchungsstapel (CSV) for the tax adviser, one booking per document and VAT rate with the
+  document number, date, gross amount, the customer's id as receivables account and the
+  customer's name as booking text (no addresses, lines or payments). The consultant and client
+  number and the accounts are stored as `datev.*` keys of `user_settings` (company data, part of
+  the company export, deleted with the tenant). Recorded in the administration log as
+  `DATEV_EXPORTED` before the file is sent ([`../reference/datev-export.md`](../reference/datev-export.md)).
 - Each document as **PDF** and each invoice as **XRechnung**.
 - **Company export** (owner only, `GET /api/company/export`, #17 / #76): every table of the company
   as JSON Lines plus the uploaded files it refers to, in the documented format

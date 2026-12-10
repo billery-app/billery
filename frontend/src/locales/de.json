@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Daten & Export",
-        "description": "Datenexport für Betriebsprüfung und Steuerberatung"
+        "description": "Export für die Betriebsprüfung, Firmen-Export und Übernahme"
       },
       "backup": {
         "title": "Datensicherung",
@@ -94,9 +94,9 @@
         "title": "E-Rechnungen empfangen",
         "description": "Eingehende E-Rechnungen ansehen und ablegen"
       },
-      "taxAdvisor": {
-        "title": "Steuerberatung",
-        "description": "Daten für die Steuerberatung bereitstellen"
+      "datev": {
+        "title": "Steuerberater (DATEV)",
+        "description": "Buchungen für den Steuerberater im DATEV-Format"
       },
       "move": {
         "title": "Umzug",
@@ -621,7 +621,7 @@
     "acceptDpa": "Ich schließe den {dpa} (Fassung {version}) ab."
   },
   "gobd": {
-    "description": "Alle ausgestellten Rechnungen und Stornorechnungen eines Zeitraums mit Positionen, Zahlungen und Änderungsprotokoll als ZIP – für die Betriebsprüfung (§ 147 Abs. 6 AO) oder die Steuerberatung. Enthält CSV-Dateien mit Beschreibung (index.xml).",
+    "description": "Alle ausgestellten Rechnungen und Stornorechnungen eines Zeitraums mit Positionen, Zahlungen und Änderungsprotokoll als ZIP – der Export für die Betriebsprüfung (Datenträgerüberlassung, § 147 Abs. 6 AO). Enthält CSV-Dateien mit Beschreibung (index.xml).",
     "from": "Von",
     "to": "Bis",
     "withFiles": "PDFs und E-Rechnungen beilegen",
@@ -633,6 +633,34 @@
     "exportToFolder": "In Ordner exportieren …",
     "chooseFolder": "Ordner für den Datenexport wählen",
     "saved": "Gespeichert: {path}"
+  },
+  "datev": {
+    "settings": {
+      "title": "Angaben für DATEV",
+      "hint": "Diese Angaben bekommst du von deinem Steuerberater. Ohne Berater- und Mandantennummer ist kein Export möglich.",
+      "consultantNumber": "Beraternummer",
+      "clientNumber": "Mandantennummer",
+      "fiscalYearStart": "Wirtschaftsjahr beginnt im",
+      "accountLength": "Sachkontenlänge",
+      "chart": "Kontenrahmen",
+      "revenueAccounts": "Erlöskonten",
+      "accounts": {
+        "revenueStandard19": "Erlöse 19 % USt",
+        "revenueStandard7": "Erlöse 7 % USt",
+        "revenueReverseCharge": "Erlöse § 13b UStG (Reverse Charge)",
+        "revenueTaxExempt": "Steuerfreie Erlöse",
+        "revenueSmallBusiness": "Erlöse Kleinunternehmer (§ 19 UStG)"
+      },
+      "managersOnly": "Nur Inhaber und Administratoren können diese Angaben ändern.",
+      "saved": "DATEV-Angaben gespeichert"
+    },
+    "export": {
+      "title": "DATEV-Export",
+      "description": "Die ausgestellten Rechnungen und Stornorechnungen eines Zeitraums (höchstens ein Wirtschaftsjahr) als DATEV-Buchungsstapel: pro Beleg und Steuersatz eine Buchung vom Debitorenkonto des Kunden (bei vierstelligen Sachkonten: Kundennummer + 10000) auf das Erlöskonto. Zahlungen sind noch nicht enthalten.",
+      "preview": "Vorschau: Bitte die erste Datei vom Steuerberater prüfen lassen, bevor sie regelmäßig genutzt wird.",
+      "download": "Buchungsstapel herunterladen",
+      "chooseFolder": "Ordner für den DATEV-Export wählen"
+    }
   },
   "team": {
     "members": "Mitglieder",
@@ -672,7 +700,8 @@
       "COMPANY_EXPORT_REQUESTED": "Firmen-Export angefordert",
       "COMPANY_EXPORT_REFUSED": "Firmen-Export abgelehnt",
       "COMPANY_EXPORTED": "Firmen-Export",
-      "COMPANY_IMPORTED": "Firmen-Export übernommen"
+      "COMPANY_IMPORTED": "Firmen-Export übernommen",
+      "DATEV_EXPORTED": "DATEV-Export für den Steuerberater"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1625,6 +1654,19 @@
     },
     "database": {
       "failed": "Datenbankfehler: Die Änderung wurde nicht gespeichert."
+    },
+    "datev": {
+      "settingsMissing": "Bitte zuerst Beraternummer und Mandantennummer unter Einstellungen → Steuerberater (DATEV) eintragen.",
+      "consultantNumber": "Die Beraternummer liegt zwischen 1001 und 9999999.",
+      "clientNumber": "Die Mandantennummer liegt zwischen 1 und 99999.",
+      "accountLength": "Die Sachkontenlänge liegt zwischen 4 und 8.",
+      "fiscalYear": "Das Wirtschaftsjahr beginnt am Ersten eines Monats (Monat 1 bis 12).",
+      "chart": "Der Kontenrahmen ist SKR03 oder SKR04.",
+      "account": "Das Erlöskonto „{account}“ hat nicht höchstens {length} Ziffern (Sachkontenlänge).",
+      "period": "Ein DATEV-Export umfasst höchstens ein Wirtschaftsjahr, hier {start} bis {end}.",
+      "documentNumber": "Die Belegnummer „{number}“ nimmt DATEV nicht an: erlaubt sind höchstens 36 Buchstaben, Ziffern und _ $ & % * + - / (keine Leerzeichen, Umlaute, Punkte).",
+      "customerNumber": "Kunde {customer} hat eine zu hohe Nummer für ein Debitorenkonto mit {digits} Stellen.",
+      "taxRate": "Für den Steuersatz {rate} % in Beleg {number} gibt es kein Erlöskonto."
     },
     "demo": {
       "mailDisabled": "Der Mailversand ist in der Demo abgeschaltet."

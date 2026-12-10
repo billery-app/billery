@@ -262,6 +262,13 @@ class SaasIsolationTest extends SaasApiTestBase {
   private Fixture fixture(String token, int tenant) throws Exception {
     String tag = "T" + COUNTER.incrementAndGet() + "X" + Long.toString(System.nanoTime(), 36);
     int owner = ensureOwner(token, tenant, tag);
+    // the DATEV export needs a consultant and client number (#73)
+    call(
+        "PUT",
+        "/api/settings/datev",
+        token,
+        tenant,
+        "{\"consultantNumber\":29098,\"clientNumber\":55003}");
     int customer = customer(token, tenant, tag, "");
     int article = article(token, tenant, tag, "");
     int draft = invoice(token, tenant, tag, customer, article, false);
@@ -687,6 +694,10 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/export/gobd",
         Attack.get(
             Kind.LIST, f -> "/api/export/gobd?from=2026-01-01&to=2026-12-31&documents=false"));
+    a.put(
+        "GET /api/export/datev",
+        Attack.get(Kind.LIST, f -> "/api/export/datev?from=2026-01-01&to=2026-12-31"));
+    a.put("GET /api/settings/datev", Attack.get(Kind.LIST, f -> "/api/settings/datev"));
     a.put("GET /api/company/export", Attack.get(Kind.LIST, f -> "/api/company/export"));
     a.put(
         "POST /api/company/export",
@@ -730,6 +741,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           "PUT /api/mail/templates",
           "PUT /api/settings/number-schemes",
           "PUT /api/settings/dunning",
+          "PUT /api/settings/datev",
           "POST /api/recurring-plans/seen");
 
   /** Endpoints with no tenant data at all. */
@@ -1017,6 +1029,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"PUT", "/api/mail/templates", "{}"},
       {"PUT", "/api/settings/number-schemes", "[]"},
       {"PUT", "/api/settings/dunning", "[]"},
+      {"PUT", "/api/settings/datev", "{}"},
       {"POST", "/api/upload", null}
     };
     for (String[] request : requests) {

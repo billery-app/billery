@@ -7,7 +7,7 @@ import en from './en.json'
 
 /**
  * The backend's message codes (#15) and the SPA's message files must agree: every code of
- * `ErrorCode.java` / `DunningErrorCode.java` / `NumberingErrorCode.java` / `RecurringErrorCode.java` / `SaasErrorCode.java` is in both files under `errors.<code>`, the German text
+ * `ErrorCode.java` / `DunningErrorCode.java` / `NumberingErrorCode.java` / `RecurringErrorCode.java` / `DatevErrorCode.java` / `SaasErrorCode.java` is in both files under `errors.<code>`, the German text
  * is the Java template word for word (it is the fallback the backend sends), the English text has
  * the same placeholders, and the files hold no code the backend no longer has.
  */
@@ -16,6 +16,7 @@ const ENUMS = [
   '../../../backend/src/main/java/de/billery/api/error/DunningErrorCode.java',
   '../../../backend/src/main/java/de/billery/numbering/NumberingErrorCode.java',
   '../../../backend/src/main/java/de/billery/recurring/RecurringErrorCode.java',
+  '../../../backend/src/main/java/de/billery/datev/DatevErrorCode.java',
   '../../../backend/src/saas/java/de/billery/saas/api/SaasErrorCode.java'
 ]
 

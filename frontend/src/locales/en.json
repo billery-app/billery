@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Data & export",
-        "description": "Data export for tax audits and your tax adviser"
+        "description": "Export for tax audits, company export and import"
       },
       "backup": {
         "title": "Backup",
@@ -94,9 +94,9 @@
         "title": "Receive e-invoices",
         "description": "View and file incoming e-invoices"
       },
-      "taxAdvisor": {
-        "title": "Tax adviser",
-        "description": "Provide data for your tax adviser"
+      "datev": {
+        "title": "Tax adviser (DATEV)",
+        "description": "Bookings for your tax adviser in DATEV format"
       },
       "move": {
         "title": "Move",
@@ -621,7 +621,7 @@
     "acceptDpa": "I enter into the {dpa} (version {version})."
   },
   "gobd": {
-    "description": "All issued invoices and cancellation invoices of a period with their lines, payments and change log as a ZIP – for a German tax audit (§ 147 Abs. 6 AO) or your tax adviser. Contains CSV files with their description (index.xml).",
+    "description": "All issued invoices and credit notes of a period with their lines, payments and change log as a ZIP: the export for a tax audit (data access, § 147 (6) AO). Contains CSV files with a description (index.xml).",
     "from": "From",
     "to": "To",
     "withFiles": "Include PDFs and e-invoices",
@@ -633,6 +633,34 @@
     "exportToFolder": "Export to a folder …",
     "chooseFolder": "Choose a folder for the data export",
     "saved": "Saved: {path}"
+  },
+  "datev": {
+    "settings": {
+      "title": "DATEV details",
+      "hint": "Your tax adviser gives you these details. Without a consultant and client number there is no export.",
+      "consultantNumber": "Consultant number",
+      "clientNumber": "Client number",
+      "fiscalYearStart": "Fiscal year starts in",
+      "accountLength": "G/L account length",
+      "chart": "Chart of accounts",
+      "revenueAccounts": "Revenue accounts",
+      "accounts": {
+        "revenueStandard19": "Revenue 19 % VAT",
+        "revenueStandard7": "Revenue 7 % VAT",
+        "revenueReverseCharge": "Revenue § 13b UStG (reverse charge)",
+        "revenueTaxExempt": "VAT-exempt revenue",
+        "revenueSmallBusiness": "Revenue small business (§ 19 UStG)"
+      },
+      "managersOnly": "Only owners and administrators can change these details.",
+      "saved": "DATEV details saved"
+    },
+    "export": {
+      "title": "DATEV export",
+      "description": "The issued invoices and credit notes of a period (one fiscal year at most) as a DATEV Buchungsstapel: per document and VAT rate one booking from the customer's receivables account (with four-digit G/L accounts: customer number + 10000) to the revenue account. Payments are not included yet.",
+      "preview": "Preview: please have your tax adviser check the first file before you use it regularly.",
+      "download": "Download Buchungsstapel",
+      "chooseFolder": "Choose a folder for the DATEV export"
+    }
   },
   "team": {
     "members": "Members",
@@ -672,7 +700,8 @@
       "COMPANY_EXPORT_REQUESTED": "Company export requested",
       "COMPANY_EXPORT_REFUSED": "Company export refused",
       "COMPANY_EXPORTED": "Company export",
-      "COMPANY_IMPORTED": "Company export imported"
+      "COMPANY_IMPORTED": "Company export imported",
+      "DATEV_EXPORTED": "DATEV export for the tax adviser"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1625,6 +1654,19 @@
     },
     "database": {
       "failed": "Database error: the change was not saved."
+    },
+    "datev": {
+      "settingsMissing": "Please enter the consultant and client number under Settings → Tax adviser (DATEV) first.",
+      "consultantNumber": "The consultant number lies between 1001 and 9999999.",
+      "clientNumber": "The client number lies between 1 and 99999.",
+      "accountLength": "The G/L account length lies between 4 and 8.",
+      "fiscalYear": "The fiscal year starts on the first of a month (month 1 to 12).",
+      "chart": "The chart of accounts is SKR03 or SKR04.",
+      "account": "The revenue account “{account}” does not have at most {length} digits (G/L account length).",
+      "period": "A DATEV export covers one fiscal year at most, here {start} to {end}.",
+      "documentNumber": "DATEV does not accept the document number “{number}”: at most 36 letters, digits and _ $ & % * + - / are allowed (no spaces, umlauts, dots).",
+      "customerNumber": "Customer {customer} has too high a number for a receivables account with {digits} digits.",
+      "taxRate": "There is no revenue account for the VAT rate {rate} % in document {number}."
     },
     "demo": {
       "mailDisabled": "Sending mail is switched off in the demo."

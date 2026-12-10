@@ -1,4 +1,3 @@
-import type { AxiosRequestConfig } from 'axios'
 import { apiClient } from '../platform/baseService.js'
 import { desktopTokenOptions } from '../platform/desktopToken.js'
 
@@ -28,9 +27,7 @@ export default {
    * @returns the written file
    */
   async toFolder(directory: string, password = ''): Promise<string> {
-    // desktopTokenOptions is JavaScript and types its headers loosely
-    const options = desktopTokenOptions() as AxiosRequestConfig
-    const response = await apiClient.post('/desktop/export/company', { directory, password }, options)
+    const response = await apiClient.post('/desktop/export/company', { directory, password }, desktopTokenOptions())
     return response.data.path
   },
 

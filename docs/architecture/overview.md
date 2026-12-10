@@ -201,7 +201,7 @@ same underlying data.
 | `einvoice` | XRechnung / ZUGFeRD XML and the e-invoice service. |
 | `pdf` | HTML → PDF (Flying Saucer). |
 | `template` | Template exchange as DOCX / ODT and default blocks. |
-| `export`, `portability` | The GoBD export, and the company export and import. |
+| `export`, `portability`, `datev` | The export for the tax audit (GoBD export), the company export and import, and the DATEV export for the tax adviser ([`datev-export.md`](../reference/datev-export.md)). |
 | `mail` | SMTP, mail accounts and templates, sending documents. See [`document-pipeline.md`](./document-pipeline.md#mail-subsystem). |
 | `tax`, `statistics`, `storage`, `audit`, `tenant`, `desktop`, `config` | VAT, reporting, uploaded files, audit trail, the active tenant, the desktop app, configuration. |
 | `MainApp` | Entry point. Runs DB initialisation and migrations on startup. |

@@ -264,6 +264,11 @@ class GobdExportTest {
     }
 
     @Override
+    public void datevExported(LocalDate from, LocalDate to, int documents) {
+      // not part of this test
+    }
+
+    @Override
     public void gobdExportRequested(LocalDate from, LocalDate to, boolean withFiles) {
       if (failRequests) {
         throw new IllegalStateException("audit log unavailable");

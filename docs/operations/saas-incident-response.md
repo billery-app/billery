@@ -111,10 +111,11 @@ Some of it disappears by itself within hours.
 | Changes to documents | until the tenant is purged | `document_history` (query below); a dunning letter (#70) is an `invoice` row of type 7 with its own entries, and its creation and dispatch also stand on the dunned invoice (`DUNNING_CREATED`, `DUNNING_SENT`) |
 | Sign-ins | 90 days (`sign_in_log`) | who signed in to which company, when, from which IP (query below); the identity provider's sign-in log has failed attempts too: export it before its retention ends |
 | GoBD exports | until the tenant is purged | `tenant_audit`: `GOBD_EXPORT_REQUESTED` is written before any data goes out (no export without it), then `GOBD_EXPORT_REFUSED` or `GOBD_EXPORTED` (query below); a request without an outcome means the export was interrupted (process stopped) |
+| DATEV exports (#73) | until the tenant is purged | `tenant_audit`: `DATEV_EXPORTED` with period and document count, written after the file was built and before it is sent (a failure there stops the export) |
 | Requests (who called what, from where) | the kit's Caddy writes **no** access log | your proxy's access log if you switched one on; the hosting provider's network logs |
 | Access to backups, database, mail | at the providers | their audit logs |
 
-What cannot be reconstructed from the application: **who read what.** Sign-ins and GoBD exports
+What cannot be reconstructed from the application: **who read what.** Sign-ins, GoBD and DATEV exports
 are recorded, single reads (a document opened, a PDF downloaded, a list paged) are not: a member
 with access leaves no trace when reading. If that question matters for your service, switch on an access
 log at the proxy (it records IP addresses, so give it a retention period and add it to
@@ -145,10 +146,10 @@ SELECT s.occurred_at, s.tenant_id, u.email
   FROM sign_in_log s JOIN app_user u ON u.id = s.user_id
  WHERE s.source_ip = '<address>' ORDER BY s.id;
 
--- GoBD exports of one company: who took the bookkeeping out, and when
+-- GoBD and DATEV exports of one company: who took the bookkeeping out, and when
 SELECT a.occurred_at, a.details, u.email AS actor
   FROM tenant_audit a LEFT JOIN app_user u ON u.id = a.actor_id
- WHERE a.tenant_id = 42 AND a.action LIKE 'GOBD_EXPORT%' ORDER BY a.id;
+ WHERE a.tenant_id = 42 AND (a.action LIKE 'GOBD_EXPORT%' OR a.action = 'DATEV_EXPORTED') ORDER BY a.id;
 
 -- sign-in identities linked in a period (a new identity on an old account can be a takeover)
 SELECT i.created_at, i.issuer, i.subject, u.email, u.created_at AS user_since

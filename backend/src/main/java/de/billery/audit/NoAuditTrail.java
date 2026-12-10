@@ -44,4 +44,9 @@ public class NoAuditTrail implements AuditTrail {
   public void companyImported(String summary) {
     // one user: nothing to record
   }
+
+  @Override
+  public void datevExported(LocalDate from, LocalDate to, int documents) {
+    // one user: nothing to record
+  }
 }

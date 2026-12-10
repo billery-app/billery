@@ -315,7 +315,7 @@ before restoring the app's settings, so pinch zoom stays available.
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
 | `/settings` | `SettingsView` (cards only) |
-| `/settings/account`, `/settings/team`, `/settings/export`, `/settings/backup` | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
+| `/settings/account`, `/settings/team`, `/settings/export`, `/settings/datev`, `/settings/backup` | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
 
 The settings sub-pages are the only nested routes: `/settings` has no component of its own, so
 the navbar's "Einstellungen" stays highlighted on every sub-page, and each sub-page has the

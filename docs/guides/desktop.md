@@ -69,7 +69,8 @@ cargo check          # must pass after a change to src/lib.rs
   app. The SPA uses them only through
   `frontend/src/services/platform/desktopApp.ts` (`isDesktopApp`, `pickFolder`, `showInFolder`); in a
   browser they do nothing. Used by Einstellungen → Datensicherung (choose the backup folder,
-  show a backup) and Daten & Export: the GoBD export goes into a chosen folder
+  show a backup), Steuerberater (DATEV) (`POST /api/desktop/export/datev`,
+  `DesktopDatevExportController`, the same way) and Daten & Export: the GoBD export goes into a chosen folder
   (`POST /api/desktop/export/gobd`, `DesktopExportController`, with the window token; written as
   `.zip.part`, renamed when complete, never overwriting a file), because the app window has no
   download folder.
@@ -159,8 +160,8 @@ once `/api/health` answers with this launch's id. The backend pages may call exa
 functions (`capabilities/app-pages.json`: `dialog:allow-open`, `opener:allow-reveal-item-in-dir`,
 `opener:allow-open-url` scoped to `mailto:support@billery.de` and `https://github.com/billery-app/billery/*` (`openProjectPage`: docs, licence, release notes), plus the updater; via
 `window.__TAURI__`), used only through `frontend/src/services/platform/desktopApp.ts` (backup folder,
-"Im Ordner zeigen", the support mail and the project links of Einstellungen → Hilfe, GoBD export into a folder: `POST /api/desktop/export/gobd`,
-`DesktopExportController`, window token). Release builds have no console window on Windows
+"Im Ordner zeigen", the support mail and the project links of Einstellungen → Hilfe, GoBD and DATEV export into a folder: `POST /api/desktop/export/gobd` / `datev`,
+`DesktopExportController` / `DesktopDatevExportController`, window token). Release builds have no console window on Windows
 (`windows_subsystem`, Java started with `CREATE_NO_WINDOW`). Installers: `build-desktop.sh
 [bundle types]`; `.github/workflows/desktop-release.yml` builds them for a release tag (called by
 `release.yml`, which attaches them) or by hand, never on pull requests (macOS runner billed
