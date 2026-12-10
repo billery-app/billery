@@ -14,16 +14,16 @@
 </template>
 
 <script setup lang="ts">
+import type { Issue } from '../../utils/template/blockValidation.ts'
+
 /**
  * The problems of a template below the editor's page (out of `TemplateCanvas`, #84): errors block
  * saving, warnings are hints. Each is a button; one that belongs to a block selects it.
  */
 
-/** A problem of the template (`validateBlocks`). */
-export interface CanvasIssue {
+/** A problem of the template (`validateBlocks`) with its level. */
+export interface CanvasIssue extends Issue {
   level: 'error' | 'warning'
-  message: string
-  blockId?: string | null
 }
 
 defineProps<{

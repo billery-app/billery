@@ -22,10 +22,12 @@ components/             components, by area (#84)
   documents/            the document form and view and their parts (DocumentModal, DocumentViewModal,
                         DocumentHistory, DocumentPayments, DocumentLayoutSection, InvoiceItemRow, ConvertModal, SendMailModal,
                         QuickPayButton, OverdueInvoices, RecurringPlanModal)
-  editor/               the template editor (TemplateEditor), its page (TemplateCanvas with PreviewToolbar,
-                        CanvasBlock, IssuesBar), panels (DesignPanel, BlockOutline, BlockLibrary,
-                        BlockConfigPanel, VariableTextInput, VariablePicker) and dialogs (PdfPreviewDialog,
-                        UnsavedChangesDialog)
+  editor/               the template editor (TemplateEditor with EditorHeader, WorkspaceTabs, EditorSidebar),
+                        its page (TemplateCanvas with PreviewToolbar, CanvasBlock, IssuesBar), panels
+                        (DesignPanel, BlockOutline, BlockLibrary, BlockConfigPanel, VariableTextInput,
+                        VariablePicker), dialogs (PdfPreviewDialog, UnsavedChangesDialog) and its
+                        composables (useBlockEditing, useEditorShortcuts, useTemplatePreview,
+                        usePdfPreview, useSheetDrop)
   template/             template management pieces (TemplateStartModal, TemplateThumbnail)
   settings/             the areas of Einstellungen (*Settings.vue); help/ holds the help page's parts
   masterdata/           customers, articles and services, the company data (pickers and dialogs)

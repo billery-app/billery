@@ -4,7 +4,6 @@
   "components/documents/InvoiceItemRow.vue": 584,
   "components/editor/BlockConfigPanel.vue": 674,
   "components/editor/DesignPanel.vue": 387,
-  "components/editor/TemplateEditor.vue": 854,
   "components/settings/MailSettings.vue": 333,
   "components/shell/GuidedTourBar.vue": 586,
   "components/shell/SpotlightSearch.vue": 502,

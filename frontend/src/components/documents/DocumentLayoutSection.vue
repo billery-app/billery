@@ -75,6 +75,8 @@ import { askConfirm } from '../../composables/useConfirm.ts'
 import customerAPI from '../../services/api/customerService.js'
 import templateAPI from '../../services/api/templateService.js'
 import { buildPreviewVariables, buildLineItemsData } from '../../utils/template/invoiceVariables.ts'
+import type { LiveData } from '../../utils/template/previewData.ts'
+import type { PreviewTotals } from '../../utils/template/blockRegistry.ts'
 
 /**
  * The "Layout" section of the document form (out of `DocumentModal`, #84): which template the PDF
@@ -91,14 +93,6 @@ type Template = components['schemas']['InvoiceTemplateDto']
 type Invoice = components['schemas']['InvoiceDto']
 type Customer = components['schemas']['Customer']
 
-/** What the editor's preview shows instead of sample data. */
-interface LiveData {
-  variables: Record<string, string | number>
-  totals: Record<string, unknown>
-  items: ReturnType<typeof buildLineItemsData>
-  /** Lets the editor's "PDF-Vorschau" render this document on the server. */
-  invoiceId: number | null
-}
 
 const props = defineProps<{
   /** The document's type, whose templates are offered. */
@@ -208,7 +202,13 @@ async function livePreviewData(invoice: Invoice): Promise<LiveData> {
     }
   }
   const { variables, totals } = buildPreviewVariables({ invoice, customer })
-  return { variables, totals, items: buildLineItemsData(invoice.items), invoiceId: invoice.id ?? null }
+  // `totals` carries the `PreviewTotals` of `totalsFromInvoice`, merged in by buildPreviewVariables
+  return {
+    variables,
+    totals: totals as unknown as PreviewTotals,
+    items: buildLineItemsData(invoice.items),
+    invoiceId: invoice.id ?? undefined
+  }
 }
 
 function closeTemplateEditor(): void {
