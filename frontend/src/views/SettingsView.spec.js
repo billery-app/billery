@@ -61,7 +61,7 @@ describe('SettingsView', () => {
     expect(cardIds(wrapper)).toEqual([
       'owners',
       'templates', 'numbers', 'mail', 'reminders', 'recurring', 'documentLanguage', 'incoming',
-      'export', 'taxAdvisor', 'move',
+      'export', 'datev', 'move',
       'language', 'updates', 'help'
     ])
   })
@@ -97,7 +97,6 @@ describe('SettingsView', () => {
     expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
       'Dokumentsprache Demnächst verfügbar',
       'E-Rechnungen empfangen Demnächst verfügbar',
-      'Steuerberatung Demnächst verfügbar',
       'Umzug Demnächst verfügbar'
     ])
     upcoming.forEach(card => {

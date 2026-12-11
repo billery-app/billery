@@ -186,14 +186,14 @@ export const SETTINGS_GROUPS = [
         available: () => session.desktop
       },
       {
-        id: 'taxAdvisor',
-        upcoming: true,
+        id: 'datev',
+        to: '/settings/datev',
         icon: '🤝',
         get title() {
-          return t('settings.areas.taxAdvisor.title')
+          return t('settings.areas.datev.title')
         },
         get description() {
-          return t('settings.areas.taxAdvisor.description')
+          return t('settings.areas.datev.description')
         }
       },
       {

@@ -388,3 +388,19 @@ CREATE INDEX IF NOT EXISTS idx_payment_invoice ON payment(invoice_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_document_number ON invoice(document_number);
 -- One dunning per stage and invoice (#70).
 CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_dunning_stage ON invoice(dunned_invoice_id, dunning_stage);
+
+-- Share links for the tax adviser's DATEV export (#73; PostgreSQL: V9__datev_share_link.sql)
+CREATE TABLE IF NOT EXISTS datev_share_link (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    token_hash VARCHAR(64) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    period_from DATE,
+    period_to DATE,
+    pin_hash VARCHAR(200),
+    failed_pins INT DEFAULT 0 NOT NULL,
+    revoked_at TIMESTAMP,
+    last_used_at TIMESTAMP,
+    use_count INT DEFAULT 0 NOT NULL,
+    CONSTRAINT uq_datev_share_link_token UNIQUE (token_hash)
+);

@@ -48,7 +48,7 @@
       },
       "export": {
         "title": "Data & export",
-        "description": "Data export for tax audits and your tax adviser"
+        "description": "Export for tax audits, company export and import"
       },
       "backup": {
         "title": "Backup",
@@ -94,9 +94,9 @@
         "title": "Receive e-invoices",
         "description": "View and file incoming e-invoices"
       },
-      "taxAdvisor": {
-        "title": "Tax adviser",
-        "description": "Provide data for your tax adviser"
+      "datev": {
+        "title": "Tax adviser (DATEV)",
+        "description": "Bookings for your tax adviser in DATEV format"
       },
       "move": {
         "title": "Move",
@@ -622,7 +622,7 @@
     "acceptDpa": "I enter into the {dpa} (version {version})."
   },
   "gobd": {
-    "description": "All issued invoices and cancellation invoices of a period with their lines, payments and change log as a ZIP – for a German tax audit (§ 147 Abs. 6 AO) or your tax adviser. Contains CSV files with their description (index.xml).",
+    "description": "All issued invoices and credit notes of a period with their lines, payments and change log as a ZIP: the export for a tax audit (data access, § 147 (6) AO). Contains CSV files with a description (index.xml).",
     "from": "From",
     "to": "To",
     "withFiles": "Include PDFs and e-invoices",
@@ -634,6 +634,63 @@
     "exportToFolder": "Export to a folder …",
     "chooseFolder": "Choose a folder for the data export",
     "saved": "Saved: {path}"
+  },
+  "datev": {
+    "settings": {
+      "title": "DATEV details",
+      "hint": "Your tax adviser gives you these details. Without a consultant and client number there is no export. Alternatively, give your tax adviser a share link below: they then enter the details themselves.",
+      "consultantNumber": "Consultant number",
+      "clientNumber": "Client number",
+      "fiscalYearStart": "Fiscal year starts in",
+      "accountLength": "G/L account length",
+      "chart": "Chart of accounts",
+      "revenueAccounts": "Revenue accounts and bank account",
+      "accounts": {
+        "revenueStandard19": "Revenue 19 % VAT",
+        "revenueStandard7": "Revenue 7 % VAT",
+        "revenueReverseCharge": "Revenue § 13b UStG (reverse charge)",
+        "revenueTaxExempt": "VAT-exempt revenue",
+        "revenueSmallBusiness": "Revenue small business (§ 19 UStG)",
+        "bankAccount": "Bank account (incoming payments)"
+      },
+      "managersOnly": "Only owners and administrators can change these details.",
+      "saved": "DATEV details saved"
+    },
+    "export": {
+      "title": "DATEV export",
+      "description": "The issued invoices, credit notes and incoming payments of a period (one fiscal year at most) as a ZIP for DATEV: the Buchungsstapel (per document and VAT rate one booking from the customer's receivables account to the revenue account, payments from the bank account to the customer) and the customers' master data with name and address. Receivables account with four-digit G/L accounts: customer number + 10000.",
+      "preview": "Preview: please have your tax adviser check the first file before you use it regularly.",
+      "download": "Download ZIP",
+      "chooseFolder": "Choose a folder for the DATEV export"
+    },
+    "links": {
+      "title": "Share link for your tax adviser",
+      "hint": "Instead of an account, your tax adviser gets a link to download the DATEV export with their own consultant and client number. The link works only until it expires, only for the chosen period, and can be revoked at any time.",
+      "validDays": "Valid (days)",
+      "periodFrom": "Period from (optional)",
+      "periodTo": "Period to (optional)",
+      "withPin": "Also protect with a PIN",
+      "create": "Create link",
+      "shownOnce": "The link and the PIN are shown only now. Please copy them and pass them on to your tax adviser.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copying is not possible; please select it by hand.",
+      "pin": "PIN:",
+      "pinSeparately": "Pass on the PIN separately from the link, for example by phone. After 5 wrong entries the link is locked.",
+      "done": "Done",
+      "validUntil": "Valid until {date}",
+      "locked": "Locked",
+      "withPinShort": "with PIN",
+      "withoutPin": "without PIN",
+      "used": "downloaded {count}×, last on {date}",
+      "unused": "not used yet",
+      "anyPeriod": "any period",
+      "period": "{from} to {to}",
+      "revoke": "Revoke",
+      "confirmRevoke": "Really revoke this link? It stops working at once.",
+      "revoked": "Link revoked",
+      "none": "No active links."
+    }
   },
   "team": {
     "members": "Members",
@@ -673,7 +730,11 @@
       "COMPANY_EXPORT_REQUESTED": "Company export requested",
       "COMPANY_EXPORT_REFUSED": "Company export refused",
       "COMPANY_EXPORTED": "Company export",
-      "COMPANY_IMPORTED": "Company export imported"
+      "COMPANY_IMPORTED": "Company export imported",
+      "DATEV_EXPORTED": "DATEV export for the tax adviser",
+      "DATEV_LINK_CREATED": "DATEV share link created",
+      "DATEV_LINK_REVOKED": "DATEV share link revoked",
+      "DATEV_LINK_LOCKED": "DATEV share link locked (wrong PINs)"
     },
     "confirmLeave": "Really leave this company?",
     "confirmRemove": "Really remove {email}?",
@@ -1641,6 +1702,25 @@
     "database": {
       "failed": "Database error: the change was not saved."
     },
+    "datev": {
+      "account": "The account “{account}” does not have at most {length} digits (G/L account length).",
+      "accountLength": "The G/L account length lies between 4 and 8.",
+      "chart": "The chart of accounts is SKR03 or SKR04.",
+      "clientNumber": "The client number lies between 1 and 99999.",
+      "consultantNumber": "The consultant number lies between 1001 and 9999999.",
+      "customerNumber": "Customer {customer} has too high a number for a receivables account with {digits} digits.",
+      "documentNumber": "DATEV does not accept the document number “{number}”: at most 36 letters, digits and _ $ & % * + - / are allowed (no spaces, umlauts, dots).",
+      "fiscalYear": "The fiscal year starts on the first of a month (month 1 to 12).",
+      "linkDays": "A link is valid for 1 to {max} days.",
+      "linkInvalid": "This link is invalid, has expired or was revoked. Please ask the company for a new link.",
+      "linkLocked": "This link was locked after too many wrong PINs. Please ask the company for a new link.",
+      "linkNumbers": "Please enter the consultant and client number.",
+      "linkPeriod": "This link only releases the period {start} to {end}.",
+      "linkPin": "The PIN is wrong. After {left} more wrong tries the link is locked.",
+      "period": "A DATEV export covers one fiscal year at most, here {start} to {end}.",
+      "settingsMissing": "Please enter the consultant and client number under Settings → Tax adviser (DATEV) first.",
+      "taxRate": "There is no revenue account for the VAT rate {rate} % in document {number}."
+    },
     "demo": {
       "mailDisabled": "Sending mail is switched off in the demo."
     },
@@ -2044,5 +2124,18 @@
     "created": "Series set up: the first draft is created on {date}.",
     "banner": "{count} new invoice draft from a series | {count} new invoice drafts from series",
     "bannerShow": "Show drafts"
+  },
+  "datevLink": {
+    "title": "DATEV export for the tax adviser",
+    "loading": "Checking the link …",
+    "validUntil": "Link valid until {date}",
+    "period": "Period {from} to {to}",
+    "hint": "Enter your consultant and client number and download the export: a ZIP with the Buchungsstapel and the customers' master data in DATEV format.",
+    "pin": "PIN",
+    "accounts": "Adjust accounts (suggestions of the chart)",
+    "notStored": "Your entries are used for this download only and are not stored.",
+    "download": "Download DATEV export",
+    "pinFirst": "This link is protected by a PIN. Please enter the PIN you received separately from the link.",
+    "unlock": "Continue"
   }
 }

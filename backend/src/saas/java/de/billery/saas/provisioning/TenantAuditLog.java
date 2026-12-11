@@ -69,6 +69,18 @@ public class TenantAuditLog {
   /** A company export was sent (complete or broken off). */
   public static final String COMPANY_EXPORTED = "COMPANY_EXPORTED";
 
+  /** A DATEV Buchungsstapel (#73) was sent (period, documents); written before the first byte. */
+  public static final String DATEV_EXPORTED = "DATEV_EXPORTED";
+
+  /** A share link for the tax adviser's DATEV export was created (#73). */
+  public static final String DATEV_LINK_CREATED = "DATEV_LINK_CREATED";
+
+  /** A share link was revoked. */
+  public static final String DATEV_LINK_REVOKED = "DATEV_LINK_REVOKED";
+
+  /** A share link was locked after too many wrong PINs. */
+  public static final String DATEV_LINK_LOCKED = "DATEV_LINK_LOCKED";
+
   /** A company export was taken over into the company (#76). */
   public static final String COMPANY_IMPORTED = "COMPANY_IMPORTED";
 

@@ -87,6 +87,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/equipment/summary",
           "GET /api/equipment/{id}/usage",
           "GET /api/export/gobd",
+          "GET /api/export/datev",
           "GET /api/invoices/by-customer/{customerId}",
           "GET /api/invoices/next-number",
           "GET /api/invoices/page",
@@ -103,6 +104,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/mail/settings",
           "GET /api/settings/number-schemes",
           "GET /api/settings/dunning",
+          "GET /api/settings/datev",
           "GET /api/owners",
           "GET /api/owners/primary",
           "GET /api/search",
@@ -178,6 +180,10 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "PUT /api/mail/templates",
           "PUT /api/settings/number-schemes",
           "PUT /api/settings/dunning",
+          "PUT /api/settings/datev",
+          "GET /api/settings/datev/links",
+          "POST /api/settings/datev/links",
+          "DELETE /api/settings/datev/links/{id}",
           "DELETE /api/tenant/invitations/{id}",
           "DELETE /api/tenant/members/{userId}",
           "GET /api/tenant/audit",
@@ -206,7 +212,10 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/preferences",
           "PUT /api/preferences",
           "POST /api/invitations/{id}/accept",
-          "POST /api/tenants");
+          "POST /api/tenants",
+          // the tax adviser's share link (#73): the link's token authorises, not a role
+          "GET /api/datev-link",
+          "POST /api/datev-link/export");
 
   @Autowired RequestMappingHandlerMapping mappings;
 

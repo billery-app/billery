@@ -111,6 +111,7 @@ erDiagram
 |--------|-------|-------|
 | `Owner` | `owner` | Logical singleton. The issuing company; `logo_url` (#94) holds the company logo, which the SPA copies into the default templates only on request (templates keep their own copy). |
 | `Customer` | `customer` | A person or a company (`customer_type` `PERSON` / `COMPANY`, #119): a person needs `first_name` and `last_name`, a company `company_name`, with first and last name as its optional contact person (`chk_customer_type`). The name shown everywhere is `Customer.getDisplayName()` (SQL: `CustomerNames.displayNameSql`, SPA: `utils/customerName.ts`). PostgreSQL: `V8__customer_company.sql`; H2: both `scheme-h2.sql` and `DatabaseMigration.addCustomerCompany`. |
+| `DatevShareLink` (repository record) | `datev_share_link` | A share link for the tax adviser's DATEV export (#73): SHA-256 of the token, salted PIN hash, validity, period, wrong PINs, download count. Tenant data in SaaS (row-level security, `datev_link_tenant` finds a token's company); not part of the company export. PostgreSQL: `V9__datev_share_link.sql`; H2: both `scheme-h2.sql` and `DatabaseMigration.addDatevShareLinks`. |
 | `Article` | `article` | Product / rental item. `note` is an internal remark (stored, never printed). |
 | `Service` | `service` | Service entry, optionally linked to an article. |
 | `Invoice` | `invoice` | The document header. Holds versioning, type, status, totals. |

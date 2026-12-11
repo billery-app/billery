@@ -262,6 +262,13 @@ class SaasIsolationTest extends SaasApiTestBase {
   private Fixture fixture(String token, int tenant) throws Exception {
     String tag = "T" + COUNTER.incrementAndGet() + "X" + Long.toString(System.nanoTime(), 36);
     int owner = ensureOwner(token, tenant, tag);
+    // the DATEV export needs a consultant and client number (#73)
+    call(
+        "PUT",
+        "/api/settings/datev",
+        token,
+        tenant,
+        "{\"consultantNumber\":29098,\"clientNumber\":55003}");
     int customer = customer(token, tenant, tag, "");
     int article = article(token, tenant, tag, "");
     int draft = invoice(token, tenant, tag, customer, article, false);
@@ -687,6 +694,10 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/export/gobd",
         Attack.get(
             Kind.LIST, f -> "/api/export/gobd?from=2026-01-01&to=2026-12-31&documents=false"));
+    a.put(
+        "GET /api/export/datev",
+        Attack.get(Kind.LIST, f -> "/api/export/datev?from=2026-01-01&to=2026-12-31"));
+    a.put("GET /api/settings/datev", Attack.get(Kind.LIST, f -> "/api/settings/datev"));
     a.put("GET /api/company/export", Attack.get(Kind.LIST, f -> "/api/company/export"));
     a.put(
         "POST /api/company/export",
@@ -730,6 +741,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           "PUT /api/mail/templates",
           "PUT /api/settings/number-schemes",
           "PUT /api/settings/dunning",
+          "PUT /api/settings/datev",
           "POST /api/recurring-plans/seen");
 
   /** Endpoints with no tenant data at all. */
@@ -744,6 +756,19 @@ class SaasIsolationTest extends SaasApiTestBase {
           "PUT /api/preferences",
           "POST /api/tenants",
           "POST /api/invitations/{id}/accept");
+
+  /**
+   * The share links of the DATEV export (#73): managing them and using them with a token. Their
+   * isolation (a token exports only its own company, another company's links can neither be listed
+   * nor revoked) is tested in {@code SaasDatevLinkTest}.
+   */
+  private static final Set<String> TESTED_IN_DATEV_LINK_TEST =
+      Set.of(
+          "GET /api/settings/datev/links",
+          "POST /api/settings/datev/links",
+          "DELETE /api/settings/datev/links/{id}",
+          "GET /api/datev-link",
+          "POST /api/datev-link/export");
 
   // ---- the guard -------------------------------------------------------------------------------
 
@@ -768,6 +793,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     Set<String> declared = new TreeSet<>(attacks().keySet());
     declared.addAll(ACTS_ON_ACTIVE_TENANT);
     declared.addAll(TENANT_FREE);
+    declared.addAll(TESTED_IN_DATEV_LINK_TEST);
 
     Set<String> missing = new TreeSet<>(inApplication);
     missing.removeAll(declared);
@@ -1017,6 +1043,10 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"PUT", "/api/mail/templates", "{}"},
       {"PUT", "/api/settings/number-schemes", "[]"},
       {"PUT", "/api/settings/dunning", "[]"},
+      {"PUT", "/api/settings/datev", "{}"},
+      {"GET", "/api/settings/datev/links", null},
+      {"POST", "/api/settings/datev/links", "{}"},
+      {"DELETE", "/api/settings/datev/links/1", null},
       {"POST", "/api/upload", null}
     };
     for (String[] request : requests) {

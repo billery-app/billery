@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/datev": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put: operations["save_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services/{id}": {
         parameters: {
             query?: never;
@@ -123,7 +139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put: operations["update_2"];
         post?: never;
         delete?: never;
@@ -356,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/datev/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services": {
         parameters: {
             query?: never;
@@ -379,9 +411,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -427,9 +459,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -571,9 +603,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -637,7 +669,7 @@ export interface paths {
         };
         get: operations["getAll"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -708,7 +740,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/desktop/export/company": {
+    "/api/desktop/export/datev": {
         parameters: {
             query?: never;
             header?: never;
@@ -718,6 +750,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["exportToFolder_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/export/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportToFolder_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,6 +820,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datev-link/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/customers": {
         parameters: {
             query?: never;
@@ -811,7 +875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["export"];
+        get: operations["export_1"];
         put?: never;
         post: operations["exportEncrypted"];
         delete?: never;
@@ -1108,6 +1172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/datev": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/equipment/{id}/usage": {
         parameters: {
             query?: never;
@@ -1132,6 +1212,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datev-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["info"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1183,6 +1279,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/datev/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1244,6 +1356,23 @@ export interface components {
             /** Format: int32 */
             days?: number;
             text?: string;
+        };
+        DatevSettingsDto: {
+            /** Format: int32 */
+            consultantNumber?: number;
+            /** Format: int32 */
+            clientNumber?: number;
+            /** Format: int32 */
+            fiscalYearStartMonth?: number;
+            /** Format: int32 */
+            accountLength?: number;
+            chartOfAccounts?: string;
+            revenueStandard19?: string;
+            revenueStandard7?: string;
+            revenueReverseCharge?: string;
+            revenueTaxExempt?: string;
+            revenueSmallBusiness?: string;
+            bankAccount?: string;
         };
         ServiceDto: {
             /** Format: int32 */
@@ -1557,6 +1686,23 @@ export interface components {
             sourceTemplateId?: number;
             templateData?: components["schemas"]["InvoiceTemplateDto"];
         };
+        DatevShareLinkRequest: {
+            /** Format: int32 */
+            validDays?: number;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            withPin?: boolean;
+        };
+        DatevShareLinkCreated: {
+            /** Format: int32 */
+            id?: number;
+            token?: string;
+            pin?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         PaymentRequest: {
             /** Format: date */
             paymentDate?: string;
@@ -1652,6 +1798,14 @@ export interface components {
             password?: string;
             confirmLoss?: boolean;
         };
+        DatevLinkExportRequest: {
+            pin?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            settings?: components["schemas"]["DatevSettingsDto"];
+        };
         Report: {
             rows?: {
                 [key: string]: number;
@@ -1667,6 +1821,24 @@ export interface components {
             paymentDate?: string;
             /** Format: int32 */
             convertedToInvoiceId?: number;
+        };
+        DatevShareLinkDto: {
+            /** Format: int32 */
+            id?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            pinRequired?: boolean;
+            locked?: boolean;
+            /** Format: int32 */
+            useCount?: number;
+            /** Format: date-time */
+            lastUsedAt?: string;
         };
         SearchArticle: {
             /** Format: int32 */
@@ -1842,6 +2014,16 @@ export interface components {
             encrypted?: boolean;
             restorePending?: boolean;
             backups?: components["schemas"]["BackupFile"][];
+        };
+        DatevLinkInfo: {
+            companyName?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date */
+            periodFrom?: string;
+            /** Format: date */
+            periodTo?: string;
+            pinRequired?: boolean;
         };
         CustomerPageDto: {
             items?: components["schemas"]["Customer"][];
@@ -2119,6 +2301,50 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DatevSettingsDto"];
+                };
+            };
+        };
+    };
+    save_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatevSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DatevSettingsDto"];
+                };
+            };
+        };
+    };
     getService: {
         parameters: {
             query?: never;
@@ -2233,7 +2459,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2854,6 +3080,50 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DatevShareLinkDto"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatevShareLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DatevShareLinkCreated"];
+                };
+            };
+        };
+    };
     getAllServices: {
         parameters: {
             query?: never;
@@ -2898,7 +3168,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2918,7 +3188,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3004,7 +3274,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3024,7 +3294,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3277,7 +3547,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3299,7 +3569,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -3415,7 +3685,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3539,6 +3809,34 @@ export interface operations {
         };
     };
     exportToFolder_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Desktop-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FolderExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    exportToFolder_2: {
         parameters: {
             query?: never;
             header?: {
@@ -3700,6 +3998,32 @@ export interface operations {
             };
         };
     };
+    export: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Datev-Link": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatevLinkExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     createCustomer: {
         parameters: {
             query?: never;
@@ -3746,7 +4070,7 @@ export interface operations {
             };
         };
     };
-    export: {
+    export_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4218,6 +4542,29 @@ export interface operations {
             };
         };
     };
+    export_2: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     getUsage: {
         parameters: {
             query?: never;
@@ -4256,6 +4603,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EquipmentSummaryDto"][];
+                };
+            };
+        };
+    };
+    info: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Datev-Link": string;
+                "X-Datev-Link-Pin"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DatevLinkInfo"];
                 };
             };
         };
@@ -4326,6 +4696,26 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

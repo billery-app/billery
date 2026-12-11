@@ -8,7 +8,6 @@ import de.billery.data.Payment;
 import de.billery.document.DocumentPdfService;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentStrategyRegistry;
-import de.billery.document.DocumentType;
 import de.billery.einvoice.EInvoiceService;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
@@ -28,7 +27,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -175,7 +173,7 @@ public class GobdExportService {
     }
     ZipExportRun run = runs.start("GoBD export");
     try {
-      List<Invoice> documents = documentsIn(from, to);
+      List<Invoice> documents = BookkeepingRecords.issuedIn(invoiceRepository, from, to);
       checkDocumentCount(documents.size(), includeDocuments);
       return new PreparedExport(run, from, to, includeDocuments, documents);
     } catch (RuntimeException e) {
@@ -437,19 +435,6 @@ public class GobdExportService {
 
   private static List<Integer> ids(List<Invoice> documents) {
     return documents.stream().map(Invoice::getId).toList();
-  }
-
-  /**
-   * Issued invoices and credit notes whose document date lies in the period (the period itself is
-   * filtered in SQL, inclusive), by date and then number.
-   */
-  private List<Invoice> documentsIn(LocalDate from, LocalDate to) {
-    return invoiceRepository.findByInvoiceDateBetween(from, to).stream()
-        .filter(doc -> DocumentType.isBookkeepingRecord(doc.getDocumentTypeId()))
-        .filter(doc -> doc.getDocumentStatusId() != DocumentStatus.DRAFT)
-        .sorted(
-            Comparator.comparing(Invoice::getInvoiceDate).thenComparing(Invoice::getDocumentNumber))
-        .toList();
   }
 
   /**

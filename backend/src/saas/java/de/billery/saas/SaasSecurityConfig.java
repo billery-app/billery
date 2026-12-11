@@ -25,7 +25,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *
  * <p>Requests are stateless and carry no cookie, so there is no session to protect against CSRF.
  * Open: the health endpoint and the single-page app's static files (they must load before anyone
- * can sign in) and {@code /api/config} (the app reads its sign-in settings there). Everything else
+ * can sign in), {@code /api/config} (the app reads its sign-in settings there) and the tax
+ * adviser's share-link endpoints {@code /api/datev-link} (the token authorises). Everything else
  * under {@code /api} needs a token. {@code /uploads/<tenant>/<file>} is open because an {@code
  * <img>} tag cannot authenticate: the controller serves a file only for its signed URL. The API
  * documentation stays closed.
@@ -88,6 +89,10 @@ public class SaasSecurityConfig {
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers("/api/health", "/api/health/ready", "/api/config")
+                    .permitAll()
+                    // The tax adviser's share link (#73): the token in its header authorises,
+                    // only for the DATEV export of its company (DatevShareLinkService).
+                    .requestMatchers("/api/datev-link", "/api/datev-link/export")
                     .permitAll()
                     .requestMatchers("/api/**")
                     .authenticated()

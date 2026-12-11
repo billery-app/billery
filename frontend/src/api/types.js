@@ -56,6 +56,12 @@
 /** @typedef {Schemas['DunningDto']} DunningDto - A payment reminder or dunning letter of an invoice (#70) */
 /** @typedef {Schemas['DunningRequest']} DunningRequest - Body of `POST /api/invoices/{id}/dunnings` */
 /** @typedef {Schemas['DunningStageSettings']} DunningStageSettings - The defaults of one dunning stage */
+/** @typedef {Schemas['DatevSettingsDto']} DatevSettingsDto - Settings → Steuerberater (DATEV), #73 */
+/** @typedef {Schemas['DatevShareLinkDto']} DatevShareLinkDto - A share link for the tax adviser, without its secrets */
+/** @typedef {Schemas['DatevShareLinkRequest']} DatevShareLinkRequest - A new share link: validity, period, PIN */
+/** @typedef {Schemas['DatevShareLinkCreated']} DatevShareLinkCreated - A new share link with token and PIN, shown once */
+/** @typedef {Schemas['DatevLinkInfo']} DatevLinkInfo - What the tax adviser's page shows about a link */
+/** @typedef {Schemas['DatevLinkExportRequest']} DatevLinkExportRequest - The tax adviser's export through a link */
 /** @typedef {Schemas['DunningSummary']} DunningSummary - An invoice's highest dunning stage and latest deadline */
 
 export {}

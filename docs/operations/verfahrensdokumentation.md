@@ -92,7 +92,7 @@ Zahlungserinnerungen und Mahnungen entstehen nur auf Klick aus einer
 Beträge, Anschriften, PDF) und können danach nicht geändert oder gelöscht
 werden. Erstellen und Versand stehen im Protokoll der Mahnung und der
 gemahnten Rechnung. Eine Mahnung ist kein Buchungsbeleg: Die Mahngebühr
-ändert die Rechnung nicht, und im GoBD-Export erscheint die Mahnung nicht als
+ändert die Rechnung nicht, und im Export für die Betriebsprüfung und im DATEV-Export erscheint die Mahnung nicht als
 eigener Beleg, wohl aber im Protokoll der Rechnung. Beim
 Versand per E-Mail sind das Empfänger, Betreff, das verwendete Mailkonto und die
 Namen der Anhänge; der Text der E-Mail wird nicht gespeichert. Der Anhang ist
@@ -148,8 +148,9 @@ enthält das PDF kein XML; das Programm nennt die fehlenden Angaben.
 
 ### 6. Datenzugriff (§ 147 Abs. 6 AO)
 
-Unter *Einstellungen → Daten & Export* wird für einen frei wählbaren
-Zeitraum ein ZIP-Archiv erzeugt mit:
+Der **Export für die Betriebsprüfung** (Datenträgerüberlassung) unter
+*Einstellungen → Daten & Export* erzeugt für einen frei wählbaren Zeitraum ein
+ZIP-Archiv mit:
 
 - `belege.csv`, `positionen.csv`, `zahlungen.csv`, `historie.csv`, `kunden.csv`
   (Semikolon-getrennt, UTF-8, Dezimalkomma, Datum `TT.MM.JJJJ`),
@@ -180,6 +181,41 @@ und das Programm speichert sie nicht; der Export ist dann zu wiederholen. In dem
 Exporte aufzuteilen oder ohne PDF und XRechnung zu exportieren. Der Betreiber kann
 die Grenzen anpassen (Variablen `EXPORT_*`, siehe
 [`../reference/env-vars.md`](../reference/env-vars.md#gobd-export-limits)).
+
+### 6a. Übergabe an die Steuerberatung (DATEV)
+
+Unter *Einstellungen → Steuerberater (DATEV)* werden Berater- und Mandantennummer,
+Beginn des Wirtschaftsjahres, Sachkontenlänge, Kontenrahmen (SKR03 oder SKR04), die
+Erlöskonten je Steuerfall und das Bankkonto für Zahlungseingänge hinterlegt. Der
+DATEV-Export erzeugt für einen Zeitraum innerhalb eines Wirtschaftsjahres ein ZIP mit
+zwei Dateien im DATEV-Format:
+
+- **Buchungsstapel** (`EXTF_Buchungsstapel_<von>_<bis>.csv`, Formatversion 13): je
+  ausgestellter Rechnung oder Stornorechnung und Steuersatz eine Buchung des
+  Bruttobetrags vom Debitorenkonto des Kunden (Kundennummer + 10^Sachkontenlänge, bei
+  vier Stellen also 10000 + Kundennummer) auf das Erlöskonto; die Umsatzsteuer
+  ermittelt DATEV über die Automatikkonten. Stornorechnungen werden als Generalumkehr
+  gebucht. Zahlungseingänge werden vom Bankkonto auf das Debitorenkonto gebucht, mit
+  der Rechnungsnummer als Belegnummer, sodass DATEV den offenen Posten ausgleicht. Die
+  Buchungen sind nicht festgeschrieben, damit die Steuerberatung sie prüfen und ändern
+  kann.
+- **Debitoren-Stammdaten** (`EXTF_Debitoren_Kreditoren_<von>_<bis>.csv`): Name bzw.
+  Firmenname, Ansprechpartner, Anschrift und USt-IdNr. oder Steuernummer der gebuchten
+  Kunden, nach dem heutigen Stand.
+
+Statt den Export selbst weiterzugeben, kann das Unternehmen der Steuerberatung einen
+**Freigabe-Link** geben (nicht in der Desktop-App). Er gilt standardmäßig 14 Tage,
+höchstens 90, auf Wunsch nur für einen Zeitraum und nur mit einer PIN, die getrennt
+weitergegeben wird; bei einem Link mit PIN zeigt die Seite vor der richtigen PIN nichts
+an, und nach fünf falschen PINs ist er gesperrt. Über den Link lädt die
+Steuerberatung denselben Export mit ihrer eigenen Berater- und Mandantennummer herunter;
+diese Angaben werden nicht gespeichert. Link und PIN werden nur beim Erstellen
+angezeigt; das Unternehmen sieht, ob und wann der Link genutzt wurde, und kann ihn
+jederzeit widerrufen.
+
+Der Export ersetzt nicht den Export für die Betriebsprüfung: Er enthält keine
+Positionen, Belegdateien oder Protokolle. Die erste Datei sollte die Steuerberatung vor
+dem regelmäßigen Einsatz prüfen; die Zuordnung der Konten ist mit ihr abzustimmen.
 
 ### 7. Speicherung
 
@@ -249,7 +285,7 @@ vorgegeben werden. Bitte als Anhang zu dieser Dokumentation führen:
 - Zugriffsschutz: Wer hat Zugang zum Rechner bzw. Server und zur Datenbank.
   Direkte Änderungen an der Datenbank außerhalb des Programms sind nicht zulässig.
 - Aufbewahrung: Rechnungen 8 Jahre (§ 147 Abs. 3 AO), Aufbewahrungsort der
-  regelmäßigen GoBD-Exporte.
+  regelmäßigen Exporte für die Betriebsprüfung.
 - Versand: Auf welchem Weg Rechnungen und E-Rechnungen an Kunden gehen (per
   E-Mail aus Billery über das eigene Mailkonto, Einstellungen →
   Mail-Einstellungen, oder auf anderem Weg) und wo gesendete E-Rechnungen
