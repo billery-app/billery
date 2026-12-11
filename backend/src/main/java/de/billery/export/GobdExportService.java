@@ -1,7 +1,6 @@
 package de.billery.export;
 
 import de.billery.api.error.ErrorCode;
-import de.billery.data.Customer;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
@@ -406,43 +405,8 @@ public class GobdExportService {
     table(
         zip,
         "kunden.csv",
-        new String[] {
-          "Kunden_ID",
-          "Vorname",
-          "Nachname",
-          "Strasse",
-          "Hausnummer",
-          "PLZ",
-          "Ort",
-          "E_Mail",
-          "Steuernummer_USt_IdNr",
-          "Kaeuferreferenz"
-        },
-        out -> {
-          List<Integer> all = new ArrayList<>(customerIds);
-          for (int i = 0; i < all.size(); i += CHUNK) {
-            List<Integer> chunk = all.subList(i, Math.min(all.size(), i + CHUNK));
-            Map<Integer, Customer> byId = new HashMap<>();
-            customerRepository.findByIds(chunk).forEach(c -> byId.put(c.getId(), c));
-            for (Integer id : chunk) {
-              Customer c = byId.get(id);
-              if (c != null) {
-                GobdCsv.row(
-                    out,
-                    String.valueOf(c.getId()),
-                    c.getFirstName(),
-                    c.getLastName(),
-                    c.getStreet(),
-                    c.getHouseNumber() > 0 ? String.valueOf(c.getHouseNumber()) : "",
-                    c.getPostalCode(),
-                    c.getCity(),
-                    c.getEmail(),
-                    c.getTaxId(),
-                    c.getBuyerReference());
-              }
-            }
-          }
-        });
+        GobdCustomerTable.HEADER,
+        out -> GobdCustomerTable.write(out, customerRepository, customerIds));
   }
 
   /** Writes the rows of one CSV table. */

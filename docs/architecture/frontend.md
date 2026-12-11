@@ -52,7 +52,7 @@ where JSDoc annotations are the types. **TypeScript already:** the core modules 
 on: `utils/template/blockRegistry.ts` (with the types `Block`, `BlockType`, `FieldDefinition`,
 `RenderContext`), `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`,
 `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `itemSuggestions.ts`,
-`guidedTour.ts`, the small helpers `utils/addressFields.ts`, `dom.ts`, `fileValidation.ts`,
+`guidedTour.ts`, the small helpers `utils/addressFields.ts`, `customerName.ts` (the display name of a customer, person or company, #119), `dom.ts`, `fileValidation.ts`,
 `helpers.ts`, `roles.ts`, `route.ts`, `sanitize.ts`, the composables `useHistory.ts` and
 `useUnsavedChangesGuard.ts`, and `data/documentTypes.ts`. New modules are written in TypeScript; a JavaScript file is converted when
 it is changed anyway, the large Options API components last. Imports name the file with its
@@ -819,7 +819,9 @@ the screen, and check a removed rule did not leave part of a grouped selector be
 
 **Writing a view or dialog:** use roles (`var(--color-…)`) instead of literals, the shared classes instead
 of your own `.btn-*` / table / badge copies, and put `btn` next to the variant class
-(`class="btn btn-primary"`). A scoped rule in the component wins over the global class, so only add
+(`class="btn btn-primary"`). Two to four exclusive choices are a `.segmented` group
+(`role="radiogroup"`, buttons with `role="radio"` and `aria-checked`), e.g. "Person | Firma" in the
+customer form (#119) and the text size in the design panel. A scoped rule in the component wins over the global class, so only add
 what is specific to the view (layout). A full-screen modal on phones sets `padding: 0` on its backdrop.
 
 ## Conventions (frontend-specific)

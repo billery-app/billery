@@ -42,9 +42,7 @@ public class RecurringPlanRepository extends BaseRepository {
       (rs, rowNum) -> {
         RecurringPlan plan = PLAN.mapRow(rs, rowNum);
         LocalDate date = rs.getObject("invoice_date", LocalDate.class);
-        String name =
-            (nullToEmpty(rs.getString("first_name")) + " " + nullToEmpty(rs.getString("last_name")))
-                .trim();
+        String name = nullToEmpty(rs.getString("customer_name"));
         return new RecurringPlan(
             plan.id(),
             plan.sourceInvoiceId(),
@@ -79,7 +77,9 @@ public class RecurringPlanRepository extends BaseRepository {
             jdbc.sql(
                     "SELECT "
                         + COLUMNS
-                        + ", i.document_number, i.invoice_date, c.first_name, c.last_name"
+                        + ", i.document_number, i.invoice_date, "
+                        + CustomerNames.displayNameSql("c")
+                        + " AS customer_name"
                         + " FROM recurring_plan p JOIN invoice i ON i.id = p.source_invoice_id"
                         + " LEFT JOIN customer c ON c.id = i.customer_id"
                         + " ORDER BY p.active DESC, p.next_date, p.id")

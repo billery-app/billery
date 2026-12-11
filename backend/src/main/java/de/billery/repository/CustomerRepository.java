@@ -5,6 +5,7 @@ import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.api.dto.SearchResult.SearchCustomer;
 import de.billery.data.Customer;
+import de.billery.data.CustomerType;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
@@ -37,17 +38,21 @@ public class CustomerRepository extends BaseRepository {
 
   private static final String COLUMNS =
       """
+      customer_type = :customerType, company_name = :companyName,
       first_name = :firstName, last_name = :lastName, postal_code = :postalCode, city = :city,
       street = :street, house_number = :houseNumber, phone = :phone, email = :email,
       tax_id = :taxId, note = :note, buyer_reference = :buyerReference
       """;
 
-  /** Maps a {@code customer} row; optional text columns become empty strings. */
   /** Columns the customer search looks in (as the former in-browser filter). */
   private static final String[] SEARCHED_COLUMNS = {
-    "first_name", "last_name", "street", "city", "postal_code", "phone", "email"
+    "company_name", "first_name", "last_name", "street", "city", "postal_code", "phone", "email"
   };
 
+  /** The display name of the table without alias ({@link CustomerNames}). */
+  private static final String DISPLAY_NAME = CustomerNames.displayNameSql("customer");
+
+  /** Maps a {@code customer} row; optional text columns become empty strings. */
   private static final RowMapper<Customer> CUSTOMER_MAPPER =
       (rs, rowNum) -> {
         Customer customer =
@@ -64,6 +69,8 @@ public class CustomerRepository extends BaseRepository {
                 nullToEmpty(rs.getString("tax_id")),
                 nullToEmpty(rs.getString("note")));
         customer.setBuyerReference(nullToEmpty(rs.getString("buyer_reference")));
+        customer.setCustomerType(CustomerType.parse(rs.getString("customer_type")));
+        customer.setCompanyName(nullToEmpty(rs.getString("company_name")));
         return customer;
       };
 
@@ -72,6 +79,8 @@ public class CustomerRepository extends BaseRepository {
       (rs, rowNum) ->
           new SearchCustomer(
               rs.getInt("id"),
+              nullToEmpty(rs.getString("customer_type")),
+              nullToEmpty(rs.getString("display_name")),
               nullToEmpty(rs.getString("first_name")),
               nullToEmpty(rs.getString("last_name")),
               nullToEmpty(rs.getString("postal_code")),
@@ -108,12 +117,12 @@ public class CustomerRepository extends BaseRepository {
 
   /**
    * One page of the customer list, searched in SQL. The search matches like the former in-browser
-   * filter of the customer list (first name, last name, street, city, postal code, phone, e-mail,
-   * case-insensitive) plus "first last" together, so "Max Kunde" finds Max Kunde.
+   * filter of the customer list (company name, first name, last name, street, city, postal code,
+   * phone, e-mail, case-insensitive) plus "first last" together, so "Max Kunde" finds Max Kunde.
    *
    * @param search text to look for, or {@code null}/blank for all
-   * @param byName {@code true}: last name, first name, id (the customer picker); {@code false}: id
-   *     (the customer list, as before)
+   * @param byName {@code true}: display name (company name, else last and first name), id (the
+   *     customer picker); {@code false}: id (the customer list, as before)
    * @param offset rows to skip
    * @param limit rows to return
    * @return the customers of the page
@@ -121,7 +130,8 @@ public class CustomerRepository extends BaseRepository {
   public List<Customer> findPage(String search, boolean byName, int offset, int limit) {
     String order =
         byName
-            ? " ORDER BY LOWER(COALESCE(last_name, '')), LOWER(COALESCE(first_name, '')), id"
+            ? " ORDER BY LOWER(CASE WHEN customer_type = 'COMPANY' THEN COALESCE(company_name, '')"
+                + " ELSE CONCAT(COALESCE(last_name, ''), ' ', COALESCE(first_name, '')) END), id"
             : " ORDER BY id";
     return run(
         "findPage customers",
@@ -208,11 +218,12 @@ public class CustomerRepository extends BaseRepository {
           bind(
                   jdbc.sql(
                       """
-                      INSERT INTO customer (first_name, last_name, postal_code, city, street,
-                                            house_number, phone, email, tax_id, note,
-                                            buyer_reference)
-                      VALUES (:firstName, :lastName, :postalCode, :city, :street, :houseNumber,
-                              :phone, :email, :taxId, :note, :buyerReference)
+                      INSERT INTO customer (customer_type, company_name, first_name, last_name,
+                                            postal_code, city, street, house_number, phone, email,
+                                            tax_id, note, buyer_reference)
+                      VALUES (:customerType, :companyName, :firstName, :lastName, :postalCode,
+                              :city, :street, :houseNumber, :phone, :email, :taxId, :note,
+                              :buyerReference)
                       """),
                   customer)
               .update(keys);
@@ -270,7 +281,7 @@ public class CustomerRepository extends BaseRepository {
    * transliterated ({@code ä → a}, {@code ß → ss}).
    *
    * @param query the user's search text
-   * @return up to 50 matches ordered by last name, first name
+   * @return up to 50 matches ordered by display name
    */
   public List<SearchCustomer> search(String query) {
     String normalizedQuery =
@@ -284,8 +295,9 @@ public class CustomerRepository extends BaseRepository {
             .replace("ß", "ss");
     String sql =
         """
-        SELECT * FROM customer
+        SELECT customer.*, %s AS display_name FROM customer
         WHERE CAST(id AS VARCHAR(50)) LIKE :pattern
+           OR LOWER(company_name) LIKE LOWER(:pattern) OR LOWER(company_name) LIKE LOWER(:normalized)
            OR LOWER(first_name) LIKE LOWER(:pattern) OR LOWER(last_name) LIKE LOWER(:pattern)
            OR LOWER(email) LIKE LOWER(:pattern) OR LOWER(phone) LIKE LOWER(:pattern)
            OR LOWER(city) LIKE LOWER(:pattern) OR LOWER(postal_code) LIKE LOWER(:pattern)
@@ -294,9 +306,10 @@ public class CustomerRepository extends BaseRepository {
            OR LOWER(email) LIKE LOWER(:normalized) OR LOWER(phone) LIKE LOWER(:normalized)
            OR LOWER(city) LIKE LOWER(:normalized) OR LOWER(postal_code) LIKE LOWER(:normalized)
            OR LOWER(street) LIKE LOWER(:normalized) OR LOWER(tax_id) LIKE LOWER(:normalized)
-        ORDER BY last_name, first_name
+        ORDER BY LOWER(%s), id
         LIMIT 50
-        """;
+        """
+            .formatted(DISPLAY_NAME, DISPLAY_NAME);
     return run(
         "search customers",
         () ->
@@ -309,7 +322,9 @@ public class CustomerRepository extends BaseRepository {
 
   /** Binds the customer's column values (empty strings stored as NULL). */
   private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec spec, Customer customer) {
-    return spec.param("firstName", emptyToNull(customer.getFirstName()))
+    return spec.param("customerType", customer.getCustomerType().name())
+        .param("companyName", emptyToNull(customer.getCompanyName()))
+        .param("firstName", emptyToNull(customer.getFirstName()))
         .param("lastName", emptyToNull(customer.getLastName()))
         .param("postalCode", emptyToNull(customer.getPostalCode()))
         .param("city", emptyToNull(customer.getCity()))

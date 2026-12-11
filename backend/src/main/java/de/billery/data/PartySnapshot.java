@@ -20,7 +20,8 @@ public record PartySnapshot(Party seller, Party buyer) {
    * One party of the invoice.
    *
    * @param name company or person name
-   * @param contactName the person to contact (seller only)
+   * @param contactName the person to contact: the seller's, or the contact person of a company
+   *     customer (#119); empty for a private customer
    * @param street street and house number
    * @param postalCode postal code
    * @param city city
@@ -73,8 +74,8 @@ public record PartySnapshot(Party seller, Party buyer) {
         customer == null
             ? emptyParty()
             : new Party(
-                personName(customer.getFirstName(), customer.getLastName()),
-                "",
+                customer.getDisplayName(),
+                customer.getContactName(),
                 streetLine(customer.getStreet(), customer.getHouseNumber()),
                 blank(customer.getPostalCode()),
                 blank(customer.getCity()),

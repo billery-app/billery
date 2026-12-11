@@ -590,7 +590,8 @@
     "noInvoices": "No invoices yet",
     "noOffers": "No offers yet",
     "noCalculations": "No cost estimates yet",
-    "loadFailed": "The data could not be loaded: {reason}"
+    "loadFailed": "The data could not be loaded: {reason}",
+    "contact": "Contact person: {name}"
   },
   "roles": {
     "OWNER": "Owner",
@@ -778,7 +779,16 @@
     "edit": "Edit customer",
     "taxIdPlaceholder": "e.g. DE123456789",
     "buyerReferencePlaceholder": "only for e-invoices, e.g. to public authorities",
-    "saveFailed": "The customer could not be saved"
+    "saveFailed": "The customer could not be saved: {reason}",
+    "type": "Customer type",
+    "types": {
+      "PERSON": "Person",
+      "COMPANY": "Company"
+    },
+    "companyName": "Company name",
+    "contactHint": "Contact person (optional): included in the e-invoice; in the template through the variable “Customer: contact person”.",
+    "contactFirstName": "Contact first name",
+    "contactLastName": "Contact last name"
   },
   "form": {
     "firstName": "First name:",
@@ -1346,6 +1356,7 @@
       "website": "Website",
       "ust_id": "VAT ID",
       "kunde": "Customer",
+      "kunde_ansprechpartner": "Customer contact person",
       "kunde_strasse": "Street",
       "kunde_plz_ort": "Postcode/town",
       "kunde_email": "Email",
@@ -1384,6 +1395,7 @@
       "website": "Website",
       "ust_id": "VAT ID",
       "kunde": "Customer name",
+      "kunde_ansprechpartner": "Customer: contact person",
       "kunde_strasse": "Customer: street",
       "kunde_plz_ort": "Customer: postcode/town",
       "kunde_email": "Customer: email",
@@ -1621,7 +1633,10 @@
       "onlyByCancel": "Cancellation invoices are created only by cancelling an invoice."
     },
     "customer": {
-      "hasDocuments": "The customer has documents and cannot be deleted (retention obligation)."
+      "companyRequired": "Please enter the company name.",
+      "hasDocuments": "The customer has documents and cannot be deleted (retention obligation).",
+      "nameRequired": "Please enter first and last name.",
+      "typeInvalid": "The customer type is “Person” or “Company”."
     },
     "database": {
       "failed": "Database error: the change was not saved."

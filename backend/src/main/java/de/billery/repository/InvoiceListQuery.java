@@ -121,7 +121,9 @@ public record InvoiceListQuery(
     if (search != null && !search.isBlank()) {
       conditions.add(
           "(LOWER(COALESCE(i.document_number, '')) LIKE :search ESCAPE '!'"
-              + " OR LOWER(CONCAT(COALESCE(c.first_name, ''), ' ', COALESCE(c.last_name, '')))"
+              + " OR LOWER("
+              + CustomerNames.displayNameSql("c")
+              + ")"
               + " LIKE :search ESCAPE '!')");
       params.put("search", BaseRepository.containsPattern(search));
     }

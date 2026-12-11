@@ -9,42 +9,14 @@
     <div v-if="error" class="error">{{ error }}</div>
 
     <div v-if="customer && !loading" class="content">
-      <!-- Customer Info Card -->
-      <div class="card info-card">
-        <h2>{{ customer.firstName }} {{ customer.lastName }}</h2>
-        <div class="info-grid">
-          <div class="info-item">
-            <label>{{ $t('customerDetail.address') }}</label>
-            <span>{{ customer.street }} {{ customer.houseNumber }}, {{ customer.postalCode }} {{ customer.city }}</span>
-          </div>
-          <div class="info-item">
-            <label>{{ $t('customerDetail.phone') }}</label>
-            <span>{{ customer.phone || '-' }}</span>
-          </div>
-          <div class="info-item">
-            <label>{{ $t('customerDetail.email') }}</label>
-            <span>{{ customer.email || '-' }}</span>
-          </div>
-          <div class="info-item">
-            <label>{{ $t('customerDetail.taxId') }}</label>
-            <span>{{ customer.taxId || '-' }}</span>
-          </div>
-          <div v-if="customer.buyerReference" class="info-item">
-            <label>{{ $t('customerDetail.buyerReference') }}</label>
-            <span>{{ customer.buyerReference }}</span>
-          </div>
-          <div v-if="customer.note" class="info-item full-width">
-            <label>{{ $t('customerDetail.note') }}</label>
-            <span>{{ customer.note }}</span>
-          </div>
-        </div>
+      <CustomerInfoCard :customer="customer">
         <div class="actions">
           <button class="btn btn-primary" @click="editCustomer">{{ $t('common.edit') }}</button>
           <button class="btn btn-success" @click="createInvoice">{{ $t('dashboard.quick.invoice') }}</button>
           <button class="btn btn-secondary" @click="createOffer">{{ $t('dashboard.quick.offer') }}</button>
           <button class="btn btn-secondary" @click="createCostCalculation">{{ $t('dashboard.quick.costCalculation') }}</button>
         </div>
-      </div>
+      </CustomerInfoCard>
 
       <!-- Statistics -->
       <div class="stats-grid">
@@ -255,6 +227,7 @@ import { numberParam } from '../utils/route.ts'
 import customerAPI from '../services/api/customerService.js'
 import invoiceAPI from '../services/api/invoiceService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
+import CustomerInfoCard from '../components/masterdata/CustomerInfoCard.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
 import { useDocumentType } from '../composables/useDocumentType.js'
@@ -273,7 +246,7 @@ function isInPlay(statusId) {
 
 export default {
   name: 'CustomerDetailView',
-  components: { CustomerCreateModal, DocumentViewModal, ConvertModal },
+  components: { CustomerCreateModal, CustomerInfoCard, DocumentViewModal, ConvertModal },
   data() {
     return {
       customer: null,
@@ -454,38 +427,6 @@ h1 {
   gap: 20px;
 }
 
-.info-card h2 {
-  margin: 0 0 20px 0;
-  color: var(--color-text);
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 15px;
-  margin-bottom: 20px;
-}
-
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.info-item.full-width {
-  grid-column: 1 / -1;
-}
-
-.info-item label {
-  font-weight: bold;
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.info-item span {
-  color: var(--color-text);
-}
-
 .actions {
   display: flex;
   gap: 10px;
@@ -568,7 +509,6 @@ h1 {
   .customer-detail { padding: 12px; }
   .header { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 20px; }
   .info-card, .documents-section { padding: 14px; }
-  .info-grid { grid-template-columns: minmax(0, 1fr); }
   .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .actions button { min-height: 42px; }
   .tabs { overflow-x: auto; white-space: nowrap; }

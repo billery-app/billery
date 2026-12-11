@@ -47,6 +47,8 @@ export const VARIABLE_REGISTRY: readonly VariableDefinition[] = [
   variable('website', VARIABLE_TYPES.STRING, 'Company'),
   variable('ust_id', VARIABLE_TYPES.STRING, 'Company'),
   variable('kunde', VARIABLE_TYPES.STRING, 'Client'),
+  // the contact person of a company customer (#119); empty for a private customer
+  variable('kunde_ansprechpartner', VARIABLE_TYPES.STRING, 'Client'),
   variable('kunde_strasse', VARIABLE_TYPES.STRING, 'Client'),
   variable('kunde_plz_ort', VARIABLE_TYPES.STRING, 'Client'),
   variable('kunde_email', VARIABLE_TYPES.STRING, 'Client'),
@@ -95,7 +97,7 @@ export function getVariableLabel(name: string): string {
  */
 const CHIP_LABELS: ReadonlySet<string> = new Set([
   'firma', 'adresse', 'telefon', 'email', 'website', 'ust_id',
-  'kunde', 'kunde_strasse', 'kunde_plz_ort', 'kunde_email', 'kunde_telefon'
+  'kunde', 'kunde_ansprechpartner', 'kunde_strasse', 'kunde_plz_ort', 'kunde_email', 'kunde_telefon'
 ])
 
 /**

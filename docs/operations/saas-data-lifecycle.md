@@ -93,7 +93,10 @@ Every member of a tenant, whatever the role, can export in the application:
   description `index.xml` (GDPdU) and, when chosen, the PDF and the XRechnung of every document.
   The ZIP is streamed while it is produced. One export holds at most 10 000 documents, 5 000 when
   the files are included, and 1 GiB; larger archives are exported year by year. Limits: [`../reference/env-vars.md`](../reference/env-vars.md).
-- Each document as **PDF** and each invoice as **XRechnung**.
+  `kunden.csv` names each customer's type and, for a company, its name; first and last name of a
+  company are its contact person (#119).
+- Each document as **PDF** and each invoice as **XRechnung**. For a company customer the
+  XRechnung also names its contact person (BT-56), as the documents do.
 - **Company export** (owner only, `GET /api/company/export`, #17 / #76): every table of the company
   as JSON Lines plus the uploaded files it refers to, in the documented format
   [`../reference/company-export.md`](../reference/company-export.md), so the company can move to

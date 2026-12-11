@@ -351,32 +351,10 @@ export default {
   margin-bottom: 8px;
 }
 
-.segmented {
-  display: flex;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
+/* the shared .segmented (components.css), smaller in the narrow panel */
 .segmented button {
-  flex: 1;
   padding: 6px 4px;
-  border: none;
-  border-right: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
   font-size: 12px;
-  cursor: pointer;
-  color: var(--color-text-strong);
-}
-
-.segmented button:last-child {
-  border-right: none;
-}
-
-.segmented button.active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
-  font-weight: 600;
 }
 
 .check-row {

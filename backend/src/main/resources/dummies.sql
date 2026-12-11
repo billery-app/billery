@@ -87,6 +87,10 @@ VALUES
 
 ON CONFLICT (id) DO NOTHING;
 
+-- Customers whose note names their business are companies (#119); the person becomes the contact.
+UPDATE customer SET customer_type = 'COMPANY', company_name = note, note = NULL
+WHERE id IN (4, 6, 9, 12, 16, 22, 26, 29, 30) AND customer_type = 'PERSON';
+
 -- Generated customers 31..100. 30 first names x 29 last names, picked with n % 30 and n % 29:
 -- the lengths are coprime, so no pair repeats before n = 870. None of the 29 last names is used
 -- by the hand-crafted customers above. The e-mail is derived from the name (umlauts spelled out).

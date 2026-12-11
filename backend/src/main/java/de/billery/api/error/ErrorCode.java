@@ -76,9 +76,6 @@ public enum ErrorCode implements MessageCode {
   CREDIT_NOTE_ONLY_BY_CANCEL(
       "creditNote.onlyByCancel",
       "Stornorechnungen entstehen nur durch das Stornieren einer Rechnung."),
-  CUSTOMER_HAS_DOCUMENTS(
-      "customer.hasDocuments",
-      "Der Kunde hat Dokumente und kann nicht gelöscht werden (Aufbewahrungspflicht)."),
   DATABASE_FAILED("database.failed", "Datenbankfehler: Die Änderung wurde nicht gespeichert."),
   DEMO_MAIL_DISABLED("demo.mailDisabled", "Der Mailversand ist in der Demo abgeschaltet."),
   DELETE_NOT_DRAFT(

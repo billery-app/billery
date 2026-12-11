@@ -590,7 +590,8 @@
     "noInvoices": "Keine Rechnungen vorhanden",
     "noOffers": "Keine Angebote vorhanden",
     "noCalculations": "Keine Kostenvoranschläge vorhanden",
-    "loadFailed": "Fehler beim Laden der Daten: {reason}"
+    "loadFailed": "Fehler beim Laden der Daten: {reason}",
+    "contact": "Ansprechpartner: {name}"
   },
   "roles": {
     "OWNER": "Inhaber",
@@ -778,7 +779,16 @@
     "edit": "Kunde bearbeiten",
     "taxIdPlaceholder": "z. B. DE123456789",
     "buyerReferencePlaceholder": "nur für E-Rechnungen, z. B. an Behörden",
-    "saveFailed": "Fehler beim Speichern des Kunden"
+    "saveFailed": "Fehler beim Speichern des Kunden: {reason}",
+    "type": "Kundenart",
+    "types": {
+      "PERSON": "Person",
+      "COMPANY": "Firma"
+    },
+    "companyName": "Firmenname",
+    "contactHint": "Ansprechpartner (optional): steht in der E-Rechnung; in der Vorlage über die Variable „Kunde: Ansprechpartner“.",
+    "contactFirstName": "Vorname des Ansprechpartners",
+    "contactLastName": "Nachname des Ansprechpartners"
   },
   "form": {
     "firstName": "Vorname:",
@@ -1346,6 +1356,7 @@
       "website": "Website",
       "ust_id": "UST-ID",
       "kunde": "Kunde",
+      "kunde_ansprechpartner": "Ansprechpartner des Kunden",
       "kunde_strasse": "Straße",
       "kunde_plz_ort": "PLZ/Ort",
       "kunde_email": "E-Mail",
@@ -1384,6 +1395,7 @@
       "website": "Website",
       "ust_id": "USt-IdNr.",
       "kunde": "Kundenname",
+      "kunde_ansprechpartner": "Kunde: Ansprechpartner",
       "kunde_strasse": "Kunde: Straße",
       "kunde_plz_ort": "Kunde: PLZ/Ort",
       "kunde_email": "Kunde: E-Mail",
@@ -1621,7 +1633,10 @@
       "onlyByCancel": "Stornorechnungen entstehen nur durch das Stornieren einer Rechnung."
     },
     "customer": {
-      "hasDocuments": "Der Kunde hat Dokumente und kann nicht gelöscht werden (Aufbewahrungspflicht)."
+      "companyRequired": "Bitte den Firmennamen angeben.",
+      "hasDocuments": "Der Kunde hat Dokumente und kann nicht gelöscht werden (Aufbewahrungspflicht).",
+      "nameRequired": "Bitte Vor- und Nachnamen angeben.",
+      "typeInvalid": "Die Kundenart ist „Person“ oder „Firma“."
     },
     "database": {
       "failed": "Datenbankfehler: Die Änderung wurde nicht gespeichert."

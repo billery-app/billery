@@ -46,7 +46,8 @@ stored value is the `{{name}}` form.
 
 | Variable | Chip label | PDF value |
 |----------|------------|-----------|
-| `kunde` | Kundenname | `Vorname Nachname` |
+| `kunde` | Kundenname | the company name of a company customer, `Vorname Nachname` of a person (#119) |
+| `kunde_ansprechpartner` | Kunde: Ansprechpartner | `Vorname Nachname` of a company's contact person; empty for a person or a company without one |
 | `kunde_strasse` | Kunde: Straße | `Straße Nr.` |
 | `kunde_plz_ort` | Kunde: PLZ/Ort | `PLZ Ort` |
 | `kunde_email` | Kunde: E-Mail | e-mail |

@@ -3,13 +3,30 @@
     <div class="modal-panel">
       <h2>{{ isEditMode ? $t('customerForm.edit') : $t('customers.new') }}</h2>
       <form @submit.prevent="submit">
+        <div class="segmented customer-type" role="radiogroup" :aria-label="$t('customerForm.type')" data-testid="customer-type">
+          <button
+            v-for="type in CUSTOMER_TYPES"
+            :key="type"
+            type="button"
+            role="radio"
+            :aria-checked="form.customerType === type"
+            :class="{ active: form.customerType === type }"
+            :data-testid="`customer-type-${type}`"
+            @click="form.customerType = type"
+          >{{ $t(`customerForm.types.${type}`) }}</button>
+        </div>
+        <div v-if="company" class="form-group">
+          <label for="customer-companyName">{{ $t('customerForm.companyName') }}</label>
+          <input id="customer-companyName" v-model="form.companyName" name="companyName" autocomplete="organization" required />
+        </div>
+        <p v-if="company" class="contact-hint">{{ $t('customerForm.contactHint') }}</p>
         <div class="form-group">
-          <label for="customer-firstName">{{ $t('form.firstName') }}</label>
-          <input id="customer-firstName" v-model="form.firstName" name="firstName" autocomplete="given-name" required />
+          <label for="customer-firstName">{{ company ? $t('customerForm.contactFirstName') : $t('form.firstName') }}</label>
+          <input id="customer-firstName" v-model="form.firstName" name="firstName" autocomplete="given-name" :required="!company" />
         </div>
         <div class="form-group">
-          <label for="customer-lastName">{{ $t('form.lastName') }}</label>
-          <input id="customer-lastName" v-model="form.lastName" name="lastName" autocomplete="family-name" required />
+          <label for="customer-lastName">{{ company ? $t('customerForm.contactLastName') : $t('form.lastName') }}</label>
+          <input id="customer-lastName" v-model="form.lastName" name="lastName" autocomplete="family-name" :required="!company" />
         </div>
         <div class="form-group">
           <label for="customer-street">{{ $t('form.street') }}</label>
@@ -88,39 +105,34 @@ const emit = defineEmits(['update:visible', 'created', 'updated', 'delete', 'det
 
 const isEditMode = computed(() => !!props.customer)
 
-const form = ref(/** @type {Record<string, any>} */ ({
-  firstName: '',
-  lastName: '',
-  street: '',
-  houseNumber: null,
-  postalCode: '',
-  city: '',
-  phone: '',
-  email: '',
-  taxId: '',
-  note: '',
-  buyerReference: ''
-}))
+/** A new customer: a person until the user switches to a company. */
+function emptyForm() {
+  return {
+    customerType: 'PERSON',
+    companyName: '',
+    firstName: '',
+    lastName: '',
+    street: '',
+    houseNumber: null,
+    postalCode: '',
+    city: '',
+    phone: '',
+    email: '',
+    taxId: '',
+    note: '',
+    buyerReference: ''
+  }
+}
+
+const form = ref(/** @type {Record<string, any>} */ (emptyForm()))
+
+/** Person or company (#119); the names are a company's optional contact person. */
+const CUSTOMER_TYPES = ['PERSON', 'COMPANY']
+const company = computed(() => form.value.customerType === 'COMPANY')
 
 watch(() => props.visible, (newVal) => {
   if (newVal) {
-    if (props.customer) {
-      form.value = { ...props.customer }
-    } else {
-      form.value = {
-        firstName: '',
-        lastName: '',
-        street: '',
-        houseNumber: null,
-        postalCode: '',
-        city: '',
-        phone: '',
-        email: '',
-        taxId: '',
-        note: '',
-        buyerReference: ''
-      }
-    }
+    form.value = props.customer ? { ...emptyForm(), ...props.customer } : emptyForm()
   }
 })
 
@@ -140,9 +152,12 @@ async function submit() {
     cancel()
   } catch (error) {
     console.error('Failed to save customer:', error)
-    showToast(t('customerForm.saveFailed'), { kind: 'error' })
+    showToast(t('customerForm.saveFailed', { reason: /** @type {Error} */ (error).message }), { kind: 'error' })
   }
 }
 </script>
 
-
+<style scoped>
+.customer-type { margin-bottom: var(--space-3); }
+.contact-hint { margin: 0 0 var(--space-2); color: var(--color-text-muted); font-size: 0.9em; }
+</style>

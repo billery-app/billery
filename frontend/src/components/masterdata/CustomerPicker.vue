@@ -59,6 +59,7 @@ import { useI18n } from 'vue-i18n'
  */
 import { ref, watch, onBeforeUnmount } from 'vue'
 import customerAPI from '../../services/api/customerService.js'
+import { customerDisplayName } from '../../utils/customerName.ts'
 
 const { t } = useI18n()
 
@@ -88,7 +89,7 @@ let timer = null
 let request = 0
 
 function label(customer) {
-  return `${customer.firstName || ''} ${customer.lastName || ''}`.trim()
+  return customerDisplayName(customer)
 }
 
 function optionId(index) {

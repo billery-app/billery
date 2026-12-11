@@ -116,14 +116,10 @@ final class TemplateVariables {
     }
 
     if (customer != null) {
-      result =
-          result.replace(
-              "{{kunde}}",
-              nullToEmpty(customer.getFirstName()) + " " + nullToEmpty(customer.getLastName()));
-      result =
-          result.replace(
-              "{{client_name}}",
-              nullToEmpty(customer.getFirstName()) + " " + nullToEmpty(customer.getLastName()));
+      // the company name of a company, "First Last" of a person (#119)
+      result = result.replace("{{kunde}}", customer.getDisplayName());
+      result = result.replace("{{client_name}}", customer.getDisplayName());
+      result = result.replace("{{kunde_ansprechpartner}}", customer.getContactName());
       result =
           result.replace(
               "{{kunde_strasse}}",

@@ -30,8 +30,12 @@ CREATE TABLE IF NOT EXISTS owner (
 -- Kunden
 CREATE TABLE IF NOT EXISTS customer (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    first_name VARCHAR(255) NOT NULL,
-    last_name VARCHAR(255) NOT NULL,
+    -- PERSON: first and last name required; COMPANY: company_name required, the names are the
+    -- optional contact person (#119)
+    customer_type VARCHAR(10) DEFAULT 'PERSON' NOT NULL,
+    company_name VARCHAR(255),
+    first_name VARCHAR(255),
+    last_name VARCHAR(255),
     postal_code VARCHAR(20),
     city VARCHAR(255),
     street VARCHAR(255),
@@ -41,7 +45,10 @@ CREATE TABLE IF NOT EXISTS customer (
     tax_id VARCHAR(50),
     note TEXT,
     -- XRechnung BT-10 Käuferreferenz, e.g. the Leitweg-ID of a public-sector customer.
-    buyer_reference VARCHAR(255)
+    buyer_reference VARCHAR(255),
+    CONSTRAINT chk_customer_type CHECK (
+        (customer_type = 'PERSON' AND first_name IS NOT NULL AND last_name IS NOT NULL)
+        OR (customer_type = 'COMPANY' AND company_name IS NOT NULL))
 );
 
 -- Betriebsausstattung / Maschinen / Werkzeuge
