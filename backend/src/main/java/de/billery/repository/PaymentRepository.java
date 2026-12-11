@@ -213,6 +213,28 @@ public class PaymentRepository extends BaseRepository {
       LocalDate paymentDate, BigDecimal amount, String documentNumber, int customerId) {}
 
   /**
+   * How many payments of invoices (types 1, 4, 5) are dated in a period (the DATEV export checks it
+   * before loading them).
+   *
+   * @param from first payment date
+   * @param to last payment date
+   * @return the count
+   */
+  public int countInvoicePaymentsBetween(LocalDate from, LocalDate to) {
+    return run(
+        "countInvoicePaymentsBetween payments",
+        () ->
+            jdbc.sql(
+                    "SELECT COUNT(*) FROM payment p JOIN invoice i ON i.id = p.invoice_id"
+                        + " WHERE p.payment_date BETWEEN :from AND :to"
+                        + " AND i.document_type_id IN (1, 4, 5)")
+                .param("from", from)
+                .param("to", to)
+                .query(Integer.class)
+                .single());
+  }
+
+  /**
    * The payments dated in a period, of invoices (types 1, 4, 5), by date; one query.
    *
    * @param from first payment date

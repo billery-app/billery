@@ -92,6 +92,7 @@ class TenantSchemaTest {
         List.of(
             "article",
             "customer",
+            "datev_share_link",
             "document_history",
             "document_number_series",
             "equipment",

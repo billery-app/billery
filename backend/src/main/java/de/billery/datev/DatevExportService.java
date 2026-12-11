@@ -134,6 +134,13 @@ public class DatevExportService {
       throw new ExportLimitException(
           ErrorCode.EXPORT_TOO_MANY_DOCUMENTS.with("count", documents.size(), "max", maxDocuments));
     }
+    // payments count against the same limit, checked before they are loaded
+    int paymentCount = payments.countInvoicePaymentsBetween(from, to);
+    if (documents.size() + paymentCount > maxDocuments) {
+      throw new ExportLimitException(
+          ErrorCode.EXPORT_TOO_MANY_DOCUMENTS.with(
+              "count", documents.size() + paymentCount, "max", maxDocuments));
+    }
     List<InvoicePayment> received = payments.findInvoicePaymentsBetween(from, to);
     Map<Integer, Customer> byId = customersOf(documents, received);
     DatevBookings bookings = new DatevBookings(config, byId);

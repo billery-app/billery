@@ -123,7 +123,8 @@ keeps one address per account).
   (`datev.customerNumber`);
 - a VAT rate other than 19 % or 7 % on a standard-taxed document (`datev.taxRate`).
 
-More than `EXPORT_MAX_DOCUMENTS` documents answer 413, as for the tax-audit export.
+More than `EXPORT_MAX_DOCUMENTS` documents and payments together answer 413 (counted before they
+are loaded), as for the tax-audit export.
 
 ## Share links
 

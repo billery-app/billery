@@ -19,6 +19,7 @@ import de.billery.datev.DatevExportService;
 import de.billery.datev.DatevFormat;
 import de.billery.datev.DatevSettingsService;
 import de.billery.db.TestDatabase;
+import de.billery.export.ExportLimitException;
 import de.billery.tenant.NoManagerAccess;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -244,6 +245,28 @@ class DatevExportTest {
       throw new UncheckedIOException(e);
     }
     return names;
+  }
+
+  @Test
+  void paymentsCountAgainstTheLimitBeforeTheyAreLoaded() {
+    configure();
+    int invoice = issue(JAN_1, "STANDARD", null, line("Beratung", 1, "100", "19"));
+    TestWiring.paymentController()
+        .recordPayment(
+            invoice,
+            new PaymentRequest(JAN_1.plusDays(1), new BigDecimal("50.00"), "Bank", "", ""));
+    DatevExportService limited =
+        new DatevExportService(
+            TestWiring.invoiceRepository(),
+            TestWiring.invoiceItemRepository(),
+            TestWiring.paymentRepository(),
+            TestWiring.customerRepository(),
+            new DatevSettingsService(TestWiring.settingsRepository(), TestWiring.transactions()),
+            1);
+
+    ExportLimitException e =
+        assertThrows(ExportLimitException.class, () -> limited.export(JAN_1, DEC_31));
+    assertEquals(2, e.userMessage().params().get("count"), "one document and one payment");
   }
 
   @Test
