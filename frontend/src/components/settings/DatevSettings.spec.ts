@@ -16,7 +16,8 @@ const STORED: DatevSettingsDto = {
   revenueStandard7: '8300',
   revenueReverseCharge: '8337',
   revenueTaxExempt: '8100',
-  revenueSmallBusiness: '8192'
+  revenueSmallBusiness: '8192',
+  bankAccount: '1200'
 }
 
 function service(overrides: Record<string, unknown> = {}) {
@@ -37,7 +38,7 @@ afterEach(() => {
 describe('DatevSettings', () => {
   it('saves consultant and client number with the suggested accounts', async () => {
     const api = service()
-    const wrapper = mount(DatevSettings, { props: { api }, global: { stubs: { DatevExport: true } } })
+    const wrapper = mount(DatevSettings, { props: { api }, global: { stubs: { DatevExport: true, DatevShareLinks: true } } })
     await flushPromises()
 
     await wrapper.find('[data-testid="datev-consultant"]').setValue('29098')
@@ -50,18 +51,19 @@ describe('DatevSettings', () => {
   })
 
   it('puts in the suggestions of the other chart when the chart changes', async () => {
-    const wrapper = mount(DatevSettings, { props: { api: service() }, global: { stubs: { DatevExport: true } } })
+    const wrapper = mount(DatevSettings, { props: { api: service() }, global: { stubs: { DatevExport: true, DatevShareLinks: true } } })
     await flushPromises()
 
     await wrapper.find('#datev-chart').setValue('SKR04')
 
     expect((wrapper.find('#datev-revenueStandard19').element as HTMLInputElement).value).toBe('4400')
     expect((wrapper.find('#datev-revenueSmallBusiness').element as HTMLInputElement).value).toBe('4184')
+    expect((wrapper.find('#datev-bankAccount').element as HTMLInputElement).value).toBe('1800')
   })
 
   it('sends an empty number as missing and shows a refused save', async () => {
     const api = service({ saveSettings: vi.fn().mockRejectedValue(new Error('Die Beraternummer liegt zwischen 1001 und 9999999.')) })
-    const wrapper = mount(DatevSettings, { props: { api }, global: { stubs: { DatevExport: true } } })
+    const wrapper = mount(DatevSettings, { props: { api }, global: { stubs: { DatevExport: true, DatevShareLinks: true } } })
     await flushPromises()
 
     await wrapper.find('[data-testid="datev-consultant"]').setValue('')
@@ -74,7 +76,7 @@ describe('DatevSettings', () => {
 })
 
 describe('DatevExport', () => {
-  it('saves the Buchungsstapel of the period under its DATEV name', async () => {
+  it('saves the ZIP of the period under its name', async () => {
     const api = service()
     const wrapper = mount(DatevExport, { props: { api } })
     await wrapper.find('[data-testid="datev-from"]').setValue('2026-01-01')
@@ -83,7 +85,7 @@ describe('DatevExport', () => {
     await flushPromises()
 
     expect(api.export).toHaveBeenCalledWith('2026-01-01', '2026-03-31')
-    expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe('EXTF_Buchungsstapel_2026-01-01_2026-03-31.csv')
+    expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe('DATEV-Export_2026-01-01_2026-03-31.zip')
   })
 
   it('shows why the server refused', async () => {

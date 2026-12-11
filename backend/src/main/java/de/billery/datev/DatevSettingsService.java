@@ -16,17 +16,21 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>The suggested revenue accounts are those of the DATEV charts SKR03 / SKR04 for four-digit G/L
  * accounts (19 %: 8400 / 4400, 7 %: 8300 / 4300, § 13b UStG: 8337 / 4337, VAT-exempt: 8100 / 4100,
- * Kleinunternehmer from 2026: 8192 / 4184). They are suggestions: offices map their clients
- * differently, so every account can be changed.
+ * Kleinunternehmer from 2026: 8192 / 4184) and the bank account payments are booked to (1200 /
+ * 1800). They are suggestions: offices map their clients differently, so every account can be
+ * changed.
  */
 @Service
 public class DatevSettingsService {
 
-  /** The suggested revenue accounts per chart, in the order of the DTO. */
+  /**
+   * The suggested revenue accounts and the bank account per chart, in the order of the DTO; the SPA
+   * has the same in {@code utils/datevAccounts.ts} (change both).
+   */
   static final Map<String, String[]> SUGGESTED =
       Map.of(
-          "SKR03", new String[] {"8400", "8300", "8337", "8100", "8192"},
-          "SKR04", new String[] {"4400", "4300", "4337", "4100", "4184"});
+          "SKR03", new String[] {"8400", "8300", "8337", "8100", "8192", "1200"},
+          "SKR04", new String[] {"4400", "4300", "4337", "4100", "4184", "1800"});
 
   private static final String PREFIX = "datev.";
   private static final Pattern DIGITS = Pattern.compile("\\d+");
@@ -59,7 +63,8 @@ public class DatevSettingsService {
         value("revenueStandard7", suggested[1]),
         value("revenueReverseCharge", suggested[2]),
         value("revenueTaxExempt", suggested[3]),
-        value("revenueSmallBusiness", suggested[4]));
+        value("revenueSmallBusiness", suggested[4]),
+        value("bankAccount", suggested[5]));
   }
 
   /**
@@ -83,6 +88,7 @@ public class DatevSettingsService {
     values.put("revenueReverseCharge", checked.revenueReverseCharge());
     values.put("revenueTaxExempt", checked.revenueTaxExempt());
     values.put("revenueSmallBusiness", checked.revenueSmallBusiness());
+    values.put("bankAccount", checked.bankAccount());
     transactions.executeWithoutResult(
         status -> values.forEach((key, value) -> settings.updateSetting(PREFIX + key, value)));
     return get();
@@ -121,7 +127,8 @@ public class DatevSettingsService {
         account(dto.revenueStandard7(), suggested[1], length),
         account(dto.revenueReverseCharge(), suggested[2], length),
         account(dto.revenueTaxExempt(), suggested[3], length),
-        account(dto.revenueSmallBusiness(), suggested[4], length));
+        account(dto.revenueSmallBusiness(), suggested[4], length),
+        account(dto.bankAccount(), suggested[5], length));
   }
 
   /** A G/L account: digits, at most the account length, not 0; empty means the suggestion. */

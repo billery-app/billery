@@ -157,6 +157,8 @@ class CompanyExportTest {
   void everyTableOfTheSchemaIsExportedOrKnowinglyLeftOut() {
     Set<String> referenceData = Set.of("document_type", "document_status");
     Set<String> migrationHistory = Set.of("flyway_schema_history", "flyway_schema_history_saas");
+    // access grants of this installation (hashed tokens), meaningless elsewhere (#73)
+    Set<String> installationOnly = Set.of("datev_share_link");
     List<String> schema =
         TestWiring.jdbcClient()
             .sql(
@@ -172,6 +174,7 @@ class CompanyExportTest {
         schema.stream()
             .filter(t -> !exported.contains(t))
             .filter(t -> !referenceData.contains(t) && !migrationHistory.contains(t))
+            .filter(t -> !installationOnly.contains(t))
             .filter(t -> !SAAS_ONLY.contains(t))
             .sorted()
             .toList();

@@ -2,7 +2,6 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.DatevSettingsDto;
 import de.billery.audit.AuditTrail;
-import de.billery.datev.DatevBatchWriter;
 import de.billery.datev.DatevExportService;
 import de.billery.datev.DatevSettingsService;
 import de.billery.tenant.ManagerAccess;
@@ -68,8 +67,8 @@ public class DatevController {
   }
 
   /**
-   * The issued invoices and credit notes of a period as a DATEV Buchungsstapel (EXTF CSV,
-   * Windows-1252).
+   * The DATEV export of a period: a ZIP with the Buchungsstapel (issued invoices, credit notes,
+   * payments) and the customers' master data, both EXTF CSV in Windows-1252.
    *
    * @param from first document date (default: 1 January of the current year)
    * @param to last document date (default: today)
@@ -82,10 +81,10 @@ public class DatevController {
       @RequestParam(required = false) LocalDate to) {
     LocalDate start = from != null ? from : LocalDate.now().withDayOfYear(1);
     LocalDate end = to != null ? to : LocalDate.now();
-    DatevExportService.DatevFile file = exports.export(start, end);
-    auditTrail.datevExported(start, end, file.documentCount());
+    DatevExportService.DatevExport file = exports.export(start, end);
+    auditTrail.datevExported(start, end, file.documentCount(), false);
     return ResponseEntity.ok()
-        .contentType(new MediaType("text", "csv", DatevBatchWriter.CHARSET))
+        .contentType(MediaType.parseMediaType("application/zip"))
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.attachment().filename(file.filename()).build().toString())

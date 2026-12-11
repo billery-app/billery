@@ -31,9 +31,9 @@ import { saveBlob } from '../../utils/saveDownload.ts'
 
 /**
  * The DATEV export (#73) under Settings → Steuerberater (DATEV): the issued invoices and credit
- * notes of a period (at most one fiscal year) as a DATEV Buchungsstapel for the tax adviser. The
- * file is saved as the server sent it (Windows-1252). In the desktop app the backend writes it into
- * a folder the user picks.
+ * notes and the payments of a period (at most one fiscal year) for the tax adviser: a ZIP with the
+ * DATEV Buchungsstapel and the customers' master data, saved as the server sent it. In the desktop
+ * app the backend writes it into a folder the user picks.
  */
 const props = withDefaults(defineProps<{ api?: typeof datevService }>(), { api: () => datevService })
 
@@ -64,7 +64,7 @@ async function run(): Promise<void> {
       return
     }
     const file = await props.api.export(from.value, to.value)
-    saveBlob(file, `EXTF_Buchungsstapel_${from.value}_${to.value}.csv`)
+    saveBlob(file, `DATEV-Export_${from.value}_${to.value}.zip`)
   } catch (err) {
     error.value = t('gobd.failed', { reason: (err as Error).message })
   } finally {

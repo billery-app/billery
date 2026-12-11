@@ -72,6 +72,8 @@ frozen layout), `party_snapshot` (seller and buyer at issue), payments and histo
 - Installation settings in `user_settings`: `numbering_lock`, `backup_*`, `update_check`, `tour_*`,
   `ui_language`, `migration_*`.
 - SaaS-only data: members, invitations, the administration log, the sign-in log.
+- `datev_share_link` (#73): share links are grants of this installation (hashed tokens that point
+  to its address); the target creates new ones.
 
 ### Uploaded files
 

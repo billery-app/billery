@@ -19,7 +19,7 @@ class DatevBatchWriterTest {
 
   private static final DatevSettingsDto SETTINGS =
       DatevSettingsService.check(
-          new DatevSettingsDto(29098, 55003, 1, 4, "SKR04", null, null, null, null, null));
+          new DatevSettingsDto(29098, 55003, 1, 4, "SKR04", null, null, null, null, null, null));
 
   @Test
   void writesHeaderColumnLineAndBookingsInWindows1252WithCrlf() {
@@ -35,7 +35,7 @@ class DatevBatchWriterTest {
                     new BigDecimal("1190.00"),
                     true,
                     10_042,
-                    "4400",
+                    4400,
                     LocalDate.of(2026, 3, 5),
                     "RE-2026/001",
                     "Müller \"Bau\" GmbH; Köln\r\nNord",
@@ -44,7 +44,7 @@ class DatevBatchWriterTest {
                     new BigDecimal("50"),
                     false,
                     10_042,
-                    "4400",
+                    4400,
                     LocalDate.of(2026, 3, 6),
                     "ST-1",
                     "Kunde ✓",
@@ -64,8 +64,9 @@ class DatevBatchWriterTest {
 
     List<String> columns = DatevFormat.fields(lines[1]);
     assertEquals(DatevBatchWriter.FIELDS, columns.size());
-    assertEquals("\"Umsatz (ohne Soll/Haben-Kz)\"", columns.get(0));
-    assertEquals("\"Generalumkehr (GU)\"", columns.get(117));
+    assertEquals(
+        "Umsatz (ohne Soll/Haben-Kz)", columns.get(0), "labels unquoted, as in DATEV's samples");
+    assertEquals("Generalumkehr (GU)", columns.get(117));
 
     List<String> first = DatevFormat.assertRow(lines[2]);
     assertEquals(
@@ -73,7 +74,7 @@ class DatevBatchWriterTest {
         List.of(
             first.get(0), first.get(1), first.get(6), first.get(7), first.get(9), first.get(10)));
     assertEquals("\"Müller \"\"Bau\"\" GmbH; Köln Nord\"", first.get(13));
-    assertEquals("", first.get(117));
+    assertEquals("\"\"", first.get(117), "an empty text field is quoted");
 
     List<String> second = DatevFormat.assertRow(lines[3]);
     assertEquals("50,00", second.get(0));
@@ -90,7 +91,7 @@ class DatevBatchWriterTest {
                 BigDecimal.ONE,
                 true,
                 10_001,
-                "8400",
+                8400,
                 LocalDate.of(2026, 1, 2),
                 "1",
                 "x".repeat(80),
@@ -101,16 +102,18 @@ class DatevBatchWriterTest {
   @Test
   void settingsDefaultToTheSuggestionsOfTheChart() {
     assertEquals(
-        List.of("4400", "4300", "4337", "4100", "4184"),
+        List.of("4400", "4300", "4337", "4100", "4184", "1800"),
         List.of(
             SETTINGS.revenueStandard19(),
             SETTINGS.revenueStandard7(),
             SETTINGS.revenueReverseCharge(),
             SETTINGS.revenueTaxExempt(),
-            SETTINGS.revenueSmallBusiness()));
+            SETTINGS.revenueSmallBusiness(),
+            SETTINGS.bankAccount()));
     DatevSettingsDto skr03 =
         DatevSettingsService.check(
-            new DatevSettingsDto(null, null, null, null, null, " 8401 ", "", null, null, null));
+            new DatevSettingsDto(
+                null, null, null, null, null, " 8401 ", "", null, null, null, null));
     assertEquals("SKR03", skr03.chartOfAccounts());
     assertEquals("8401", skr03.revenueStandard19());
     assertEquals("8300", skr03.revenueStandard7());
@@ -119,33 +122,34 @@ class DatevBatchWriterTest {
   @Test
   void settingsOutsideDatevsRangesAreRefused() {
     assertRefused(
-        new DatevSettingsDto(1000, 1, 1, 4, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(1000, 1, 1, 4, "SKR03", null, null, null, null, null, null),
         "datev.consultantNumber");
     assertRefused(
-        new DatevSettingsDto(10_000_000, 1, 1, 4, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(10_000_000, 1, 1, 4, "SKR03", null, null, null, null, null, null),
         "datev.consultantNumber");
     assertRefused(
-        new DatevSettingsDto(1001, 0, 1, 4, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(1001, 0, 1, 4, "SKR03", null, null, null, null, null, null),
         "datev.clientNumber");
     assertRefused(
-        new DatevSettingsDto(1001, 100_000, 1, 4, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(1001, 100_000, 1, 4, "SKR03", null, null, null, null, null, null),
         "datev.clientNumber");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 13, 4, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(1001, 1, 13, 4, "SKR03", null, null, null, null, null, null),
         "datev.fiscalYear");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 1, 9, "SKR03", null, null, null, null, null),
+        new DatevSettingsDto(1001, 1, 1, 9, "SKR03", null, null, null, null, null, null),
         "datev.accountLength");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 1, 4, "SKR49", null, null, null, null, null), "datev.chart");
+        new DatevSettingsDto(1001, 1, 1, 4, "SKR49", null, null, null, null, null, null),
+        "datev.chart");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", "84000", null, null, null, null),
+        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", "84000", null, null, null, null, null),
         "datev.account");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", null, "84a", null, null, null),
+        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", null, "84a", null, null, null, null),
         "datev.account");
     assertRefused(
-        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", null, null, "0000", null, null),
+        new DatevSettingsDto(1001, 1, 1, 4, "SKR03", null, null, "0000", null, null, null),
         "datev.account");
   }
 
@@ -173,7 +177,7 @@ class DatevBatchWriterTest {
   }
 
   private static String account(TaxTreatment treatment, String rate) {
-    return DatevExportService.revenueAccount(SETTINGS, treatment, new BigDecimal(rate), "RE-1");
+    return DatevBookings.revenueAccount(SETTINGS, treatment, new BigDecimal(rate), "RE-1");
   }
 
   private static void assertRefused(DatevSettingsDto dto, String code) {

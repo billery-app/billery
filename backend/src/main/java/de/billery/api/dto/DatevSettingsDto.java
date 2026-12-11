@@ -16,6 +16,7 @@ package de.billery.api.dto;
  * @param revenueReverseCharge revenue whose VAT the customer owes (§ 13b UStG)
  * @param revenueTaxExempt VAT-exempt revenue (§ 4 UStG)
  * @param revenueSmallBusiness revenue of a Kleinunternehmer (§ 19 UStG)
+ * @param bankAccount the bank account payments arrive on (SKR03 1200, SKR04 1800)
  */
 public record DatevSettingsDto(
     Integer consultantNumber,
@@ -27,4 +28,5 @@ public record DatevSettingsDto(
     String revenueStandard7,
     String revenueReverseCharge,
     String revenueTaxExempt,
-    String revenueSmallBusiness) {}
+    String revenueSmallBusiness,
+    String bankAccount) {}

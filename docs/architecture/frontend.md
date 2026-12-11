@@ -142,7 +142,11 @@ German and does not use it.
 
 ## Application bootstrap
 
-`main.js` first calls `initAuth()` (see "Sign-in (SaaS mode)" below), then creates the
+`main.js` first checks for the tax adviser's share-link page (`/datev-link#<token>`, #73): that
+page (`views/DatevLinkPage.vue`) is mounted on its own, without sign-in, router or app shell, in
+the browser's language and with `no-referrer`; the token stays in the URL fragment and goes to the
+API in a header ([`datev-export.md`](../reference/datev-export.md#share-links)). Otherwise
+`main.js` calls `initAuth()` (see "Sign-in (SaaS mode)" below), then creates the
 app, creates the router (`createAppRouter()`) and mounts. The router must be created after
 `initAuth`: the browser history reads the address when it is created, and `initAuth` replaces
 the sign-in callback URL (`/auth/callback?code=…`) with the address the user came from. A router

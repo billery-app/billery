@@ -185,20 +185,37 @@ die Grenzen anpassen (Variablen `EXPORT_*`, siehe
 ### 6a. Übergabe an die Steuerberatung (DATEV)
 
 Unter *Einstellungen → Steuerberater (DATEV)* werden Berater- und Mandantennummer,
-Beginn des Wirtschaftsjahres, Sachkontenlänge, Kontenrahmen (SKR03 oder SKR04) und
-die Erlöskonten je Steuerfall hinterlegt. Der DATEV-Export erzeugt daraus für einen
-Zeitraum innerhalb eines Wirtschaftsjahres einen DATEV-Buchungsstapel (Datei
-`EXTF_Buchungsstapel_<von>_<bis>.csv`, DATEV-Format 700, Formatversion 13): je
-ausgestellter Rechnung oder Stornorechnung und Steuersatz eine Buchung des
-Bruttobetrags vom Debitorenkonto des Kunden (Kundennummer + 10^Sachkontenlänge,
-bei vier Stellen also 10000 + Kundennummer) auf das Erlöskonto; die Umsatzsteuer
-ermittelt DATEV über die Automatikkonten. Stornorechnungen werden als
-Generalumkehr gebucht. Zahlungen sind (noch) nicht enthalten; die Buchungen sind
-nicht festgeschrieben, damit die Steuerberatung sie prüfen und ändern kann.
+Beginn des Wirtschaftsjahres, Sachkontenlänge, Kontenrahmen (SKR03 oder SKR04), die
+Erlöskonten je Steuerfall und das Bankkonto für Zahlungseingänge hinterlegt. Der
+DATEV-Export erzeugt für einen Zeitraum innerhalb eines Wirtschaftsjahres ein ZIP mit
+zwei Dateien im DATEV-Format:
+
+- **Buchungsstapel** (`EXTF_Buchungsstapel_<von>_<bis>.csv`, Formatversion 13): je
+  ausgestellter Rechnung oder Stornorechnung und Steuersatz eine Buchung des
+  Bruttobetrags vom Debitorenkonto des Kunden (Kundennummer + 10^Sachkontenlänge, bei
+  vier Stellen also 10000 + Kundennummer) auf das Erlöskonto; die Umsatzsteuer
+  ermittelt DATEV über die Automatikkonten. Stornorechnungen werden als Generalumkehr
+  gebucht. Zahlungseingänge werden vom Bankkonto auf das Debitorenkonto gebucht, mit
+  der Rechnungsnummer als Belegnummer, sodass DATEV den offenen Posten ausgleicht. Die
+  Buchungen sind nicht festgeschrieben, damit die Steuerberatung sie prüfen und ändern
+  kann.
+- **Debitoren-Stammdaten** (`EXTF_Debitoren_Kreditoren_<von>_<bis>.csv`): Name bzw.
+  Firmenname, Ansprechpartner, Anschrift und USt-IdNr. oder Steuernummer der gebuchten
+  Kunden, nach dem heutigen Stand.
+
+Statt den Export selbst weiterzugeben, kann das Unternehmen der Steuerberatung einen
+**Freigabe-Link** geben (nicht in der Desktop-App). Er gilt standardmäßig 14 Tage,
+höchstens 90, auf Wunsch nur für einen Zeitraum und nur mit einer PIN, die getrennt
+weitergegeben wird; bei einem Link mit PIN zeigt die Seite vor der richtigen PIN nichts
+an, und nach fünf falschen PINs ist er gesperrt. Über den Link lädt die
+Steuerberatung denselben Export mit ihrer eigenen Berater- und Mandantennummer herunter;
+diese Angaben werden nicht gespeichert. Link und PIN werden nur beim Erstellen
+angezeigt; das Unternehmen sieht, ob und wann der Link genutzt wurde, und kann ihn
+jederzeit widerrufen.
+
 Der Export ersetzt nicht den Export für die Betriebsprüfung: Er enthält keine
-Positionen, Belegdateien oder Protokolle. Die erste Datei sollte die
-Steuerberatung vor dem regelmäßigen Einsatz prüfen; die Zuordnung der Erlöskonten
-ist mit ihr abzustimmen.
+Positionen, Belegdateien oder Protokolle. Die erste Datei sollte die Steuerberatung vor
+dem regelmäßigen Einsatz prüfen; die Zuordnung der Konten ist mit ihr abzustimmen.
 
 ### 7. Speicherung
 

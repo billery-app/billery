@@ -82,10 +82,10 @@ public class DesktopDatevExportController {
                   ErrorCode.EXPORT_FOLDER_INVALID.with(
                       "folder", request.directory() == null ? "" : request.directory())));
     }
-    DatevExportService.DatevFile file = exports.export(start, end);
-    auditTrail.datevExported(start, end, file.documentCount());
-    String name = file.filename().substring(0, file.filename().length() - ".csv".length());
-    Path target = ExportFolder.write(folder, name, ".csv", out -> out.write(file.content()));
+    DatevExportService.DatevExport file = exports.export(start, end);
+    auditTrail.datevExported(start, end, file.documentCount(), false);
+    String name = file.filename().substring(0, file.filename().length() - ".zip".length());
+    Path target = ExportFolder.write(folder, name, ".zip", out -> out.write(file.content()));
     return ResponseEntity.ok(Map.of("path", target.toString()));
   }
 }

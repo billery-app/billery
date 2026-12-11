@@ -95,13 +95,23 @@ Every member of a tenant, whatever the role, can export in the application:
   the files are included, and 1 GiB; larger archives are exported year by year. Limits: [`../reference/env-vars.md`](../reference/env-vars.md).
   `kunden.csv` names each customer's type and, for a company, its name; first and last name of a
   company are its contact person (#119).
-- **DATEV export** (`GET /api/export/datev`, #73, a period within one fiscal year): a DATEV
-  Buchungsstapel (CSV) for the tax adviser, one booking per document and VAT rate with the
-  document number, date, gross amount, the customer's id as receivables account and the
-  customer's name as booking text (no addresses, lines or payments). The consultant and client
-  number and the accounts are stored as `datev.*` keys of `user_settings` (company data, part of
-  the company export, deleted with the tenant). Recorded in the administration log as
-  `DATEV_EXPORTED` before the file is sent ([`../reference/datev-export.md`](../reference/datev-export.md)).
+- **DATEV export** (`GET /api/export/datev`, #73, a period within one fiscal year): a ZIP with a
+  DATEV Buchungsstapel (one booking per document and VAT rate and per payment, with document
+  number, date, amount, the customer's personal account and name as booking text) and the
+  customers' master data (name or company name, contact person, address, phone, e-mail, VAT ID or
+  tax number). The consultant and client number and the accounts are stored as `datev.*` keys of
+  `user_settings` (company data, part of the company export, deleted with the tenant). Recorded in
+  the administration log as `DATEV_EXPORTED` before the file is sent
+  ([`../reference/datev-export.md`](../reference/datev-export.md)).
+- **DATEV share links** (#73): owners and administrators can hand their tax adviser a link
+  (valid 14 days by default, at most 90, optionally for one period and with a PIN). Whoever holds
+  it downloads the same ZIP without signing in; the adviser's consultant and client number are not
+  stored. Stored per link (`datev_share_link`, tenant data, deleted with the tenant, not part of
+  the company export): the SHA-256 hash of the token, a salted hash of the PIN, validity, period,
+  wrong PINs, download count and last download; no data about the adviser, not even an IP
+  address. Creating, revoking, locking and each download are in the administration log
+  (`DATEV_LINK_CREATED`, `DATEV_LINK_REVOKED`, `DATEV_LINK_LOCKED`, `DATEV_EXPORTED` "über
+  Freigabe-Link").
 - Each document as **PDF** and each invoice as **XRechnung**. For a company customer the
   XRechnung also names its contact person (BT-56), as the documents do.
 - **Company export** (owner only, `GET /api/company/export`, #17 / #76): every table of the company

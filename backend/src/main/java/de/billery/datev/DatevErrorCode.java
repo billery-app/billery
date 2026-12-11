@@ -20,7 +20,7 @@ public enum DatevErrorCode implements MessageCode {
   DATEV_CHART("datev.chart", "Der Kontenrahmen ist SKR03 oder SKR04."),
   DATEV_ACCOUNT(
       "datev.account",
-      "Das Erlöskonto „{account}“ hat nicht höchstens {length} Ziffern (Sachkontenlänge)."),
+      "Das Konto „{account}“ hat nicht höchstens {length} Ziffern (Sachkontenlänge)."),
   DATEV_PERIOD(
       "datev.period",
       "Ein DATEV-Export umfasst höchstens ein Wirtschaftsjahr, hier {start} bis {end}."),
@@ -30,6 +30,19 @@ public enum DatevErrorCode implements MessageCode {
   DATEV_CUSTOMER_NUMBER(
       "datev.customerNumber",
       "Kunde {customer} hat eine zu hohe Nummer für ein Debitorenkonto mit {digits} Stellen."),
+  DATEV_LINK_DAYS("datev.linkDays", "Ein Link gilt 1 bis {max} Tage."),
+  DATEV_LINK_INVALID(
+      "datev.linkInvalid",
+      "Dieser Link ist ungültig, abgelaufen oder wurde widerrufen. Bitte beim Unternehmen einen neuen Link anfordern."),
+  DATEV_LINK_LOCKED(
+      "datev.linkLocked",
+      "Dieser Link wurde nach zu vielen falschen PINs gesperrt. Bitte beim Unternehmen einen neuen Link anfordern."),
+  DATEV_LINK_NUMBERS("datev.linkNumbers", "Bitte Beraternummer und Mandantennummer angeben."),
+  DATEV_LINK_PERIOD(
+      "datev.linkPeriod", "Dieser Link gibt nur den Zeitraum {start} bis {end} frei."),
+  DATEV_LINK_PIN(
+      "datev.linkPin",
+      "Die PIN ist falsch. Nach {left} weiteren falschen Versuchen wird der Link gesperrt."),
   DATEV_TAX_RATE(
       "datev.taxRate", "Für den Steuersatz {rate} % in Beleg {number} gibt es kein Erlöskonto.");
 

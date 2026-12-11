@@ -42,6 +42,7 @@ public final class DatabaseMigration {
     addNumberOrder();
     addDunning();
     addCustomerCompany();
+    addDatevShareLinks();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -141,6 +142,27 @@ public final class DatabaseMigration {
         "ALTER TABLE customer ADD CONSTRAINT IF NOT EXISTS chk_customer_type CHECK"
             + " ((customer_type = 'PERSON' AND first_name IS NOT NULL AND last_name IS NOT NULL)"
             + " OR (customer_type = 'COMPANY' AND company_name IS NOT NULL))");
+  }
+
+  /** Share links for the tax adviser (#73; PostgreSQL: {@code V9__datev_share_link.sql}). */
+  static void addDatevShareLinks() {
+    execute(
+        "create datev_share_link",
+        """
+        CREATE TABLE IF NOT EXISTS datev_share_link (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            token_hash VARCHAR(64) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+            expires_at TIMESTAMP NOT NULL,
+            period_from DATE,
+            period_to DATE,
+            pin_hash VARCHAR(200),
+            failed_pins INT DEFAULT 0 NOT NULL,
+            revoked_at TIMESTAMP,
+            last_used_at TIMESTAMP,
+            use_count INT DEFAULT 0 NOT NULL,
+            CONSTRAINT uq_datev_share_link_token UNIQUE (token_hash)
+        )""");
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

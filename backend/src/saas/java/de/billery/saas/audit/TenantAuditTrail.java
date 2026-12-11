@@ -3,6 +3,7 @@ package de.billery.saas.audit;
 import de.billery.audit.AuditTrail;
 import de.billery.saas.provisioning.TenantAuditLog;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -78,7 +79,39 @@ public class TenantAuditTrail implements AuditTrail {
   }
 
   @Override
-  public void datevExported(LocalDate from, LocalDate to, int documents) {
-    log.record(TenantAuditLog.DATEV_EXPORTED, from + " bis " + to + ", " + documents + " Belege");
+  public void datevExported(LocalDate from, LocalDate to, int documents, boolean viaLink) {
+    log.record(
+        TenantAuditLog.DATEV_EXPORTED,
+        from
+            + " bis "
+            + to
+            + ", "
+            + documents
+            + " Belege"
+            + (viaLink ? ", über Freigabe-Link" : ""));
+  }
+
+  @Override
+  public void datevLinkCreated(
+      LocalDateTime expiresAt, LocalDate periodFrom, LocalDate periodTo, boolean withPin) {
+    String period =
+        periodFrom == null && periodTo == null
+            ? "jeder Zeitraum"
+            : (periodFrom == null ? "…" : periodFrom)
+                + " bis "
+                + (periodTo == null ? "…" : periodTo);
+    log.record(
+        TenantAuditLog.DATEV_LINK_CREATED,
+        "gültig bis " + expiresAt.toLocalDate() + ", " + period + (withPin ? ", mit PIN" : ""));
+  }
+
+  @Override
+  public void datevLinkRevoked(int id) {
+    log.record(TenantAuditLog.DATEV_LINK_REVOKED, "Link " + id);
+  }
+
+  @Override
+  public void datevLinkLocked(int id) {
+    log.record(TenantAuditLog.DATEV_LINK_LOCKED, "Link " + id + ": zu viele falsche PINs");
   }
 }

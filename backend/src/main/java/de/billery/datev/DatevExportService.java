@@ -5,94 +5,117 @@ import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceItem;
-import de.billery.data.PartySnapshot;
-import de.billery.document.DocumentType;
 import de.billery.export.BookkeepingRecords;
 import de.billery.export.ExportLimitException;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
-import de.billery.tax.TaxTreatment;
-import de.billery.tax.VatBreakdown;
-import de.billery.tax.VatCalculator;
-import java.math.BigDecimal;
+import de.billery.repository.PaymentRepository;
+import de.billery.repository.PaymentRepository.InvoicePayment;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * The DATEV export (#73): the issued invoices and credit notes of a period as a DATEV
- * "Buchungsstapel" for the tax adviser. One booking per document and VAT group: the gross amount is
- * debited to the customer's personal account (customer id + 10^Sachkontenlänge) and credited to the
- * revenue account of the tax case; DATEV's automatic revenue accounts derive the VAT. A credit note
- * is the same booking with Generalumkehr. Payments are not exported (yet).
+ * The DATEV export (#73): a ZIP with two files in the DATEV format for the tax adviser, both read
+ * by DATEV Rechnungswesen.
+ *
+ * <ul>
+ *   <li>{@code EXTF_Buchungsstapel_<from>_<to>.csv}: the issued invoices and credit notes dated in
+ *       the period and the payments received in it ({@link DatevBookings}); one file per calendar
+ *       year, since DATEV takes the year of each Belegdatum from the file's header;
+ *   <li>{@code EXTF_Debitoren_Kreditoren_<from>_<to>.csv}: their customers' master data, so the
+ *       personal accounts carry names and addresses ({@link DatevMasterDataWriter}).
+ * </ul>
  *
  * <p>The period lies within one fiscal year (DATEV takes the year of every Belegdatum from it). The
- * file is built in memory: one fiscal year at most {@code export.max-documents} documents.
+ * ZIP is built in memory: one fiscal year has at most {@code export.max-documents} documents.
  */
 @Service
 public class DatevExportService {
-
-  /** Belegfeld 1: up to 36 of these characters (DATEV's format description). */
-  static final Pattern DOCUMENT_NUMBER = Pattern.compile("[A-Za-z0-9_$&%*+\\-/]{1,36}");
 
   private static final int CHUNK = 500;
   private static final DateTimeFormatter GERMAN_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
   private final InvoiceRepository invoices;
   private final InvoiceItemRepository items;
+  private final PaymentRepository payments;
   private final CustomerRepository customers;
   private final DatevSettingsService settings;
   private final int maxDocuments;
 
-  /** The file and how many documents it books. */
-  public record DatevFile(String filename, byte[] content, int documentCount) {}
+  /**
+   * The export.
+   *
+   * @param filename {@code DATEV-Export_<from>_<to>.zip}
+   * @param content the ZIP
+   * @param documentCount how many invoices and credit notes it books
+   */
+  public record DatevExport(String filename, byte[] content, int documentCount) {}
 
   /**
    * @param invoices reads the documents of the period
    * @param items reads their items in batches
-   * @param customers names the customer where a document has no party snapshot
-   * @param settings consultant, client, accounts
+   * @param payments reads the payments of the period
+   * @param customers the customers of documents and payments, in batches
+   * @param settings the stored settings (the company's own export)
    * @param maxDocuments most documents in one export (shared with the tax-audit export)
    */
   public DatevExportService(
       InvoiceRepository invoices,
       InvoiceItemRepository items,
+      PaymentRepository payments,
       CustomerRepository customers,
       DatevSettingsService settings,
       @Value("${export.max-documents:10000}") int maxDocuments) {
     this.invoices = invoices;
     this.items = items;
+    this.payments = payments;
     this.customers = customers;
     this.settings = settings;
     this.maxDocuments = maxDocuments;
   }
 
   /**
-   * Builds the Buchungsstapel of a period.
+   * The export with the company's stored settings (Einstellungen → Steuerberater (DATEV)).
    *
-   * @param from first document date
-   * @param to last document date
-   * @return the file, named {@code EXTF_Buchungsstapel_<from>_<to>.csv}
+   * @param from first document and payment date
+   * @param to last document and payment date
+   * @return the ZIP
+   * @throws BadRequestException (400) without consultant / client number, or as {@link #export}
+   */
+  public DatevExport export(LocalDate from, LocalDate to) {
+    return export(settings.get(), from, to);
+  }
+
+  /**
+   * The export with the given settings (a tax adviser's entries on a share link, never stored).
+   *
+   * @param config checked settings; consultant and client number are required
+   * @param from first document and payment date
+   * @param to last document and payment date
+   * @return the ZIP
    * @throws BadRequestException (400) without consultant / client number, for a period beyond one
    *     fiscal year, a document number DATEV refuses or a customer id too large for the account
    * @throws ExportLimitException (413) for too many documents
    */
-  public DatevFile export(LocalDate from, LocalDate to) {
+  public DatevExport export(DatevSettingsDto config, LocalDate from, LocalDate to) {
     if (from.isAfter(to)) {
       throw new BadRequestException(ErrorCode.EXPORT_PERIOD_INVALID.with());
     }
-    DatevSettingsDto config = settings.get();
     if (config.consultantNumber() == null || config.clientNumber() == null) {
       throw new BadRequestException(DatevErrorCode.DATEV_SETTINGS_MISSING.with());
     }
@@ -111,11 +134,43 @@ public class DatevExportService {
       throw new ExportLimitException(
           ErrorCode.EXPORT_TOO_MANY_DOCUMENTS.with("count", documents.size(), "max", maxDocuments));
     }
-    List<DatevBatchWriter.Booking> bookings = bookings(documents, config);
-    byte[] content =
-        DatevBatchWriter.write(config, fiscalYearStart, from, to, LocalDateTime.now(), bookings);
-    return new DatevFile(
-        "EXTF_Buchungsstapel_" + from + "_" + to + ".csv", content, documents.size());
+    List<InvoicePayment> received = payments.findInvoicePaymentsBetween(from, to);
+    Map<Integer, Customer> byId = customersOf(documents, received);
+    DatevBookings bookings = new DatevBookings(config, byId);
+    List<DatevBatchWriter.Booking> lines = new ArrayList<>();
+    for (int i = 0; i < documents.size(); i += CHUNK) {
+      List<Invoice> chunk = documents.subList(i, Math.min(i + CHUNK, documents.size()));
+      lines.addAll(
+          bookings.ofDocuments(
+              chunk, items.findGroupedByInvoiceIds(chunk.stream().map(Invoice::getId).toList())));
+    }
+    lines.addAll(bookings.ofPayments(received));
+    List<DatevMasterDataWriter.Account> accounts =
+        byId.values().stream()
+            .map(c -> new DatevMasterDataWriter.Account(bookings.personalAccount(c.getId()), c))
+            .toList();
+    LocalDateTime now = LocalDateTime.now();
+    String period = from + "_" + to;
+    Map<String, byte[]> files = new TreeMap<>();
+    // DATEV takes the year of every Belegdatum (DDMM) from the header, so a Buchungsstapel stays
+    // within one calendar year: a fiscal year from March gets two (checker error 109).
+    for (int year = from.getYear(); year <= to.getYear(); year++) {
+      LocalDate start = year == from.getYear() ? from : LocalDate.of(year, 1, 1);
+      LocalDate end = year == to.getYear() ? to : LocalDate.of(year, 12, 31);
+      int inYear = year;
+      List<DatevBatchWriter.Booking> ofYear =
+          lines.stream().filter(b -> b.date().getYear() == inYear).toList();
+      if (ofYear.isEmpty() && (year > from.getYear() || !lines.isEmpty())) {
+        continue; // a year without bookings gets no file; a period without any gets one, empty
+      }
+      files.put(
+          "EXTF_Buchungsstapel_" + start + "_" + end + ".csv",
+          DatevBatchWriter.write(config, fiscalYearStart, start, end, now, ofYear));
+    }
+    files.put(
+        "EXTF_Debitoren_Kreditoren_" + period + ".csv",
+        DatevMasterDataWriter.write(config, fiscalYearStart, now, accounts));
+    return new DatevExport("DATEV-Export_" + period + ".zip", zip(files), documents.size());
   }
 
   /** First day of the fiscal year that contains {@code day}. */
@@ -124,103 +179,32 @@ public class DatevExportService {
     return start.isAfter(day) ? start.minusYears(1) : start;
   }
 
-  private List<DatevBatchWriter.Booking> bookings(
-      List<Invoice> documents, DatevSettingsDto config) {
-    long accountBase = (long) Math.pow(10, config.accountLength());
-    Map<Integer, String> names = customerNames(documents);
-    List<DatevBatchWriter.Booking> bookings = new ArrayList<>();
-    for (int i = 0; i < documents.size(); i += CHUNK) {
-      List<Invoice> chunk = documents.subList(i, Math.min(i + CHUNK, documents.size()));
-      Map<Integer, List<InvoiceItem>> itemsById =
-          items.findGroupedByInvoiceIds(chunk.stream().map(Invoice::getId).toList());
-      for (Invoice doc : chunk) {
-        String number = doc.getDocumentNumber();
-        if (!DOCUMENT_NUMBER.matcher(number).matches()) {
-          throw new BadRequestException(
-              DatevErrorCode.DATEV_DOCUMENT_NUMBER.with("number", number));
-        }
-        long account = accountBase + doc.getCustomerId();
-        if (account >= 7 * accountBase) {
-          throw new BadRequestException(
-              DatevErrorCode.DATEV_CUSTOMER_NUMBER.with(
-                  "customer", doc.getCustomerId(), "digits", config.accountLength() + 1));
-        }
-        TaxTreatment treatment = TaxTreatment.parse(doc.getTaxTreatment());
-        VatBreakdown vat =
-            VatCalculator.calculate(itemsById.getOrDefault(doc.getId(), List.of()), treatment);
-        String name = buyerName(doc, names);
-        for (VatBreakdown.Group group : vat.groups()) {
-          BigDecimal gross = group.net().add(group.tax());
-          if (gross.signum() == 0) {
-            continue;
-          }
-          bookings.add(
-              new DatevBatchWriter.Booking(
-                  gross.abs(),
-                  gross.signum() > 0,
-                  account,
-                  revenueAccount(config, treatment, group.ratePercent(), number),
-                  LocalDate.parse(doc.getInvoiceDate()),
-                  number,
-                  name,
-                  doc.getDocumentTypeId() == DocumentType.CREDIT_NOTE));
-        }
-      }
-    }
-    return bookings;
-  }
-
-  /** The revenue account of a tax case and rate. */
-  static String revenueAccount(
-      DatevSettingsDto config, TaxTreatment treatment, BigDecimal ratePercent, String number) {
-    return switch (treatment) {
-      case SMALL_BUSINESS -> config.revenueSmallBusiness();
-      case REVERSE_CHARGE -> config.revenueReverseCharge();
-      case TAX_EXEMPT -> config.revenueTaxExempt();
-      case STANDARD -> {
-        BigDecimal rate = VatCalculator.rate(ratePercent);
-        if (rate.compareTo(new BigDecimal("19")) == 0) {
-          yield config.revenueStandard19();
-        }
-        if (rate.compareTo(new BigDecimal("7")) == 0) {
-          yield config.revenueStandard7();
-        }
-        throw new BadRequestException(
-            DatevErrorCode.DATEV_TAX_RATE.with(
-                "rate", rate.stripTrailingZeros(), "number", number));
-      }
-    };
-  }
-
-  /** The buyer as on the document (party snapshot), else the customer's current name. */
-  private static String buyerName(Invoice doc, Map<Integer, String> names) {
-    PartySnapshot parties = PartySnapshot.fromJson(doc.getPartySnapshot());
-    if (parties != null && parties.buyer() != null && !isBlank(parties.buyer().name())) {
-      return parties.buyer().name();
-    }
-    return names.getOrDefault(doc.getCustomerId(), "");
-  }
-
-  /** Names of the customers of documents without a party snapshot, loaded in batches. */
-  private Map<Integer, String> customerNames(List<Invoice> documents) {
+  /** The customers of the documents and payments, by id, in the order of their accounts. */
+  private Map<Integer, Customer> customersOf(List<Invoice> documents, List<InvoicePayment> paid) {
     Set<Integer> ids = new LinkedHashSet<>();
-    for (Invoice doc : documents) {
-      PartySnapshot parties = PartySnapshot.fromJson(doc.getPartySnapshot());
-      if (parties == null || parties.buyer() == null || isBlank(parties.buyer().name())) {
-        ids.add(doc.getCustomerId());
-      }
-    }
-    Map<Integer, String> names = new HashMap<>();
-    List<Integer> all = List.copyOf(ids);
+    documents.forEach(doc -> ids.add(doc.getCustomerId()));
+    paid.forEach(p -> ids.add(p.customerId()));
+    List<Integer> all = ids.stream().sorted().toList();
+    Map<Integer, Customer> byId = new TreeMap<>();
     for (int i = 0; i < all.size(); i += CHUNK) {
-      for (Customer c : customers.findByIds(all.subList(i, Math.min(i + CHUNK, all.size())))) {
-        names.put(c.getId(), c.getDisplayName());
-      }
+      customers
+          .findByIds(all.subList(i, Math.min(i + CHUNK, all.size())))
+          .forEach(c -> byId.put(c.getId(), c));
     }
-    return names;
+    return byId;
   }
 
-  private static boolean isBlank(String value) {
-    return value == null || value.isBlank();
+  private static byte[] zip(Map<String, byte[]> files) {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (ZipOutputStream zip = new ZipOutputStream(out)) {
+      for (String name : files.keySet().stream().sorted().toList()) {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(files.get(name));
+        zip.closeEntry();
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    return out.toByteArray();
   }
 }

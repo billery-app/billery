@@ -6,12 +6,34 @@ import App from './App.vue'
 import { createAppRouter } from './router'
 import { initAuth } from './services/platform/authService.js'
 import { captureDesktopToken } from './services/platform/desktopToken.js'
-import { i18n, t } from './i18n/index.js'
+import { applyLanguage, i18n, t } from './i18n/index.js'
 import { loadLanguage } from './services/platform/preferencesService.js'
+import DatevLinkPage from './views/DatevLinkPage.vue'
+
+/** The tax adviser's page of a share link (#73); its token is the URL fragment. */
+const DATEV_LINK_PATH = '/datev-link'
+
+/**
+ * The share-link page runs on its own: no sign-in (the token authorises), no router, no app shell
+ * with company data. It sends no referrer, so the page address never leaves it; the language is
+ * the browser's (German unless it asks for English).
+ */
+function startDatevLinkPage() {
+  const referrer = document.createElement('meta')
+  referrer.name = 'referrer'
+  referrer.content = 'no-referrer'
+  document.head.append(referrer)
+  applyLanguage((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'de')
+  createApp(DatevLinkPage).use(i18n).mount('#app')
+}
 
 // Self-hosted installs mount at once. In SaaS mode the app first completes or starts the sign-in
 // (a redirect to the identity provider) and mounts once the user and their tenants are known.
 async function start() {
+  if (window.location.pathname === DATEV_LINK_PATH) {
+    startDatevLinkPage()
+    return
+  }
   captureDesktopToken() // the desktop window's secret, before anything reads the address
   try {
     await initAuth()

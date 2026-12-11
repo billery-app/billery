@@ -142,6 +142,14 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Steuerberater (DATEV)', level: 1 })).toBeVisible()
   await expect(page.getByTestId('datev-consultant')).toBeVisible()
   await expect(page.getByTestId('datev-export-button')).toBeVisible()
+  // a share link for the tax adviser opens its own page without sign-in
+  await page.getByTestId('datev-link-create').click()
+  const linkUrl = await page.getByTestId('datev-link-url').textContent()
+  const adviser = await page.context().newPage()
+  await adviser.goto(linkUrl)
+  await expect(adviser.getByTestId('link-consultant')).toBeVisible()
+  await expect(adviser.getByTestId('link-download')).toBeVisible()
+  await adviser.close()
   await page.getByTestId('settings-back').click()
   // the number ranges (#82): every type with its prefix and the next number
   await page.getByTestId('settings-card-numbers').click()

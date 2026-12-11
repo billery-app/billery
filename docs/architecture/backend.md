@@ -37,7 +37,8 @@ template/              template exchange as DOCX / ODT (DocumentConversionServic
 export/                the GoBD export (GobdExportService, GobdIndex) and the export runs shared with
                        the company export (ExportRuns, ZipExportRun, ExportSender, CuttableStream)
 portability/           the company export and import (#17, #76)
-datev/                 the DATEV export for the tax adviser (#73): settings, Buchungsstapel writer
+datev/                 the DATEV export for the tax adviser (#73): settings, bookings, the EXTF files
+                       (Buchungsstapel, customer master data) and share links for the adviser
 mail/                  SMTP, the companies' mail accounts and templates, sending documents
 tax/                   TaxTreatment, VatCalculator, VatBreakdown — the only VAT computation
 statistics/            reporting aggregations

@@ -1,6 +1,7 @@
 package de.billery.audit;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Records accesses that let data leave the application, for the investigation of a security
@@ -85,6 +86,32 @@ public interface AuditTrail {
    * @param from first document date
    * @param to last document date
    * @param documents how many documents it books
+   * @param viaLink whether the tax adviser downloaded it through a share link (no user)
    */
-  void datevExported(LocalDate from, LocalDate to, int documents);
+  void datevExported(LocalDate from, LocalDate to, int documents, boolean viaLink);
+
+  /**
+   * A share link for the tax adviser's DATEV export was created (#73).
+   *
+   * @param expiresAt when it stops working
+   * @param periodFrom first date it releases, or null for any
+   * @param periodTo last date it releases, or null for any
+   * @param withPin whether it needs a PIN
+   */
+  void datevLinkCreated(
+      LocalDateTime expiresAt, LocalDate periodFrom, LocalDate periodTo, boolean withPin);
+
+  /**
+   * A share link was revoked.
+   *
+   * @param id the link
+   */
+  void datevLinkRevoked(int id);
+
+  /**
+   * A share link was locked after too many wrong PINs.
+   *
+   * @param id the link
+   */
+  void datevLinkLocked(int id);
 }

@@ -28,13 +28,13 @@
             <div class="form-group">
               <label for="datev-chart">{{ $t('datev.settings.chart') }}</label>
               <select id="datev-chart" v-model="form.chartOfAccounts" class="form-control" @change="suggestAccounts">
-                <option v-for="chart in CHARTS" :key="chart" :value="chart">{{ chart }}</option>
+                <option v-for="chart in DATEV_CHARTS" :key="chart" :value="chart">{{ chart }}</option>
               </select>
             </div>
           </div>
           <h3>{{ $t('datev.settings.revenueAccounts') }}</h3>
           <div class="field-grid">
-            <div v-for="account in ACCOUNTS" :key="account" class="form-group">
+            <div v-for="account in DATEV_ACCOUNTS" :key="account" class="form-group">
               <label :for="`datev-${account}`">{{ $t(`datev.settings.accounts.${account}`) }}</label>
               <input :id="`datev-${account}`" v-model.trim="form[account]" class="form-control" inputmode="numeric" />
             </div>
@@ -48,6 +48,7 @@
       </form>
     </section>
     <DatevExport />
+    <DatevShareLinks v-if="canEdit && !desktop" />
   </div>
 </template>
 
@@ -59,31 +60,23 @@ import datevService from '../../services/api/datevService.ts'
 import { activeRole, isSaas } from '../../services/platform/session.js'
 import { showToast } from '../../composables/useToast.ts'
 import DatevExport from './DatevExport.vue'
+import { DATEV_ACCOUNTS, DATEV_CHARTS, suggestDatevAccounts } from '../../utils/datevAccounts.ts'
+import DatevShareLinks from './DatevShareLinks.vue'
+import { isDesktopApp } from '../../services/platform/desktopApp.ts'
 
 /**
  * Settings → Steuerberater (DATEV) (#73): consultant and client number, fiscal year, G/L account
  * length and the chart of accounts with the revenue account of each tax case, then the export. The
  * revenue accounts start as the suggestions of SKR03 / SKR04; switching the chart puts in its
- * suggestions again. In SaaS the owners and administrators change the settings; everyone exports.
+ * suggestions again. In SaaS the owners and administrators change the settings and hand out share
+ * links for the tax adviser (not in the desktop app, which nobody else can reach); everyone exports.
  */
 const props = withDefaults(defineProps<{ api?: typeof datevService }>(), { api: () => datevService })
 
-type AccountKey = 'revenueStandard19' | 'revenueStandard7' | 'revenueReverseCharge' | 'revenueTaxExempt' | 'revenueSmallBusiness'
-
-/** The revenue accounts per tax case, in the order of the form. */
-const ACCOUNTS: readonly AccountKey[] = ['revenueStandard19', 'revenueStandard7', 'revenueReverseCharge', 'revenueTaxExempt', 'revenueSmallBusiness']
-
-/** The suggestions of DATEV's charts (as `DatevSettingsService.SUGGESTED`). */
-const SUGGESTED: Record<string, readonly string[]> = {
-  SKR03: ['8400', '8300', '8337', '8100', '8192'],
-  SKR04: ['4400', '4300', '4337', '4100', '4184']
-}
-
-/** DATEV's standard charts; their names are the same in every language. */
-const CHARTS = Object.keys(SUGGESTED)
-
 const { t, locale } = useI18n()
 const canEdit = !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
+/** The desktop app runs on this computer only: a link would not reach the tax adviser. */
+const desktop = isDesktopApp()
 const form = ref<DatevSettingsDto | null>(null)
 const busy = ref(false)
 const error = ref('')
@@ -101,12 +94,9 @@ function monthName(month: number): string {
   return new Date(2026, month - 1, 1).toLocaleString(locale.value, { month: 'long' })
 }
 
-/** A new chart: its suggested revenue accounts. */
+/** A new chart: its suggested accounts. */
 function suggestAccounts(): void {
-  const current = form.value
-  const suggested = current && SUGGESTED[current.chartOfAccounts ?? 'SKR03']
-  if (!current || !suggested) return
-  ACCOUNTS.forEach((account, i) => { current[account] = suggested[i] })
+  if (form.value) suggestDatevAccounts(form.value, form.value.chartOfAccounts)
 }
 
 async function save(): Promise<void> {

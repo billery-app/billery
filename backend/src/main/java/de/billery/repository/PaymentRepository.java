@@ -5,6 +5,7 @@ import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.data.Payment;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -198,5 +199,46 @@ public class PaymentRepository extends BaseRepository {
                   });
           return result;
         });
+  }
+
+  /**
+   * A payment with what the bookkeeping needs of its invoice (the DATEV export, #73).
+   *
+   * @param paymentDate the date the money arrived
+   * @param amount the amount; a reversal is negative
+   * @param documentNumber the invoice's number (DATEV clears the open item by it)
+   * @param customerId the invoice's customer
+   */
+  public record InvoicePayment(
+      LocalDate paymentDate, BigDecimal amount, String documentNumber, int customerId) {}
+
+  /**
+   * The payments dated in a period, of invoices (types 1, 4, 5), by date; one query.
+   *
+   * @param from first payment date
+   * @param to last payment date
+   * @return the payments with their invoice's number and customer
+   */
+  public List<InvoicePayment> findInvoicePaymentsBetween(LocalDate from, LocalDate to) {
+    return run(
+        "findInvoicePaymentsBetween payments",
+        () ->
+            jdbc.sql(
+                    """
+                    SELECT p.payment_date, p.amount, i.document_number, i.customer_id
+                    FROM payment p JOIN invoice i ON i.id = p.invoice_id
+                    WHERE p.payment_date BETWEEN :from AND :to AND i.document_type_id IN (1, 4, 5)
+                    ORDER BY p.payment_date, p.id
+                    """)
+                .param("from", from)
+                .param("to", to)
+                .query(
+                    (rs, n) ->
+                        new InvoicePayment(
+                            rs.getDate("payment_date").toLocalDate(),
+                            rs.getBigDecimal("amount"),
+                            rs.getString("document_number"),
+                            rs.getInt("customer_id")))
+                .list());
   }
 }

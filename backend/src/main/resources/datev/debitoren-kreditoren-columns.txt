@@ -1,0 +1,257 @@
+# Column labels of the DATEV format "Debitoren/Kreditoren" (category 16, format version 5), in order,
+# as in DATEV's Format_Debitoren_Kreditoren.xml and sample file EXTF_DebKred_Stamm.csv (#73).
+# Each line: the label, a tab, DATEV's field type ("Text" fields are written in quotes, even empty).
+Konto	Konto
+Name (Adressattyp Unternehmen)	Text
+Unternehmensgegenstand	Text
+Name (Adressattyp natürl. Person)	Text
+Vorname (Adressattyp natürl. Person)	Text
+Name (Adressattyp keine Angabe)	Text
+Adressattyp	Text
+Kurzbezeichnung	Text
+EU-Land	Text
+EU-UStID	Text
+Anrede	Text
+Titel/Akad. Grad	Text
+Adelstitel	Text
+Namensvorsatz	Text
+Adressart	Text
+Straße	Text
+Postfach	Text
+Postleitzahl	Text
+Ort	Text
+Land	Text
+Versandzusatz	Text
+Adresszusatz	Text
+Abweichende Anrede	Text
+Abw. Zustellbezeichnung 1	Text
+Abw. Zustellbezeichnung 2	Text
+Kennz. Korrespondenzadresse	Zahl
+Adresse Gültig von	Datum
+Adresse Gültig bis	Datum
+Telefon	Text
+Bemerkung (Telefon)	Text
+Telefon GL	Text
+Bemerkung (Telefon GL)	Text
+E-Mail	Text
+Bemerkung (E-Mail)	Text
+Internet	Text
+Bemerkung (Internet)	Text
+Fax	Text
+Bemerkung (Fax)	Text
+Sonstige	Text
+Bemerkung (Sonstige)	Text
+Bankleitzahl 1	Text
+Bankbezeichnung 1	Text
+Bank-Kontonummer 1	Text
+Länderkennzeichen 1	Text
+IBAN-Nr. 1	Text
+Leerfeld	Text
+SWIFT-Code 1	Text
+Abw. Kontoinhaber 1	Text
+Kennz. Hauptbankverb. 1	Text
+Bankverb 1 Gültig von	Datum
+Bankverb 1 Gültig bis	Datum
+Bankleitzahl 2	Text
+Bankbezeichnung 2	Text
+Bank-Kontonummer 2	Text
+Länderkennzeichen 2	Text
+IBAN-Nr. 2	Text
+Leerfeld	Text
+SWIFT-Code 2	Text
+Abw. Kontoinhaber 2	Text
+Kennz. Hauptbankverb. 2	Text
+Bankverb 2 Gültig von	Datum
+Bankverb 2 Gültig bis	Datum
+Bankleitzahl 3	Text
+Bankbezeichnung 3	Text
+Bank-Kontonummer 3	Text
+Länderkennzeichen 3	Text
+IBAN-Nr. 3	Text
+Leerfeld	Text
+SWIFT-Code 3	Text
+Abw. Kontoinhaber 3	Text
+Kennz. Hauptbankverb. 3	Text
+Bankverb 3 Gültig von	Datum
+Bankverb 3 Gültig bis	Datum
+Bankleitzahl 4	Text
+Bankbezeichnung 4	Text
+Bank-Kontonummer 4	Text
+Länderkennzeichen 4	Text
+IBAN-Nr. 4	Text
+Leerfeld	Text
+SWIFT-Code 4	Text
+Abw. Kontoinhaber 4	Text
+Kennz. Hauptbankverb. 4	Text
+Bankverb 4 Gültig von	Datum
+Bankverb 4 Gültig bis	Datum
+Bankleitzahl 5	Text
+Bankbezeichnung 5	Text
+Bank-Kontonummer 5	Text
+Länderkennzeichen 5	Text
+IBAN-Nr. 5	Text
+Leerfeld	Text
+SWIFT-Code 5	Text
+Abw. Kontoinhaber 5	Text
+Kennz. Hauptbankverb. 5	Text
+Bankverb 5 Gültig von	Datum
+Bankverb 5 Gültig bis	Datum
+Leerfeld	Text
+Briefanrede	Text
+Grußformel	Text
+Kunden-/Lief.-Nr.	Text
+Steuernummer	Text
+Sprache	Zahl
+Ansprechpartner	Text
+Vertreter	Text
+Sachbearbeiter	Text
+Diverse-Konto	Zahl
+Ausgabeziel	Zahl
+Währungssteuerung	Text
+Kreditlimit (Debitor)	Betrag
+Zahlungsbedingung	Zahl
+Fälligkeit in Tagen (Debitor)	Zahl
+Skonto in Prozent (Debitor)	Zahl
+Kreditoren-Ziel 1 Tg.	Zahl
+Kreditoren-Skonto 1 %	Zahl
+Kreditoren-Ziel 2 Tg.	Zahl
+Kreditoren-Skonto 2 %	Zahl
+Kreditoren-Ziel 3 Brutto Tg.	Zahl
+Kreditoren-Ziel 4 Tg.	Zahl
+Kreditoren-Skonto 4 %	Zahl
+Kreditoren-Ziel 5 Tg.	Zahl
+Kreditoren-Skonto 5 %	Zahl
+Mahnung	Zahl
+Kontoauszug	Zahl
+Mahntext 1	Zahl
+Mahntext 2	Zahl
+Mahntext 3	Zahl
+Kontoauszugstext	Zahl
+Mahnlimit Betrag	Betrag
+Mahnlimit %	Zahl
+Zinsberechnung	Zahl
+Mahnzinssatz 1	Zahl
+Mahnzinssatz 2	Zahl
+Mahnzinssatz 3	Zahl
+Lastschrift	Text
+Leerfeld	Text
+Mandantenbank	Zahl
+Zahlungsträger	Text
+Indiv. Feld 1	Text
+Indiv. Feld 2	Text
+Indiv. Feld 3	Text
+Indiv. Feld 4	Text
+Indiv. Feld 5	Text
+Indiv. Feld 6	Text
+Indiv. Feld 7	Text
+Indiv. Feld 8	Text
+Indiv. Feld 9	Text
+Indiv. Feld 10	Text
+Indiv. Feld 11	Text
+Indiv. Feld 12	Text
+Indiv. Feld 13	Text
+Indiv. Feld 14	Text
+Indiv. Feld 15	Text
+Abweichende Anrede (Rechnungsadresse)	Text
+Adressart (Rechnungsadresse)	Text
+Straße (Rechnungsadresse)	Text
+Postfach (Rechnungsadresse)	Text
+Postleitzahl (Rechnungsadresse)	Text
+Ort (Rechnungsadresse)	Text
+Land (Rechnungsadresse)	Text
+Versandzusatz (Rechnungsadresse)	Text
+Adresszusatz (Rechnungsadresse)	Text
+Abw. Zustellbezeichnung 1 (Rechnungsadresse)	Text
+Abw. Zustellbezeichnung 2 (Rechnungsadresse)	Text
+Adresse Gültig von (Rechnungsadresse)	Datum
+Adresse Gültig bis (Rechnungsadresse)	Datum
+Bankleitzahl 6	Text
+Bankbezeichnung 6	Text
+Bank-Kontonummer 6	Text
+Länderkennzeichen 6	Text
+IBAN-Nr. 6	Text
+Leerfeld	Text
+SWIFT-Code 6	Text
+Abw. Kontoinhaber 6	Text
+Kennz. Hauptbankverb. 6	Text
+Bankverb 6 Gültig von	Datum
+Bankverb 6 Gültig bis	Datum
+Bankleitzahl 7	Text
+Bankbezeichnung 7	Text
+Bank-Kontonummer 7	Text
+Länderkennzeichen 7	Text
+IBAN-Nr. 7	Text
+Leerfeld	Text
+SWIFT-Code 7	Text
+Abw. Kontoinhaber 7	Text
+Kennz. Hauptbankverb. 7	Text
+Bankverb 7 Gültig von	Datum
+Bankverb 7 Gültig bis	Datum
+Bankleitzahl 8	Text
+Bankbezeichnung 8	Text
+Bank-Kontonummer 8	Text
+Länderkennzeichen 8	Text
+IBAN-Nr. 8	Text
+Leerfeld	Text
+SWIFT-Code 8	Text
+Abw. Kontoinhaber 8	Text
+Kennz. Hauptbankverb. 8	Text
+Bankverb 8 Gültig von	Datum
+Bankverb 8 Gültig bis	Datum
+Bankleitzahl 9	Text
+Bankbezeichnung 9	Text
+Bank-Kontonummer 9	Text
+Länderkennzeichen 9	Text
+IBAN-Nr. 9	Text
+Leerfeld	Text
+SWIFT-Code 9	Text
+Abw. Kontoinhaber 9	Text
+Kennz. Hauptbankverb. 9	Text
+Bankverb 9 Gültig von	Datum
+Bankverb 9 Gültig bis	Datum
+Bankleitzahl 10	Text
+Bankbezeichnung 10	Text
+Bank-Kontonummer 10	Text
+Länderkennzeichen 10	Text
+IBAN-Nr. 10	Text
+Leerfeld	Text
+SWIFT-Code 10	Text
+Abw. Kontoinhaber 10	Text
+Kennz. Hauptbankverb. 10	Text
+Bankverb 10 Gültig von	Datum
+Bankverb 10 Gültig bis	Datum
+Nummer Fremdsystem	Text
+Insolvent	Zahl
+SEPA-Mandatsreferenz 1	Text
+SEPA-Mandatsreferenz 2	Text
+SEPA-Mandatsreferenz 3	Text
+SEPA-Mandatsreferenz 4	Text
+SEPA-Mandatsreferenz 5	Text
+SEPA-Mandatsreferenz 6	Text
+SEPA-Mandatsreferenz 7	Text
+SEPA-Mandatsreferenz 8	Text
+SEPA-Mandatsreferenz 9	Text
+SEPA-Mandatsreferenz 10	Text
+Verknüpftes OPOS-Konto	Konto
+Mahnsperre bis	Datum
+Lastschriftsperre bis	Datum
+Zahlungssperre bis	Datum
+Gebührenberechnung	Zahl
+Mahngebühr 1	Zahl
+Mahngebühr 2	Zahl
+Mahngebühr 3	Zahl
+Pauschalenberechnung	Zahl
+Verzugspauschale 1	Zahl
+Verzugspauschale 2	Zahl
+Verzugspauschale 3	Zahl
+Alternativer Suchname	Text
+Status	Zahl
+Anschrift manuell geändert (Korrespondenzadresse)	Zahl
+Anschrift individuell (Korrespondenzadresse)	Text
+Anschrift manuell geändert (Rechnungsadresse)	Zahl
+Anschrift individuell (Rechnungsadresse)	Text
+Fristberechnung bei Debitor	Zahl
+Mahnfrist 1	Zahl
+Mahnfrist 2	Zahl
+Mahnfrist 3	Zahl
+Letzte Frist	Zahl

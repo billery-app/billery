@@ -70,7 +70,7 @@ cargo check          # must pass after a change to src/lib.rs
   `frontend/src/services/platform/desktopApp.ts` (`isDesktopApp`, `pickFolder`, `showInFolder`); in a
   browser they do nothing. Used by Einstellungen → Datensicherung (choose the backup folder,
   show a backup), Steuerberater (DATEV) (`POST /api/desktop/export/datev`,
-  `DesktopDatevExportController`, the same way) and Daten & Export: the GoBD export goes into a chosen folder
+  `DesktopDatevExportController`, the same way; no share links, as nobody else can reach the app) and Daten & Export: the GoBD export goes into a chosen folder
   (`POST /api/desktop/export/gobd`, `DesktopExportController`, with the window token; written as
   `.zip.part`, renamed when complete, never overwriting a file), because the app window has no
   download folder.

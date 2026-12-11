@@ -638,29 +638,58 @@
   "datev": {
     "settings": {
       "title": "Angaben für DATEV",
-      "hint": "Diese Angaben bekommst du von deinem Steuerberater. Ohne Berater- und Mandantennummer ist kein Export möglich.",
+      "hint": "Diese Angaben erhalten Sie von Ihrem Steuerberater. Ohne Berater- und Mandantennummer ist kein Export möglich. Alternativ geben Sie Ihrem Steuerberater unten einen Freigabe-Link: Dann trägt er die Angaben selbst ein.",
       "consultantNumber": "Beraternummer",
       "clientNumber": "Mandantennummer",
       "fiscalYearStart": "Wirtschaftsjahr beginnt im",
       "accountLength": "Sachkontenlänge",
       "chart": "Kontenrahmen",
-      "revenueAccounts": "Erlöskonten",
+      "revenueAccounts": "Erlöskonten und Bankkonto",
       "accounts": {
         "revenueStandard19": "Erlöse 19 % USt",
         "revenueStandard7": "Erlöse 7 % USt",
         "revenueReverseCharge": "Erlöse § 13b UStG (Reverse Charge)",
         "revenueTaxExempt": "Steuerfreie Erlöse",
-        "revenueSmallBusiness": "Erlöse Kleinunternehmer (§ 19 UStG)"
+        "revenueSmallBusiness": "Erlöse Kleinunternehmer (§ 19 UStG)",
+        "bankAccount": "Bankkonto (Zahlungseingänge)"
       },
       "managersOnly": "Nur Inhaber und Administratoren können diese Angaben ändern.",
       "saved": "DATEV-Angaben gespeichert"
     },
     "export": {
       "title": "DATEV-Export",
-      "description": "Die ausgestellten Rechnungen und Stornorechnungen eines Zeitraums (höchstens ein Wirtschaftsjahr) als DATEV-Buchungsstapel: pro Beleg und Steuersatz eine Buchung vom Debitorenkonto des Kunden (bei vierstelligen Sachkonten: Kundennummer + 10000) auf das Erlöskonto. Zahlungen sind noch nicht enthalten.",
+      "description": "Die ausgestellten Rechnungen, Stornorechnungen und Zahlungseingänge eines Zeitraums (höchstens ein Wirtschaftsjahr) als ZIP für DATEV: der Buchungsstapel (pro Beleg und Steuersatz eine Buchung vom Debitorenkonto des Kunden auf das Erlöskonto, Zahlungen vom Bankkonto auf den Kunden) und die Debitoren-Stammdaten mit Namen und Anschrift. Debitorenkonto bei vierstelligen Sachkonten: Kundennummer + 10000.",
       "preview": "Vorschau: Bitte die erste Datei vom Steuerberater prüfen lassen, bevor sie regelmäßig genutzt wird.",
-      "download": "Buchungsstapel herunterladen",
+      "download": "ZIP herunterladen",
       "chooseFolder": "Ordner für den DATEV-Export wählen"
+    },
+    "links": {
+      "title": "Freigabe-Link für den Steuerberater",
+      "hint": "Statt eines Zugangs bekommt Ihr Steuerberater einen Link: Darüber lädt er den DATEV-Export mit seiner eigenen Berater- und Mandantennummer herunter. Der Link funktioniert nur bis zum Ablauf, nur für den gewählten Zeitraum und lässt sich jederzeit widerrufen.",
+      "validDays": "Gültig (Tage)",
+      "periodFrom": "Zeitraum von (optional)",
+      "periodTo": "Zeitraum bis (optional)",
+      "withPin": "Zusätzlich mit PIN schützen",
+      "create": "Link erstellen",
+      "shownOnce": "Link und PIN werden nur jetzt angezeigt. Bitte kopieren und an den Steuerberater weitergeben.",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "copyFailed": "Kopieren nicht möglich, bitte von Hand markieren.",
+      "pin": "PIN:",
+      "pinSeparately": "Geben Sie die PIN getrennt vom Link weiter, zum Beispiel telefonisch. Nach 5 falschen Eingaben wird der Link gesperrt.",
+      "done": "Fertig",
+      "validUntil": "Gültig bis {date}",
+      "locked": "Gesperrt",
+      "withPinShort": "mit PIN",
+      "withoutPin": "ohne PIN",
+      "used": "{count}× heruntergeladen, zuletzt {date}",
+      "unused": "noch nicht genutzt",
+      "anyPeriod": "jeder Zeitraum",
+      "period": "{from} bis {to}",
+      "revoke": "Widerrufen",
+      "confirmRevoke": "Diesen Link wirklich widerrufen? Er funktioniert danach sofort nicht mehr.",
+      "revoked": "Link widerrufen",
+      "none": "Keine aktiven Links."
     }
   },
   "team": {
@@ -702,7 +731,10 @@
       "COMPANY_EXPORT_REFUSED": "Firmen-Export abgelehnt",
       "COMPANY_EXPORTED": "Firmen-Export",
       "COMPANY_IMPORTED": "Firmen-Export übernommen",
-      "DATEV_EXPORTED": "DATEV-Export für den Steuerberater"
+      "DATEV_EXPORTED": "DATEV-Export für den Steuerberater",
+      "DATEV_LINK_CREATED": "DATEV-Freigabe-Link erstellt",
+      "DATEV_LINK_REVOKED": "DATEV-Freigabe-Link widerrufen",
+      "DATEV_LINK_LOCKED": "DATEV-Freigabe-Link gesperrt (falsche PINs)"
     },
     "confirmLeave": "Dieses Unternehmen wirklich verlassen?",
     "confirmRemove": "{email} wirklich entfernen?",
@@ -1671,16 +1703,22 @@
       "failed": "Datenbankfehler: Die Änderung wurde nicht gespeichert."
     },
     "datev": {
-      "settingsMissing": "Bitte zuerst Beraternummer und Mandantennummer unter Einstellungen → Steuerberater (DATEV) eintragen.",
-      "consultantNumber": "Die Beraternummer liegt zwischen 1001 und 9999999.",
-      "clientNumber": "Die Mandantennummer liegt zwischen 1 und 99999.",
+      "account": "Das Konto „{account}“ hat nicht höchstens {length} Ziffern (Sachkontenlänge).",
       "accountLength": "Die Sachkontenlänge liegt zwischen 4 und 8.",
-      "fiscalYear": "Das Wirtschaftsjahr beginnt am Ersten eines Monats (Monat 1 bis 12).",
       "chart": "Der Kontenrahmen ist SKR03 oder SKR04.",
-      "account": "Das Erlöskonto „{account}“ hat nicht höchstens {length} Ziffern (Sachkontenlänge).",
-      "period": "Ein DATEV-Export umfasst höchstens ein Wirtschaftsjahr, hier {start} bis {end}.",
-      "documentNumber": "Die Belegnummer „{number}“ nimmt DATEV nicht an: erlaubt sind höchstens 36 Buchstaben, Ziffern und _ $ & % * + - / (keine Leerzeichen, Umlaute, Punkte).",
+      "clientNumber": "Die Mandantennummer liegt zwischen 1 und 99999.",
+      "consultantNumber": "Die Beraternummer liegt zwischen 1001 und 9999999.",
       "customerNumber": "Kunde {customer} hat eine zu hohe Nummer für ein Debitorenkonto mit {digits} Stellen.",
+      "documentNumber": "Die Belegnummer „{number}“ nimmt DATEV nicht an: erlaubt sind höchstens 36 Buchstaben, Ziffern und _ $ & % * + - / (keine Leerzeichen, Umlaute, Punkte).",
+      "fiscalYear": "Das Wirtschaftsjahr beginnt am Ersten eines Monats (Monat 1 bis 12).",
+      "linkDays": "Ein Link gilt 1 bis {max} Tage.",
+      "linkInvalid": "Dieser Link ist ungültig, abgelaufen oder wurde widerrufen. Bitte beim Unternehmen einen neuen Link anfordern.",
+      "linkLocked": "Dieser Link wurde nach zu vielen falschen PINs gesperrt. Bitte beim Unternehmen einen neuen Link anfordern.",
+      "linkNumbers": "Bitte Beraternummer und Mandantennummer angeben.",
+      "linkPeriod": "Dieser Link gibt nur den Zeitraum {start} bis {end} frei.",
+      "linkPin": "Die PIN ist falsch. Nach {left} weiteren falschen Versuchen wird der Link gesperrt.",
+      "period": "Ein DATEV-Export umfasst höchstens ein Wirtschaftsjahr, hier {start} bis {end}.",
+      "settingsMissing": "Bitte zuerst Beraternummer und Mandantennummer unter Einstellungen → Steuerberater (DATEV) eintragen.",
       "taxRate": "Für den Steuersatz {rate} % in Beleg {number} gibt es kein Erlöskonto."
     },
     "demo": {
@@ -2086,5 +2124,18 @@
     "created": "Serie eingerichtet: der erste Entwurf entsteht am {date}.",
     "banner": "{count} neuer Rechnungsentwurf aus einer Serie | {count} neue Rechnungsentwürfe aus Serien",
     "bannerShow": "Entwürfe anzeigen"
+  },
+  "datevLink": {
+    "title": "DATEV-Export für den Steuerberater",
+    "loading": "Link wird geprüft …",
+    "validUntil": "Link gültig bis {date}",
+    "period": "Zeitraum {from} bis {to}",
+    "hint": "Tragen Sie Ihre Berater- und Mandantennummer ein und laden Sie den Export herunter: ein ZIP mit Buchungsstapel und Debitoren-Stammdaten im DATEV-Format.",
+    "pin": "PIN",
+    "accounts": "Konten anpassen (Vorschläge des Kontenrahmens)",
+    "notStored": "Ihre Angaben werden nur für diesen Download verwendet und nicht gespeichert.",
+    "download": "DATEV-Export herunterladen",
+    "pinFirst": "Dieser Link ist mit einer PIN geschützt. Bitte geben Sie die PIN ein, die Sie getrennt vom Link erhalten haben.",
+    "unlock": "Weiter"
   }
 }

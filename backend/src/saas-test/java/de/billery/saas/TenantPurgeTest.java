@@ -162,6 +162,11 @@ class TenantPurgeTest {
             + ", "
             + (t * 100 + 1)
             + ", 1, '2026-01-01', '2026-02-01')",
+        "INSERT INTO datev_share_link (tenant_id, token_hash, expires_at) VALUES ("
+            + t
+            + ", 'purge-test-link-"
+            + t
+            + "', '2099-01-01')",
         "INSERT INTO invoice_period (id, tenant_id, parent_invoice_id, period_start_date,"
             + " period_end_date) VALUES ("
             + (t * 100 + 1)

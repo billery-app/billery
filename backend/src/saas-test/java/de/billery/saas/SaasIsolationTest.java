@@ -757,6 +757,19 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/tenants",
           "POST /api/invitations/{id}/accept");
 
+  /**
+   * The share links of the DATEV export (#73): managing them and using them with a token. Their
+   * isolation (a token exports only its own company, another company's links can neither be listed
+   * nor revoked) is tested in {@code SaasDatevLinkTest}.
+   */
+  private static final Set<String> TESTED_IN_DATEV_LINK_TEST =
+      Set.of(
+          "GET /api/settings/datev/links",
+          "POST /api/settings/datev/links",
+          "DELETE /api/settings/datev/links/{id}",
+          "GET /api/datev-link",
+          "POST /api/datev-link/export");
+
   // ---- the guard -------------------------------------------------------------------------------
 
   @Test
@@ -780,6 +793,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     Set<String> declared = new TreeSet<>(attacks().keySet());
     declared.addAll(ACTS_ON_ACTIVE_TENANT);
     declared.addAll(TENANT_FREE);
+    declared.addAll(TESTED_IN_DATEV_LINK_TEST);
 
     Set<String> missing = new TreeSet<>(inApplication);
     missing.removeAll(declared);
@@ -1030,6 +1044,9 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"PUT", "/api/settings/number-schemes", "[]"},
       {"PUT", "/api/settings/dunning", "[]"},
       {"PUT", "/api/settings/datev", "{}"},
+      {"GET", "/api/settings/datev/links", null},
+      {"POST", "/api/settings/datev/links", "{}"},
+      {"DELETE", "/api/settings/datev/links/1", null},
       {"POST", "/api/upload", null}
     };
     for (String[] request : requests) {

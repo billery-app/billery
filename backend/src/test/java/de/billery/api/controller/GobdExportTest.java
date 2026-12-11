@@ -264,7 +264,23 @@ class GobdExportTest {
     }
 
     @Override
-    public void datevExported(LocalDate from, LocalDate to, int documents) {
+    public void datevExported(LocalDate from, LocalDate to, int documents, boolean viaLink) {
+      // not part of this test
+    }
+
+    @Override
+    public void datevLinkCreated(
+        java.time.LocalDateTime expiresAt, LocalDate periodFrom, LocalDate periodTo, boolean pin) {
+      // not part of this test
+    }
+
+    @Override
+    public void datevLinkRevoked(int id) {
+      // not part of this test
+    }
+
+    @Override
+    public void datevLinkLocked(int id) {
       // not part of this test
     }
 
