@@ -155,8 +155,10 @@ Security:
 - A link works only for the DATEV export of its company, only for its period, until it expires
   or is revoked.
 - The PIN is stored salted and stretched (PBKDF2-HMAC-SHA256) and compared in constant time; five
-  wrong PINs lock the link (410), also for the right PIN. The count is one atomic update, so
-  parallel tries cannot skip it.
+  wrong PINs lock the link (410), also for the right PIN. Every attempt is reserved **before** the
+  PIN is checked, with one conditional update (`failed_pins < 5`); a right PIN gives its attempt
+  back. So parallel requests can never check more than five PINs, and none is checked once the
+  link is locked (`DatevShareLinkTest.parallelWrongPinsCannotCheckMoreThanFiveAttempts`).
 - What a link cannot prevent: whoever holds link (and PIN) can download until expiry or
   revocation, as often as they like; the link endpoint has no request limit of its own (the
   SaaS request limits count per signed-in user or company). Short validity, the period and

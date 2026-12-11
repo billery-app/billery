@@ -238,12 +238,23 @@ public class DatevShareLinkService {
     return link;
   }
 
-  /** A wrong PIN counts (committed at once); the fifth locks the link. */
+  /**
+   * Checks a PIN. The attempt is reserved first, in one conditional update: parallel requests can
+   * never check more than {@link #MAX_FAILED_PINS} PINs, and none is checked once the link is
+   * locked. A right PIN gives its attempt back; a wrong one keeps it (committed at once).
+   */
   private void checkPin(StoredLink link, String pin) {
-    if (link.pinHash() == null || ShareLinkSecrets.pinMatches(pin, link.pinHash())) {
+    if (link.pinHash() == null) {
       return;
     }
-    int failed = links.countFailedPin(link.id());
+    if (!links.reservePinAttempt(link.id(), MAX_FAILED_PINS)) {
+      throw new DatevLinkException(HttpStatus.GONE, DatevErrorCode.DATEV_LINK_LOCKED.with());
+    }
+    if (ShareLinkSecrets.pinMatches(pin, link.pinHash())) {
+      links.releasePinAttempt(link.id());
+      return;
+    }
+    int failed = links.failedPins(link.id());
     if (failed >= MAX_FAILED_PINS) {
       auditTrail.datevLinkLocked(link.id());
       throw new DatevLinkException(HttpStatus.GONE, DatevErrorCode.DATEV_LINK_LOCKED.with());

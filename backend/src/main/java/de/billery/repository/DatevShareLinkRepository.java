@@ -11,8 +11,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The share links of the DATEV export (#73), table {@code datev_share_link}. Only hashes of token
- * and PIN are stored. The counters change with single statements, so two requests at once cannot
- * lose a wrong PIN or a use.
+ * and PIN are stored. The counters change with single conditional statements, so requests at once
+ * can neither lose a use nor check more PINs than the lock allows.
  */
 @Repository
 public class DatevShareLinkRepository extends BaseRepository {
@@ -153,22 +153,55 @@ public class DatevShareLinkRepository extends BaseRepository {
   }
 
   /**
-   * Counts a wrong PIN, atomically.
+   * Reserves one PIN attempt before the PIN is checked: one conditional update, so parallel
+   * requests can never check more PINs than {@code max} allows (each holds its reservation until it
+   * knows the PIN was right).
    *
-   * @return the wrong PINs now
+   * @param id the link
+   * @param max the attempts that lock the link
+   * @return whether an attempt was left; false means the link is locked
    */
-  public int countFailedPin(int id) {
+  public boolean reservePinAttempt(int id, int max) {
     return run(
-        "countFailedPin datev_share_link",
-        () -> {
-          jdbc.sql("UPDATE datev_share_link SET failed_pins = failed_pins + 1 WHERE id = :id")
-              .param("id", id)
-              .update();
-          return jdbc.sql("SELECT failed_pins FROM datev_share_link WHERE id = :id")
-              .param("id", id)
-              .query(Integer.class)
-              .single();
-        });
+        "reservePinAttempt datev_share_link",
+        () ->
+            jdbc.sql(
+                        "UPDATE datev_share_link SET failed_pins = failed_pins + 1"
+                            + " WHERE id = :id AND failed_pins < :max")
+                    .param("id", id)
+                    .param("max", max)
+                    .update()
+                > 0);
+  }
+
+  /**
+   * Gives back the attempt of a right PIN.
+   *
+   * @param id the link
+   */
+  public void releasePinAttempt(int id) {
+    run(
+        "releasePinAttempt datev_share_link",
+        () ->
+            jdbc.sql(
+                    "UPDATE datev_share_link SET failed_pins = failed_pins - 1"
+                        + " WHERE id = :id AND failed_pins > 0")
+                .param("id", id)
+                .update());
+  }
+
+  /**
+   * @param id the link
+   * @return the wrong PINs so far
+   */
+  public int failedPins(int id) {
+    return run(
+        "failedPins datev_share_link",
+        () ->
+            jdbc.sql("SELECT failed_pins FROM datev_share_link WHERE id = :id")
+                .param("id", id)
+                .query(Integer.class)
+                .single());
   }
 
   /** Counts a download, atomically. */

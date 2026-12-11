@@ -207,6 +207,55 @@ class DatevShareLinkTest {
   }
 
   @Test
+  void parallelWrongPinsCannotCheckMoreThanFiveAttempts() throws Exception {
+    DatevShareLinkCreated created = links.create(new DatevShareLinkRequest(14, null, null, true));
+    String wrong = created.pin().equals("000000") ? "111111" : "000000";
+    int tries = 20;
+    java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.ExecutorService pool =
+        java.util.concurrent.Executors.newFixedThreadPool(tries);
+    List<java.util.concurrent.Future<HttpStatus>> results = new java.util.ArrayList<>();
+    for (int i = 0; i < tries; i++) {
+      results.add(
+          pool.submit(
+              () -> {
+                start.await();
+                try {
+                  links.info(created.token(), wrong);
+                  return HttpStatus.OK;
+                } catch (DatevLinkException e) {
+                  return e.status();
+                }
+              }));
+    }
+    start.countDown();
+    List<HttpStatus> statuses = new java.util.ArrayList<>();
+    for (java.util.concurrent.Future<HttpStatus> result : results) {
+      statuses.add(result.get(30, java.util.concurrent.TimeUnit.SECONDS));
+    }
+    pool.shutdown();
+
+    assertFalse(statuses.contains(HttpStatus.OK));
+    assertEquals(
+        DatevShareLinkService.MAX_FAILED_PINS,
+        repository.findByTokenHash(ShareLinkSecrets.tokenHash(created.token())).failedPins(),
+        "no more attempts than the lock allows were checked: " + statuses);
+    assertRefused(
+        HttpStatus.GONE, "datev.linkLocked", () -> links.info(created.token(), created.pin()));
+  }
+
+  @Test
+  void aRightPinGivesItsAttemptBack() {
+    DatevShareLinkCreated created = links.create(new DatevShareLinkRequest(14, null, null, true));
+    for (int i = 0; i < 10; i++) {
+      links.info(created.token(), created.pin());
+    }
+
+    assertEquals(
+        0, repository.findByTokenHash(ShareLinkSecrets.tokenHash(created.token())).failedPins());
+  }
+
+  @Test
   void theRightPinExports() {
     DatevShareLinkCreated created = links.create(new DatevShareLinkRequest(14, null, null, true));
 
