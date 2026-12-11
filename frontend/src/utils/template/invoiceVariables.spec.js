@@ -76,8 +76,16 @@ describe('buildPreviewVariables - Real Workflows', () => {
         invoice: fullInvoice,
         customer: { ...fullCustomer, street: null, houseNumber: null }
       })
-      expect(v.kunde_strasse).toBe(' ')
+      expect(v.kunde_strasse).toBe('')
       expect(v.kunde_plz_ort).toBe('54321 Beispielstadt')
+    })
+
+    it('leaves out a house number of 0, as the PDF does', () => {
+      const { variables: v } = buildPreviewVariables({
+        invoice: fullInvoice,
+        customer: { ...fullCustomer, street: 'Postfach 12 34', houseNumber: 0 }
+      })
+      expect(v.kunde_strasse).toBe('Postfach 12 34')
     })
   })
 

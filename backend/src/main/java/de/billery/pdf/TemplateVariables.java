@@ -88,9 +88,7 @@ final class TemplateVariables {
       result =
           result.replace(
               "{{adresse}}",
-              owner.getStreet()
-                  + " "
-                  + owner.getHouseNumber()
+              streetLine(owner.getStreet(), owner.getHouseNumber())
                   + ", "
                   + owner.getPostalCode()
                   + " "
@@ -98,9 +96,7 @@ final class TemplateVariables {
       result =
           result.replace(
               "{{company_address}}",
-              owner.getStreet()
-                  + " "
-                  + owner.getHouseNumber()
+              streetLine(owner.getStreet(), owner.getHouseNumber())
                   + ", "
                   + owner.getPostalCode()
                   + " "
@@ -124,13 +120,13 @@ final class TemplateVariables {
           result.replace(
               "{{kunde_strasse}}",
               customer.getStreet() != null
-                  ? customer.getStreet() + " " + customer.getHouseNumber()
+                  ? streetLine(customer.getStreet(), customer.getHouseNumber())
                   : "");
       result =
           result.replace(
               "{{client_address}}",
               customer.getStreet() != null
-                  ? customer.getStreet() + " " + customer.getHouseNumber()
+                  ? streetLine(customer.getStreet(), customer.getHouseNumber())
                   : "");
       result =
           result.replace(
@@ -192,6 +188,11 @@ final class TemplateVariables {
     }
 
     return result;
+  }
+
+  /** Street and number; a number of 0 means none (P.O. box, or a street line with its number). */
+  private static String streetLine(String street, int houseNumber) {
+    return houseNumber > 0 ? street + " " + houseNumber : String.valueOf(street);
   }
 
   private static String nullToEmpty(String value) {

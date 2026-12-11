@@ -269,10 +269,11 @@ same data, rules and required fields.
   company's contact person goes into BT-56 (UBL `cac:Contact/cbc:Name`, CII
   `ram:DefinedTradeContact/ram:PersonName`, written by `UblParties` and
   `CiiGenerator`) and into the snapshot's `buyer.contactName`.
-- **Known gap:** a credit note's XML carries the buyer and seller of the
-  invoice it cancels (its party snapshot), but its PDF is rendered from the
-  current customer and company data, so the two differ when that data
-  changed between invoice and cancellation.
+- **Credit notes (#121):** a Stornorechnung names the buyer and seller of the
+  invoice it cancels, in its XML (its party snapshot) and on its PDF and in
+  its mail texts (`pdf/CreditNoteRendering`), even when customer or company data
+  changed in between (GoBD: it reverses exactly that document). What the
+  snapshot does not hold (website, logo) stays current.
 - **Units:** `unitCode` maps German units (`Std`, `Stk`, `kg`, `m²`,
   `pauschal`, …) to UN/ECE Recommendation 20; unknown units become
   `C62` (one).

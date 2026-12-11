@@ -438,10 +438,11 @@ class ZugferdTest {
                             "gemäß § 4 Nr. 21 UStG"))
                     .id())
             .id());
-    documents.put("credit-note", controller.cancelInvoice(mixed).id());
-    // from here on the buyer is a company with a contact person (#119): BT-44 and BT-56. (Not
-    // before the credit note: its PDF renders the customer's current data, its XML the invoice's.)
+    // From here on the customer is a company with a contact person (#119): BT-44 and BT-56. The
+    // credit note below still names the person the cancelled invoice named, on the page as in its
+    // XML (#121).
     customers.updateCustomer(customerId, company());
+    documents.put("credit-note", controller.cancelInvoice(mixed).id());
     saveOwner(true, "030 123456");
     documents.put(
         "small-business",

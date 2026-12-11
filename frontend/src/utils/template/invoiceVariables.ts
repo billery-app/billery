@@ -54,11 +54,9 @@ function safe(value: unknown): string {
 function streetAndNumber(customer: Customer | null): string {
   if (!customer) return ''
   const street = safe(customer.street)
-  const house = customer.houseNumber === null || customer.houseNumber === undefined
-    ? ''
-    : String(customer.houseNumber)
-  // Backend: street + ' ' + houseNumber. Match even when houseNumber is 0.
-  return `${street} ${house}`
+  // as TemplateVariables.streetLine: a house number of 0 (or none) means none
+  const house = Number(customer.houseNumber) > 0 ? ` ${customer.houseNumber}` : ''
+  return `${street}${house}`
 }
 
 function postalCodeAndCity(customer: Customer | null): string {
