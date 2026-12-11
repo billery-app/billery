@@ -24,13 +24,13 @@
           :key="customer.id"
           class="clickable-row"
           tabindex="0"
-          :aria-label="$t('customers.edit', { name: `${customer.firstName} ${customer.lastName}` })"
+          :aria-label="$t('customers.edit', { name: customerDisplayName(customer) })"
           @click="editCustomer(customer)"
           @keydown.enter.prevent="editCustomer(customer)"
           @keydown.space.prevent="editCustomer(customer)"
         >
           <td>{{ customer.id }}</td>
-          <td>{{ customer.firstName }} {{ customer.lastName }}</td>
+          <td>{{ customerDisplayName(customer) }}</td>
           <td>{{ customer.street }} {{ customer.houseNumber }}, {{ customer.postalCode }} {{ customer.city }}</td>
           <td>{{ customer.phone }}</td>
           <td>{{ customer.email }}</td>
@@ -59,6 +59,7 @@
 <script>
 import { askConfirm } from '../composables/useConfirm.ts'
 import { numberParam } from '../utils/route.ts'
+import { customerDisplayName } from '../utils/customerName.ts'
 import customerAPI from '../services/api/customerService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
 import { TOUR_CLEANUP_EVENT, notifyCustomerCreated } from '../utils/tour/guidedTour.ts'
@@ -114,6 +115,7 @@ export default {
     clearTimeout(this.searchTimer)
   },
   methods: {
+    customerDisplayName,
     /** Loads the current page; a response of a superseded request is dropped. */
     async loadCustomers() {
       const request = this.listRequest + 1

@@ -8,6 +8,7 @@ export const SAMPLE_DATA = {
   ust_id: 'DE123456789',
   
   kunde: 'Anna Müller',
+  kunde_ansprechpartner: 'Jonas Beispiel',
   kunde_strasse: 'Beispielweg 5',
   kunde_plz_ort: '54321 Beispielstadt',
   kunde_email: 'anna@example.de',

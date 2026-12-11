@@ -47,7 +47,7 @@
               @mouseenter="setCurrentIndex(getItemIndex('customers', idx))"
             >
               <div class="result-item-main">
-                <span class="result-name">{{ c.firstName }} {{ c.lastName }}</span>
+                <span class="result-name">{{ c.displayName }}</span>
                 <span class="result-detail">{{ c.email }}</span>
               </div>
               <span class="result-arrow">→</span>

@@ -214,7 +214,7 @@ public class DatevExportService {
     List<Integer> all = List.copyOf(ids);
     for (int i = 0; i < all.size(); i += CHUNK) {
       for (Customer c : customers.findByIds(all.subList(i, Math.min(i + CHUNK, all.size())))) {
-        names.put(c.getId(), (blank(c.getFirstName()) + " " + blank(c.getLastName())).strip());
+        names.put(c.getId(), c.getDisplayName());
       }
     }
     return names;
@@ -222,9 +222,5 @@ public class DatevExportService {
 
   private static boolean isBlank(String value) {
     return value == null || value.isBlank();
-  }
-
-  private static String blank(String value) {
-    return value == null ? "" : value;
   }
 }

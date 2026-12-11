@@ -377,3 +377,30 @@
   background: var(--color-primary-soft);
   border-bottom: 1px solid var(--color-primary-border);
 }
+
+/* ---- segmented control: two to four exclusive choices (role="radiogroup", buttons role="radio") ---- */
+.segmented {
+  display: flex;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmented button {
+  flex: 1;
+  font: inherit;
+  padding: 6px 12px;
+  border: none;
+  border-right: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  cursor: pointer;
+  color: var(--color-text-strong);
+}
+
+.segmented button:last-child { border-right: none; }
+
+.segmented button.active {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}

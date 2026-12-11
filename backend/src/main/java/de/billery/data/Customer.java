@@ -1,8 +1,8 @@
 package de.billery.data;
 
 /**
- * Represents a customer entity in the invoice management system. Each customer has personal
- * information including contact details and tax identification.
+ * A customer: a person (first and last name) or a company (company name, with first and last name
+ * as the optional contact person, #119), with address, contact details and tax identification.
  */
 public class Customer {
 
@@ -18,6 +18,8 @@ public class Customer {
   private String taxId;
   private String note;
   private String buyerReference = "";
+  private CustomerType customerType = CustomerType.PERSON;
+  private String companyName;
 
   /**
    * Constructs a new Customer with all properties including ID.
@@ -188,13 +190,59 @@ public class Customer {
   }
 
   /**
-   * Returns a string representation of the customer in the format "FirstName LastName". This is
-   * commonly used for display purposes in UI components.
+   * @return person or company, never {@code null}
+   */
+  public CustomerType getCustomerType() {
+    return customerType;
+  }
+
+  public void setCustomerType(CustomerType customerType) {
+    this.customerType = customerType != null ? customerType : CustomerType.PERSON;
+  }
+
+  /**
+   * @return the company name of a company customer, {@code null} or empty for a person
+   */
+  public String getCompanyName() {
+    return companyName;
+  }
+
+  public void setCompanyName(String companyName) {
+    this.companyName = companyName;
+  }
+
+  /**
+   * The name the customer is addressed by on documents, in lists and in the bookkeeping: the
+   * company name of a company, "First Last" of a person.
    *
-   * @return a string representation of the customer
+   * @return the name, never {@code null}
+   */
+  public String getDisplayName() {
+    return customerType == CustomerType.COMPANY ? strip(companyName) : getPersonName();
+  }
+
+  /**
+   * The contact person of a company ("First Last"); a person has none.
+   *
+   * @return the contact person, empty if there is none
+   */
+  public String getContactName() {
+    return customerType == CustomerType.COMPANY ? getPersonName() : "";
+  }
+
+  private String getPersonName() {
+    return (strip(firstName) + " " + strip(lastName)).strip();
+  }
+
+  private static String strip(String value) {
+    return value == null ? "" : value.strip();
+  }
+
+  /**
+   * @return the display name ({@link #getDisplayName()})
    */
   @Override
   public String toString() {
-    return firstName + " " + lastName;
+    return getDisplayName();
   }
 }

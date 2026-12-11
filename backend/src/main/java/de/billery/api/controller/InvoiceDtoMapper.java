@@ -166,14 +166,9 @@ public class InvoiceDtoMapper {
     return result;
   }
 
-  /** "First Last" of a customer, or {@code ""} when there is none. */
+  /** The customer's display name (company, or "First Last"), or {@code ""} when there is none. */
   private static String customerName(Customer customer) {
-    if (customer == null) {
-      return "";
-    }
-    String firstName = customer.getFirstName() != null ? customer.getFirstName() : "";
-    String lastName = customer.getLastName() != null ? customer.getLastName() : "";
-    return firstName + " " + lastName;
+    return customer == null ? "" : customer.getDisplayName();
   }
 
   /** Only issued invoice types carry payments (and dunnings); drafts and offers always show 0. */

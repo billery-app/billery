@@ -205,6 +205,12 @@ public class CiiGenerator {
       xml.leaf("ram:ID", buyer.taxId());
       xml.close("ram:SpecifiedLegalOrganization");
     }
+    if (!blank(buyer.contactName())) {
+      // BT-56: the contact person of a company customer (#119)
+      xml.open("ram:DefinedTradeContact");
+      xml.leaf("ram:PersonName", buyer.contactName());
+      xml.close("ram:DefinedTradeContact");
+    }
     writeAddress(xml, buyer);
     writeElectronicAddress(xml, buyer);
     if (vatId) {

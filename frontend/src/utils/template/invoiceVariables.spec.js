@@ -48,10 +48,18 @@ describe('buildPreviewVariables - Real Workflows', () => {
         invoice: fullInvoice,
         customer: { ...fullCustomer, firstName: '', lastName: 'Müller' }
       })
-      // Backend TemplateVariables.substitute does
-      // firstName + " " + lastName without trimming. The editor preview
-      // is the same so the user sees the real rendered output.
-      expect(v.kunde).toBe(' Müller')
+      // as the backend (Customer.getDisplayName): "First Last" without stray spaces
+      expect(v.kunde).toBe('Müller')
+      expect(v.kunde_ansprechpartner).toBe('')
+    })
+
+    it('names a company customer by its company and its contact person separately (#119)', () => {
+      const { variables: v } = buildPreviewVariables({
+        invoice: fullInvoice,
+        customer: { ...fullCustomer, customerType: 'COMPANY', companyName: 'Müller Bau GmbH' }
+      })
+      expect(v.kunde).toBe('Müller Bau GmbH')
+      expect(v.kunde_ansprechpartner).toBe('Anna Müller')
     })
 
     it('returns empty customer fields when the customer is missing', () => {
@@ -68,8 +76,16 @@ describe('buildPreviewVariables - Real Workflows', () => {
         invoice: fullInvoice,
         customer: { ...fullCustomer, street: null, houseNumber: null }
       })
-      expect(v.kunde_strasse).toBe(' ')
+      expect(v.kunde_strasse).toBe('')
       expect(v.kunde_plz_ort).toBe('54321 Beispielstadt')
+    })
+
+    it('leaves out a house number of 0, as the PDF does', () => {
+      const { variables: v } = buildPreviewVariables({
+        invoice: fullInvoice,
+        customer: { ...fullCustomer, street: 'Postfach 12 34', houseNumber: 0 }
+      })
+      expect(v.kunde_strasse).toBe('Postfach 12 34')
     })
   })
 

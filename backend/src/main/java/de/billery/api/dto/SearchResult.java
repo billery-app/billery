@@ -13,6 +13,8 @@ public record SearchResult(
 
   public record SearchCustomer(
       int id,
+      String customerType,
+      String displayName,
       String firstName,
       String lastName,
       String postalCode,

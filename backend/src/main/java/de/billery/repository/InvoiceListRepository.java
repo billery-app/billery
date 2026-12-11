@@ -26,26 +26,29 @@ public class InvoiceListRepository extends BaseRepository {
   private static final String SEARCH_SELECT =
       """
       SELECT i.*,
-             CONCAT(c.first_name, ' ', c.last_name) as customer_name,
+             %s as customer_name,
              dt.name as document_type_name,
              ds.name as document_status_name
       FROM invoice i
       LEFT JOIN customer c ON i.customer_id = c.id
       LEFT JOIN document_type dt ON i.document_type_id = dt.id
       LEFT JOIN document_status ds ON i.document_status_id = ds.id
-      """;
+      """
+          .formatted(CustomerNames.displayNameSql("c"));
 
   /** Search predicate over number, customer, notes and dates (raw and transliterated query). */
   private static final String SEARCH_PREDICATE =
       """
       COALESCE(i.document_type_id, 1) <> 7 AND (CAST(i.id AS VARCHAR(50)) LIKE :pattern
        OR LOWER(i.document_number) LIKE LOWER(:pattern)
+       OR LOWER(c.company_name) LIKE LOWER(:pattern)
        OR LOWER(c.first_name) LIKE LOWER(:pattern)
        OR LOWER(c.last_name) LIKE LOWER(:pattern)
        OR LOWER(c.email) LIKE LOWER(:pattern)
        OR LOWER(i.notes) LIKE LOWER(:pattern)
        OR CAST(i.invoice_date AS VARCHAR(10)) LIKE :date OR CAST(i.due_date AS VARCHAR(10)) LIKE :date OR CAST(i.paid_date AS VARCHAR(10)) LIKE :date
        OR LOWER(i.document_number) LIKE LOWER(:normalized)
+       OR LOWER(c.company_name) LIKE LOWER(:normalized)
        OR LOWER(c.first_name) LIKE LOWER(:normalized)
        OR LOWER(c.last_name) LIKE LOWER(:normalized)
        OR LOWER(c.email) LIKE LOWER(:normalized)

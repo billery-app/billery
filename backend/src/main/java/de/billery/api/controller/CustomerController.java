@@ -2,9 +2,11 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.CustomerPageDto;
+import de.billery.api.error.BadRequestException;
+import de.billery.api.error.CustomerErrorCode;
 import de.billery.api.error.ErrorBody;
-import de.billery.api.error.ErrorCode;
 import de.billery.data.Customer;
+import de.billery.data.CustomerType;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import java.util.Map;
@@ -72,46 +74,31 @@ public class CustomerController {
     return customer != null ? ResponseEntity.ok(customer) : ResponseEntity.notFound().build();
   }
 
+  /**
+   * Creates a customer.
+   *
+   * @param customerDto the customer; a person needs first and last name, a company its name
+   * @return the stored customer; 400 for a missing name or an unknown customer type
+   */
   @PostMapping
   public Customer createCustomer(@RequestBody CustomerDto customerDto) {
-    Customer customer =
-        new Customer(
-            0,
-            customerDto.firstName(),
-            customerDto.lastName(),
-            customerDto.postalCode(),
-            customerDto.city(),
-            customerDto.street(),
-            houseNumberOrZero(customerDto.houseNumber()),
-            customerDto.phone(),
-            customerDto.email(),
-            customerDto.taxId(),
-            customerDto.note());
-    customer.setBuyerReference(customerDto.buyerReference());
-    return customerRepository.save(customer);
+    return customerRepository.save(toCustomer(0, customerDto));
   }
 
+  /**
+   * Updates a customer.
+   *
+   * @param id the customer
+   * @param customerDto the new data, checked as for {@link #createCustomer}
+   * @return the stored customer, 404 if unknown
+   */
   @PutMapping("/{id}")
   public ResponseEntity<Customer> updateCustomer(
       @PathVariable Integer id, @RequestBody CustomerDto customerDto) {
-    Customer existing = customerRepository.findById(id);
-    if (existing == null) {
+    if (customerRepository.findById(id) == null) {
       return ResponseEntity.notFound().build();
     }
-    Customer updated =
-        new Customer(
-            id,
-            customerDto.firstName(),
-            customerDto.lastName(),
-            customerDto.postalCode(),
-            customerDto.city(),
-            customerDto.street(),
-            houseNumberOrZero(customerDto.houseNumber()),
-            customerDto.phone(),
-            customerDto.email(),
-            customerDto.taxId(),
-            customerDto.note());
-    updated.setBuyerReference(customerDto.buyerReference());
+    Customer updated = toCustomer(id, customerDto);
     customerRepository.update(updated);
     return ResponseEntity.ok(updated);
   }
@@ -131,10 +118,50 @@ public class CustomerController {
     }
     if (!invoiceRepository.findByCustomerId(id).isEmpty()) {
       return ResponseEntity.status(HttpStatus.CONFLICT)
-          .body(ErrorBody.from(ErrorCode.CUSTOMER_HAS_DOCUMENTS.with()));
+          .body(ErrorBody.from(CustomerErrorCode.CUSTOMER_HAS_DOCUMENTS.with()));
     }
     customerRepository.delete(id);
     return ResponseEntity.ok().build();
+  }
+
+  /**
+   * The customer of a request, checked by hand (#119): a person needs first and last name, a
+   * company its name (first and last name are then its optional contact person).
+   *
+   * @throws BadRequestException (400) for a missing name or an unknown customer type
+   */
+  private static Customer toCustomer(int id, CustomerDto dto) {
+    CustomerType type = CustomerType.parse(dto.customerType());
+    if (type == null) {
+      throw new BadRequestException(CustomerErrorCode.CUSTOMER_TYPE_INVALID.with());
+    }
+    if (type == CustomerType.PERSON && (isBlank(dto.firstName()) || isBlank(dto.lastName()))) {
+      throw new BadRequestException(CustomerErrorCode.CUSTOMER_NAME_REQUIRED.with());
+    }
+    if (type == CustomerType.COMPANY && isBlank(dto.companyName())) {
+      throw new BadRequestException(CustomerErrorCode.CUSTOMER_COMPANY_REQUIRED.with());
+    }
+    Customer customer =
+        new Customer(
+            id,
+            dto.firstName(),
+            dto.lastName(),
+            dto.postalCode(),
+            dto.city(),
+            dto.street(),
+            houseNumberOrZero(dto.houseNumber()),
+            dto.phone(),
+            dto.email(),
+            dto.taxId(),
+            dto.note());
+    customer.setBuyerReference(dto.buyerReference());
+    customer.setCustomerType(type);
+    customer.setCompanyName(type == CustomerType.COMPANY ? dto.companyName().strip() : null);
+    return customer;
+  }
+
+  private static boolean isBlank(String value) {
+    return value == null || value.isBlank();
   }
 
   /** The house number is optional (e.g. P.O. boxes); the entity stores 0 for "none". */

@@ -15,6 +15,7 @@
 import { totalsFromInvoice } from './previewData.ts'
 import type { PreviewItem } from './blockRegistry.ts'
 import type { Customer, InvoiceDto, InvoiceItemDto } from '../../api/types.js'
+import { customerContactName, customerDisplayName } from '../customerName.ts'
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -49,25 +50,13 @@ function safe(value: unknown): string {
   return value === null || value === undefined ? '' : String(value)
 }
 
-function fullName(customer: Customer | null): string {
-  if (!customer) return ''
-  const first = safe(customer.firstName)
-  const last = safe(customer.lastName)
-  // Mirrors TemplateVariables.substitute: first + ' ' + last.
-  // We deliberately don't trim, so an empty first yields " last" (matches
-  // the backend) and an empty last yields "first " (also matches). The
-  // editor preview is the same as the rendered PDF.
-  return `${first} ${last}`
-}
 
 function streetAndNumber(customer: Customer | null): string {
   if (!customer) return ''
   const street = safe(customer.street)
-  const house = customer.houseNumber === null || customer.houseNumber === undefined
-    ? ''
-    : String(customer.houseNumber)
-  // Backend: street + ' ' + houseNumber. Match even when houseNumber is 0.
-  return `${street} ${house}`
+  // as TemplateVariables.streetLine: a house number of 0 (or none) means none
+  const house = Number(customer.houseNumber) > 0 ? ` ${customer.houseNumber}` : ''
+  return `${street}${house}`
 }
 
 function postalCodeAndCity(customer: Customer | null): string {
@@ -101,7 +90,7 @@ function formatPeriod(workStart: unknown, workEnd: unknown): string {
 /**
  * @param params.invoice - Invoice DTO (`invoiceDate`, `dueDate`, `workStartDate`, `workEndDate`,
  *   `notes`, `netAmount`, `taxRate`, `taxAmount`, `grossAmount`, `invoiceNumber`).
- * @param params.customer - Customer (`firstName`, `lastName`, `street`, `houseNumber`,
+ * @param params.customer - Customer (`customerType`, `companyName`, `firstName`, `lastName`, `street`, `houseNumber`,
  *   `postalCode`, `city`, `email`, `phone`).
  * @returns live data to feed to the editor:
  *   - `variables`: the {{...}} substitution map (German + English aliases
@@ -118,7 +107,9 @@ export function buildPreviewVariables({ invoice = null, customer = null }: {
   const totals: Record<string, unknown> = {}
 
   // --- customer (receiver) ---
-  variables.kunde = fullName(customer)
+  // as TemplateVariables: the company name of a company, "First Last" of a person (#119)
+  variables.kunde = customerDisplayName(customer)
+  variables.kunde_ansprechpartner = customerContactName(customer)
   variables.kunde_strasse = streetAndNumber(customer)
   variables.kunde_plz_ort = postalCodeAndCity(customer)
   variables.kunde_email = customer ? safe(customer.email) : ''
