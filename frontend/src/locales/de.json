@@ -1750,6 +1750,7 @@
       "inviteAddressInvalid": "Bitte eine gültige E-Mail-Adresse angeben.",
       "inviteAlreadyInvited": "Diese Adresse ist bereits eingeladen.",
       "inviteAlreadyMember": "Diese Person ist bereits Mitglied.",
+      "inviteAccountFailed": "Der Zugang beim Anmeldedienst konnte nicht angelegt werden. Bitte den Betreiber informieren.",
       "inviteMailFailed": "Die E-Mail konnte nicht verschickt werden.",
       "inviteMailLimit": "Das Tageslimit für Einladungsmails ist erreicht.",
       "inviteMailNotSetUp": "Der Mailversand ist nicht eingerichtet.",

@@ -10,6 +10,7 @@ import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
 import de.billery.saas.identity.Role;
+import de.billery.saas.identity.ZitadelAccounts;
 import de.billery.saas.legal.LegalDocuments;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ class InvitationMailerTest {
   void tellsWhoInvitesToWhichCompanyWithWhichRoleWhereAndUntilWhen() {
     MailMessage mail =
         InvitationMailer.compose(
-            INVITATION, "Olga AG", "Olga Owner", "https://billery.example.com");
+            INVITATION, "Olga AG", "Olga Owner", "https://billery.example.com", false);
 
     assertEquals("bob@example.com", mail.getTo());
     assertEquals("Einladung zu „Olga AG“ in Billery", mail.getSubject());
@@ -49,7 +50,7 @@ class InvitationMailerTest {
   void aCompanyNameCannotAddHeaderLinesOrTextBlocks() {
     MailMessage mail =
         InvitationMailer.compose(
-            INVITATION, "Evil\r\nBcc: victim@example.com", "A\nB", "https://app.test");
+            INVITATION, "Evil\r\nBcc: victim@example.com", "A\nB", "https://app.test", false);
 
     assertEquals("Einladung zu „Evil Bcc: victim@example.com“ in Billery", mail.getSubject());
     assertFalse(mail.getSubject().contains("\n"));
@@ -58,7 +59,8 @@ class InvitationMailerTest {
 
   @Test
   void withoutAnInviterNameTheTextStillReads() {
-    String text = InvitationMailer.compose(INVITATION, "X", " ", "https://app.test").getText();
+    String text =
+        InvitationMailer.compose(INVITATION, "X", " ", "https://app.test", false).getText();
     assertTrue(text.startsWith("Hallo,\n\nSie wurden eingeladen, dem Unternehmen „X“"), text);
   }
 
@@ -79,7 +81,8 @@ class InvitationMailerTest {
         };
 
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(unconfigured, null, null, "https://app.test", LegalDocuments.none())
+        new InvitationMailer(
+                unconfigured, null, null, "https://app.test", LegalDocuments.none(), null)
             .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
@@ -94,8 +97,8 @@ class InvitationMailerTest {
           throw new MailException("Mailversand fehlgeschlagen", new IllegalStateException("535"));
         };
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(failing, null, null, "https://app.test", LegalDocuments.none())
-            .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test"));
+        new InvitationMailer(failing, null, null, "https://app.test", LegalDocuments.none(), null)
+            .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test", false));
 
     assertFalse(outcome.sent());
     assertEquals("Die E-Mail konnte nicht verschickt werden.", outcome.problem().text());
@@ -105,8 +108,8 @@ class InvitationMailerTest {
   void anAcceptedDeliveryIsReportedAsSent() {
     List<MailMessage> sent = new ArrayList<>();
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, "https://app.test", LegalDocuments.none())
-            .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test"));
+        new InvitationMailer(sent::add, null, null, "https://app.test", LegalDocuments.none(), null)
+            .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test", false));
 
     assertTrue(outcome.sent());
     assertNull(outcome.problem());
@@ -118,11 +121,67 @@ class InvitationMailerTest {
     List<MailMessage> sent = new ArrayList<>();
 
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, " ", LegalDocuments.none())
+        new InvitationMailer(sent::add, null, null, " ", LegalDocuments.none(), null)
             .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
     assertEquals("Der Mailversand ist nicht eingerichtet.", outcome.problem().text());
+    assertTrue(sent.isEmpty());
+  }
+
+  /** A provider stub that answers every address the same way. */
+  private static ZitadelAccounts provider(ZitadelAccounts.Result result) {
+    return new ZitadelAccounts("", "", "", "") {
+      @Override
+      public ZitadelAccounts.Result prepare(String email) {
+        return result;
+      }
+    };
+  }
+
+  private static InvitationMailer mailer(List<MailMessage> sent, ZitadelAccounts accounts) {
+    return new InvitationMailer(
+        sent::add, null, null, "https://app.test", LegalDocuments.none(), accounts);
+  }
+
+  @Test
+  void aNewSignInAtTheProviderComesFirstInTheInstructions() {
+    List<MailMessage> sent = new ArrayList<>();
+
+    InvitationMailer.Outcome outcome =
+        mailer(sent, provider(ZitadelAccounts.Result.INVITED))
+            .prepareAndDeliver(INVITATION, "X", "Y");
+
+    assertTrue(outcome.sent());
+    String text = sent.get(0).getText();
+    assertTrue(text.contains("1. Sie erhalten eine zweite E-Mail vom Anmeldedienst."), text);
+    assertTrue(text.contains("2. Öffnen Sie https://app.test\n"), text);
+    assertTrue(text.contains("3. Melden Sie sich mit genau dieser E-Mail-Adresse an"), text);
+    assertTrue(text.contains("4. Klicken Sie bei der Einladung auf „Annehmen“."), text);
+  }
+
+  @Test
+  void anExistingOrNoProviderAccountKeepsTheThreeSteps() {
+    for (ZitadelAccounts.Result result :
+        List.of(ZitadelAccounts.Result.EXISTING, ZitadelAccounts.Result.OFF)) {
+      List<MailMessage> sent = new ArrayList<>();
+      mailer(sent, provider(result)).prepareAndDeliver(INVITATION, "X", "Y");
+      String text = sent.get(0).getText();
+      assertFalse(text.contains("Anmeldedienst"), text);
+      assertTrue(text.contains("1. Öffnen Sie https://app.test\n"), text);
+    }
+  }
+
+  @Test
+  void withoutASignInAtTheProviderNoMailGoesOutAndTheInviterIsTold() {
+    List<MailMessage> sent = new ArrayList<>();
+
+    InvitationMailer.Outcome outcome =
+        mailer(sent, provider(ZitadelAccounts.Result.FAILED))
+            .prepareAndDeliver(INVITATION, "X", "Y");
+
+    assertFalse(outcome.sent());
+    assertEquals("saas.inviteAccountFailed", outcome.problem().code().code());
     assertTrue(sent.isEmpty());
   }
 
