@@ -87,6 +87,8 @@ final class GobdIndex {
               1,
               List.of(
                   new Column("Kunden_ID", 'N'),
+                  new Column("Kundenart", 'A'),
+                  new Column("Firma", 'A'),
                   new Column("Vorname", 'A'),
                   new Column("Nachname", 'A'),
                   new Column("Strasse", 'A'),

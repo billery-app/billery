@@ -126,6 +126,12 @@ class ZugferdTest {
               "//*[local-name()='AccountingCustomerParty']//*[local-name()='RegistrationName']",
               "//*[local-name()='BuyerTradeParty']/*[local-name()='Name']"),
           new Field(
+              "BT-56 buyer contact",
+              "//*[local-name()='AccountingCustomerParty']//*[local-name()='Contact']"
+                  + "/*[local-name()='Name']",
+              "//*[local-name()='BuyerTradeParty']/*[local-name()='DefinedTradeContact']"
+                  + "/*[local-name()='PersonName']"),
+          new Field(
               "BT-48 buyer VAT id",
               "//*[local-name()='AccountingCustomerParty']//*[local-name()='PartyTaxScheme']/*[local-name()='CompanyID']",
               "//*[local-name()='BuyerTradeParty']/*[local-name()='SpecifiedTaxRegistration']/*[local-name()='ID']"),
@@ -432,6 +438,10 @@ class ZugferdTest {
                             "gemäß § 4 Nr. 21 UStG"))
                     .id())
             .id());
+    // From here on the customer is a company with a contact person (#119): BT-44 and BT-56. The
+    // credit note below still names the person the cancelled invoice named, on the page as in its
+    // XML (#121).
+    customers.updateCustomer(customerId, company());
     documents.put("credit-note", controller.cancelInvoice(mixed).id());
     saveOwner(true, "030 123456");
     documents.put(
@@ -577,6 +587,26 @@ class ZugferdTest {
 
   private static InvoiceDto withType(InvoiceDto d, int type) {
     return TestFixtures.invoiceDto(d).documentTypeId(type).build();
+  }
+
+  /** The customer of the setup as a company, with Max Müller as contact person (#119). */
+  private static de.billery.api.dto.CustomerDto company() {
+    de.billery.api.dto.CustomerDto c = customer("DE123456789", "04011000-12345-67");
+    return new de.billery.api.dto.CustomerDto(
+        c.id(),
+        "Max",
+        "Müller",
+        c.postalCode(),
+        c.city(),
+        c.street(),
+        c.houseNumber(),
+        c.phone(),
+        c.email(),
+        c.taxId(),
+        c.note(),
+        c.buyerReference(),
+        "COMPANY",
+        "Müller Bau GmbH");
   }
 
   private static de.billery.api.dto.CustomerDto customerWithoutEmail() {

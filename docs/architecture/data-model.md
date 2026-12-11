@@ -110,7 +110,7 @@ erDiagram
 | Entity | Table | Notes |
 |--------|-------|-------|
 | `Owner` | `owner` | Logical singleton. The issuing company; `logo_url` (#94) holds the company logo, which the SPA copies into the default templates only on request (templates keep their own copy). |
-| `Customer` | `customer` | Self-explanatory. |
+| `Customer` | `customer` | A person or a company (`customer_type` `PERSON` / `COMPANY`, #119): a person needs `first_name` and `last_name`, a company `company_name`, with first and last name as its optional contact person (`chk_customer_type`). The name shown everywhere is `Customer.getDisplayName()` (SQL: `CustomerNames.displayNameSql`, SPA: `utils/customerName.ts`). PostgreSQL: `V8__customer_company.sql`; H2: both `scheme-h2.sql` and `DatabaseMigration.addCustomerCompany`. |
 | `Article` | `article` | Product / rental item. `note` is an internal remark (stored, never printed). |
 | `Service` | `service` | Service entry, optionally linked to an article. |
 | `Invoice` | `invoice` | The document header. Holds versioning, type, status, totals. |

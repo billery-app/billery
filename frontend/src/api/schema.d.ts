@@ -1479,6 +1479,8 @@ export interface components {
             taxId?: string;
             note?: string;
             buyerReference?: string;
+            customerType?: string;
+            companyName?: string;
         };
         Customer: {
             /** Format: int32 */
@@ -1495,6 +1497,11 @@ export interface components {
             taxId?: string;
             note?: string;
             buyerReference?: string;
+            /** @enum {string} */
+            customerType?: "PERSON" | "COMPANY";
+            companyName?: string;
+            displayName?: string;
+            contactName?: string;
         };
         ArticleDto: {
             /** Format: int32 */
@@ -1673,6 +1680,8 @@ export interface components {
         SearchCustomer: {
             /** Format: int32 */
             id?: number;
+            customerType?: string;
+            displayName?: string;
             firstName?: string;
             lastName?: string;
             postalCode?: string;

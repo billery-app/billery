@@ -14,7 +14,6 @@ import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -94,8 +93,10 @@ public class TemplateBasedPdfGenerator {
    * @throws MissingConfigurationException if no owner or no usable template is configured
    */
   public String generateInvoiceHtml(Invoice storedInvoice) throws IOException {
-    Customer customer = customerRepository.findById(storedInvoice.getCustomerId());
-    Owner owner = getOwner();
+    Customer customer =
+        CreditNoteRendering.buyer(
+            storedInvoice, customerRepository.findById(storedInvoice.getCustomerId()));
+    Owner owner = CreditNoteRendering.seller(storedInvoice, getOwner());
     List<InvoiceItem> items = invoiceItems.findByInvoiceId(storedInvoice.getId());
     Dunning dunning = dunnings.view(storedInvoice);
     InvoiceTemplate template =
@@ -104,8 +105,8 @@ public class TemplateBasedPdfGenerator {
     if (storedInvoice.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
       // A Stornorechnung stores the cancelled amounts as positive values (the document type carries
       // the sign); on paper they are shown negative. The items list is a fresh, render-local copy.
-      invoice = negatedCopy(storedInvoice);
-      negateItems(items);
+      invoice = CreditNoteRendering.negatedCopy(storedInvoice);
+      CreditNoteRendering.negateItems(items);
     }
     LOGGER.fine(
         () ->
@@ -138,7 +139,8 @@ public class TemplateBasedPdfGenerator {
     if (text == null || !text.contains("{{")) {
       return text == null ? "" : text;
     }
-    Customer customer = customerRepository.findById(stored.getCustomerId());
+    Customer customer =
+        CreditNoteRendering.buyer(stored, customerRepository.findById(stored.getCustomerId()));
     List<InvoiceItem> items = invoiceItems.findByInvoiceId(stored.getId());
     VatBreakdown vat = VatCalculator.calculate(items, TaxTreatment.parse(stored.getTaxTreatment()));
     Dunning dunning = dunnings.view(stored);
@@ -146,7 +148,9 @@ public class TemplateBasedPdfGenerator {
     doc.setComputedTaxAmount(vat.tax());
     String resolved = DunningRendering.resolve(dunning, text);
     return TemplateVariables.replace(
-        resolved, new TemplateVariables.VariableContext(getOwner(), customer, doc));
+        resolved,
+        new TemplateVariables.VariableContext(
+            CreditNoteRendering.seller(stored, getOwner()), customer, doc));
   }
 
   /**
@@ -190,14 +194,15 @@ public class TemplateBasedPdfGenerator {
       if (stored == null) {
         throw new DocumentNotFoundException(invoiceId);
       }
-      customer = customerRepository.findById(stored.getCustomerId());
+      customer =
+          CreditNoteRendering.buyer(stored, customerRepository.findById(stored.getCustomerId()));
       items = invoiceItems.findByInvoiceId(invoiceId);
       Dunning dunning = dunnings.view(stored);
       template = DunningRendering.withValues(dunning, draft);
       invoice = DunningRendering.renderCopy(dunning, stored);
       if (stored.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
-        invoice = negatedCopy(stored);
-        negateItems(items);
+        invoice = CreditNoteRendering.negatedCopy(stored);
+        CreditNoteRendering.negateItems(items);
       }
     } else {
       items = PreviewSamples.items();
@@ -207,31 +212,8 @@ public class TemplateBasedPdfGenerator {
         template = DunningRendering.withSampleValues(draft);
       }
     }
-    return generateHtmlFromBlocks(template, invoice, customer, getOwner(), items);
-  }
-
-  /**
-   * Returns a copy of a credit note whose net amount is negated, so net, tax and gross render (and
-   * substitute into variables) as negative values. Never persisted. It keeps the tax treatment: a
-   * credit note of a reverse-charge or small-business invoice charges no VAT either.
-   */
-  private static Invoice negatedCopy(Invoice source) {
-    Invoice copy = source.copy();
-    copy.setTotalPrice(source.getTotalPrice().negate());
-    return copy;
-  }
-
-  /** Negates unit and line prices of a render-local item tree; quantities stay positive. */
-  private static void negateItems(List<InvoiceItem> items) {
-    if (items == null) {
-      return;
-    }
-    for (InvoiceItem item : items) {
-      BigDecimal total = item.getTotalPrice();
-      item.setUnitPrice(item.getUnitPrice().negate());
-      item.setTotalPrice(total.negate()); // BigDecimal has no negative zero
-      negateItems(item.getChildren());
-    }
+    return generateHtmlFromBlocks(
+        template, invoice, customer, CreditNoteRendering.seller(invoice, getOwner()), items);
   }
 
   /**

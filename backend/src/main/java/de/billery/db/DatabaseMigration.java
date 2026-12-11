@@ -41,6 +41,7 @@ public final class DatabaseMigration {
     addRecurringPlans();
     addNumberOrder();
     addDunning();
+    addCustomerCompany();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -121,6 +122,25 @@ public final class DatabaseMigration {
             + " SELECT 'Standardmahnung', 7, '<!-- Dunning template -->', TRUE, '"
             + DUNNING_TEMPLATE_BLOCKS
             + "' WHERE NOT EXISTS (SELECT 1 FROM invoice_template WHERE document_type_id = 7)");
+  }
+
+  /** Customers as person or company (#119; PostgreSQL: {@code V8__customer_company.sql}). */
+  static void addCustomerCompany() {
+    execute(
+        "add customer.customer_type",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS customer_type VARCHAR(10)"
+            + " DEFAULT 'PERSON' NOT NULL");
+    execute(
+        "add customer.company_name",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS company_name VARCHAR(255)");
+    execute(
+        "customer.first_name nullable", "ALTER TABLE customer ALTER COLUMN first_name SET NULL");
+    execute("customer.last_name nullable", "ALTER TABLE customer ALTER COLUMN last_name SET NULL");
+    execute(
+        "add chk_customer_type",
+        "ALTER TABLE customer ADD CONSTRAINT IF NOT EXISTS chk_customer_type CHECK"
+            + " ((customer_type = 'PERSON' AND first_name IS NOT NULL AND last_name IS NOT NULL)"
+            + " OR (customer_type = 'COMPANY' AND company_name IS NOT NULL))");
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

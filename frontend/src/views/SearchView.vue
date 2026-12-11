@@ -35,12 +35,12 @@
               :key="'c-' + c.id"
               class="clickable-row"
               tabindex="0"
-              :aria-label="$t('search.openCustomer', { name: `${c.firstName} ${c.lastName}` })"
+              :aria-label="$t('search.openCustomer', { name: c.displayName })"
               @click="goToCustomer(c.id)"
               @keydown.enter.prevent="goToCustomer(c.id)"
               @keydown.space.prevent="goToCustomer(c.id)"
             >
-              <td>{{ c.firstName }} {{ c.lastName }}</td>
+              <td>{{ c.displayName }}</td>
               <td>{{ c.street }} {{ c.houseNumber }}, {{ c.postalCode }} {{ c.city }}</td>
               <td>{{ c.phone }}</td>
               <td>{{ c.email }}</td>

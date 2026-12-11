@@ -5,6 +5,7 @@ import { ACCEPTED } from '../documents/documentStatus.ts'
 import ownerAPI from '../../services/api/ownerService.js'
 import tourService from '../../services/tour/tourService.js'
 import { tourMarker } from '../../services/tour/tourMarker.js'
+import { customerDisplayName, type NamedCustomer } from '../customerName.ts'
 
 /**
  * Interactive onboarding walkthrough (#78): directly linked from the introductory tour, guiding
@@ -313,12 +314,10 @@ export function notifyOwnerCreated(
 }
 
 /** Reports that a customer was created (advances step 2 → step 3). */
-export function notifyCustomerCreated(
-  customer?: { id?: number | null; firstName?: string | null; lastName?: string | null } | null
-): void {
+export function notifyCustomerCreated(customer?: (NamedCustomer & { id?: number | null }) | null): void {
   if (!guidedTourState.active) return
   if (currentGuidedStep().id !== 'create-customer') return
-  const label = [customer?.firstName, customer?.lastName].filter(Boolean).join(' ').trim()
+  const label = customerDisplayName(customer)
   guidedTourState.createdCustomer = { id: toPositiveId(customer?.id), name: label }
   goToGuidedStep(2)
 }

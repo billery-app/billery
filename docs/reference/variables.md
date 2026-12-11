@@ -33,10 +33,13 @@ stored value is the `{{name}}` form.
 
 ### Ihre Firma (`Company`, from the company data)
 
+On a credit note, company and customer variables show the data of the cancelled invoice (its
+party snapshot, #121), not today's.
+
 | Variable | Chip label | PDF value |
 |----------|------------|-----------|
 | `firma` | Firmenname | company name |
-| `adresse` | Firmenadresse | `Straße Nr., PLZ Ort` |
+| `adresse` | Firmenadresse | `Straße Nr., PLZ Ort` (without the number when it is 0) |
 | `telefon` | Firmentelefon | phone |
 | `email` | Firmen-E-Mail | e-mail |
 | `website` | Website | URL |
@@ -46,8 +49,9 @@ stored value is the `{{name}}` form.
 
 | Variable | Chip label | PDF value |
 |----------|------------|-----------|
-| `kunde` | Kundenname | `Vorname Nachname` |
-| `kunde_strasse` | Kunde: Straße | `Straße Nr.` |
+| `kunde` | Kundenname | the company name of a company customer, `Vorname Nachname` of a person (#119) |
+| `kunde_ansprechpartner` | Kunde: Ansprechpartner | `Vorname Nachname` of a company's contact person; empty for a person or a company without one |
+| `kunde_strasse` | Kunde: Straße | `Straße Nr.`; without the number when it is 0 (none, e.g. a P.O. box) |
 | `kunde_plz_ort` | Kunde: PLZ/Ort | `PLZ Ort` |
 | `kunde_email` | Kunde: E-Mail | e-mail |
 | `kunde_telefon` | Kunde: Telefon | phone |
