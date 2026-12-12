@@ -120,6 +120,9 @@ The system account:
 | `BILLERY_PUBLIC_URL` | — | SaaS: the address users open, for example `https://app.example.com`; the invitation mail links to it (never to the request's host). Empty: no invitation mail. Not a plain `https` URL (`http` only for `localhost`, `127.0.0.1`, `[::1]`): the start fails. |
 | `BILLERY_INVITATION_MAILS_PER_DAY` | `1000` | SaaS: emergency brake, how many invitation mails the whole system sends in 24 hours. When reached the backend logs an error; invitations are still stored. Below 1: the start fails. |
 | `BILLERY_INVITATION_MAILS_PER_IP` | `100` | SaaS: invitation mails from one source IP in 24 hours (many accounts behind one source). `0` = off. |
+| `BILLERY_ZITADEL_TOKEN` | — | SaaS: personal access token of a ZITADEL service user with **Org User Manager** in the organization below. Set: an invited address without an account gets a user there, and ZITADEL mails it an invitation to set up its sign-in (for a provider whose registration is off, [`saas-identity-provider.md`](../operations/saas-identity-provider.md#closed-registration-accounts-for-invited-addresses-zitadel)). A secret. Empty: off. |
+| `BILLERY_ZITADEL_ORGANIZATION_ID` | — | SaaS: the ZITADEL organization new users are created in. Required with the token, otherwise the start fails. |
+| `BILLERY_ZITADEL_URL` | `BILLERY_OIDC_ISSUER` | SaaS: ZITADEL's API address when it differs from the issuer. Not `https`: the start fails. |
 | `BILLERY_MAX_COMPANIES_PER_USER` | `5` | SaaS: companies one user may own; closed ones do not count. `0` = off. Above it, sign-up answers 409. |
 | `BILLERY_SIGNUPS_PER_USER_PER_DAY` | `3` | SaaS: companies one user may create in 24 hours. `0` = off. Above it: 429. |
 | `BILLERY_SIGNUPS_PER_IP` | `10` | SaaS: companies created from one source IP in 24 hours. The source is the first address of `X-Forwarded-For`, which the proxy must overwrite (`docs/operations/saas-tenant-lifecycle.md`). `0` = off. |

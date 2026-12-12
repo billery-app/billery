@@ -13,6 +13,9 @@ public enum SaasErrorCode implements MessageCode {
       "saas.heavyRequestsRunning",
       "Es werden gerade schon Dokumente erzeugt. Bitte warten, bis sie fertig sind."),
   INVITATION_NOT_FOUND("saas.invitationNotFound", "Diese Einladung gibt es nicht."),
+  INVITE_ACCOUNT_FAILED(
+      "saas.inviteAccountFailed",
+      "Der Zugang beim Anmeldedienst konnte nicht angelegt werden. Bitte den Betreiber informieren."),
   INVITE_ADDRESS_INVALID("saas.inviteAddressInvalid", "Bitte eine gültige E-Mail-Adresse angeben."),
   INVITE_ALREADY_INVITED("saas.inviteAlreadyInvited", "Diese Adresse ist bereits eingeladen."),
   INVITE_ALREADY_MEMBER("saas.inviteAlreadyMember", "Diese Person ist bereits Mitglied."),

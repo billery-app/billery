@@ -45,6 +45,47 @@ the provider:
 The checklist for the switch is in
 [`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#before-opening-public-sign-up).
 
+## Closed registration: accounts for invited addresses (ZITADEL)
+
+With the provider's registration off (a closed beta), an invited person has no account to sign in
+with. For ZITADEL the application can create it: with `BILLERY_ZITADEL_TOKEN` and
+`BILLERY_ZITADEL_ORGANIZATION_ID` set, every invitation mail (`InvitationMailer`, after its limits)
+first asks ZITADEL's user service v2 (`saas.identity.ZitadelAccounts`):
+
+1. `POST /v2/users` searches the address (`emailQuery`, equal ignoring case).
+2. **No user:** `POST /v2/users/human` creates one in the organization, named after the address's
+   local part (ZITADEL needs a name; the person can change it), without a password and with
+   `email.returnCode`, so ZITADEL sends no separate verification mail. Then
+   `POST /v2/users/{id}/invite_code` with `sendCode` makes ZITADEL mail its invitation: the person
+   sets up a sign-in (password, passkey or an identity provider, as the organization allows), which
+   also verifies the address. A 409 (the address exists where the token cannot search) counts as
+   an account in use.
+3. **A user still in `USER_STATE_INITIAL`** (never set up) gets a fresh invitation code; the
+   previous one stops working.
+4. **A user in use** is left alone.
+
+The Billery mail then says to set up the sign-in from the second mail first. If ZITADEL cannot be
+reached or refuses, the invitation stays, no Billery mail goes out and the inviting user reads
+`saas.inviteAccountFailed`; the log names the endpoint and ZITADEL's message, never the address.
+The account is not removed when the invitation is withdrawn or expires.
+
+Setting it up in the ZITADEL console:
+
+- A **service user** in the organization the beta users belong to, with a **personal access
+  token** (Users → Service Users → Personal Access Tokens) and the manager role **Org User
+  Manager** in that organization (Organization → Administrators). Nothing more: the token can
+  manage that organization's users, so treat it like a password
+  ([`saas-incident-response.md`](./saas-incident-response.md#3-contain)).
+- The organization's id (Organization → Settings) into `BILLERY_ZITADEL_ORGANIZATION_ID`.
+- ZITADEL sends its own mails, so it needs a working sender (ZITADEL Cloud has a default one; a
+  self-hosted instance an SMTP provider under Default Settings).
+- The login policy allows the sign-in methods the invited people should use; the invitation offers
+  those.
+
+Anyone with a company can invite, so this lets any member create accounts at the provider; the
+invitation mail limits (`saas-tenant-lifecycle.md`) apply to it, since the account is created only
+after they passed. Self-registration can stay off.
+
 ## How a user is recognised
 
 A token is mapped to an application user by `(issuer, subject)` in `user_identity`:

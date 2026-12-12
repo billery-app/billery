@@ -1751,6 +1751,7 @@
       "inviteAddressInvalid": "Please enter a valid email address.",
       "inviteAlreadyInvited": "This address has already been invited.",
       "inviteAlreadyMember": "This person is already a member.",
+      "inviteAccountFailed": "The sign-in account could not be created at the identity provider. Please tell the operator.",
       "inviteMailFailed": "The email could not be sent.",
       "inviteMailLimit": "The daily limit for invitation mails is reached.",
       "inviteMailNotSetUp": "Sending mail is not set up.",
