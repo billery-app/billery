@@ -2,7 +2,6 @@ package de.billery.template;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import de.billery.api.error.BadRequestException;
 import de.billery.storage.FileSecurityService;
 import de.billery.template.DocumentConversionService.DocumentSection;
 import de.billery.template.DocumentConversionService.ExchangeDocument;
@@ -59,15 +58,15 @@ class DocumentConversionServiceTest {
   }
 
   @Test
-  void exportsADocxAndAnOdt() throws Exception {
-    assertTrue(entries(SERVICE.exportToDocx(TEMPLATE)).contains("word/document.xml"));
-    assertTrue(entries(SERVICE.exportToOdt(TEMPLATE)).contains("content.xml"));
+  void theLetterFixturesAreADocxAndAnOdt() throws Exception {
+    assertTrue(entries(SectionFiles.docx(TEMPLATE)).contains("word/document.xml"));
+    assertTrue(entries(SectionFiles.odt(TEMPLATE)).contains("content.xml"));
   }
 
   static Stream<Arguments> exportedFormats() throws Exception {
     return Stream.of(
-        Arguments.of("vorlage.docx", SERVICE.exportToDocx(TEMPLATE)),
-        Arguments.of("vorlage.odt", SERVICE.exportToOdt(TEMPLATE)));
+        Arguments.of("vorlage.docx", SectionFiles.docx(TEMPLATE)),
+        Arguments.of("vorlage.odt", SectionFiles.odt(TEMPLATE)));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -140,8 +139,8 @@ class DocumentConversionServiceTest {
 
   @Test
   void aSecondRoundTripChangesNothing() throws Exception {
-    List<DocumentSection> once = importFile("a.odt", SERVICE.exportToOdt(TEMPLATE)).sections();
-    List<DocumentSection> twice = importFile("b.docx", SERVICE.exportToDocx(once)).sections();
+    List<DocumentSection> once = importFile("a.odt", SectionFiles.odt(TEMPLATE)).sections();
+    List<DocumentSection> twice = importFile("b.docx", SectionFiles.docx(once)).sections();
 
     assertEquals(once, twice);
   }
@@ -153,7 +152,7 @@ class DocumentConversionServiceTest {
 
     assertEquals(
         List.of(new DocumentSection("Hinweise", List.of("Text: Zeile eins Zeile zwei"))),
-        importFile("x.docx", SERVICE.exportToDocx(withBreak)).sections());
+        importFile("x.docx", SectionFiles.docx(withBreak)).sections());
   }
 
   @Test
@@ -220,22 +219,6 @@ class DocumentConversionServiceTest {
   }
 
   @Test
-  void anExportBeyondTheLimitsIsRefused() throws Exception {
-    List<DocumentSection> tooMany =
-        java.util.Collections.nCopies(
-            DocumentConversionService.MAX_SECTIONS + 1, new DocumentSection("X", List.of("y")));
-    // BadRequestException since #15: the refusal carries a code the SPA translates
-    BadRequestException sections =
-        assertThrows(BadRequestException.class, () -> SERVICE.exportToDocx(tooMany));
-    assertEquals("exchange.tooManySections", sections.userMessage().code().code());
-    String tooLong = "x".repeat(DocumentConversionService.MAX_TEXT_LENGTH + 1);
-    assertThrows(
-        BadRequestException.class,
-        () -> SERVICE.exportToOdt(List.of(new DocumentSection("X", List.of(tooLong)))));
-    assertThrows(BadRequestException.class, () -> SERVICE.exportToOdt(List.of()));
-  }
-
-  @Test
   void elementsAreRecognisedByNamespaceNotByTheirPrefix() throws Exception {
     // Prefixes are free in XML. odfdom also remembers a prefix process-wide, so a document with
     // unusual prefixes must not break the plain ODT imported after it either.
@@ -245,7 +228,7 @@ class DocumentConversionServiceTest {
             + "<y:annotation><x:p>Geheimer Kommentar</x:p></y:annotation></x:p>";
 
     ExchangeDocument prefixed = importFile("praefix.odt", odt(body));
-    ExchangeDocument plainAfterwards = importFile("normal.odt", SERVICE.exportToOdt(TEMPLATE));
+    ExchangeDocument plainAfterwards = importFile("normal.odt", SectionFiles.odt(TEMPLATE));
 
     assertEquals(
         List.of(new DocumentSection(null, List.of("Hallo  {{kunde}}"))), prefixed.sections());

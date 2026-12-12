@@ -1,15 +1,15 @@
 package de.billery.template;
 
-import de.billery.api.error.BadRequestException;
-import de.billery.api.error.ErrorCode;
 import de.billery.storage.FileSecurityService;
+import de.billery.template.export.TemplateImport;
+import de.billery.template.export.TemplateProperties;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import javax.xml.stream.XMLInputFactory;
@@ -23,10 +23,7 @@ import org.apache.poi.xwpf.usermodel.XWPFStyle;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.apache.poi.xwpf.usermodel.XWPFTableRow;
-import org.docx4j.openpackaging.packages.WordprocessingMLPackage;
-import org.docx4j.openpackaging.parts.WordprocessingML.MainDocumentPart;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
-import org.odftoolkit.odfdom.dom.element.office.OfficeTextElement;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.w3c.dom.Element;
@@ -58,15 +55,6 @@ public class DocumentConversionService {
    * the refusal into the library, with a less helpful message.
    */
   static final int MAX_ODT_DEPTH = 100;
-
-  /** Most sections an export may have (a template has a few dozen at most). */
-  static final int MAX_SECTIONS = 200;
-
-  /** Most paragraphs an export may have, over all sections. */
-  static final int MAX_PARAGRAPHS = 2000;
-
-  /** Longest text of one heading or paragraph of an export. */
-  static final int MAX_TEXT_LENGTH = 10_000;
 
   /** DOCX style ids and names of headings: Word's ids ("Heading1", German "berschrift1"), title. */
   private static final java.util.regex.Pattern DOCX_HEADING =
@@ -101,6 +89,16 @@ public class DocumentConversionService {
       throw new IllegalArgumentException("Invalid document archive");
     }
 
+    String name = FilenameUtils.getBaseName(file.getOriginalFilename());
+    try {
+      checkXmlParts(archive);
+      TemplateImport.TemplateFile template = TemplateImport.read(archive, extension);
+      if (template != null) {
+        return new ExchangeDocument(name, List.of(), ImportedTemplate.fromFile(template));
+      }
+    } catch (Exception e) {
+      throw new IllegalArgumentException("Document import failed", e);
+    }
     List<DocumentSection> sections;
     try {
       sections =
@@ -115,114 +113,7 @@ public class DocumentConversionService {
     if (sections.isEmpty()) {
       throw new EmptyDocumentException();
     }
-    return new ExchangeDocument(FilenameUtils.getBaseName(file.getOriginalFilename()), sections);
-  }
-
-  /**
-   * Writes the sections as a DOCX: every heading in Word's style "Heading 1", every paragraph as a
-   * plain paragraph.
-   *
-   * @param sections the content, checked by {@link #checkExportLimits}
-   * @return the DOCX bytes
-   */
-  public byte[] exportToDocx(List<DocumentSection> sections) {
-    checkExportLimits(sections);
-    try {
-      WordprocessingMLPackage wordPackage = WordprocessingMLPackage.createPackage();
-      MainDocumentPart documentPart = wordPackage.getMainDocumentPart();
-      for (DocumentSection section : sections) {
-        if (hasText(section.heading())) {
-          documentPart.addStyledParagraphOfText("Heading1", oneLine(section.heading()));
-        }
-        for (String paragraph : section.paragraphs()) {
-          documentPart.addParagraphOfText(oneLine(paragraph));
-        }
-      }
-      ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-      wordPackage.save(outputStream);
-      return outputStream.toByteArray();
-    } catch (Exception e) {
-      throw new IllegalStateException("Failed to export to DOCX", e);
-    }
-  }
-
-  /**
-   * Writes the sections as an ODT: every heading as {@code text:h} of outline level 1, every
-   * paragraph as {@code text:p}.
-   *
-   * @param sections the content, checked by {@link #checkExportLimits}
-   * @return the ODT bytes
-   */
-  public byte[] exportToOdt(List<DocumentSection> sections) {
-    checkExportLimits(sections);
-    try (OdfTextDocument odtDocument = OdfTextDocument.newTextDocument()) {
-      OfficeTextElement root = odtDocument.getContentRoot();
-      // A new document starts with one empty paragraph; drop it so the export does not begin
-      // with a blank line.
-      List<Node> emptyParagraphs = new ArrayList<>();
-      for (Node child = root.getFirstChild(); child != null; child = child.getNextSibling()) {
-        if (isText(child, "p") && child.getTextContent().isBlank()) {
-          emptyParagraphs.add(child);
-        }
-      }
-      emptyParagraphs.forEach(root::removeChild);
-      for (DocumentSection section : sections) {
-        if (hasText(section.heading())) {
-          root.newTextHElement(1).setTextContent(oneLine(section.heading()));
-        }
-        for (String paragraph : section.paragraphs()) {
-          odtDocument.newParagraph(oneLine(paragraph));
-        }
-      }
-      ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-      odtDocument.save(outputStream);
-      return outputStream.toByteArray();
-    } catch (Exception e) {
-      throw new IllegalStateException("Failed to export to ODT", e);
-    }
-  }
-
-  /**
-   * Refuses an export that is larger than a template can be (it is built in memory).
-   *
-   * @param sections the requested content
-   * @throws BadRequestException with a coded message if a limit is exceeded or the content is
-   *     missing
-   */
-  public static void checkExportLimits(List<DocumentSection> sections) {
-    if (sections == null || sections.isEmpty()) {
-      throw new BadRequestException(ErrorCode.EXCHANGE_EXPORT_EMPTY.with());
-    }
-    if (sections.size() > MAX_SECTIONS) {
-      throw new BadRequestException(ErrorCode.EXCHANGE_TOO_MANY_SECTIONS.with());
-    }
-    int paragraphs = 0;
-    for (DocumentSection section : sections) {
-      if (section == null || section.paragraphs() == null) {
-        throw new BadRequestException(ErrorCode.EXCHANGE_SECTION_INVALID.with());
-      }
-      paragraphs += section.paragraphs().size();
-      if (tooLong(section.heading())
-          || section.paragraphs().stream().anyMatch(p -> p == null || tooLong(p))) {
-        throw new BadRequestException(ErrorCode.EXCHANGE_TEXT_TOO_LONG.with());
-      }
-    }
-    if (paragraphs > MAX_PARAGRAPHS) {
-      throw new BadRequestException(ErrorCode.EXCHANGE_TOO_MANY_PARAGRAPHS.with());
-    }
-  }
-
-  private static boolean tooLong(String text) {
-    return text != null && text.length() > MAX_TEXT_LENGTH;
-  }
-
-  private static boolean hasText(String text) {
-    return text != null && !text.isBlank();
-  }
-
-  /** A paragraph of the export is one line; line breaks inside become spaces. */
-  private static String oneLine(String text) {
-    return text.replaceAll("\\s*[\\r\\n]+\\s*", " ").strip();
+    return new ExchangeDocument(name, sections, null);
   }
 
   /** The sections of a DOCX body, tables included (their cells in reading order). */
@@ -510,7 +401,41 @@ public class DocumentConversionService {
    * An imported document.
    *
    * @param name the file name without extension
-   * @param sections the sections in document order, never empty
+   * @param sections the sections in document order; empty for a template export
+   * @param template the template of a file the app exported (visual export), else null
    */
-  public record ExchangeDocument(String name, List<DocumentSection> sections) {}
+  public record ExchangeDocument(
+      String name, List<DocumentSection> sections, ImportedTemplate template) {}
+
+  /**
+   * A template read back from a file of the template export: the blocks as exported, and the text
+   * of every field as edited in the word processor ({@code "3.companyName"} → text; the SPA writes
+   * them into the blocks, it knows the fields).
+   *
+   * @param documentTypeId the template's document type
+   * @param marginTopMm top margin
+   * @param marginRightMm right margin
+   * @param marginBottomMm bottom margin
+   * @param marginLeftMm left margin
+   * @param cssContent the template's own CSS
+   * @param blocks the blocks in page order, as JSON
+   * @param fields block index and field key → edited text
+   */
+  public record ImportedTemplate(
+      int documentTypeId,
+      int marginTopMm,
+      int marginRightMm,
+      int marginBottomMm,
+      int marginLeftMm,
+      String cssContent,
+      String blocks,
+      Map<String, String> fields) {
+
+    static ImportedTemplate fromFile(TemplateImport.TemplateFile file) {
+      TemplateProperties.Stored s = file.stored();
+      int[] m = s.margins();
+      return new ImportedTemplate(
+          s.documentTypeId(), m[0], m[1], m[2], m[3], s.cssContent(), s.blocks(), file.fields());
+    }
+  }
 }

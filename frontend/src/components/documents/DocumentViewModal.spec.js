@@ -67,11 +67,19 @@ const stripCaption = wrapper => {
 const primaries = wrapper => texts(wrapper, '.action-bar .btn-primary')
 const moreButton = wrapper => wrapper.find('.action-menu > button')
 
-/** The entries of the "Mehr" menu (opened for it); empty when the bar has no menu. */
+/** The downloads every document's menu starts with (DOCX / ODT copies). */
+const WORD_EXPORTS = ['Als Word-Datei (DOCX)', 'Als LibreOffice-Datei (ODT)']
+
+/**
+ * The entries of the "Mehr" menu (opened for it) after the two downloads every document has, which
+ * this checks are there.
+ */
 async function menu(wrapper) {
-  if (!moreButton(wrapper).exists()) return []
+  expect(moreButton(wrapper).exists()).toBe(true)
   if (!wrapper.find('.action-menu-list').exists()) await moreButton(wrapper).trigger('click')
-  return texts(wrapper, '.action-menu-list [role="menuitem"]')
+  const entries = texts(wrapper, '.action-menu-list [role="menuitem"]')
+  expect(entries.slice(0, 2)).toEqual(WORD_EXPORTS)
+  return entries.slice(2)
 }
 
 async function chooseFromMenu(wrapper, label) {
@@ -345,7 +353,7 @@ describe('DocumentViewModal — the "Mehr" menu', () => {
 
     expect(button.attributes('aria-expanded')).toBe('true')
     expect(button.attributes('aria-controls')).toBe(wrapper.find('[role="menu"]').attributes('id'))
-    expect(window.document.activeElement.textContent).toBe('Stornieren')
+    expect(window.document.activeElement.textContent).toBe('Als Word-Datei (DOCX)')
   })
 
   it('moves through the entries with the arrow keys and closes on Escape, focus back on the button', async () => {
@@ -355,11 +363,11 @@ describe('DocumentViewModal — the "Mehr" menu', () => {
     const list = wrapper.find('[role="menu"]')
 
     await list.trigger('keydown', { key: 'ArrowDown' })
-    expect(window.document.activeElement.textContent).toBe('Archivieren')
-    await list.trigger('keydown', { key: 'ArrowDown' })
-    expect(window.document.activeElement.textContent).toBe('Stornieren')
+    expect(window.document.activeElement.textContent).toBe('Als LibreOffice-Datei (ODT)')
     await list.trigger('keydown', { key: 'End' })
     expect(window.document.activeElement.textContent).toBe('Archivieren')
+    await list.trigger('keydown', { key: 'ArrowDown' })
+    expect(window.document.activeElement.textContent).toBe('Als Word-Datei (DOCX)')
 
     await list.trigger('keydown', { key: 'Escape' })
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
@@ -379,11 +387,20 @@ describe('DocumentViewModal — the "Mehr" menu', () => {
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
   })
 
-  it('is not shown when there is nothing rare or destructive to do', async () => {
+  it('holds only the downloads when there is nothing rare or destructive to do', async () => {
     const wrapper = await open(OFFER, DRAFT, { edit: true })
 
-    expect(moreButton(wrapper).exists()).toBe(false)
-    expect(texts(wrapper, '.action-group-end button')).toEqual(['Schließen'])
+    expect(await menu(wrapper)).toEqual([])
+  })
+
+  it('downloads the document as DOCX named like its PDF', async () => {
+    const exported = vi.spyOn(invoiceAPI, 'exportDocument').mockResolvedValue({ data: new Blob(['x']) })
+    window.URL.createObjectURL = vi.fn(() => 'blob:x')
+    window.URL.revokeObjectURL = vi.fn()
+    const wrapper = await open(INVOICE, SENT)
+    await chooseFromMenu(wrapper, 'Als Word-Datei (DOCX)')
+
+    expect(exported).toHaveBeenCalledWith(1, 'docx')
   })
 })
 

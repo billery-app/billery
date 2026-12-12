@@ -26,7 +26,8 @@ flowchart LR
         DC[DocumentController]
         TBP[TemplateBasedPdfGenerator<br/>Flying Saucer]
         XRG[XRechnungGenerator]
-        DCS[DocumentConversionService<br/>DOCX/ODT]
+        DCS[DocumentConversionService<br/>DOCX/ODT import]
+        TX[TemplateExporter<br/>DOCX/ODT export]
         SM[SmtpMailProvider<br/>(not yet wired)]
     end
 
@@ -47,13 +48,11 @@ flowchart LR
 
     UI -- "POST /api/documents/import (file)" --> DC
     DC --> DCS
-    DCS -- "sections" --> DC
-    DC -- "JSON sections (nothing stored)" --> UI
+    DCS -- "template or sections" --> DC
+    DC -- "JSON (nothing stored)" --> UI
 
-    UI -- "POST /api/documents/export (sections)" --> DC
-    DC --> DCS
-    DCS -- "DOCX/ODT bytes" --> DC
-    DC -- "download" --> UI
+    UI -- "POST /api/templates/{id}/export<br/>GET /api/invoices/{id}/export" --> TX
+    TX -- "DOCX/ODT (laid out like the PDF)" --> UI
 
     UI -. "POST /api/invoices/{id}/mail<br/>(endpoint not yet wired)" .-> IC
     IC -. SM
@@ -290,47 +289,78 @@ generators and into `ZugferdTest.FIELDS`.
 
 ## Document conversion (DOCX / ODT)
 
-Templates can be exchanged with word processors: exported as DOCX or ODT, edited there, and read
-back into a new template. The exchange format is a list of **sections**, each a heading with
-plain-text paragraphs below it:
+Templates and documents go to word processors as DOCX or ODT that look like their PDF; a
+template comes back from such a file into a new template, and any other file (a letter from Word)
+can start one too.
 
-```
-Kopfzeile
-Firmenname: {{firma}}
-Slogan: Gut & günstig
-Hinweise
-Text: Zahlbar innerhalb von 14 Tagen.
-Bitte {{rechnungsnummer}} angeben.
-Fußzeile
-Text: Vielen Dank für Ihr Vertrauen!
-```
+### Template export
 
-One section per block with text (its German name, "Adresse – Absender", a second block of the
-same kind "Hinweise (2)"); one line "Label: Wert" per text field, further lines of a multi-line
-field on lines of their own; `{{variables}}` as they are. Line items and totals have no section:
-their content comes from the document.
+**"DOCX" / "ODT" on a template card** (`TemplatesView`) → `POST /api/templates/{id}/export`
+`{format, textFields}` (`TemplateExportController`). `textFields` names, per block type, the keys of
+its text fields (`exportTextFields()` in `utils/documents/documentExchange.ts`, read from the
+`fields` of `blockRegistry.ts`): the SPA knows the fields, the backend only marks what it is told.
 
-**Who does what.** The backend only converts files and sections; the mapping between sections and
-blocks lives in the SPA, which knows the fields (`utils/documents/documentExchange.ts` with the German
-`exchangeName` / `exchangeLabel` of `blockRegistry.ts`). The words stay German in every interface
-language (#15), so a file exported in the English interface imports in the German one and back:
+1. **Mark** (`template/export/ExportMarkers`): the stored blocks in page order (`order`, as the
+   renderer sorts them); every non-empty text field becomes `U+E000 bly_<block>_<key> U+E001
+   value U+E002`, every `{{` in a string of the data `U+E003`. Private-use characters survive the
+   renderer's escaping and appear in no template.
+2. **Lay out** (`pdf/TemplateExportRenderer`): the marked template through the same
+   `generateHtmlFromBlocks` as the PDF preview, with its sample line items and totals; masked
+   variables are no variables, so the text shows the placeholders, not sample data. Flying
+   Saucer lays the XHTML out (`XhtmlToPdf.laidOut`, the same renderer setup as the PDF, without
+   writing one).
+3. **Read** (`template/export/LayoutReader`, `TextFlow`, `Inlines`, `Styles`): the DOM gives
+   order and text, the boxes the computed styles and widths, so there is no CSS engine of our
+   own. Blocks become paragraphs (top and bottom margins the space around them, background,
+   borders, alignment, line height), tables tables (widths from the boxes, auto margins = right
+   or centred, cell padding, shading and borders), `br` a line break, `img` the picture read
+   through the upload storage at its laid-out size; an element without a box (`display: none`)
+   and text or a picture with `visibility: hidden` / `collapse` (which keeps its box) are not on
+   the PDF and are left out. The font is the one the PDF really used: the PDF embeds Liberation Sans / Serif / Mono,
+   which have the metrics of **Arial, Times New Roman, Courier New**, so a word processor breaks
+   the lines where the PDF does. The page is A4 with the PDF's margins (the template's margins,
+   the padding of `.invoice-box`; the right one keeps the content as wide as in the layout).
+   The markers become bookmark start / end (a field may span paragraphs), the masked `{{` turns
+   back.
+4. **Write**: `DocxWriter` (Apache POI: direct formatting, fixed tables with a grid, an empty 1 pt
+   paragraph between two tables, which Word and LibreOffice would otherwise merge, bookmarks,
+   custom properties) or `OdtWriter` / `OdtStyles` (the XML written directly: automatic styles,
+   `text:bookmark-start` / `-end`, the picture in `Pictures/`, user-defined properties in
+   `meta.xml`).
+5. **Template data** (`TemplateProperties`): format version (`Billery-Vorlage` = `1`), document
+   type, margins, the template's CSS and the blocks as stored, as custom properties; values
+   longer than 240 characters are split into numbered parts (Word allows 255 per property).
+   Word and LibreOffice keep custom properties and bookmarks when they save, also when
+   LibreOffice turns a DOCX into an ODT or back (tried with LibreOffice 7.4; Word is not tested
+   automatically).
 
-- **Export** — Templates view, buttons "DOCX" / "ODT" on each template:
-  `templateToSections(blocks)` → `POST /api/documents/export` `{name, format, sections}` →
-  `DocumentController` → `DocumentConversionService.exportToDocx` (docx4j, headings in Word's
-  style "Heading 1") / `exportToOdt` (odfdom, `text:h` of outline level 1) → download. The file
-  name comes from the template name with path separators, quotes and control characters removed
-  (`ContentDisposition`, UTF-8). Limits: 200 sections, 2 000 paragraphs, 10 000 characters per
-  text (`checkExportLimits`, 400 with a German message).
-- **Import** — "Neue Vorlage" → "Aus Datei übernehmen …" (`TemplateStartModal`):
-  `POST /api/documents/import` (multipart `file`) → `importDocument` reads the sections and
-  **stores nothing** → `applySections(presetBlocks, sections)` fills the blocks of the chosen
-  style: a heading that names a block (case and a trailing colon ignored) maps its "Label: Wert"
-  lines into that block's fields (a block the preset lacks is added before the footer); every
-  other line, and every section whose heading is no block (an ordinary letter), becomes free text
-  in the notes block, before its `{{notizen}}`. The result opens in the template editor like any
-  new template and is saved through the normal template endpoints, so validation, the block
-  model and the PDF apply to it unchanged.
+**Import** — "Neue Vorlage" → "Aus Datei übernehmen …" (`TemplateStartModal`) →
+`POST /api/documents/import`: after the archive checks below, `TemplateImport` looks for the
+template data; if it is there, it reads the text of every `bly_*` bookmark (DOCX through the
+body in document order, deleted and moved-from runs skipped; ODT through `content.xml`, tracked
+changes, notes and comments skipped; a paragraph end inside a field is a line break) and answers
+`template` (`ImportedTemplate`: type, margins, CSS, blocks, `fields` `"3.companyName"` → text).
+`templateFromFile` in the SPA puts each text into its block, only for a key that is a text field of
+that block, and opens the editor with the result; nothing is stored until the user saves. A
+bookmark the user deleted with its text leaves the field as exported. **Older exchange files
+(one section per block) are not recognised as templates any more**: nobody had used them (decided
+2026-12-12); they import like any letter.
+
+**A letter from Word** (no template data) is read into **sections** as before:
+`applySections(presetBlocks, sections)` fills the blocks of the chosen style: a heading that names
+a block ("Kopfzeile", "Hinweise", case and a trailing colon ignored, German in every interface
+language) maps its "Label: Wert" lines into that block's fields; every other line, and every
+section whose heading is no block, becomes free text in the notes block, before its `{{notizen}}`.
+
+### Document export
+
+**"Als Word-Datei (DOCX)" / "Als LibreOffice-Datei (ODT)" in the "Mehr" menu of a document**
+(`DocumentViewModal`, `composables/useWordExport.ts`) → `GET /api/invoices/{id}/export?format=`
+(`DocumentWordExportController`): the XHTML the document's PDF shows (`DocumentPdfService.visibleHtml`:
+the issued snapshot, the frozen offer, or a draft's current state) through steps 2 to 4 above,
+without bookmarks and template data; the file is named like the PDF (`DocumentFileNames.withExtension`).
+It is an **editable copy**: for an issued invoice or credit note the PDF (ZUGFeRD) and the
+XRechnung stay the record and do not change (GoBD).
 
 What `DocumentConversionService` reads (POI for DOCX, odfdom for ODT):
 
@@ -496,9 +526,9 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **Mail to customers (#13).** Two kinds of SMTP accounts, never mixed: the operator's system account (`MAIL_*`, `SmtpMailProvider`) sends only system mails (invitations); a company sends its documents only through **its own** accounts (`mail_account`, Einstellungen → Mail-Einstellungen, `MailController`; `CompanyMailSender`), no fallback. Passwords are encrypted by `mail.CredentialCipher` (AES-256-GCM, key `BILLERY_SECRETS_KEY` or the desktop key file, the tenant as AAD), never returned (`hasPassword`), and must be re-entered when server, port, security or login change. `MailHostPolicy` (profile `saas`): only public addresses, ports 25 / 465 / 587 / 2525, encryption, checked on save and by a guarded socket factory at connect time; **the factory is put into the JavaMail session after `buildMailer()`**, because Simple Java Mail's `withProperty` stringifies values and JavaMail then silently ignores them (`MailHostPolicyTest` would turn red). `DocumentMailService` (`GET`/`POST /api/invoices/{id}/mail`): template from `MailTemplateService` (`user_settings` `mail_<kind>_*`), variables via `TemplateBasedPdfGenerator.resolvePlainText`, attachment `DocumentPdfService.pdf` (+ optional XRechnung), an invoice draft only issued with `issue: true` (the SPA confirms), limit claimed first (`CustomerMailLimit`; SaaS `CustomerMailQuota`, `tenant.mail_daily_limit` set by the operator, the app role may update only `status`/`closed_at` of `tenant`), then `MAIL_SENT` in `document_history` and `DRAFT → SENT` for offers / cost calculations; a failed delivery records nothing; sent-but-not-recorded is logged as a pair (`versendet` / `vermerkt`, ERROR + `billery_mail_dispatch_unrecorded_total` when storing fails, `MailNotRecordedException` → 500 "nicht erneut senden"). Managing accounts and templates is `ManagerAccess.requireManager()` (SaaS: owner/admin, TEAM group in `SaasRoleMatrixTest`), sending is WRITE. `billery_mails_total{kind,outcome,reason}` (`MailMetrics`) and the alerts `BillerySystemMailFailing` / `BilleryCompanyMailsFailing` / `BilleryMailDispatchUnrecorded`. SaaS tests reach the fake SMTP server through `billery.mail.allow-private-hosts=true` (`SaasApiTestBase`, never in production). Details: `docs/architecture/document-pipeline.md > Mail subsystem`.
 
-- **PDF pipeline:** Two paths. Block-based: `TemplateBasedPdfGenerator` reads `InvoiceTemplate.blocks` JSON, walks 8 block types (`header`, `address`, `invoice-meta`, `line-items`, `totals`, `payment`, `notes`, `footer`), resolves **every** `{{variable}}` in every block from one `VariableContext` (unknown placeholders are removed), lays out half-width blocks (`config.width = "half"`) side by side (`layoutBlocks`), renders HTML, runs it through Flying Saucer (xhtmlrenderer) → PDF. Flying Saucer runs with `RestrictedUserAgent`: it loads only uploads (`/uploads/<name>` read from `FILES_PATH`, host/port ignored), `data:` images and its own classpath stylesheet — never the network or other files (template content is user input). Every PDF is PDF/A-3b: `font-family` always carries the generic family (`genericFontFamily`), and `pdf/EmbeddedFonts` maps the generic families to the embedded Liberation Sans / Serif / Mono (metrics of Helvetica / Times / Courier) by replacing Flying Saucer's built-in families under their names; OpenPDF refuses a font that is not embedded. `document/DocumentPdfService` decides which rendering a document's PDF gets (download and GoBD export) and turns issued invoices / credit notes with complete e-invoice data into **ZUGFeRD** (profile XRECHNUNG: `einvoice/CiiGenerator` + `pdf/FacturXEmbedder`, PDFBox, attachment `xrechnung.xml`). `POST /api/templates/preview` renders an unsaved draft (sample document or `invoiceId`) through the same path for the editor's "PDF-Vorschau". Legacy: the column `InvoiceTemplate.htmlContent` is still written by the editor (and holds a placeholder HTML comment in the SQL seeds) but read by nothing: neither the PDF renderer nor the DOCX/ODT exchange uses it. The block-based path throws an exception if no block template exists for the document type — it does not fall back to the HTML path. The block JSON in the SQL seeds is the same across the four document types except that `header.data.invoiceTitle` (or `seed-meta.data.invoiceTitle` in the PostgreSQL seed) is set to `Rechnung` / `Angebot` / `Kostenberechnung` / `Teilrechnung` respectively. The PostgreSQL seed uses `seed-*` block ids; the H2 seeds use `h2-*` ids. `FINAL_INVOICE` is defined as a `document_type` row but has no `invoice_template` seed.
+- **PDF pipeline:** Two paths. Block-based: `TemplateBasedPdfGenerator` reads `InvoiceTemplate.blocks` JSON, walks 8 block types (`header`, `address`, `invoice-meta`, `line-items`, `totals`, `payment`, `notes`, `footer`), resolves **every** `{{variable}}` in every block from one `VariableContext` (unknown placeholders are removed), lays out half-width blocks (`config.width = "half"`) side by side (`layoutBlocks`), renders HTML, runs it through Flying Saucer (xhtmlrenderer) → PDF, page A4 without page margin (`DocumentCss`: `@page` outside `@media print`, which Flying Saucer does not apply; the template's margins are the padding of `.invoice-box`, as in the editor's preview; PDFs before 12.2026 were US Letter with an extra 0.5 in page margin, and issued documents keep that in their stored snapshot). Flying Saucer runs with `RestrictedUserAgent`: it loads only uploads (`/uploads/<name>` read from `FILES_PATH`, host/port ignored), `data:` images and its own classpath stylesheet — never the network or other files (template content is user input). Every PDF is PDF/A-3b: `font-family` always carries the generic family (`genericFontFamily`), and `pdf/EmbeddedFonts` maps the generic families to the embedded Liberation Sans / Serif / Mono (metrics of Helvetica / Times / Courier) by replacing Flying Saucer's built-in families under their names; OpenPDF refuses a font that is not embedded. `document/DocumentPdfService` decides which rendering a document's PDF gets (download and GoBD export) and turns issued invoices / credit notes with complete e-invoice data into **ZUGFeRD** (profile XRECHNUNG: `einvoice/CiiGenerator` + `pdf/FacturXEmbedder`, PDFBox, attachment `xrechnung.xml`). `POST /api/templates/preview` renders an unsaved draft (sample document or `invoiceId`) through the same path for the editor's "PDF-Vorschau". Legacy: the column `InvoiceTemplate.htmlContent` is still written by the editor (and holds a placeholder HTML comment in the SQL seeds) but read by nothing: neither the PDF renderer nor the DOCX/ODT exchange uses it. The block-based path throws an exception if no block template exists for the document type — it does not fall back to the HTML path. The block JSON in the SQL seeds is the same across the four document types except that `header.data.invoiceTitle` (or `seed-meta.data.invoiceTitle` in the PostgreSQL seed) is set to `Rechnung` / `Angebot` / `Kostenberechnung` / `Teilrechnung` respectively. The PostgreSQL seed uses `seed-*` block ids; the H2 seeds use `h2-*` ids. `FINAL_INVOICE` is defined as a `document_type` row but has no `invoice_template` seed.
 
-- **DOCX / ODT exchange** — details in `docs/architecture/document-pipeline.md > Document conversion`. The backend (`DocumentController`, `DocumentConversionService`) only converts between files and sections (heading + plain-text paragraphs): `POST /api/documents/import` stores nothing, `POST /api/documents/export` takes the sections. The mapping to blocks is in the SPA (`utils/documents/documentExchange.ts`: one section per block with text, "Label: Wert" lines from the German `exchangeLabel` of the `fields` in `blockRegistry.ts`, block headings from `exchangeName`, the same in every interface language; unmapped text goes into the notes block). A new text field of a block is exported and imported automatically; renaming a field's German label in the registry changes the exchange format (old files then put that line into the notes). Import is in the start dialog of "Neue Vorlage", export on each template card. **Hostile XML:** `checkXmlParts` refuses any XML part with a `DOCTYPE` (OOXML / ODF never use one) and nesting beyond 100 before POI or odfdom read the file; `DocumentImportXmlAttackTest` proves that and that the libraries alone resolve nothing either (run it after every POI / odfdom update).
+- **DOCX / ODT** — details in `docs/architecture/document-pipeline.md > Document conversion`. Templates (`POST /api/templates/{id}/export`) and documents (`GET /api/invoices/{id}/export`) are laid out by Flying Saucer as for the PDF and written by `template/export` (`LayoutReader` → `DocxWriter` / `OdtWriter`); a template's text fields become bookmarks and the template rides along in custom properties, so `POST /api/documents/import` (stores nothing) gives the template back with the edited texts (`TemplateImport`); any other file comes back as sections for the start dialog. A new text field of a block is exported and imported automatically (the SPA sends the registry's text fields). Import is in the start dialog of "Neue Vorlage", the template export on each template card, the document export in the "Mehr" menu of a document. **Hostile XML:** `checkXmlParts` refuses any XML part with a `DOCTYPE` (OOXML / ODF never use one) and nesting beyond 100 before POI or odfdom read the file; `DocumentImportXmlAttackTest` proves that and that the libraries alone resolve nothing either (run it after every POI / odfdom update).
 
 - **Dunning letters (#70)** render like any document of their type (template of type 7, `Standardmahnung` seeded), but through `pdf/DunningRendering`: before rendering, the dunning variables (`{{mahnstufe}}`, `{{mahnbetrag}}`, …) are resolved in the template's block JSON (JSON-escaped; the generator HTML-escapes as usual) and the document is replaced by a copy that carries the dunned invoice's number, so the number, `{{rechnungsnummer}}`, `{{verwendungszweck}}` and the PDF title name the invoice to pay. `{{betrag}}` means open amount plus the fees of this and the earlier letters. The letter text is resolved once when the dunning is created (`DunningService`) and stored in `notes`; the snapshot is frozen then and `DocumentPdfService` serves it (`DocumentType.isFrozenOnceIssued`). The editor's exact preview of a dunning template without a document uses sample values (`DunningRendering.withSampleValues`).
 

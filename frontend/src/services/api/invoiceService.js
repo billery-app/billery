@@ -220,6 +220,16 @@ export default {
   },
 
   /**
+   * The document as DOCX or ODT, laid out like its PDF (an editable copy).
+   * @param {number} id - the document
+   * @param {string} format - `docx` or `odt`
+   * @returns {Promise<{data: Blob}>}
+   */
+  exportDocument(id, format) {
+    return apiClient.get(`/invoices/${id}/export`, { params: { format }, responseType: 'blob' })
+  },
+
+  /**
    * Archives an invoice
    * @param {number} id - Invoice ID
    * @returns {Promise<void>}

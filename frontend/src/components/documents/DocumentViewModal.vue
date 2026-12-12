@@ -248,6 +248,8 @@ import { formatCurrency, formatDate, formatNumber } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed, nextTick } from 'vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
+import { downloadBlob } from '../../utils/fileValidation.ts'
+import { useWordExport } from '../../composables/useWordExport.ts'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, DRAFT, SENT, CANCELLED } from '../../utils/documents/documentStatus.ts'
 import { isInvoice, isCreditNote } from '../../data/documentTypes.ts'
@@ -447,9 +449,11 @@ const lifecycleCaption = computed(() =>
  * Each of them asks before it acts: cancelling and archiving here, deleting in the list that
  * handles `delete-request`.
  */
+const { exportWord } = useWordExport()
 const menuActions = computed(() => {
   if (!doc.value) return []
-  const actions = []
+  const name = `${documentTypeLabel.value}_${doc.value.invoiceNumber || props.invoiceId}`
+  const actions = ['docx', 'odt'].map(f => ({ key: f, label: t(`view.${f}`), danger: false, run: () => { exportWord(props.invoiceId, name, f) } }))
   if (isInvoiceDoc.value) {
     if (isIssuedInvoice.value && !isCancelledDoc.value) {
       actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelInvoice })
@@ -593,22 +597,11 @@ async function downloadXRechnung() {
   actionError.value = null
   try {
     const response = await invoiceAPI.downloadXRechnung(doc.value.id)
-    saveBlob(new Blob([response.data], { type: 'application/xml' }),
+    downloadBlob(new Blob([response.data], { type: 'application/xml' }),
       `XRechnung_${doc.value.invoiceNumber}.xml`)
   } catch (err) {
     actionError.value = t('view.eInvoiceFailed', { reason: err.message })
   }
-}
-
-function saveBlob(blob, filename) {
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
 }
 
 /** Opens the payment form in place of the action bar, preset with the open amount. */
@@ -708,7 +701,7 @@ async function downloadPdf() {
   actionError.value = null
   try {
     const response = await invoiceAPI.downloadInvoicePdf(props.invoiceId)
-    saveBlob(new Blob([response.data], { type: 'application/pdf' }),
+    downloadBlob(new Blob([response.data], { type: 'application/pdf' }),
       `${documentTypeLabel.value}_${doc.value?.invoiceNumber || props.invoiceId}.pdf`)
   } catch (err) {
     actionError.value = 'PDF-Download fehlgeschlagen: ' + err.message

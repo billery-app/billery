@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/templates/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/templates/preview": {
         parameters: {
             query?: never;
@@ -660,22 +676,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/documents/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["exportDocument"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/desktop/shutdown": {
         parameters: {
             query?: never;
@@ -811,7 +811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["export"];
+        get: operations["export_1"];
         put?: never;
         post: operations["exportEncrypted"];
         delete?: never;
@@ -988,6 +988,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["export_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1549,6 +1565,12 @@ export interface components {
             customer?: boolean;
             owner?: boolean;
         };
+        TemplateExportRequest: {
+            format?: string;
+            textFields?: {
+                [key: string]: string[];
+            };
+        };
         PreviewRequest: {
             templateData?: components["schemas"]["InvoiceTemplateDto"];
             /** Format: int32 */
@@ -1628,15 +1650,6 @@ export interface components {
             /** Format: date-time */
             lastSentAt?: string;
         };
-        DocumentSection: {
-            heading?: string;
-            paragraphs?: string[];
-        };
-        ExportRequest: {
-            name?: string;
-            format?: string;
-            sections?: components["schemas"]["DocumentSection"][];
-        };
         FolderExportRequest: {
             /** Format: date */
             from?: string;
@@ -1661,6 +1674,9 @@ export interface components {
             /** Format: int32 */
             missingFiles?: number;
             skippedColumns?: string[];
+        };
+        ExportRequest: {
+            password?: string;
         };
         StatusChangeRequest: {
             /** Format: int32 */
@@ -2804,6 +2820,32 @@ export interface operations {
             };
         };
     };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     previewPdf: {
         parameters: {
             query?: never;
@@ -3468,30 +3510,6 @@ export interface operations {
             };
         };
     };
-    exportDocument: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": Record<string, never>;
-                };
-            };
-        };
-    };
     shutdown: {
         parameters: {
             query?: never;
@@ -3748,7 +3766,7 @@ export interface operations {
             };
         };
     };
-    export: {
+    export_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4052,6 +4070,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DocumentHistoryEntry"][];
+                };
+            };
+        };
+    };
+    export_2: {
+        parameters: {
+            query: {
+                format: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

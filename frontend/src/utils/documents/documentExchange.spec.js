@@ -1,61 +1,51 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, it, expect } from 'vitest'
-import { applySections, templateToSections } from './documentExchange.ts'
-import { applyLanguage } from '../../i18n/index.js'
+import { applySections, exportTextFields, templateFromFile } from './documentExchange.ts'
 import { TEMPLATE_PRESETS } from '../template/templatePresets.js'
 import { createBlock } from '../template/blockModel.ts'
 
 const presetBlocks = () => TEMPLATE_PRESETS[0].build(1).blocks
 const byType = (blocks, type) => blocks.filter(b => b.type === type)
 
-describe('templateToSections', () => {
-  it('writes one section per block with text, "Label: Wert" lines and the variables as they are', () => {
-    const blocks = [
-      createBlock('header', { companyName: '{{firma}}', companySlogan: '' }),
-      createBlock('line-items'),
-      createBlock('notes', { content: 'Zahlbar in 14 Tagen.\nDanke!' })
+describe('exportTextFields', () => {
+  it('names the text fields of every block type, no images, selects or columns', () => {
+    const fields = exportTextFields()
+    expect(fields.header).toEqual(['companyName', 'companySlogan'])
+    expect(fields.footer).toContain('text')
+    expect(fields['line-items']).toEqual([])
+    expect(fields.header).not.toContain('logoUrl')
+  })
+})
+
+describe('templateFromFile', () => {
+  it('takes the blocks as exported and the edited text of every text field', () => {
+    const exported = [
+      createBlock('header', { companyName: '{{firma}}', logoUrl: '/uploads/a.png' }),
+      createBlock('footer', { text: 'Danke' })
     ]
+    const template = templateFromFile({
+      documentTypeId: 2,
+      marginTopMm: 10,
+      marginRightMm: 11,
+      marginBottomMm: 12,
+      marginLeftMm: 13,
+      cssContent: null,
+      blocks: JSON.stringify(exported),
+      fields: { '0.companyName': 'Muster GmbH {{firma}}', '1.text': 'Vielen Dank!\nBis bald.', '0.logoUrl': 'https://evil', '7.text': 'x' }
+    }, 'Angebot aus Word')
 
-    expect(templateToSections(blocks)).toEqual([
-      { heading: 'Kopfzeile', paragraphs: ['Firmenname: {{firma}}'] },
-      { heading: 'Hinweise', paragraphs: ['Text: Zahlbar in 14 Tagen.', 'Danke!'] }
-    ])
-  })
-
-  it('writes the German exchange words in every interface language', () => {
-    applyLanguage('en')
-    try {
-      const blocks = [createBlock('header', { companyName: '{{firma}}' }), createBlock('address', { role: 'receiver' })]
-      const sections = templateToSections(blocks)
-      expect(sections.map(s => s.heading)).toEqual(['Kopfzeile', 'Adresse – Empfänger'])
-      expect(sections[0].paragraphs).toEqual(['Firmenname: {{firma}}'])
-      expect(applySections(presetBlocks(), sections).fields).toBeGreaterThan(0)
-    } finally {
-      applyLanguage('de')
-    }
-  })
-
-  it('numbers a second block of the same kind', () => {
-    const sections = templateToSections([
-      createBlock('notes', { content: 'A' }),
-      createBlock('notes', { content: 'B' })
-    ])
-    expect(sections.map(s => s.heading)).toEqual(['Hinweise', 'Hinweise (2)'])
+    expect(template.name).toBe('Angebot aus Word')
+    expect(template.documentTypeId).toBe(2)
+    expect([template.marginTopMm, template.marginRightMm, template.marginBottomMm, template.marginLeftMm]).toEqual([10, 11, 12, 13])
+    expect(template.cssContent).toBe('')
+    expect(template.blocks[0].data.companyName).toBe('Muster GmbH {{firma}}')
+    expect(template.blocks[0].data.logoUrl).toBe('/uploads/a.png')
+    expect(template.blocks[1].data.text).toBe('Vielen Dank!\nBis bald.')
+    expect(template.blocks).toHaveLength(2)
   })
 })
 
 describe('applySections', () => {
-  it('brings an exported template back with every text (round trip)', () => {
-    const original = presetBlocks()
-    const footer = byType(original, 'footer')[0]
-    footer.data.text = 'Vielen Dank!\nBis bald.'
-    byType(original, 'notes').forEach(n => { n.data.content = 'Zahlbar sofort.' })
-
-    const { blocks } = applySections(presetBlocks(), templateToSections(original))
-
-    expect(templateToSections(blocks)).toEqual(templateToSections(original))
-  })
-
   it('maps labelled lines into the block the heading names, case and colon ignored', () => {
     const { blocks, fields, freeText } = applySections(presetBlocks(), [
       { heading: 'fußzeile:', paragraphs: ['text: Danke für Ihren Auftrag', 'Website: www.example.de'] }

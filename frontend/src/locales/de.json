@@ -478,7 +478,6 @@
     "defaultFailed": "Fehler beim Setzen der Standardvorlage",
     "confirmDelete": "Möchten Sie diese Vorlage wirklich löschen?",
     "deleteFailed": "Fehler beim Löschen der Vorlage",
-    "nothingToExport": "Diese Vorlage enthält keine Texte zum Exportieren.",
     "exportFailed": "Die Vorlage konnte nicht exportiert werden."
   },
   "catalog": {
@@ -1044,6 +1043,9 @@
     "duplicating": "Dupliziere...",
     "confirm": "Bestätigen",
     "document": "Dokument",
+    "wordFailed": "Der Export ist fehlgeschlagen.",
+    "docx": "Als Word-Datei (DOCX)",
+    "odt": "Als LibreOffice-Datei (ODT)",
     "pdfTitle": "PDF herunterladen",
     "eInvoiceTitle": "E-Rechnung im Format XRechnung (UBL) für Geschäftskunden und Behörden",
     "eInvoice": "E-Rechnung",
@@ -1655,14 +1657,8 @@
       "onlyInvoices": "E-Rechnungen gibt es nur für Rechnungen und Stornorechnungen."
     },
     "exchange": {
-      "exportEmpty": "Die Vorlage enthält keine Texte zum Exportieren.",
-      "exportMissing": "Keine Exportdaten.",
       "formatUnknown": "Unbekanntes Format; möglich sind docx und odt.",
-      "importUnreadable": "Das Dokument konnte nicht gelesen werden. Unterstützt werden DOCX- und ODT-Dateien bis 2 MB.",
-      "sectionInvalid": "Ungültiger Abschnitt im Export.",
-      "textTooLong": "Ein Text des Exports ist zu lang.",
-      "tooManyParagraphs": "Zu viele Absätze für einen Export.",
-      "tooManySections": "Zu viele Abschnitte für einen Export."
+      "importUnreadable": "Das Dokument konnte nicht gelesen werden. Unterstützt werden DOCX- und ODT-Dateien bis 2 MB."
     },
     "export": {
       "alreadyRunning": "Es läuft bereits ein Export. Bitte in einigen Minuten erneut versuchen.",

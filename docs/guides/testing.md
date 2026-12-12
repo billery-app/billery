@@ -277,20 +277,22 @@ the repo no longer holds a generated SVG for it. See
   export as a complete ZIP; an offer accepted). Every step fails on console
   errors, CSP violations and `/api` errors. Not covered in the browser: the
   SaaS build (sign-in, tenants, team) and the DOCX/ODT exchange.
-- **DOCX / ODT** has unit tests in `template/DocumentConversionServiceTest`
-  (sections round trip in both formats, Word heading styles and tables,
-  an ODT with LibreOffice-style markup built in the test, change tracking,
-  nesting depth, the empty document, export limits),
-  `api/controller/DocumentControllerTest` (export → import, refusals, file
-  name), `FileSecurityServiceTest` (archive limits; a realistic template with
-  a logo passes them in `DocumentConversionServiceTest`),
-  `DocumentImportXmlAttackTest` (XXE, external DTDs, parameter entities and
-  billion laughs in every XML part: refused by the DOCTYPE check, and the
-  libraries alone resolve nothing either; a local HTTP server counts any
-  request) and, for the mapping to
-  blocks, `utils/documents/documentExchange.spec.js`, `TemplateStartModal.spec.js` and
-  `TemplatesView.spec.js`. The fixtures are hand-made or written by the app,
-  not by Word or LibreOffice.
+- **DOCX / ODT** has unit tests in `template/export/TemplateExportTest` (the four default
+  templates of the baseline migration in both formats: every text field comes back with the
+  template data, placeholders and logo in the file, no marker left, an edit made in the file is
+  imported, a file without the template data is no template), `TemplatePropertiesTest`,
+  `api/controller/TemplateExportControllerTest` and `DocumentWordExportTest` (an issued invoice
+  in both formats, refusals), `template/DocumentConversionServiceTest` (letters read into
+  sections: Word heading styles and tables, an ODT with LibreOffice-style markup built in the
+  test, change tracking, nesting depth, the empty document; the letters are written by
+  `SectionFiles`), `api/controller/DocumentControllerTest`, `FileSecurityServiceTest` (archive
+  limits), `DocumentImportXmlAttackTest` (XXE, external DTDs, parameter entities and billion
+  laughs in every XML part: refused by the DOCTYPE check, and the libraries alone resolve nothing
+  either; a local HTTP server counts any request) and, in the SPA,
+  `utils/documents/documentExchange.spec.js`, `TemplateStartModal.spec.js`,
+  `TemplatesView.spec.js` and `DocumentViewModal.spec.js`. How a file looks in a word processor
+  is not tested automatically: the PR of the export compared LibreOffice renderings of the
+  exports with the PDF by eye.
 - **Mail** is a preparation for a future feature and has no tests yet.
 - **Desktop shell** (`app-desktop/src/lib.rs`) has no automated test; CI
   does not even compile it. Run `cargo check` in `app-desktop/` after

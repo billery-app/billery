@@ -15,7 +15,7 @@ vi.mock('../services/api/templateService.js', () => ({
   default: { getTemplates: vi.fn(() => Promise.resolve({ data: [template] })) }
 }))
 vi.mock('../services/api/documentService.js', () => ({
-  default: { exportDocument: vi.fn(() => Promise.resolve({ data: new Blob(['x']) })) }
+  default: { exportTemplate: vi.fn(() => Promise.resolve({ data: new Blob(['x']) })) }
 }))
 vi.mock('../utils/fileValidation.ts', () => ({ downloadBlob: vi.fn() }))
 
@@ -24,7 +24,7 @@ import { downloadBlob } from '../utils/fileValidation.ts'
 import TemplatesView from './TemplatesView.vue'
 
 describe('TemplatesView export', () => {
-  it('exports a template as DOCX with one section per block and a safe file name', async () => {
+  it('exports a template as DOCX with the text fields of every block type and a safe file name', async () => {
     const wrapper = mount(TemplatesView, {
       global: { stubs: { TemplateThumbnail: true, TemplateEditor: true, TemplateStartModal: true } }
     })
@@ -33,11 +33,10 @@ describe('TemplatesView export', () => {
     await wrapper.findAll('button').find(b => b.text() === 'DOCX').trigger('click')
     await flushPromises()
 
-    expect(documentAPI.exportDocument).toHaveBeenCalledWith({
-      name: 'Rechnung/Modern',
-      format: 'docx',
-      sections: [{ heading: 'Fußzeile', paragraphs: ['Text: Danke!', 'Website: {{website}}'] }]
-    })
+    expect(documentAPI.exportTemplate).toHaveBeenCalledWith(4, 'docx', expect.objectContaining({
+      footer: expect.arrayContaining(['text', 'website']),
+      'line-items': []
+    }))
     expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'Rechnung Modern.docx')
   })
 })

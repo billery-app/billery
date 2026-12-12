@@ -108,16 +108,19 @@ final class DocumentCss {
           text-align: center;
         }
 
+        /* A4 without page margin: the template's margins are the padding of .invoice-box, as in
+           the editor's preview. Outside @media print, which Flying Saucer does not apply (until
+           12.2026 the PDFs were US Letter with Flying Saucer's 0.5 in page margin). */
+        @page {
+          size: A4;
+          margin: 0;
+        }
+
         @media print {
           .invoice-box {
             box-shadow: none;
             margin: 0;
             padding: 0;
-          }
-
-          @page {
-            size: A4;
-            margin: 0;
           }
         }
         """;

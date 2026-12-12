@@ -58,24 +58,34 @@ public class DocumentPdfService {
    * company data changed since (GoBD).
    */
   private byte[] visiblePdf(Invoice invoice) throws Exception {
+    return pdfGenerator.convertHtmlToPdf(visibleHtml(invoice));
+  }
+
+  /**
+   * The XHTML the document's PDF shows; the DOCX / ODT export lays out the same.
+   *
+   * @param invoice the stored document
+   * @return the issued snapshot, the frozen offer, or the current state of a draft
+   * @throws Exception if the document cannot be rendered
+   */
+  public String visibleHtml(Invoice invoice) throws Exception {
     boolean bookkeeping = DocumentType.isFrozenOnceIssued(invoice.getDocumentTypeId());
     boolean issuedRecord = bookkeeping && invoice.getDocumentStatusId() != DocumentStatus.DRAFT;
     boolean hasSnapshot = invoice.getRenderedHtml() != null && !invoice.getRenderedHtml().isEmpty();
     if (issuedRecord && hasSnapshot) {
-      return pdfGenerator.convertHtmlToPdf(invoice.getRenderedHtml());
+      return invoice.getRenderedHtml();
     }
     if (bookkeeping || invoice.getTemplateId() != null || !hasSnapshot) {
       // Drafts show the current state. A per-document template override always renders with the
       // current override template, so edits to it show without saving the document again. Legacy
       // rows without snapshot are generated fresh.
-      return pdfGenerator.generatePdfInvoice(invoice);
+      return pdfGenerator.generateInvoiceHtml(invoice);
     }
     // Offers and cost calculations without override: the snapshot freezes them at save time, so
     // the PDF stays the same when the (global) template is edited later.
-    return pdfGenerator.convertHtmlToPdf(invoice.getRenderedHtml());
+    return invoice.getRenderedHtml();
   }
 
-  /** The invoice date: the attachment's dates, the same on every download. */
   private static LocalDate issueDate(Invoice invoice) throws IOException {
     if (invoice.getInvoiceDate() == null || invoice.getInvoiceDate().isEmpty()) {
       throw new IOException("An issued document without invoice date: " + invoice.getId());

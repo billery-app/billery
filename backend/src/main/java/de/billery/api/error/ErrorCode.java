@@ -87,17 +87,11 @@ public enum ErrorCode implements MessageCode {
       "einvoice.notIssued", "Eine E-Rechnung gibt es erst für ausgestellte Rechnungen."),
   EINVOICE_ONLY_INVOICES(
       "einvoice.onlyInvoices", "E-Rechnungen gibt es nur für Rechnungen und Stornorechnungen."),
-  EXCHANGE_EXPORT_EMPTY("exchange.exportEmpty", "Die Vorlage enthält keine Texte zum Exportieren."),
-  EXCHANGE_EXPORT_MISSING("exchange.exportMissing", "Keine Exportdaten."),
   EXCHANGE_FORMAT_UNKNOWN(
       "exchange.formatUnknown", "Unbekanntes Format; möglich sind docx und odt."),
   EXCHANGE_IMPORT_UNREADABLE(
       "exchange.importUnreadable",
       "Das Dokument konnte nicht gelesen werden. Unterstützt werden DOCX- und ODT-Dateien bis 2 MB."),
-  EXCHANGE_SECTION_INVALID("exchange.sectionInvalid", "Ungültiger Abschnitt im Export."),
-  EXCHANGE_TEXT_TOO_LONG("exchange.textTooLong", "Ein Text des Exports ist zu lang."),
-  EXCHANGE_TOO_MANY_PARAGRAPHS("exchange.tooManyParagraphs", "Zu viele Absätze für einen Export."),
-  EXCHANGE_TOO_MANY_SECTIONS("exchange.tooManySections", "Zu viele Abschnitte für einen Export."),
   EXPORT_ALREADY_RUNNING(
       "export.alreadyRunning",
       "Es läuft bereits ein Export. Bitte in einigen Minuten erneut versuchen."),

@@ -122,9 +122,10 @@ class RequestLimitFilterTest {
           "/api/invoices/12/pdf",
           "/api/invoices/12/xrechnung",
           "/api/invoices/12/mail",
+          "/api/invoices/12/export",
           "/api/templates/preview",
           "/api/export/gobd",
-          "/api/documents/export",
+          "/api/templates/7/export",
           "/api/documents/import"
         }) {
       assertTrue(RequestLimitFilter.HEAVY.matcher(path).matches(), path);
