@@ -360,6 +360,7 @@ CREATE TABLE IF NOT EXISTS recurring_plan (
     end_date DATE,
     next_date DATE NOT NULL,
     active SMALLINT NOT NULL DEFAULT 1,
+    include_service_period SMALLINT NOT NULL DEFAULT 1,
     unseen_drafts INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

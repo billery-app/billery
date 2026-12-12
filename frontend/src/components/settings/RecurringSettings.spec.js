@@ -18,6 +18,7 @@ const plan = (id, extra = {}) => ({
   endDate: null,
   nextDate: '2027-02-01',
   active: true,
+  includeServicePeriod: true,
   unseenDrafts: 0,
   ...extra
 })
@@ -93,9 +94,23 @@ describe('RecurringSettings (#71)', () => {
     await wrapper.get('[data-testid="recurring-toggle"]').trigger('click')
     await flushPromises()
 
-    expect(api.update).toHaveBeenCalledWith(1, { intervalMonths: 1, endDate: null, active: false })
+    expect(api.update).toHaveBeenCalledWith(1, { intervalMonths: 1, endDate: null, active: false, includeServicePeriod: true })
     expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('RE-2026-007')
     expect(wrapper.get('[data-testid="recurring-toggle"]').text()).toBe('Fortsetzen')
+  })
+
+  it('toggles whether generated drafts include a service period', async () => {
+    const api = {
+      list: vi.fn().mockResolvedValue([plan(1, { includeServicePeriod: true })]),
+      update: vi.fn().mockResolvedValue({ ...plan(1), includeServicePeriod: false })
+    }
+    const wrapper = await render(api)
+
+    await wrapper.get('[data-testid="recurring-period-toggle"]').setValue(false)
+    await flushPromises()
+
+    expect(api.update).toHaveBeenCalledWith(1, { intervalMonths: 1, endDate: null, active: true, includeServicePeriod: false })
+    expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('Nein')
   })
 
   it('deletes a plan only after the confirmation', async () => {
@@ -120,6 +135,7 @@ describe('RecurringSettings (#71)', () => {
     const wrapper = await render({ list: vi.fn().mockResolvedValue([plan(1)]) })
 
     expect(wrapper.find('[data-testid="recurring-new"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="recurring-period-toggle"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="recurring-toggle"]').exists()).toBe(false)
     expect(wrapper.find('select').exists()).toBe(false)
     expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('monatlich')

@@ -21,7 +21,7 @@ public class RecurringPlanRepository extends BaseRepository {
 
   private static final String COLUMNS =
       "p.id, p.source_invoice_id, p.interval_months, p.start_date, p.end_date, p.next_date,"
-          + " p.active, p.unseen_drafts";
+          + " p.active, p.include_service_period, p.unseen_drafts";
 
   private static final RowMapper<RecurringPlan> PLAN =
       (rs, rowNum) ->
@@ -33,6 +33,7 @@ public class RecurringPlanRepository extends BaseRepository {
               rs.getObject("end_date", LocalDate.class),
               rs.getObject("next_date", LocalDate.class),
               rs.getInt("active") == 1,
+              rs.getInt("include_service_period") == 1,
               rs.getInt("unseen_drafts"),
               "",
               "",
@@ -51,6 +52,7 @@ public class RecurringPlanRepository extends BaseRepository {
             plan.endDate(),
             plan.nextDate(),
             plan.active(),
+            plan.includeServicePeriod(),
             plan.unseenDrafts(),
             nullToEmpty(rs.getString("document_number")),
             date == null ? "" : date.toString(),
@@ -149,7 +151,11 @@ public class RecurringPlanRepository extends BaseRepository {
    * @return the plan's id
    */
   public int insert(
-      int sourceInvoiceId, int intervalMonths, LocalDate startDate, LocalDate endDate) {
+      int sourceInvoiceId,
+      int intervalMonths,
+      LocalDate startDate,
+      LocalDate endDate,
+      boolean includeServicePeriod) {
     return run(
         "insert recurring plan",
         () -> {
@@ -157,13 +163,14 @@ public class RecurringPlanRepository extends BaseRepository {
           jdbc.sql(
                   """
                   INSERT INTO recurring_plan (source_invoice_id, interval_months, start_date,
-                      end_date, next_date)
-                  VALUES (:source, :interval, :start, :end, :start)
+                      end_date, next_date, include_service_period)
+                  VALUES (:source, :interval, :start, :end, :start, :includePeriod)
                   """)
               .param("source", sourceInvoiceId)
               .param("interval", intervalMonths)
               .param("start", startDate)
               .param("end", endDate)
+              .param("includePeriod", includeServicePeriod ? 1 : 0)
               .update(keys, "id");
           return generatedId(keys);
         });
@@ -176,24 +183,32 @@ public class RecurringPlanRepository extends BaseRepository {
    * @param intervalMonths 1, 3 or 12
    * @param endDate the last possible date, or null
    * @param active false to pause
+   * @param includeServicePeriod whether generated drafts get a service period
    * @param nextDate the date of the next draft
    * @return true if the plan existed
    */
   public boolean update(
-      int id, int intervalMonths, LocalDate endDate, boolean active, LocalDate nextDate) {
+      int id,
+      int intervalMonths,
+      LocalDate endDate,
+      boolean active,
+      boolean includeServicePeriod,
+      LocalDate nextDate) {
     return run(
         "update recurring plan",
         () ->
             jdbc.sql(
                         """
                         UPDATE recurring_plan SET interval_months = :interval, end_date = :end,
-                            active = :active, next_date = :next
+                            active = :active, include_service_period = :includePeriod,
+                            next_date = :next
                         WHERE id = :id
                         """)
                     .param("id", id)
                     .param("interval", intervalMonths)
                     .param("end", endDate)
                     .param("active", active ? 1 : 0)
+                    .param("includePeriod", includeServicePeriod ? 1 : 0)
                     .param("next", nextDate)
                     .update()
                 > 0);

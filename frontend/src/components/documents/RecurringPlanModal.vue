@@ -60,6 +60,13 @@
           <label for="recurring-end">{{ $t('recurring.endOptional') }}</label>
           <input id="recurring-end" v-model="endDate" type="date" class="form-control" :min="startDate" data-testid="recurring-end" />
         </div>
+        <div class="form-group">
+          <label class="inline-check" for="recurring-period">
+            <input id="recurring-period" v-model="includeServicePeriod" type="checkbox" data-testid="recurring-period" />
+            <span>{{ $t('recurring.includeServicePeriod') }}</span>
+          </label>
+          <p class="field-hint muted">{{ $t('recurring.includeServicePeriodHint') }}</p>
+        </div>
         <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
         <div class="modal-actions">
           <button type="submit" class="btn btn-primary" :disabled="saving || !effectiveInvoiceId || !startDate" data-testid="recurring-save">{{ $t('recurring.setUp') }}</button>
@@ -109,6 +116,7 @@ const intervalMonths = ref<number>(1)
 const startDate = ref('')
 const startDateEdited = ref(false)
 const endDate = ref('')
+const includeServicePeriod = ref(true)
 const saving = ref(false)
 const error = ref('')
 
@@ -201,6 +209,7 @@ watch(
     startDateEdited.value = false
     startDate.value = presetStart(props.invoiceDate)
     endDate.value = ''
+    includeServicePeriod.value = true
     error.value = ''
     loadError.value = ''
     if (needsPicker.value) {
@@ -232,7 +241,8 @@ async function save(): Promise<void> {
       sourceInvoiceId: effectiveInvoiceId.value,
       intervalMonths: intervalMonths.value,
       startDate: startDate.value,
-      endDate: endDate.value || undefined
+      endDate: endDate.value || undefined,
+      includeServicePeriod: includeServicePeriod.value
     })
     showToast(t('recurring.created', { date: formatDate(plan.nextDate) }), { kind: 'success' })
     emit('created')
@@ -260,6 +270,25 @@ async function save(): Promise<void> {
 
 .recurring-search {
   margin-bottom: var(--space-2);
+}
+
+.recurring-form .inline-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.recurring-form .inline-check input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.field-hint {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
 }
 
 .recurring-form .modal-actions,

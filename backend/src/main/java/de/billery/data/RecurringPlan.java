@@ -14,6 +14,8 @@ import java.time.LocalDate;
  * @param endDate the last possible date, or null for none
  * @param nextDate the date of the next draft
  * @param active false while paused
+ * @param includeServicePeriod true to set each draft's service period to the interval (false for
+ *     recurring single-day services without a billing period)
  * @param unseenDrafts drafts created since the user last acknowledged them
  * @param sourceNumber the source's document number (empty for a draft), from the list query only
  * @param sourceDate the source's date (ISO), from the list query only
@@ -27,6 +29,7 @@ public record RecurringPlan(
     LocalDate endDate,
     LocalDate nextDate,
     boolean active,
+    boolean includeServicePeriod,
     int unseenDrafts,
     String sourceNumber,
     String sourceDate,

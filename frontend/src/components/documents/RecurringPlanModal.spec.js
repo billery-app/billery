@@ -23,7 +23,13 @@ describe('RecurringPlanModal (#71)', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(api.create).toHaveBeenCalledWith({ sourceInvoiceId: 7, intervalMonths: 3, startDate: '2027-01-05', endDate: '2027-12-31' })
+    expect(api.create).toHaveBeenCalledWith({
+      sourceInvoiceId: 7,
+      intervalMonths: 3,
+      startDate: '2027-01-05',
+      endDate: '2027-12-31',
+      includeServicePeriod: true
+    })
     expect(wrapper.emitted('created')).toHaveLength(1)
     expect(wrapper.emitted('update:visible')).toEqual([[false]])
   })
@@ -75,10 +81,17 @@ describe('RecurringPlanModal (#71)', () => {
     await wrapper.get('[data-testid="recurring-source"]').setValue('12')
     expect(wrapper.get('[data-testid="recurring-start"]').element.value).toBe('2027-01-08')
 
+    await wrapper.get('[data-testid="recurring-period"]').setValue(false)
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(api.create).toHaveBeenCalledWith({ sourceInvoiceId: 12, intervalMonths: 1, startDate: '2027-01-08', endDate: undefined })
+    expect(api.create).toHaveBeenCalledWith({
+      sourceInvoiceId: 12,
+      intervalMonths: 1,
+      startDate: '2027-01-08',
+      endDate: undefined,
+      includeServicePeriod: false
+    })
     expect(wrapper.emitted('created')).toHaveLength(1)
   })
 

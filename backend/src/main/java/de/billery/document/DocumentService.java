@@ -393,8 +393,8 @@ public class DocumentService {
                 new DocumentCopier.Copy(
                     invoiceDate.toString(),
                     dueDate == null ? "" : dueDate.toString(),
-                    periodStart.toString(),
-                    periodEnd.toString(),
+                    periodStart == null ? "" : periodStart.toString(),
+                    periodEnd == null ? "" : periodEnd.toString(),
                     text -> ServicePeriod.fill(text, period),
                     historyNote)));
   }

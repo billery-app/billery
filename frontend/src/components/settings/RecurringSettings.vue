@@ -20,6 +20,7 @@
             <tr>
               <th>{{ $t('recurring.source') }}</th>
               <th>{{ $t('recurring.interval') }}</th>
+              <th>{{ $t('recurring.servicePeriod') }}</th>
               <th>{{ $t('recurring.next') }}</th>
               <th>{{ $t('recurring.end') }}</th>
               <th>{{ $t('recurring.state') }}</th>
@@ -41,7 +42,7 @@
               <td>
                 <select
                   v-if="canWrite"
-                  class="form-control"
+                  class="form-control interval-select"
                   :value="plan.intervalMonths"
                   :disabled="busy === plan.id"
                   :aria-label="$t('recurring.interval')"
@@ -50,6 +51,20 @@
                   <option v-for="months in INTERVALS" :key="months" :value="months">{{ intervalLabel(months) }}</option>
                 </select>
                 <template v-else>{{ intervalLabel(plan.intervalMonths) }}</template>
+              </td>
+              <td>
+                <label v-if="canWrite" class="inline-check">
+                  <input
+                    type="checkbox"
+                    :checked="plan.includeServicePeriod"
+                    :disabled="busy === plan.id"
+                    :aria-label="$t('recurring.servicePeriod')"
+                    data-testid="recurring-period-toggle"
+                    @change="change(plan, { includeServicePeriod: ($event.target as HTMLInputElement).checked })"
+                  />
+                  <span>{{ plan.includeServicePeriod ? $t('recurring.periodYes') : $t('recurring.periodNo') }}</span>
+                </label>
+                <template v-else>{{ plan.includeServicePeriod ? $t('recurring.periodYes') : $t('recurring.periodNo') }}</template>
               </td>
               <td>{{ plan.active ? formatDate(plan.nextDate) : '–' }}</td>
               <td>
@@ -153,6 +168,7 @@ async function change(plan: RecurringPlan, changed: Partial<RecurringPlanRequest
       intervalMonths: plan.intervalMonths,
       endDate: plan.endDate,
       active: plan.active,
+      includeServicePeriod: plan.includeServicePeriod,
       ...changed
     }
     const updated = await props.api.update(plan.id, request)
@@ -217,9 +233,21 @@ async function remove(plan: RecurringPlan): Promise<void> {
   margin-top: var(--space-3);
 }
 
+.recurring-card .interval-select {
+  min-width: 9.5rem;
+}
+
 .recurring-card .row-actions {
   display: flex;
   gap: var(--space-2);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.recurring-card .inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  cursor: pointer;
 }
 </style>

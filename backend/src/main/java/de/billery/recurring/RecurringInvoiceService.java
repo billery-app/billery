@@ -90,6 +90,29 @@ public class RecurringInvoiceService {
    */
   public RecurringPlan create(
       int sourceInvoiceId, int intervalMonths, LocalDate startDate, LocalDate endDate) {
+    return create(sourceInvoiceId, intervalMonths, startDate, endDate, true);
+  }
+
+  /**
+   * Sets up a plan. Its first draft is created on {@code startDate} (by the next run of the job
+   * when that date has already come).
+   *
+   * @param sourceInvoiceId the invoice to repeat (an invoice type, not a credit note)
+   * @param intervalMonths 1, 3 or 12
+   * @param startDate the date of the first draft
+   * @param endDate the last possible date, or null for none
+   * @param includeServicePeriod true to set each draft's service period to the interval, false for
+   *     recurring single-day services without a billing period
+   * @return the plan
+   * @throws DocumentNotFoundException (404) when the source does not exist
+   * @throws BadRequestException (400) for another document type, interval or impossible dates
+   */
+  public RecurringPlan create(
+      int sourceInvoiceId,
+      int intervalMonths,
+      LocalDate startDate,
+      LocalDate endDate,
+      boolean includeServicePeriod) {
     Invoice source = invoices.findById(sourceInvoiceId);
     if (source == null) {
       throw new DocumentNotFoundException(sourceInvoiceId);
@@ -98,7 +121,18 @@ public class RecurringInvoiceService {
       throw new BadRequestException(RecurringErrorCode.RECURRING_SOURCE.with());
     }
     check(intervalMonths, startDate, endDate);
-    return plans.findById(plans.insert(sourceInvoiceId, intervalMonths, startDate, endDate));
+    return plans.findById(
+        plans.insert(sourceInvoiceId, intervalMonths, startDate, endDate, includeServicePeriod));
+  }
+
+  /** Changes a plan, keeping its {@code includeServicePeriod} setting. */
+  public RecurringPlan update(
+      int id, int intervalMonths, LocalDate endDate, boolean active, LocalDate today) {
+    RecurringPlan plan = plans.findById(id);
+    if (plan == null) {
+      return null;
+    }
+    return update(id, intervalMonths, endDate, active, plan.includeServicePeriod(), today);
   }
 
   /**
@@ -109,12 +143,18 @@ public class RecurringInvoiceService {
    * @param intervalMonths 1, 3 or 12
    * @param endDate the last possible date, or null
    * @param active false to pause
+   * @param includeServicePeriod whether generated drafts get a service period
    * @param today the current date
    * @return the plan, or null if it does not exist
    * @throws BadRequestException (400) for an interval or end date that is not possible
    */
   public RecurringPlan update(
-      int id, int intervalMonths, LocalDate endDate, boolean active, LocalDate today) {
+      int id,
+      int intervalMonths,
+      LocalDate endDate,
+      boolean active,
+      boolean includeServicePeriod,
+      LocalDate today) {
     RecurringPlan plan = plans.findById(id);
     if (plan == null) {
       return null;
@@ -129,6 +169,7 @@ public class RecurringInvoiceService {
             endDate,
             plan.nextDate(),
             active,
+            includeServicePeriod,
             plan.unseenDrafts(),
             "",
             "",
@@ -139,7 +180,7 @@ public class RecurringInvoiceService {
         next = changed.after(next);
       }
     }
-    plans.update(id, intervalMonths, endDate, active, next);
+    plans.update(id, intervalMonths, endDate, active, includeServicePeriod, next);
     return plans.findById(id);
   }
 
@@ -199,8 +240,8 @@ public class RecurringInvoiceService {
           source,
           date,
           paymentDays < 0 ? null : date.plusDays(paymentDays),
-          date,
-          next.minusDays(1),
+          plan.includeServicePeriod() ? date : null,
+          plan.includeServicePeriod() ? next.minusDays(1) : null,
           note);
       date = next;
       count++;

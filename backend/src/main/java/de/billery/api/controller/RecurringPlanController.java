@@ -58,12 +58,15 @@ public class RecurringPlanController {
     if (request == null || request.sourceInvoiceId() == null) {
       throw new BadRequestException(RecurringErrorCode.RECURRING_SOURCE.with());
     }
+    boolean includePeriod =
+        request.includeServicePeriod() == null || request.includeServicePeriod();
     return RecurringPlanDto.from(
         service.create(
             request.sourceInvoiceId(),
             intervalOf(request),
             request.startDate(),
-            request.endDate()));
+            request.endDate(),
+            includePeriod));
   }
 
   /**
@@ -84,8 +87,13 @@ public class RecurringPlanController {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_RECURRING_PLAN);
     }
     boolean active = request.active() == null ? existing.active() : request.active();
+    boolean includePeriod =
+        request.includeServicePeriod() == null
+            ? existing.includeServicePeriod()
+            : request.includeServicePeriod();
     RecurringPlan updated =
-        service.update(id, intervalOf(request), request.endDate(), active, LocalDate.now());
+        service.update(
+            id, intervalOf(request), request.endDate(), active, includePeriod, LocalDate.now());
     if (updated == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_RECURRING_PLAN);
     }

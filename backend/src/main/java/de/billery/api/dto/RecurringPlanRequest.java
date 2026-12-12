@@ -11,10 +11,13 @@ import java.time.LocalDate;
  * @param startDate the date of the first draft
  * @param endDate the last possible date, or null for none
  * @param active false to pause, null to keep
+ * @param includeServicePeriod whether generated drafts get a service period (null keeps default /
+ *     current value)
  */
 public record RecurringPlanRequest(
     Integer sourceInvoiceId,
     Integer intervalMonths,
     LocalDate startDate,
     LocalDate endDate,
-    Boolean active) {}
+    Boolean active,
+    Boolean includeServicePeriod) {}
