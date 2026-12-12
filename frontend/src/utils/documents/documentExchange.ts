@@ -1,17 +1,13 @@
 /**
- * The template exchange format with word processors (DOCX / ODT, `POST /api/documents/export` and
- * `/import`). The backend only converts between the files and a list of sections
- * (`{ heading, paragraphs }`); which block and field a line belongs to is decided here, because the
- * block registry knows the fields and their German labels (`exchangeName` / `exchangeLabel`: the
- * exchange stays German in every interface language, so a file always imports).
+ * Templates and word processors (DOCX / ODT). The export (`POST /api/templates/{id}/export`) lays
+ * the template out like its PDF and marks every text field with a bookmark; the backend needs the
+ * text fields of each block type for that, which the block registry knows (`exportTextFields`).
+ * Importing such a file (`POST /api/documents/import`, `template` in the answer) gives the blocks
+ * as exported and the edited text of every field (`templateFromFile`).
  *
- * A section is one block: the heading is its display name ("Kopfzeile", "Adresse – Absender",
- * "Hinweise" …; a second block of the same kind gets " (2)"), each line below is "Label: Wert" for
- * a text field, and further lines of a multi-line field follow on lines of their own. Variables
- * stay as `{{name}}`. Blocks without text fields (line items, totals) are left out: their content
- * comes from the document.
- *
- * Importing applies such a file to the blocks of a style preset. A line that names no field, and
+ * Any other file (a letter from Word) comes back as sections (`{ heading, paragraphs }`), which are
+ * applied to the blocks of a style preset: a heading that names a block ("Kopfzeile", "Hinweise",
+ * German in every interface language) maps its "Label: Wert" lines into that block's fields. A line that names no field, and
  * every section whose heading is no block (an ordinary letter from Word), becomes free text, which
  * goes into the notes block ("Hinweise") before its `{{notizen}}`.
  */
@@ -33,38 +29,53 @@ function normalize(text: unknown): string {
   return String(text ?? '').trim().replace(/:$/, '').trim().toLowerCase()
 }
 
-/** Section headings of the blocks, numbered when a kind occurs more than once. */
-function headingsOf(blocks: Block[]): string[] {
-  const seen = new Map<string, number>()
-  return blocks.map(block => {
-    const name = blockExchangeName(block)
-    const count = (seen.get(name) || 0) + 1
-    seen.set(name, count)
-    return count === 1 ? name : `${name} (${count})`
-  })
+
+/** The text fields of every block type, as the template export sends them (they become bookmarks). */
+export function exportTextFields(): Record<string, string[]> {
+  return Object.fromEntries(BLOCK_TYPES.map(type => [type.type, textFields(type.type).map(field => field.key)]))
+}
+
+/** A template read back from a file of the template export (`ImportedTemplate` of the backend). */
+export interface ImportedTemplate {
+  documentTypeId: number
+  marginTopMm: number
+  marginRightMm: number
+  marginBottomMm: number
+  marginLeftMm: number
+  cssContent?: string | null
+  blocks: string
+  fields?: Record<string, string>
 }
 
 /**
- * The sections of a template for the export.
- * @param blocks - the template's blocks in display order
+ * The template of an exported file as a new template: the blocks as exported, every text field
+ * with the text as edited in the word processor (`"3.companyName"` → block 3, field
+ * `companyName`; a key that names no text field of that block is ignored).
+ * @param file - `template` of `POST /api/documents/import`
+ * @param name - the new template's name
  */
-export function templateToSections(blocks: Block[]): { heading: string, paragraphs: string[] }[] {
-  const headings = headingsOf(blocks)
-  const sections: { heading: string, paragraphs: string[] }[] = []
-  blocks.forEach((block, index) => {
-    const paragraphs: string[] = []
-    for (const field of textFields(block.type)) {
-      const value = String(block.data?.[field.key] ?? '')
-      if (!value.trim()) continue
-      const lines = value.split(/\r?\n/)
-      paragraphs.push(`${field.exchangeLabel}: ${lines[0]}`.trimEnd())
-      for (const line of lines.slice(1)) {
-        if (line.trim()) paragraphs.push(line)
-      }
+export function templateFromFile(file: ImportedTemplate, name: string) {
+  const parsed: unknown = JSON.parse(file.blocks || '[]')
+  const blocks = (Array.isArray(parsed) ? parsed : []) as Block[]
+  for (const [ref, value] of Object.entries(file.fields || {})) {
+    const [index, key] = ref.split('.')
+    const block = blocks[Number(index)]
+    if (block && textFields(block.type).some(field => field.key === key)) {
+      block.data = { ...(block.data || {}), [key]: value }
     }
-    if (paragraphs.length) sections.push({ heading: headings[index], paragraphs })
-  })
-  return sections
+  }
+  return {
+    name,
+    documentTypeId: file.documentTypeId,
+    isDefault: false,
+    documentSpecific: false,
+    marginTopMm: file.marginTopMm,
+    marginRightMm: file.marginRightMm,
+    marginBottomMm: file.marginBottomMm,
+    marginLeftMm: file.marginLeftMm,
+    cssContent: file.cssContent || '',
+    blocks
+  }
 }
 
 /**

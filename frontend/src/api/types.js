@@ -41,8 +41,7 @@
 /** @typedef {Schemas['InvoiceTemplateDto']} InvoiceTemplateDto - A template (blocks, CSS, margins) */
 /** @typedef {Schemas['CloneForDocumentRequest']} CloneForDocumentRequest - Body of `POST /api/templates/from-document/{documentId}` */
 /** @typedef {Schemas['PreviewRequest']} PreviewRequest - Body of `POST /api/templates/preview` */
-/** @typedef {Schemas['ExportRequest']} ExportRequest - Body of `POST /api/documents/export` (DOCX / ODT) */
-/** @typedef {Schemas['DocumentSection']} DocumentSection - One section of the DOCX / ODT exchange */
+/** @typedef {{heading?: string | null, paragraphs?: string[]}} DocumentSection - A section of an imported letter (`POST /api/documents/import`; the endpoint answers a map, so the spec does not describe it) */
 /** @typedef {Schemas['SearchResult']} SearchResult - Answer of the quick search */
 /** @typedef {Schemas['BackupStatus']} BackupStatus - Backup settings and the backups of the desktop app */
 /** @typedef {Schemas['SettingsRequest']} SettingsRequest - New backup settings */

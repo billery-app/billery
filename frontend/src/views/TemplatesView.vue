@@ -137,8 +137,7 @@ import TemplateStartModal from '../components/template/TemplateStartModal.vue'
 import TemplateThumbnail from '../components/template/TemplateThumbnail.vue'
 import templateAPI from '../services/api/templateService.js'
 import documentAPI from '../services/api/documentService.js'
-import { normalizeBlocks } from '../utils/template/blockModel.ts'
-import { templateToSections } from '../utils/documents/documentExchange.ts'
+import { exportTextFields } from '../utils/documents/documentExchange.ts'
 import { downloadBlob } from '../utils/fileValidation.ts'
 
 export default {
@@ -258,18 +257,13 @@ export default {
     const exporting = ref(null)
 
     /**
-     * Downloads a template as DOCX or ODT: one section per block with its texts
-     * (utils/documents/documentExchange.ts), which the start dialog can read back.
+     * Downloads a template as DOCX or ODT: laid out like its PDF, every text field a bookmark,
+     * so the start dialog can read it back (utils/documents/documentExchange.ts).
      */
     const exportTemplate = async (template, format) => {
-      const sections = templateToSections(normalizeBlocks(template.blocks))
-      if (!sections.length) {
-        showToast(t('templates.nothingToExport'), { kind: 'info' })
-        return
-      }
       exporting.value = template.id
       try {
-        const response = await documentAPI.exportDocument({ name: template.name, format, sections })
+        const response = await documentAPI.exportTemplate(template.id, format, exportTextFields())
         const fileName = String(template.name || 'Vorlage').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Vorlage'
         downloadBlob(response.data, `${fileName}.${format}`)
       } catch (error) {

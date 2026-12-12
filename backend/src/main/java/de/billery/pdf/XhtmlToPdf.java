@@ -40,10 +40,27 @@ final class XhtmlToPdf {
    * @throws Exception if the XHTML cannot be parsed or laid out
    */
   byte[] convert(String html) throws Exception {
-    LOGGER.fine("PDF Generator: Starting HTML to PDF conversion");
-
     ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+    ITextRenderer renderer = laidOut(html, true);
+    try {
+      renderer.createPDF(outputStream);
+    } catch (Exception e) {
+      LOGGER.log(Level.SEVERE, "PDF Generator: Error during PDF conversion", e);
+      throw e;
+    }
+    return outputStream.toByteArray();
+  }
 
+  /**
+   * Parses and lays out XHTML exactly as for the PDF, without writing one: the template export
+   * ({@link TemplateExportRenderer}) reads the computed styles and widths from the result.
+   *
+   * @param html well-formed XHTML
+   * @param pdfA whether to prepare a PDF/A-3b (fonts, output intent)
+   * @return the renderer after {@code layout()}, its root box ready to walk
+   * @throws Exception if the XHTML cannot be parsed or laid out
+   */
+  ITextRenderer laidOut(String html, boolean pdfA) throws Exception {
     // Template content is user input: load logos from the upload directory only, never from the
     // network or other local files (see RestrictedUserAgent).
     ITextOutputDevice outputDevice = new ITextOutputDevice(ITextRenderer.DEFAULT_DOTS_PER_POINT);
@@ -55,41 +72,41 @@ final class XhtmlToPdf {
             ITextRenderer.DEFAULT_DOTS_PER_PIXEL,
             outputDevice,
             userAgent);
-    LOGGER.fine("PDF Generator: Created ITextRenderer");
-    // Every document is PDF/A-3b (ISO 19005-3): fonts embedded, sRGB output intent and XMP
-    // metadata (both set by Flying Saucer). Issued invoices get their e-invoice XML attached
-    // afterwards (FacturXEmbedder), which PDF/A-3 allows.
-    renderer.setPdfAConformance(PdfAConformance.PDF_A_3B);
+    if (pdfA) {
+      // Every document is PDF/A-3b (ISO 19005-3): fonts embedded, sRGB output intent and XMP
+      // metadata (both set by Flying Saucer). Issued invoices get their e-invoice XML attached
+      // afterwards (FacturXEmbedder), which PDF/A-3 allows.
+      renderer.setPdfAConformance(PdfAConformance.PDF_A_3B);
+    }
     EmbeddedFonts.install(renderer.getFontResolver());
-
     try {
-      DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-      // The XHTML DOCTYPE points at w3.org. Never fetch it: rendering must work offline (desktop)
-      // and must not resolve external entities. Only XML's built-in entities are used.
-      factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-      factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
-      factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-      DocumentBuilder builder = factory.newDocumentBuilder();
-      // Control characters pasted into names or notes are not allowed in XML and would make the
-      // parse fail; they are dropped here, so stored snapshots render as well.
-      Document document = builder.parse(new InputSource(new StringReader(XmlChars.clean(html))));
-      LOGGER.fine("PDF Generator: Parsed HTML to Document");
-
-      renderer.setDocument(document);
-      LOGGER.fine("PDF Generator: Set document on renderer");
-
+      renderer.setDocument(parse(html));
       renderer.layout();
-      LOGGER.fine("PDF Generator: Layout completed");
-
-      renderer.createPDF(outputStream);
-      LOGGER.fine("PDF Generator: PDF created");
-
     } catch (Exception e) {
-      LOGGER.log(Level.SEVERE, "PDF Generator: Error during PDF conversion", e);
+      LOGGER.log(Level.SEVERE, "PDF Generator: Error during layout", e);
       throw e;
     }
+    return renderer;
+  }
 
-    return outputStream.toByteArray();
+  /**
+   * Parses XHTML without fetching the DOCTYPE or resolving external entities.
+   *
+   * @param html the document
+   * @return the DOM
+   * @throws Exception if it is not well-formed
+   */
+  static Document parse(String html) throws Exception {
+    DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+    // The XHTML DOCTYPE points at w3.org. Never fetch it: rendering must work offline (desktop)
+    // and must not resolve external entities. Only XML's built-in entities are used.
+    factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+    factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+    factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+    DocumentBuilder builder = factory.newDocumentBuilder();
+    // Control characters pasted into names or notes are not allowed in XML and would make the
+    // parse fail; they are dropped here, so stored snapshots render as well.
+    return builder.parse(new InputSource(new StringReader(XmlChars.clean(html))));
   }
 
   /**

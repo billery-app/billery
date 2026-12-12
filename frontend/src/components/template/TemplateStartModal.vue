@@ -74,7 +74,7 @@ import TemplateThumbnail from './TemplateThumbnail.vue'
 import { TEMPLATE_PRESETS, getPreset } from '../../utils/template/templatePresets.js'
 import { DOCUMENT_TYPES, CREDIT_NOTE, INVOICE } from '../../data/documentTypes.ts'
 import { documentTitle } from '../../utils/template/blockRegistry.ts'
-import { applySections } from '../../utils/documents/documentExchange.ts'
+import { applySections, templateFromFile } from '../../utils/documents/documentExchange.ts'
 import { validateImportFile } from '../../utils/fileValidation.ts'
 import documentAPI from '../../services/api/documentService.js'
 
@@ -113,8 +113,8 @@ export default {
       /** @type {HTMLInputElement} */ (this.$refs.file).click()
     },
     /**
-     * Reads the chosen DOCX / ODT (nothing is stored), applies its sections to the blocks of the
-     * selected style and opens the editor with the result, like a style without file.
+     * Reads the chosen DOCX / ODT (nothing is stored): a file of the template export opens as its
+     * template, any other file is applied to the blocks of the selected style.
      */
     async onFile(event) {
       const input = event.target
@@ -130,6 +130,10 @@ export default {
       this.importing = true
       try {
         const { data } = await documentAPI.importDocument(file)
+        if (data.template) {
+          this.$emit('choose', templateFromFile(data.template, data.name || file.name))
+          return
+        }
         const { blocks } = applySections(getPreset(this.presetKey).build(this.documentTypeId).blocks, data.sections)
         this.choose(this.presetKey, { name: data.name || file.name, blocks })
       } catch (error) {

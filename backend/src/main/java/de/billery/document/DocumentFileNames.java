@@ -50,6 +50,16 @@ public class DocumentFileNames {
   }
 
   /**
+   * @param invoice the document
+   * @param extension {@code docx} or {@code odt}
+   * @return the file name of its word-processor copy: the PDF's name with that extension
+   */
+  public String withExtension(Invoice invoice, String extension) {
+    String pdf = pdf(invoice);
+    return pdf.substring(0, pdf.length() - ".pdf".length()) + "." + extension;
+  }
+
+  /**
    * @param invoice the invoice or credit note
    * @return the file name of its XRechnung
    */

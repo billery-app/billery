@@ -478,7 +478,6 @@
     "defaultFailed": "The default template could not be set",
     "confirmDelete": "Do you really want to delete this template?",
     "deleteFailed": "The template could not be deleted",
-    "nothingToExport": "This template has no texts to export.",
     "exportFailed": "The template could not be exported."
   },
   "catalog": {
@@ -1044,6 +1043,9 @@
     "duplicating": "Duplicating…",
     "confirm": "Confirm",
     "document": "Document",
+    "wordFailed": "The export failed.",
+    "docx": "As a Word file (DOCX)",
+    "odt": "As a LibreOffice file (ODT)",
     "pdfTitle": "Download the PDF",
     "eInvoiceTitle": "E-invoice in the XRechnung format (UBL) for business customers and public authorities",
     "eInvoice": "E-invoice",
@@ -1655,14 +1657,8 @@
       "onlyInvoices": "E-invoices exist only for invoices and cancellation invoices."
     },
     "exchange": {
-      "exportEmpty": "The template contains no texts to export.",
-      "exportMissing": "No export data.",
       "formatUnknown": "Unknown format; docx and odt are possible.",
-      "importUnreadable": "The document could not be read. DOCX and ODT files up to 2 MB are supported.",
-      "sectionInvalid": "Invalid section in the export.",
-      "textTooLong": "A text of the export is too long.",
-      "tooManyParagraphs": "Too many paragraphs for one export.",
-      "tooManySections": "Too many sections for one export."
+      "importUnreadable": "The document could not be read. DOCX and ODT files up to 2 MB are supported."
     },
     "export": {
       "alreadyRunning": "An export is already running. Please try again in a few minutes.",

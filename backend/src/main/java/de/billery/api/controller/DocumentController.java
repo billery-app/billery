@@ -1,23 +1,14 @@
 package de.billery.api.controller;
 
-import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
 import de.billery.template.DocumentConversionService;
-import de.billery.template.DocumentConversionService.DocumentSection;
 import de.billery.template.DocumentConversionService.ExchangeDocument;
 import de.billery.template.EmptyDocumentException;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,12 +28,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class DocumentController {
 
   private static final Logger LOGGER = Logger.getLogger(DocumentController.class.getName());
-
-  private static final MediaType DOCX =
-      MediaType.parseMediaType(
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-  private static final MediaType ODT =
-      MediaType.parseMediaType("application/vnd.oasis.opendocument.text");
 
   private final DocumentConversionService conversionService;
 
@@ -75,45 +60,6 @@ public class DocumentController {
   }
 
   /**
-   * Writes sections as a DOCX or ODT download.
-   *
-   * @param request the file name (without extension), the format and the sections
-   * @return the file; 400 with a German message for an unknown format or content beyond the limits
-   */
-  @PostMapping("/export")
-  public ResponseEntity<?> exportDocument(@RequestBody ExportRequest request) {
-    if (request == null) {
-      return ResponseEntity.badRequest()
-          .body(ErrorBody.from(ErrorCode.EXCHANGE_EXPORT_MISSING.with()));
-    }
-    String format =
-        request.format() == null ? "" : request.format().toLowerCase(Locale.ROOT).strip();
-    if (!"docx".equals(format) && !"odt".equals(format)) {
-      return ResponseEntity.badRequest()
-          .body(ErrorBody.from(ErrorCode.EXCHANGE_FORMAT_UNKNOWN.with()));
-    }
-    try {
-      DocumentConversionService.checkExportLimits(request.sections());
-    } catch (BadRequestException e) {
-      return ResponseEntity.badRequest().body(ErrorBody.from(e));
-    }
-    byte[] bytes =
-        "docx".equals(format)
-            ? conversionService.exportToDocx(request.sections())
-            : conversionService.exportToOdt(request.sections());
-    String filename = fileName(request.name()) + "." + format;
-    return ResponseEntity.ok()
-        .contentType("docx".equals(format) ? DOCX : ODT)
-        .header(
-            HttpHeaders.CONTENT_DISPOSITION,
-            ContentDisposition.attachment()
-                .filename(filename, StandardCharsets.UTF_8)
-                .build()
-                .toString())
-        .body(bytes);
-  }
-
-  /**
    * A file name from a template name: path separators, control characters and quotes removed, at
    * most 100 characters, "Vorlage" when nothing is left.
    */
@@ -125,13 +71,4 @@ public class DocumentController {
     }
     return clean.isEmpty() ? "Vorlage" : clean;
   }
-
-  /**
-   * The body of {@code POST /api/documents/export}.
-   *
-   * @param name the file name without extension (usually the template name)
-   * @param format {@code docx} or {@code odt}
-   * @param sections the content
-   */
-  public record ExportRequest(String name, String format, List<DocumentSection> sections) {}
 }

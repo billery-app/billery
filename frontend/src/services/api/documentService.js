@@ -1,14 +1,15 @@
 import { apiClient } from '../platform/baseService.js'
 
 /**
- * Template exchange with word processors (`/api/documents`). The sections format is described in
- * `utils/documents/documentExchange.ts`.
+ * Templates and word processors: the export of a template and the import of a file
+ * (`utils/documents/documentExchange.ts`).
  */
 export default {
   /**
-   * Reads a DOCX or ODT into sections; nothing is stored.
+   * Reads a DOCX or ODT; nothing is stored. A file of the template export answers with
+   * `template`, any other file with its sections.
    * @param {File} file
-   * @returns {Promise<{data: {name: string, sections: import('@/api/types.js').DocumentSection[]}}>}
+   * @returns {Promise<{data: {name: string, sections: import('@/api/types.js').DocumentSection[], template?: import('@/utils/documents/documentExchange.ts').ImportedTemplate | null}}>}
    *   (the endpoint answers a map, so the spec does not describe it)
    */
   importDocument(file) {
@@ -18,11 +19,13 @@ export default {
   },
 
   /**
-   * Writes sections as a DOCX or ODT.
-   * @param {import('@/api/types.js').ExportRequest} request - name, format (`docx` / `odt`), sections
+   * A template as DOCX or ODT that looks like its PDF and imports again.
+   * @param {number} id - the template
+   * @param {string} format - `docx` or `odt`
+   * @param {Record<string, string[]>} textFields - per block type, its text fields (`exportTextFields`)
    * @returns {Promise<{data: Blob}>}
    */
-  exportDocument(request) {
-    return apiClient.post('/documents/export', request, { responseType: 'blob' })
+  exportTemplate(id, format, textFields) {
+    return apiClient.post(`/templates/${id}/export`, { format, textFields }, { responseType: 'blob' })
   }
 }

@@ -29,7 +29,7 @@ public class RequestLimitFilter extends OncePerRequestFilter {
    */
   static final Pattern HEAVY =
       Pattern.compile(
-          "^/api/(invoices/\\d+/(pdf|xrechnung|mail)|templates/preview|export/.*|documents/(export|import).*"
+          "^/api/(invoices/\\d+/(pdf|xrechnung|mail|export)|templates/(preview|\\d+/export)|export/.*|documents/import.*"
               + "|company/(export|import))$");
 
   private final RequestLimits limits;

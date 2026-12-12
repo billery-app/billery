@@ -66,8 +66,9 @@ and a parity test keeps both in step.
    `utils/template/templatePresets.js`; the SQL seeds (`V1__baseline.sql`, both
    `scheme-h2.sql`) and `TemplateBlocksBackfill.getDefaultBlocksJson`
    (the layout a template stored without blocks gets) hold their own copy.
-   A new text field is carried by the DOCX/ODT exchange automatically
-   (`utils/documents/documentExchange.ts` reads the `fields` of the registry).
+   A new text field is carried by the DOCX/ODT export and import automatically (the SPA sends the
+   text fields of the registry, `exportTextFields`); the export lays out the Java renderer's
+   XHTML, so it needs no change of its own (`template/export`).
 
 ### Tests to add
 

@@ -635,6 +635,9 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/invoices/{id}/xrechnung",
         Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/xrechnung"));
     a.put(
+        "GET /api/invoices/{id}/export",
+        Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/export?format=docx"));
+    a.put(
         "GET /api/invoices/{id}/xrechnung/check",
         Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/xrechnung/check"));
     // templates
@@ -662,6 +665,12 @@ class SaasIsolationTest extends SaasApiTestBase {
         "POST /api/templates/{id}/set-default",
         Attack.send(
             "POST", f -> "/api/templates/" + f.spareTemplate() + "/set-default", f -> null));
+    a.put(
+        "POST /api/templates/{id}/export",
+        Attack.send(
+            "POST",
+            f -> "/api/templates/" + f.spareTemplate() + "/export",
+            f -> "{\"format\":\"docx\",\"textFields\":{}}"));
     a.put(
         "POST /api/templates/from-document/{documentId}",
         Attack.send("POST", f -> "/api/templates/from-document/" + f.draft(), f -> "{}"));
@@ -719,7 +728,6 @@ class SaasIsolationTest extends SaasApiTestBase {
           "POST /api/templates",
           "POST /api/templates/preview",
           "POST /api/documents/import",
-          "POST /api/documents/export",
           "POST /api/upload",
           "POST /api/tenant/invitations",
           "POST /api/tenant/close",
@@ -1010,7 +1018,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/invoices", "{}"},
       {"POST", "/api/templates", "{}"},
       {"POST", "/api/templates/preview", "{}"},
-      {"POST", "/api/documents/export", "{}"},
+      {"POST", "/api/templates/1/export", "{\"format\":\"docx\"}"},
       {"POST", "/api/tenant/invitations", "{}"},
       {"POST", "/api/tenant/close", null},
       {"POST", "/api/mail/accounts", "{}"},
