@@ -2,8 +2,10 @@ package de.billery.api.controller;
 
 import de.billery.api.OwnerAlreadyExistsException;
 import de.billery.api.dto.OwnerDto;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Owner;
 import de.billery.repository.OwnerRepository;
 import java.util.List;
@@ -31,7 +33,10 @@ public class OwnerController {
   @GetMapping("/primary")
   public ResponseEntity<Owner> getPrimaryOwner() {
     Owner owner = ownerRepository.findOwner();
-    return owner != null ? ResponseEntity.ok(owner) : ResponseEntity.notFound().build();
+    if (owner == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_OWNER);
+    }
+    return ResponseEntity.ok(owner);
   }
 
   /**
@@ -72,7 +77,7 @@ public class OwnerController {
       @PathVariable Integer id, @RequestBody OwnerDto ownerDto) {
     Owner existing = ownerRepository.findById(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_OWNER);
     }
     Owner updated =
         new Owner(

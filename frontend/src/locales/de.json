@@ -928,7 +928,8 @@
   },
   "filters": {
     "all": "Alle Status",
-    "open": "Offen (gesendet oder teilweise bezahlt)",
+    "open": "Offen",
+    "openHint": "Gesendet oder teilweise bezahlt",
     "overdue": "Überfällig",
     "expired": "Abgelaufen",
     "dunningDue": "Mahnung fällig"
@@ -1861,6 +1862,41 @@
       "patternInvalid": "Das Nummernschema „{pattern}“ ist ungültig. Es braucht genau einen Zähler (nr, oder nr:3 für drei Stellen), darf Präfix, Jahr, Jahr2 und Monat enthalten, keinen Schrägstrich, keine Leerzeichen und höchstens 40 Zeichen.",
       "sameStructure": "Zwei Dokumenttypen hätten dasselbe Nummernschema („{pattern}“); getrennte Zähler würden dieselbe Nummer zweimal vergeben.",
       "yearlyNeedsYear": "Ein Zähler, der jedes Jahr wieder bei 1 beginnt, braucht das Jahr im Schema (jahr oder jahr2), sonst kämen die Nummern jedes Jahr wieder."
+    },
+    "request": {
+      "appWindowOnly": "Das geht nur im Fenster der Desktop-App.",
+      "cloneInputInvalid": "Die Angaben für die Kopie sind ungültig (Datum prüfen).",
+      "filterInvalid": "Der Filter ist ungültig (Jahr, Zeitraum oder Status).",
+      "methodNotAllowed": "Diese Aktion ist hier nicht möglich.",
+      "notFound": "Das Angeforderte gibt es nicht.",
+      "originUntrusted": "Die Anfrage kommt nicht von Billery selbst und wurde abgewiesen.",
+      "pageInvalid": "Seite, Seitengröße oder Sortierung sind ungültig.",
+      "periodInvalid": "Der Zeitraum ist ungültig: Datum unlesbar, Ende vor Beginn oder zu lang.",
+      "previewIncomplete": "Für die Vorschau fehlt die Vorlage.",
+      "invalid": "Die Anfrage ist ungültig.",
+      "searchEmpty": "Bitte einen Suchbegriff eingeben.",
+      "statusMissing": "Bitte einen Status angeben.",
+      "statusUnsupported": "Dieser Status kann für dieses Dokument nicht gesetzt werden.",
+      "switchMissing": "Bitte angeben, ob es an- oder ausgeschaltet werden soll.",
+      "templateSourceMissing": "Die Vorlage, von der kopiert werden soll, gibt es nicht.",
+      "mediaType": "Das Format der Anfrage wird nicht unterstützt."
+    },
+    "server": {
+      "databaseUnavailable": "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.",
+      "storageRefused": "Der Dateispeicher lehnt den Zugriff ab. Bitte dem Betreiber melden.",
+      "storageUnavailable": "Der Dateispeicher ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.",
+      "unexpected": "Unerwarteter Fehler (Kennung {reference}). Bitte dem Betreiber mit dieser Kennung melden."
+    },
+    "notFound": {
+      "article": "Diesen Artikel gibt es nicht (mehr).",
+      "customer": "Diesen Kunden gibt es nicht (mehr).",
+      "equipment": "Diese Ausstattung gibt es nicht (mehr).",
+      "feedback": "Rückmeldungen sind hier nicht eingeschaltet.",
+      "mailAccount": "Dieses E-Mail-Konto gibt es nicht (mehr).",
+      "owner": "Es sind noch keine Firmendaten angelegt.",
+      "recurringPlan": "Diese wiederkehrende Rechnung gibt es nicht (mehr).",
+      "service": "Diese Leistung gibt es nicht (mehr).",
+      "template": "Diese Vorlage gibt es nicht (mehr)."
     }
   },
   "upload": {

@@ -1,6 +1,8 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.ServiceDto;
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Service;
 import de.billery.repository.ServiceRepository;
 import java.util.ArrayList;
@@ -31,9 +33,10 @@ public class ServiceController {
   @GetMapping("/{id}")
   public ResponseEntity<ServiceDto> getService(@PathVariable Integer id) {
     Service service = serviceRepository.findById(id);
-    return service != null
-        ? ResponseEntity.ok(convertToDto(service))
-        : ResponseEntity.notFound().build();
+    if (service == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_SERVICE);
+    }
+    return ResponseEntity.ok(convertToDto(service));
   }
 
   private ServiceDto convertToDto(Service service) {
@@ -69,7 +72,7 @@ public class ServiceController {
       @PathVariable Integer id, @RequestBody ServiceDto dto) {
     Service existing = serviceRepository.findById(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_SERVICE);
     }
     Service updated =
         new Service(

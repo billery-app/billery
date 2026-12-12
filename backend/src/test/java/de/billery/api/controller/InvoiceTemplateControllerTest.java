@@ -3,6 +3,7 @@ package de.billery.api.controller;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestFixtures;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.controller.InvoiceTemplateController.CloneForDocumentRequest;
 import de.billery.api.dto.InvoiceTemplateDto;
@@ -145,9 +146,10 @@ class InvoiceTemplateControllerTest {
     seedOwner();
     assertEquals(
         400,
-        templateController
-            .previewPdf(new InvoiceTemplateController.PreviewRequest(null, null))
-            .getStatusCode()
+        TestStatus.of(
+                () ->
+                    templateController.previewPdf(
+                        new InvoiceTemplateController.PreviewRequest(null, null)))
             .value());
     assertThrows(
         de.billery.pdf.MissingConfigurationException.class,
@@ -305,9 +307,8 @@ class InvoiceTemplateControllerTest {
   }
 
   @Test
-  void deleteTemplateReturnsNotFoundForUnknownId() {
-    ResponseEntity<Void> response = templateController.deleteTemplate(99999);
-    assertEquals(404, response.getStatusCode().value());
+  void deleteTemplateReturnsNotFoundForUnknownId() throws Exception {
+    assertEquals(404, TestStatus.of(() -> templateController.deleteTemplate(99999)).value());
   }
 
   // --- deleteInvoice cleans up the per-document clone ---

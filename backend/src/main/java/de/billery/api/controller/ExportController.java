@@ -1,5 +1,7 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.ApiException;
+import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.export.ExportLimitException;
 import de.billery.export.GobdExportService;
@@ -64,8 +66,7 @@ public class ExportController {
     LocalDate start = from != null ? from : LocalDate.now().withDayOfYear(1);
     LocalDate end = to != null ? to : LocalDate.now();
     if (start.isAfter(end)) {
-      response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-      return;
+      throw ApiException.badRequest(ErrorCode.EXPORT_PERIOD_INVALID);
     }
     // Write-ahead: the request is recorded before anything is read or sent. If that fails, the
     // exception goes through and there is no export (no data out without a trace).

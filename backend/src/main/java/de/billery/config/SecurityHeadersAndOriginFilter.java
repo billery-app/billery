@@ -1,5 +1,7 @@
 package de.billery.config;
 
+import de.billery.api.error.ErrorBody;
+import de.billery.api.error.RequestErrorCode;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -77,10 +79,8 @@ public class SecurityHeadersAndOriginFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     setSecurityHeaders(request, response);
     if (requiresOriginCheck(request) && !hasTrustedOrigin(request)) {
-      response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-      response.setContentType("application/json");
-      response.setCharacterEncoding("UTF-8");
-      response.getWriter().write("{\"message\":\"Untrusted or missing request origin\"}");
+      ErrorBody.write(
+          response, HttpServletResponse.SC_FORBIDDEN, RequestErrorCode.ORIGIN_UNTRUSTED.with());
       return;
     }
     filterChain.doFilter(request, response);

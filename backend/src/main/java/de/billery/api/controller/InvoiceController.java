@@ -3,12 +3,13 @@ package de.billery.api.controller;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoicePageDto;
 import de.billery.api.dto.StatusChangeRequest;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.api.error.UserMessage;
 import de.billery.audit.ActorNames;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
-import de.billery.db.DatabaseException;
 import de.billery.document.DocumentFileNames;
 import de.billery.document.DocumentNotFoundException;
 import de.billery.document.DocumentPdfService;
@@ -22,7 +23,6 @@ import de.billery.document.InvalidStatusChangeException;
 import de.billery.document.InvoiceLifecycleService;
 import de.billery.einvoice.EInvoiceService;
 import de.billery.numbering.DocumentNumberService;
-import de.billery.pdf.MissingConfigurationException;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.InvoiceListQuery;
 import de.billery.repository.InvoiceRepository;
@@ -32,8 +32,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -58,7 +56,6 @@ public class InvoiceController {
   private final InvoiceStatisticsService statisticsService;
   private final ActorNames actorNames;
   private final InvoiceDtoMapper dtos;
-  private static final Logger logger = Logger.getLogger(InvoiceController.class.getName());
 
   /** Default page size of {@link #getInvoicePage}. */
   static final int DEFAULT_PAGE_SIZE = 50;
@@ -156,16 +153,16 @@ public class InvoiceController {
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String status) {
     if (page < 0 || page > MAX_PAGE || size < 1 || size > MAX_PAGE_SIZE) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PAGE_INVALID);
     }
     if (year != null && (year < MIN_YEAR || year > MAX_YEAR)) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.FILTER_INVALID);
     }
     if (from != null && to != null && from.isAfter(to)) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.FILTER_INVALID);
     }
     if (status != null && !status.isBlank() && !InvoiceListQuery.STATUS_FILTERS.contains(status)) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.FILTER_INVALID);
     }
     InvoiceListQuery query =
         new InvoiceListQuery(
@@ -218,10 +215,10 @@ public class InvoiceController {
               : LocalDate.now().withDayOfYear(1);
       endDate = to != null && !to.isEmpty() ? LocalDate.parse(to) : LocalDate.now();
     } catch (DateTimeParseException e) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PERIOD_INVALID, e);
     }
     if (startDate.isAfter(endDate) || startDate.plusDays(MAX_STATISTICS_DAYS).isBefore(endDate)) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PERIOD_INVALID);
     }
     return ResponseEntity.ok(statisticsService.generateStatistics(startDate, endDate));
   }
@@ -230,7 +227,7 @@ public class InvoiceController {
   public ResponseEntity<InvoiceDto> getInvoice(@PathVariable Integer id) {
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
-      return ResponseEntity.notFound().build();
+      throw new DocumentNotFoundException(id);
     }
     return ResponseEntity.ok(dtos.one(invoice));
   }
@@ -257,7 +254,7 @@ public class InvoiceController {
       @PathVariable Integer id, @RequestBody InvoiceDto dto) {
     Invoice updated = documentService.updateDocument(id, dto);
     if (updated == null) {
-      return ResponseEntity.notFound().build();
+      throw new DocumentNotFoundException(id);
     }
     return ResponseEntity.ok(dtos.one(updated));
   }
@@ -268,11 +265,11 @@ public class InvoiceController {
     try {
       Invoice cloned = documentService.cloneDocument(id, body);
       if (cloned == null) {
-        return ResponseEntity.notFound().build();
+        throw new DocumentNotFoundException(id);
       }
       return ResponseEntity.ok(dtos.one(cloned));
     } catch (IllegalArgumentException e) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.CLONE_INPUT_INVALID, e);
     }
   }
 
@@ -293,11 +290,11 @@ public class InvoiceController {
       @PathVariable Integer id, @RequestBody StatusChangeRequest body) {
     Integer newStatus = body != null ? body.documentStatusId() : null;
     if (newStatus == null) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.STATUS_MISSING);
     }
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
-      return ResponseEntity.notFound().build();
+      throw new DocumentNotFoundException(id);
     }
     DocumentTypeStrategy strategy = registry.getStrategy(invoice.getDocumentTypeId());
     int current = invoice.getDocumentStatusId();
@@ -312,7 +309,7 @@ public class InvoiceController {
         throw new InvalidStatusChangeException(
             refusedTransitionMessage(strategy, current, newStatus));
       }
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.STATUS_UNSUPPORTED);
     }
     if (DocumentType.isInvoice(invoice.getDocumentTypeId())) {
       switch (newStatus) {
@@ -325,7 +322,7 @@ public class InvoiceController {
         }
         case DocumentStatus.CANCELLED -> lifecycleService.cancel(id);
         default -> {
-          return ResponseEntity.badRequest().build();
+          throw ApiException.badRequest(RequestErrorCode.STATUS_UNSUPPORTED);
         }
       }
     } else {
@@ -452,7 +449,7 @@ public class InvoiceController {
   @PostMapping("/{id}/archive")
   public ResponseEntity<Void> archiveInvoice(@PathVariable Integer id) {
     if (invoiceRepository.findById(id) == null) {
-      return ResponseEntity.notFound().build();
+      throw new DocumentNotFoundException(id);
     }
     invoiceRepository.archive(id);
     return ResponseEntity.ok().build();
@@ -461,35 +458,35 @@ public class InvoiceController {
   @PostMapping("/{id}/unarchive")
   public ResponseEntity<Void> unarchiveInvoice(@PathVariable Integer id) {
     if (invoiceRepository.findById(id) == null) {
-      return ResponseEntity.notFound().build();
+      throw new DocumentNotFoundException(id);
     }
     invoiceRepository.unarchive(id);
     return ResponseEntity.ok().build();
   }
 
+  /**
+   * The document's PDF. A failure no handler knows is a fault of the application: {@code
+   * FailureExceptionHandler} answers 500 with a reference that is also in the log.
+   *
+   * @param id the document
+   * @return the PDF as a download
+   * @throws Exception if rendering fails
+   */
   @GetMapping("/{id}/pdf")
-  public ResponseEntity<Resource> downloadInvoicePdf(@PathVariable Integer id) {
-    try {
-      Invoice invoice = invoiceRepository.findById(id);
-      if (invoice == null) {
-        return ResponseEntity.notFound().build();
-      }
-      // PDF/A-3; an issued invoice or credit note with complete data is a ZUGFeRD invoice (the
-      // XRechnung attached). The rules which rendering a document gets are in DocumentPdfService.
-      byte[] pdfContent = documentPdfService.pdf(invoice);
-      ByteArrayResource resource = new ByteArrayResource(pdfContent);
-      String filename = fileNames.pdf(invoice);
-      return ResponseEntity.ok()
-          .contentType(MediaType.APPLICATION_PDF)
-          .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-          .body(resource);
-    } catch (MissingConfigurationException | DatabaseException | DocumentNotFoundException e) {
-      // Handled by ApiExceptionHandler (409 with a user-facing message / 500).
-      throw e;
-    } catch (Exception e) {
-      logger.log(Level.SEVERE, "Error generating PDF for invoice " + id, e);
-      return ResponseEntity.internalServerError().build();
+  public ResponseEntity<Resource> downloadInvoicePdf(@PathVariable Integer id) throws Exception {
+    Invoice invoice = invoiceRepository.findById(id);
+    if (invoice == null) {
+      throw new DocumentNotFoundException(id);
     }
+    // PDF/A-3; an issued invoice or credit note with complete data is a ZUGFeRD invoice (the
+    // XRechnung attached). The rules which rendering a document gets are in DocumentPdfService.
+    byte[] pdfContent = documentPdfService.pdf(invoice);
+    return ResponseEntity.ok()
+        .contentType(MediaType.APPLICATION_PDF)
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            "attachment; filename=\"" + fileNames.pdf(invoice) + "\"")
+        .body(new ByteArrayResource(pdfContent));
   }
 
   private Invoice requireDocument(int id) {

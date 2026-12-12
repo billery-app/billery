@@ -3,6 +3,8 @@ package de.billery.api.controller;
 import de.billery.api.dto.EquipmentDto;
 import de.billery.api.dto.EquipmentSummaryDto;
 import de.billery.api.dto.EquipmentUsageDto;
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Equipment;
 import de.billery.data.EquipmentUsage;
 import de.billery.data.EquipmentUsageTotals;
@@ -62,7 +64,7 @@ public class EquipmentController {
       @PathVariable Integer id, @RequestBody EquipmentDto dto) {
     Equipment existing = equipmentRepository.findById(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_EQUIPMENT);
     }
     existing.setName(dto.name() != null ? dto.name() : existing.getName());
     existing.setPurchaseValue(
@@ -163,7 +165,7 @@ public class EquipmentController {
   @GetMapping("/{id}/usage")
   public ResponseEntity<List<EquipmentUsageDto>> getUsage(@PathVariable Integer id) {
     if (equipmentRepository.findById(id) == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_EQUIPMENT);
     }
     List<EquipmentUsageDto> result = new ArrayList<>();
     for (EquipmentUsage usage : equipmentRepository.findUsage(id)) {

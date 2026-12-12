@@ -536,7 +536,7 @@ class ZugferdTest {
 
   // --- documents ---------------------------------------------------------------------------------
 
-  private byte[] pdf(int id) throws IOException {
+  private byte[] pdf(int id) throws Exception {
     return controller.downloadInvoicePdf(id).getBody().getContentAsByteArray();
   }
 

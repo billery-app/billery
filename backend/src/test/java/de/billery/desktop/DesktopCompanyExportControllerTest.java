@@ -3,6 +3,7 @@ package de.billery.desktop;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.audit.NoAuditTrail;
 import de.billery.db.TestDatabase;
@@ -47,7 +48,7 @@ class DesktopCompanyExportControllerTest {
     for (String token : new String[] {null, "", "falsch"}) {
       assertEquals(
           HttpStatus.FORBIDDEN,
-          controller.exportToFolder(token, in(folder.toString())).getStatusCode());
+          TestStatus.of(() -> controller.exportToFolder(token, in(folder.toString()))));
     }
     try (Stream<Path> files = Files.list(folder)) {
       assertEquals(0, files.count(), "nothing written without the token");
@@ -59,7 +60,8 @@ class DesktopCompanyExportControllerTest {
     for (String directory :
         new String[] {null, "", "relativ/ordner", folder.resolve("fehlt").toString()}) {
       var response = controller.exportToFolder("fenster", in(directory));
-      assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(), String.valueOf(directory));
+      assertEquals(
+          HttpStatus.BAD_REQUEST, TestStatus.of(() -> response), String.valueOf(directory));
       assertEquals("export.folderInvalid", ((Map<?, ?>) response.getBody()).get("code"));
     }
   }

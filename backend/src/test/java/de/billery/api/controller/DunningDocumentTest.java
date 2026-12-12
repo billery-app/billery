@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.DunningScenario;
 import de.billery.TestFixtures;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.dto.DunningDto;
 import de.billery.api.dto.InvoiceDto;
@@ -43,7 +44,7 @@ class DunningDocumentTest {
   }
 
   @Test
-  void aDunningCannotBeChangedInAnyWay() {
+  void aDunningCannotBeChangedInAnyWay() throws Exception {
     InvoiceDto invoice = DunningScenario.issuedInvoice(customerId, 20);
     int id = dunnings.create(invoice.id(), DunningScenario.request(1, "5.00")).id();
     InvoiceDto dunning = invoices.getInvoice(id).getBody();
@@ -64,9 +65,8 @@ class DunningDocumentTest {
         () -> TestWiring.lifecycleService().recordFullPayment(id, LocalDate.now()));
     assertEquals(
         400,
-        invoices
-            .updateInvoiceStatus(id, new StatusChangeRequest(8, null, null))
-            .getStatusCode()
+        TestStatus.of(
+                () -> invoices.updateInvoiceStatus(id, new StatusChangeRequest(8, null, null)))
             .value(),
         "no status change");
     assertThrows(

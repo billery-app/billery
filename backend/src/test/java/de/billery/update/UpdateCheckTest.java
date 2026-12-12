@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.controller.UpdateController;
 import de.billery.config.AppVersion;
@@ -212,9 +213,10 @@ class UpdateCheckTest {
   }
 
   @Test
-  void theControllerSwitchesTheCheck() {
+  void theControllerSwitchesTheCheck() throws Exception {
     UpdateController controller = new UpdateController(check("0.3.0", false, true));
-    assertEquals(HttpStatus.BAD_REQUEST, controller.switchUpdateCheck(Map.of()).getStatusCode());
+    assertEquals(
+        HttpStatus.BAD_REQUEST, TestStatus.of(() -> controller.switchUpdateCheck(Map.of())));
     var off = controller.switchUpdateCheck(Map.of("enabled", false));
     assertEquals(HttpStatus.OK, off.getStatusCode());
     assertEquals(false, off.getBody().get("enabled"));

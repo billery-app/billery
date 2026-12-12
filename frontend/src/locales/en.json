@@ -928,7 +928,8 @@
   },
   "filters": {
     "all": "All statuses",
-    "open": "Open (sent or partly paid)",
+    "open": "Open",
+    "openHint": "Sent or partly paid",
     "overdue": "Overdue",
     "expired": "Expired",
     "dunningDue": "Reminder due"
@@ -1861,6 +1862,41 @@
       "patternInvalid": "The number scheme “{pattern}” is not valid. It needs exactly one counter (nr, or nr:3 for three digits), may contain prefix, year, year2 and month, no slash, no spaces and at most 40 characters.",
       "sameStructure": "Two document types would have the same number scheme (“{pattern}”); separate counters would give the same number twice.",
       "yearlyNeedsYear": "A counter that starts again at 1 every year needs the year in the scheme (jahr or jahr2), or the numbers would repeat every year."
+    },
+    "request": {
+      "appWindowOnly": "This only works in the desktop app window.",
+      "cloneInputInvalid": "The details for the copy are invalid (check the dates).",
+      "filterInvalid": "The filter is invalid (year, period or status).",
+      "methodNotAllowed": "This action is not possible here.",
+      "notFound": "What was requested does not exist.",
+      "originUntrusted": "The request does not come from Billery itself and was refused.",
+      "pageInvalid": "Page, page size or sort order are invalid.",
+      "periodInvalid": "The period is invalid: unreadable date, end before start or too long.",
+      "previewIncomplete": "The template is missing for the preview.",
+      "invalid": "The request is invalid.",
+      "searchEmpty": "Please enter a search term.",
+      "statusMissing": "Please give a status.",
+      "statusUnsupported": "This status cannot be set for this document.",
+      "switchMissing": "Please say whether to switch it on or off.",
+      "templateSourceMissing": "The template to copy from does not exist.",
+      "mediaType": "The format of the request is not supported."
+    },
+    "server": {
+      "databaseUnavailable": "The database cannot be reached right now. Please try again in a moment.",
+      "storageRefused": "The file storage refuses access. Please tell the operator.",
+      "storageUnavailable": "The file storage cannot be reached right now. Please try again in a moment.",
+      "unexpected": "Unexpected error (reference {reference}). Please tell the operator this reference."
+    },
+    "notFound": {
+      "article": "This article does not exist (any more).",
+      "customer": "This customer does not exist (any more).",
+      "equipment": "This equipment does not exist (any more).",
+      "feedback": "Feedback is not switched on here.",
+      "mailAccount": "This email account does not exist (any more).",
+      "owner": "No company details have been entered yet.",
+      "recurringPlan": "This recurring invoice does not exist (any more).",
+      "service": "This service does not exist (any more).",
+      "template": "This template does not exist (any more)."
     }
   },
   "upload": {

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestFixtures;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
@@ -152,21 +153,22 @@ class InvoicePageTest {
   }
 
   @Test
-  void refusesNegativePagesOversizedPagesAndUnknownStatusKeys() {
+  void refusesNegativePagesOversizedPagesAndUnknownStatusKeys() throws Exception {
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.getInvoicePage(-1, 10, null, false, null, null, null).getStatusCode());
+        TestStatus.of(() -> controller.getInvoicePage(-1, 10, null, false, null, null, null)));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.getInvoicePage(0, 0, null, false, null, null, null).getStatusCode());
+        TestStatus.of(() -> controller.getInvoicePage(0, 0, null, false, null, null, null)));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .getInvoicePage(0, InvoiceController.MAX_PAGE_SIZE + 1, null, false, null, null, null)
-            .getStatusCode());
+        TestStatus.of(
+            () ->
+                controller.getInvoicePage(
+                    0, InvoiceController.MAX_PAGE_SIZE + 1, null, false, null, null, null)));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.getInvoicePage(0, 10, null, false, null, null, "bogus").getStatusCode());
+        TestStatus.of(() -> controller.getInvoicePage(0, 10, null, false, null, null, "bogus")));
     assertEquals(
         HttpStatus.OK,
         controller
@@ -175,18 +177,25 @@ class InvoicePageTest {
   }
 
   @Test
-  void refusesPagesBeyondTheLimitInsteadOfOverflowingTheOffset() {
+  void refusesPagesBeyondTheLimitInsteadOfOverflowingTheOffset() throws Exception {
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .getInvoicePage(
-                Integer.MAX_VALUE, InvoiceController.MAX_PAGE_SIZE, null, false, null, null, null)
-            .getStatusCode());
+        TestStatus.of(
+            () ->
+                controller.getInvoicePage(
+                    Integer.MAX_VALUE,
+                    InvoiceController.MAX_PAGE_SIZE,
+                    null,
+                    false,
+                    null,
+                    null,
+                    null)));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .getInvoicePage(InvoiceController.MAX_PAGE + 1, 1, null, false, null, null, null)
-            .getStatusCode());
+        TestStatus.of(
+            () ->
+                controller.getInvoicePage(
+                    InvoiceController.MAX_PAGE + 1, 1, null, false, null, null, null)));
     ResponseEntity<InvoicePageDto> lastAllowed =
         controller.getInvoicePage(InvoiceController.MAX_PAGE, 1, null, false, null, null, null);
     assertEquals(HttpStatus.OK, lastAllowed.getStatusCode());
@@ -195,7 +204,7 @@ class InvoicePageTest {
   }
 
   @Test
-  void dashboardFiltersByDateRangeAcrossArchiveWithOpenAndIssued() {
+  void dashboardFiltersByDateRangeAcrossArchiveWithOpenAndIssued() throws Exception {
     List<Integer> invoiceTypes = List.of(DocumentType.INVOICE);
     LocalDate from = LocalDate.of(2026, 2, 1);
     LocalDate to = LocalDate.of(2026, 4, 30);
@@ -213,9 +222,10 @@ class InvoicePageTest {
         "both bounds are inclusive");
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .getInvoicePage(0, 10, invoiceTypes, false, true, null, to, from, null, null)
-            .getStatusCode(),
+        TestStatus.of(
+            () ->
+                controller.getInvoicePage(
+                    0, 10, invoiceTypes, false, true, null, to, from, null, null)),
         "from after to");
   }
 
@@ -229,11 +239,11 @@ class InvoicePageTest {
   }
 
   @Test
-  void refusesYearsOutsideTheCalendarRangeInsteadOfFailingWith500() {
+  void refusesYearsOutsideTheCalendarRangeInsteadOfFailingWith500() throws Exception {
     for (int year : new int[] {0, -1, 10_000, 999_999_999, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
       assertEquals(
           HttpStatus.BAD_REQUEST,
-          controller.getInvoicePage(0, 10, null, false, year, null, null).getStatusCode(),
+          TestStatus.of(() -> controller.getInvoicePage(0, 10, null, false, year, null, null)),
           "year " + year);
     }
     assertEquals(

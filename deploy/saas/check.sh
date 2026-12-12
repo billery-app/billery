@@ -189,6 +189,78 @@ if [[ "$docker_checks" == 1 ]]; then
     warn "no metrics (BILLERY_METRICS_PORT): only an uptime check can alert"
   fi
 
+  section "Buckets"
+  # Writes, reads and deletes a tiny object with the very settings the backend (files) or backup.sh
+  # (off-site copies) use: a wrong secret key only shows when a request is signed, not in .env.
+  # Values go to rclone by name (-e NAME), never on the command line.
+  probe_bucket() { # $1 label, $2 bucket[/prefix]; RCLONE_CONFIG_PROBE_* exported by the caller
+    local key output
+    key="$2/.billery-check-$(date +%s)-$$"
+    output=$(printf 'billery check\n' | docker run --rm -i \
+      -e RCLONE_CONFIG_PROBE_TYPE -e RCLONE_CONFIG_PROBE_PROVIDER -e RCLONE_CONFIG_PROBE_ENDPOINT \
+      -e RCLONE_CONFIG_PROBE_REGION -e RCLONE_CONFIG_PROBE_ACCESS_KEY_ID \
+      -e RCLONE_CONFIG_PROBE_SECRET_ACCESS_KEY -e RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE \
+      -e RCLONE_CONFIG_PROBE_ENV_AUTH -e RCLONE_S3_NO_CHECK_BUCKET=true -e RCLONE_LOG_LEVEL=ERROR \
+      --entrypoint sh "rclone/rclone:1" -c \
+      'rclone rcat "PROBE:$0" && rclone cat "PROBE:$0" > /dev/null && rclone deletefile "PROBE:$0"' \
+      "$key" 2>&1)
+    if [[ $? -eq 0 ]]; then
+      ok "$1: writing, reading and deleting a test object works"
+    elif grep -qiE 'SignatureDoesNotMatch|InvalidAccessKeyId|InvalidToken|Unauthorized' <<< "$output"; then
+      bad "$1 refuses the key pair: check the access key and the secret key (SignatureDoesNotMatch / InvalidAccessKeyId)"
+    elif grep -qiE 'AccessDenied|Forbidden|403' <<< "$output"; then
+      bad "$1 refuses access: the key lacks read, write or delete rights on the bucket"
+    elif grep -qiE 'NoSuchBucket|404' <<< "$output"; then
+      bad "$1: the bucket does not exist at this endpoint (for Cloudflare R2 with EU jurisdiction: https://<account id>.eu.r2.cloudflarestorage.com)"
+    elif grep -qiE 'no such host|dial tcp|timeout|connection refused|i/o timeout' <<< "$output"; then
+      bad "$1 cannot be reached: check the endpoint and the network"
+    else
+      bad "$1: the test object failed: $(tail -1 <<< "$output" | cut -c1-200)"
+    fi
+  }
+  backend_env=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' billery-saas-backend 2> /dev/null || true)
+  benv() { sed -n "s/^$1=//p" <<< "$backend_env" | head -1; }
+  if [[ "$(benv BILLERY_FILES_STORE)" == "s3" && -n "$(benv BILLERY_FILES_S3_BUCKET)" ]]; then
+    (
+      failures=0 # this subshell reports only its own
+      export RCLONE_CONFIG_PROBE_TYPE=s3 RCLONE_CONFIG_PROBE_PROVIDER=Other
+      RCLONE_CONFIG_PROBE_ENDPOINT="$(benv BILLERY_FILES_S3_ENDPOINT)"
+      [[ -n "$RCLONE_CONFIG_PROBE_ENDPOINT" ]] || RCLONE_CONFIG_PROBE_PROVIDER=AWS
+      RCLONE_CONFIG_PROBE_REGION="$(benv BILLERY_FILES_S3_REGION)"
+      RCLONE_CONFIG_PROBE_ACCESS_KEY_ID="$(benv BILLERY_FILES_S3_ACCESS_KEY)"
+      RCLONE_CONFIG_PROBE_SECRET_ACCESS_KEY="$(benv BILLERY_FILES_S3_SECRET_KEY)"
+      RCLONE_CONFIG_PROBE_ENV_AUTH=false
+      [[ -n "$RCLONE_CONFIG_PROBE_ACCESS_KEY_ID" ]] || RCLONE_CONFIG_PROBE_ENV_AUTH=true
+      RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE="$(benv BILLERY_FILES_S3_PATH_STYLE)"
+      RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE="${RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE:-true}"
+      export RCLONE_CONFIG_PROBE_PROVIDER RCLONE_CONFIG_PROBE_ENDPOINT RCLONE_CONFIG_PROBE_REGION \
+        RCLONE_CONFIG_PROBE_ACCESS_KEY_ID RCLONE_CONFIG_PROBE_SECRET_ACCESS_KEY \
+        RCLONE_CONFIG_PROBE_ENV_AUTH RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE
+      probe_bucket "the uploads bucket $(benv BILLERY_FILES_S3_BUCKET)" "$(benv BILLERY_FILES_S3_BUCKET)"
+      exit "$failures"
+    )
+    failures=$((failures + $?))
+  else
+    ok "uploads are not in a bucket (nothing to test)"
+  fi
+  if [[ -n "$(cfg BACKUP_S3_BUCKET)" ]]; then
+    (
+      failures=0 # this subshell reports only its own
+      export RCLONE_CONFIG_PROBE_TYPE=s3 RCLONE_CONFIG_PROBE_PROVIDER=Other \
+        RCLONE_CONFIG_PROBE_FORCE_PATH_STYLE=true RCLONE_CONFIG_PROBE_ENV_AUTH=false
+      RCLONE_CONFIG_PROBE_ENDPOINT="$(cfg BACKUP_S3_ENDPOINT)"
+      RCLONE_CONFIG_PROBE_REGION="$(cfg BACKUP_S3_REGION)"
+      RCLONE_CONFIG_PROBE_ACCESS_KEY_ID="$(cfg BACKUP_S3_ACCESS_KEY)"
+      RCLONE_CONFIG_PROBE_SECRET_ACCESS_KEY="$(cfg BACKUP_S3_SECRET_KEY)"
+      export RCLONE_CONFIG_PROBE_ENDPOINT RCLONE_CONFIG_PROBE_REGION \
+        RCLONE_CONFIG_PROBE_ACCESS_KEY_ID RCLONE_CONFIG_PROBE_SECRET_ACCESS_KEY
+      prefix="$(cfg BACKUP_S3_PREFIX)"
+      probe_bucket "the backup bucket $(cfg BACKUP_S3_BUCKET)" "$(cfg BACKUP_S3_BUCKET)${prefix:+/$prefix}"
+      exit "$failures"
+    )
+    failures=$((failures + $?))
+  fi
+
   section "Disk space"
   # A full disk stops the database, uploads and backups; the alerts in monitoring/ watch it too.
   if [[ -d "$backup_dir" ]]; then disk_free "the backups ($backup_dir)" df -P "$backup_dir"; fi

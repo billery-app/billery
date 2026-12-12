@@ -14,7 +14,8 @@ Source root: `backend/src/main/java/de/billery/`.
 
 ```
 api/                   HTTP boundary (a layer)
-  ApiExceptionHandler  maps DatabaseException / TransactionException → 500, MissingConfigurationException → 409
+  ApiExceptionHandler  refusals: ApiException → its 4xx, MissingConfigurationException → 409, …
+  FailureExceptionHandler  DatabaseException / TransactionException → 503 (unreachable) or 500, StorageException → 502 / 503, the rest → 500 with a reference
   controller/          one controller per resource (+ DesktopController, desktop profile only)
   dto/                 wire-format objects; no entity leakage
   error/               ErrorCode, UserMessage, BadRequestException: the coded messages (#15)
@@ -214,10 +215,11 @@ public Customer findById(int id) {
 ```
 
 `null` from a `findById` means "not found", never "failed".
-`api/ApiExceptionHandler` maps `DatabaseException` and a failed commit
-(`TransactionException`) to HTTP 500 and
-`pdf/MissingConfigurationException` (no owner / no usable template) to 409,
-all with the same JSON body (`api/error/ErrorBody`).
+`api/FailureExceptionHandler` maps `DatabaseException` and a failed commit
+(`TransactionException`) to 503 when the database could not be reached, otherwise to 500;
+`api/ApiExceptionHandler` maps `pdf/MissingConfigurationException` (no owner / no usable template)
+to 409; all with the same JSON body (`api/error/ErrorBody`, rules in
+[`error-responses.md`](../reference/error-responses.md)).
 
 ### Messages for the user: codes (#15)
 
@@ -492,7 +494,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
 
 - **Messages for the user have codes (#15).** Every user-facing backend message is `ErrorCode.X.with(...)` (core, `api/error/ErrorCode`) or `SaasErrorCode.X` (SaaS): German template with `{name}` placeholders, sent as `{message, code, params}` (`ErrorBody`); the SPA shows `errors.<code>` in the interface language (`services/platform/apiErrors.ts`). The user-facing exceptions (`BadRequestException`, `DocumentStateException`, `ApiError`, …) take only a `UserMessage`. **A new message needs a constant in the enum and `errors.<code>` in `de.json` (the template word for word) and `en.json`** — `locales/errorCodes.spec.ts` checks all three; a released code never changes. Details: `docs/architecture/backend.md > Messages for the user`.
 
-- **Repositories never swallow SQL errors.** Every `JdbcClient` call runs inside `run("operation", () -> ...)` (`BaseRepository`), which turns Spring's `DataAccessException` into a logged, unchecked `DatabaseException` (plain JDBC code uses `throw databaseError("operation", e)`). `ApiExceptionHandler` maps it — and a failed commit (`TransactionException`) — to HTTP 500 with a JSON `{"message": ...}`. Returning `null` means "not found", never "failed". Generated ids are read with `generatedId(keyHolder)` (PostgreSQL and H2 may return further generated columns, so the `id` column is preferred).
+- **Repositories never swallow SQL errors.** Every `JdbcClient` call runs inside `run("operation", () -> ...)` (`BaseRepository`), which turns Spring's `DataAccessException` into a logged, unchecked `DatabaseException` (plain JDBC code uses `throw databaseError("operation", e)`). `FailureExceptionHandler` maps it — and a failed commit (`TransactionException`) — to 503 `server.databaseUnavailable` when the database could not be reached, otherwise to 500 `database.failed` ([`error-responses.md`](../reference/error-responses.md)). Returning `null` means "not found", never "failed". Generated ids are read with `generatedId(keyHolder)` (PostgreSQL and H2 may return further generated columns, so the `id` column is preferred).
 
 - **Transactions:** multi-statement writes run in `transactions.execute(status -> ...)` on the `TransactionTemplate` injected by constructor — **not** `@Transactional`, because the tests run without a Spring context and the annotation would silently do nothing there. Every `JdbcClient` call inside joins the transaction; nested calls join the outer one, and a nested failure the caller handles does not doom the outer transaction (`DbConfig.newTransactionManager`). `DocumentService.create/update/cloneDocument`, all `InvoiceLifecycleService` writes (issue, payments, cancel, draft delete), the template write endpoints and `DocumentNumberSeriesRepository.getNextNumber` use it; the reserved document number is rolled back with a failed save (no gaps). Inside a transaction `Database.getConnection()` returns the bound connection with `close`/`commit`/`rollback`/`setAutoCommit` disabled.
 

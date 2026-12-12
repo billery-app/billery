@@ -51,6 +51,12 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
   run without a Spring context). Test classes on the database carry `@TestDatabase`; tests build objects through `TestWiring` and test data through
   `TestFixtures` (builders with defaults; never a new 25-argument `InvoiceDto` call).
 - No Bean Validation: controllers check input by hand.
+- **Error answers:** every 4xx/5xx carries a coded `ErrorBody`; controllers throw
+  (`ApiException.notFound/badRequest/forbidden`, domain exceptions), never `.build()` an empty
+  error. The status says whose problem it is: 500 only for a fault of Billery itself, 502 when a
+  service behind it refused, 503 (+ `Retry-After`) when it or the database cannot be reached. Every
+  5xx code is in [`error-responses.md`](./docs/reference/error-responses.md); `ErrorResponseRulesTest`
+  fails on a new site.
 - Money is `BigDecimal` end to end; tax only from `tax/VatCalculator`; compare amounts with
   `TestMoney.assertAmount`, never `BigDecimal.equals`.
 - List endpoints load in batches and page on the server; never add a per-document query or an

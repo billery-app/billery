@@ -1,8 +1,10 @@
 package de.billery.api.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.feedback.DemoFeedback;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -60,7 +62,7 @@ public class DemoFeedbackController {
   public ResponseEntity<Map<String, Object>> sendFeedback(HttpServletRequest request)
       throws IOException {
     if (!feedback.enabled()) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_FEEDBACK);
     }
     // the limits first, before a byte is read: a too large or unreadable body counts as well
     if (!feedback.admit(request.getRemoteAddr())) {

@@ -37,7 +37,7 @@
         <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
       </select>
       <select v-model="selectedFilter" class="filter-select">
-        <option v-for="opt in filterOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        <option v-for="opt in filterOptions" :key="opt.value" :value="opt.value" :title="opt.hint">{{ opt.label }}</option>
       </select>
       <button v-if="!showArchived" class="btn btn-primary" data-tour="document-new" @click="openCreateModal">{{ newButtonLabel }}</button>
     </div>
@@ -579,7 +579,7 @@ export default {
 .filters { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
 .search-input { flex: 1; max-width: 250px; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; }
 .year-select { padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; background: var(--color-surface); }
-.filter-select { padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; background: var(--color-surface); }
+.filter-select { width: 12.5rem; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; background: var(--color-surface); }
 .data-table tr.archived { background: var(--color-surface-muted); opacity: 0.8; }
 .data-table tr.overdue-row td { color: var(--color-danger); }
 .loading, .error, .no-data { padding: 20px; text-align: center; }

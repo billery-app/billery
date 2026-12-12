@@ -3,6 +3,7 @@ package de.billery.api.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.CustomerPageDto;
@@ -79,21 +80,22 @@ class CustomerPageTest {
   }
 
   @Test
-  void refusesPagesSizesAndSortsOutOfRange() {
-    assertEquals(
-        HttpStatus.BAD_REQUEST, controller.getCustomerPage(-1, 10, null, "id").getStatusCode());
-    assertEquals(
-        HttpStatus.BAD_REQUEST, controller.getCustomerPage(0, 0, null, "id").getStatusCode());
+  void refusesPagesSizesAndSortsOutOfRange() throws Exception {
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .getCustomerPage(0, CustomerController.MAX_PAGE_SIZE + 1, null, "id")
-            .getStatusCode());
+        TestStatus.of(() -> controller.getCustomerPage(-1, 10, null, "id")));
+    assertEquals(
+        HttpStatus.BAD_REQUEST, TestStatus.of(() -> controller.getCustomerPage(0, 0, null, "id")));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.getCustomerPage(Integer.MAX_VALUE, 200, null, "id").getStatusCode());
+        TestStatus.of(
+            () -> controller.getCustomerPage(0, CustomerController.MAX_PAGE_SIZE + 1, null, "id")));
     assertEquals(
-        HttpStatus.BAD_REQUEST, controller.getCustomerPage(0, 10, null, "city").getStatusCode());
+        HttpStatus.BAD_REQUEST,
+        TestStatus.of(() -> controller.getCustomerPage(Integer.MAX_VALUE, 200, null, "id")));
+    assertEquals(
+        HttpStatus.BAD_REQUEST,
+        TestStatus.of(() -> controller.getCustomerPage(0, 10, null, "city")));
     assertEquals(
         HttpStatus.OK,
         controller

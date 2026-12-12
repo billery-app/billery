@@ -2,7 +2,9 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.RecurringPlanDto;
 import de.billery.api.dto.RecurringPlanRequest;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.BadRequestException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.RecurringPlan;
 import de.billery.recurring.RecurringErrorCode;
 import de.billery.recurring.RecurringInvoiceService;
@@ -79,14 +81,15 @@ public class RecurringPlanController {
     }
     RecurringPlan existing = service.find(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_RECURRING_PLAN);
     }
     boolean active = request.active() == null ? existing.active() : request.active();
     RecurringPlan updated =
         service.update(id, intervalOf(request), request.endDate(), active, LocalDate.now());
-    return updated == null
-        ? ResponseEntity.notFound().build()
-        : ResponseEntity.ok(RecurringPlanDto.from(updated));
+    if (updated == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_RECURRING_PLAN);
+    }
+    return ResponseEntity.ok(RecurringPlanDto.from(updated));
   }
 
   /**
@@ -97,9 +100,10 @@ public class RecurringPlanController {
    */
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(@PathVariable int id) {
-    return service.delete(id)
-        ? ResponseEntity.noContent().build()
-        : ResponseEntity.notFound().build();
+    if (!service.delete(id)) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_RECURRING_PLAN);
+    }
+    return ResponseEntity.noContent().build();
   }
 
   /**

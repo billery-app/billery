@@ -148,7 +148,7 @@ export function useDocumentType() {
         { value: 'draft', label: t('status.draft') },
         { value: 'sent', label: t('status.sent') },
         { value: 'partiallyPaid', label: t('status.partiallyPaid') },
-        { value: 'open', label: t('filters.open') },
+        { value: 'open', label: t('filters.open'), hint: t('filters.openHint') },
         { value: 'paid', label: t('status.paid') },
         { value: 'overdue', label: t('filters.overdue') },
         { value: 'dunningDue', label: t('filters.dunningDue') },

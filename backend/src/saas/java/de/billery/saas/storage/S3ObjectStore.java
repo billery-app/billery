@@ -1,5 +1,6 @@
 package de.billery.saas.storage;
 
+import de.billery.storage.StorageException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -8,6 +9,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -101,7 +103,7 @@ public class S3ObjectStore implements ObjectStore {
           PutObjectRequest.builder().bucket(bucket).key(key).build(),
           RequestBody.fromBytes(content));
     } catch (SdkException e) {
-      throw new IOException("Upload to the object store failed", e);
+      throw failure("Upload to the object store failed", e);
     }
   }
 
@@ -111,7 +113,7 @@ public class S3ObjectStore implements ObjectStore {
       // S3 answers a missing key with success as well
       client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
     } catch (SdkException e) {
-      throw new IOException("Deleting from the object store failed", e);
+      throw failure("Deleting from the object store failed", e);
     }
   }
 
@@ -123,7 +125,29 @@ public class S3ObjectStore implements ObjectStore {
     } catch (NoSuchKeyException e) {
       return Optional.empty();
     } catch (SdkException e) {
-      throw new IOException("Reading from the object store failed", e);
+      throw failure("Reading from the object store failed", e);
     }
+  }
+
+  /**
+   * Tells a refusal of the store (502) from a store that cannot be reached (503), so the answer
+   * says whose problem it is: an error answer means the request or the credentials are wrong (for
+   * example 403 SignatureDoesNotMatch for a wrong secret key), a missing answer or an overloaded
+   * store that a retry may get through.
+   *
+   * @param what what was being done, for the log
+   * @param e the SDK's error
+   * @return the exception to throw
+   */
+  static StorageException failure(String what, SdkException e) {
+    if (e instanceof AwsServiceException service) {
+      int status = service.statusCode();
+      boolean transientStatus = status == 429 || status >= 500;
+      return new StorageException(
+          transientStatus ? StorageException.Kind.UNAVAILABLE : StorageException.Kind.REFUSED,
+          what + " (the store answered " + status + ")",
+          e);
+    }
+    return new StorageException(StorageException.Kind.UNAVAILABLE, what + " (no answer)", e);
   }
 }

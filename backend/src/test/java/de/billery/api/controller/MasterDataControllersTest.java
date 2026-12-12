@@ -2,6 +2,7 @@ package de.billery.api.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.OwnerAlreadyExistsException;
 import de.billery.api.dto.ArticleDto;
@@ -27,7 +28,7 @@ import org.springframework.http.HttpStatus;
 class MasterDataControllersTest {
 
   @Test
-  void customerCrudRoundTrip() {
+  void customerCrudRoundTrip() throws Exception {
     CustomerController controller = TestWiring.customerController();
 
     Customer created =
@@ -55,7 +56,8 @@ class MasterDataControllersTest {
     assertEquals(1, controller.getCustomerPage(0, 50, null, "id").getBody().total());
 
     controller.deleteCustomer(created.getId());
-    assertEquals(HttpStatus.NOT_FOUND, controller.getCustomer(created.getId()).getStatusCode());
+    assertEquals(
+        HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.getCustomer(created.getId())));
   }
 
   @Test
@@ -70,17 +72,19 @@ class MasterDataControllersTest {
   }
 
   @Test
-  void updatingMissingCustomerIsNotFound() {
+  void updatingMissingCustomerIsNotFound() throws Exception {
     assertEquals(
         HttpStatus.NOT_FOUND,
-        TestWiring.customerController()
-            .updateCustomer(
-                999, new CustomerDto(null, "a", "b", "c", "d", "e", 1, "", "", "", "", null))
-            .getStatusCode());
+        TestStatus.of(
+            () ->
+                TestWiring.customerController()
+                    .updateCustomer(
+                        999,
+                        new CustomerDto(null, "a", "b", "c", "d", "e", 1, "", "", "", "", null))));
   }
 
   @Test
-  void articleCrudRoundTrip() {
+  void articleCrudRoundTrip() throws Exception {
     ArticleController controller = TestWiring.articleController();
 
     int id =
@@ -110,11 +114,11 @@ class MasterDataControllersTest {
     assertEquals(1, controller.getAllArticles().size());
 
     controller.deleteArticle(id);
-    assertEquals(HttpStatus.NOT_FOUND, controller.getArticle(id).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.getArticle(id)));
   }
 
   @Test
-  void serviceCrudRoundTrip() {
+  void serviceCrudRoundTrip() throws Exception {
     ServiceController controller = TestWiring.serviceController();
 
     int id =
@@ -133,7 +137,7 @@ class MasterDataControllersTest {
     assertEquals(1, controller.getAllServices().size());
 
     controller.deleteService(id);
-    assertEquals(HttpStatus.NOT_FOUND, controller.getService(id).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.getService(id)));
   }
 
   @Test

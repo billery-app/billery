@@ -1,6 +1,8 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.ArticleDto;
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Article;
 import de.billery.repository.ArticleRepository;
 import de.billery.tax.VatCalculator;
@@ -33,9 +35,10 @@ public class ArticleController {
   @GetMapping("/{id}")
   public ResponseEntity<ArticleDto> getArticle(@PathVariable Integer id) {
     Article article = articleRepository.findById(id);
-    return article != null
-        ? ResponseEntity.ok(convertToDto(article))
-        : ResponseEntity.notFound().build();
+    if (article == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_ARTICLE);
+    }
+    return ResponseEntity.ok(convertToDto(article));
   }
 
   private ArticleDto convertToDto(Article article) {
@@ -80,7 +83,7 @@ public class ArticleController {
       @PathVariable Integer id, @RequestBody ArticleDto dto) {
     Article existing = articleRepository.findById(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_ARTICLE);
     }
     Article updated =
         new Article(
