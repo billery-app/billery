@@ -197,6 +197,26 @@ class TemplateExportTest {
     assertNull(TemplateImport.read(stripped, extension));
   }
 
+  @ParameterizedTest(name = "{0} as {2}")
+  @MethodSource("cases")
+  void textTheTemplateHidesIsNotInTheFile(
+      InvoiceTemplate t, TemplateExporter.Format format, String extension) throws Exception {
+    InvoiceTemplate hiding = new InvoiceTemplate();
+    hiding.setName(t.getName());
+    hiding.setDocumentTypeId(t.getDocumentTypeId());
+    hiding.setBlocks(t.getBlocks());
+    // visibility keeps the box, so the layout has it; the PDF shows nothing there
+    hiding.setCssContent(".invoice-box .footer { visibility: hidden; }");
+    Map<String, byte[]> parts = unzip(export(hiding, format));
+    String text =
+        new String(
+            parts.get("docx".equals(extension) ? "word/document.xml" : "content.xml"),
+            StandardCharsets.UTF_8);
+
+    assertFalse(text.contains("Vielen Dank"), "hidden footer text");
+    assertTrue(text.contains("{{firma}}"), "the rest is there");
+  }
+
   static Map<String, byte[]> unzip(byte[] archive) throws Exception {
     Map<String, byte[]> parts = new LinkedHashMap<>();
     try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {

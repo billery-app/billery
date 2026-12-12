@@ -314,8 +314,9 @@ its text fields (`exportTextFields()` in `utils/documents/documentExchange.ts`, 
    own. Blocks become paragraphs (top and bottom margins the space around them, background,
    borders, alignment, line height), tables tables (widths from the boxes, auto margins = right
    or centred, cell padding, shading and borders), `br` a line break, `img` the picture read
-   through the upload storage at its laid-out size; an element without a box is hidden and left
-   out. The font is the one the PDF really used: the PDF embeds Liberation Sans / Serif / Mono,
+   through the upload storage at its laid-out size; an element without a box (`display: none`)
+   and text or a picture with `visibility: hidden` / `collapse` (which keeps its box) are not on
+   the PDF and are left out. The font is the one the PDF really used: the PDF embeds Liberation Sans / Serif / Mono,
    which have the metrics of **Arial, Times New Roman, Courier New**, so a word processor breaks
    the lines where the PDF does. The page is A4 with the PDF's left margin and a right margin
    that keeps the content as wide as in the layout. The markers become bookmark start / end

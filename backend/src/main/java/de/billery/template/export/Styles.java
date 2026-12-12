@@ -98,6 +98,13 @@ final class Styles {
     return factor < 0.8 || factor > 3 ? 1 : Math.round(factor * 20) / 20.0;
   }
 
+  /** Whether text with this style is invisible ({@code visibility: hidden} or {@code collapse}). */
+  static boolean hidden(CalculatedStyle style) {
+    return style != null
+        && (style.isIdent(CSSName.VISIBILITY, IdentValue.HIDDEN)
+            || style.isIdent(CSSName.VISIBILITY, IdentValue.COLLAPSE));
+  }
+
   static String verticalAlign(CalculatedStyle style) {
     IdentValue align = style == null ? null : style.getIdent(CSSName.VERTICAL_ALIGN);
     if (align == IdentValue.MIDDLE) {

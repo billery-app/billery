@@ -62,6 +62,8 @@ final class Inlines {
       text = text.stripLeading();
     }
     RunStyle run = Styles.run(style, css);
+    // hidden text (visibility: hidden, which keeps its box) is not on the PDF, so not in the file
+    boolean hidden = Styles.hidden(style);
     StringBuilder pending = new StringBuilder();
     int i = 0;
     while (i < text.length()) {
@@ -78,6 +80,10 @@ final class Inlines {
           into.add(new MarkEnd(open));
           open = "";
         }
+      } else if (hidden) {
+        // the field's bookmark stays, its hidden text does not
+        i++;
+        continue;
       } else if (c == ExportMarkers.MASK) {
         pending.append("{{");
       } else if (c != ExportMarkers.NAME_END && c != ExportMarkers.START) {
@@ -97,7 +103,7 @@ final class Inlines {
    * @param into the paragraph
    */
   void image(Element img, Box box, List<Inline> into) {
-    if (box == null) {
+    if (box == null || Styles.hidden(box.getStyle())) {
       return;
     }
     try {

@@ -236,14 +236,14 @@ test('a document opens from the list and the customer is searched in the documen
   await expect(page.getByRole('dialog').or(page.locator('.modal-backdrop')).first()).toBeVisible()
 
   // The action bar of the view: the next step is the one primary button, the rare and
-  // destructive actions sit behind "Mehr".
+  // destructive actions sit behind "Mehr", after the DOCX / ODT downloads.
   const bar = page.locator('.modal-footer .action-bar')
   await expect(bar.locator('.btn-primary')).toHaveText(['Ausstellen'])
   // The lifecycle strip is captioned and holds the step; "PDF" is not part of it.
   const strip = bar.getByRole('group', { name: 'Nächster Schritt:' })
   await expect(strip.getByRole('button')).toHaveText(['Ausstellen'])
   await bar.getByRole('button', { name: 'Mehr' }).click()
-  await expect(page.getByRole('menuitem')).toHaveText(['Als Serie einrichten', 'Löschen'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Als Word-Datei (DOCX)', 'Als LibreOffice-Datei (ODT)', 'Als Serie einrichten', 'Löschen'])
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(bar.getByRole('button', { name: 'Mehr' })).toBeFocused()
