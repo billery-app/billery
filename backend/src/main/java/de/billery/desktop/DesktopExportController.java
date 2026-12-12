@@ -1,7 +1,9 @@
 package de.billery.desktop;
 
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.export.GobdExportService;
 import java.io.IOException;
@@ -11,7 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -75,7 +76,7 @@ public class DesktopExportController {
       @RequestBody FolderExportRequest request)
       throws IOException {
     if (!uiToken.matches(token)) {
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+      throw ApiException.forbidden(RequestErrorCode.APP_WINDOW_ONLY);
     }
     LocalDate start = request.from() != null ? request.from() : LocalDate.now().withDayOfYear(1);
     LocalDate end = request.to() != null ? request.to() : LocalDate.now();

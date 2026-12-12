@@ -3,6 +3,7 @@ package de.billery.api.controller;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
 import de.billery.storage.FileStorage;
+import de.billery.storage.StorageException;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Map;
@@ -29,7 +30,8 @@ public class FileUploadController {
   }
 
   @PostMapping
-  public ResponseEntity<Map<String, Object>> uploadFile(@RequestParam("file") MultipartFile file) {
+  public ResponseEntity<Map<String, Object>> uploadFile(@RequestParam("file") MultipartFile file)
+      throws StorageException {
     if (file.isEmpty()) {
       return ResponseEntity.badRequest().body(ErrorBody.from(ErrorCode.UPLOAD_EMPTY.with()));
     }
@@ -66,6 +68,8 @@ public class FileUploadController {
       String fileUrl =
           ServletUriComponentsBuilder.fromCurrentContextPath().toUriString() + relativeUrl;
       return ResponseEntity.ok(Map.of("url", fileUrl));
+    } catch (StorageException e) {
+      throw e; // FailureExceptionHandler: 502 / 503, the storage's fault
     } catch (IOException e) {
       LOGGER.log(Level.SEVERE, "File upload failed", e);
       // the cause stays in the log: a storage error can name server paths or the bucket

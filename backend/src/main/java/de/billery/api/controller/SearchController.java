@@ -1,6 +1,8 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.SearchResult;
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.repository.ArticleRepository;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceListRepository;
@@ -32,7 +34,7 @@ public class SearchController {
   @GetMapping
   public ResponseEntity<SearchResult> search(@RequestParam("q") String query) {
     if (query == null || query.trim().isEmpty()) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.SEARCH_EMPTY);
     }
 
     List<SearchResult.SearchCustomer> customers = customerRepository.search(query);

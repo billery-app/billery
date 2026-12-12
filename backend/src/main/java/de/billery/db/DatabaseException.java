@@ -3,7 +3,7 @@ package de.billery.db;
 /**
  * Unchecked wrapper for a failed database operation. Repositories throw it instead of returning
  * {@code null} / empty results, so a failed write can never be reported to the client as success.
- * {@code ApiExceptionHandler} maps it to HTTP 500.
+ * {@code FailureExceptionHandler} answers 503 when the database could not be reached, else 500.
  */
 public class DatabaseException extends RuntimeException {
 

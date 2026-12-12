@@ -5,6 +5,7 @@ import static de.billery.TestMoney.bd;
 import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.TestFixtures;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceDto;
@@ -192,28 +193,28 @@ class DocumentLifecycleTest {
   }
 
   @Test
-  void statusTransitionsFollowTheDocumentTypeRules() {
+  void statusTransitionsFollowTheDocumentTypeRules() throws Exception {
     saveOwner(false);
     int id = create(INVOICE, item(1, 10)).id();
 
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.updateInvoiceStatus(id, status(PAID)).getStatusCode(),
+        TestStatus.of(() -> controller.updateInvoiceStatus(id, status(PAID))),
         "a draft cannot jump to paid");
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.updateInvoiceStatus(id, status(CANCELLED)).getStatusCode(),
+        TestStatus.of(() -> controller.updateInvoiceStatus(id, status(CANCELLED))),
         "a draft is deleted, not cancelled");
     assertEquals(HttpStatus.OK, controller.updateInvoiceStatus(id, status(SENT)).getStatusCode());
     assertEquals(SENT, controller.getInvoice(id).getBody().documentStatusId());
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .updateInvoiceStatus(id, new StatusChangeRequest(null, null, null))
-            .getStatusCode(),
+        TestStatus.of(
+            () -> controller.updateInvoiceStatus(id, new StatusChangeRequest(null, null, null))),
         "missing status");
     assertEquals(
-        HttpStatus.NOT_FOUND, controller.updateInvoiceStatus(999, status(SENT)).getStatusCode());
+        HttpStatus.NOT_FOUND,
+        TestStatus.of(() -> controller.updateInvoiceStatus(999, status(SENT))));
   }
 
   @Test
@@ -399,7 +400,7 @@ class DocumentLifecycleTest {
   }
 
   @Test
-  void issuedPdfIsTheFrozenSnapshotEvenAfterTheCustomerChanges() {
+  void issuedPdfIsTheFrozenSnapshotEvenAfterTheCustomerChanges() throws Exception {
     saveOwner(false);
     int id = issue(create(INVOICE, item(1, 10)).id()).id();
     String snapshot = TestWiring.invoiceRepository().findById(id).getRenderedHtml();
@@ -415,7 +416,7 @@ class DocumentLifecycleTest {
   }
 
   @Test
-  void archiveHidesDocumentFromDefaultListAndUnknownIdsAreNotFound() {
+  void archiveHidesDocumentFromDefaultListAndUnknownIdsAreNotFound() throws Exception {
     int id = create(INVOICE, item(1, 10)).id();
 
     controller.archiveInvoice(id);
@@ -425,13 +426,13 @@ class DocumentLifecycleTest {
     controller.unarchiveInvoice(id);
     assertEquals(1, listed(false, false).size());
 
-    assertEquals(HttpStatus.NOT_FOUND, controller.archiveInvoice(999).getStatusCode());
-    assertEquals(HttpStatus.NOT_FOUND, controller.unarchiveInvoice(999).getStatusCode());
-    assertEquals(HttpStatus.NOT_FOUND, controller.getInvoice(999).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.archiveInvoice(999)));
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.unarchiveInvoice(999)));
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.getInvoice(999)));
   }
 
   @Test
-  void pdfDownloadRequiresConfiguredCompanyData() {
+  void pdfDownloadRequiresConfiguredCompanyData() throws Exception {
     int id = create(INVOICE, item(1, 10)).id();
 
     MissingConfigurationException e =
@@ -581,16 +582,17 @@ class DocumentLifecycleTest {
   }
 
   @Test
-  void statisticsRefuseUnparsableReversedAndOverlongPeriodsWith400() {
+  void statisticsRefuseUnparsableReversedAndOverlongPeriodsWith400() throws Exception {
     assertEquals(
-        HttpStatus.BAD_REQUEST, controller.getStatistics("2026-13-01", null).getStatusCode());
-    assertEquals(HttpStatus.BAD_REQUEST, controller.getStatistics("gestern", null).getStatusCode());
+        HttpStatus.BAD_REQUEST, TestStatus.of(() -> controller.getStatistics("2026-13-01", null)));
     assertEquals(
-        HttpStatus.BAD_REQUEST,
-        controller.getStatistics("2026-02-01", "2026-01-01").getStatusCode());
+        HttpStatus.BAD_REQUEST, TestStatus.of(() -> controller.getStatistics("gestern", null)));
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller.getStatistics("2000-01-01", "2026-12-31").getStatusCode());
+        TestStatus.of(() -> controller.getStatistics("2026-02-01", "2026-01-01")));
+    assertEquals(
+        HttpStatus.BAD_REQUEST,
+        TestStatus.of(() -> controller.getStatistics("2000-01-01", "2026-12-31")));
     assertEquals(
         HttpStatus.OK, controller.getStatistics("2017-01-01", "2026-12-31").getStatusCode());
   }

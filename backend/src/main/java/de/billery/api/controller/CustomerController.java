@@ -2,9 +2,11 @@ package de.billery.api.controller;
 
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.CustomerPageDto;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.BadRequestException;
 import de.billery.api.error.CustomerErrorCode;
 import de.billery.api.error.ErrorBody;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Customer;
 import de.billery.data.CustomerType;
 import de.billery.repository.CustomerRepository;
@@ -55,10 +57,10 @@ public class CustomerController {
       @RequestParam(required = false) String q,
       @RequestParam(defaultValue = "id") String sort) {
     if (page < 0 || page > MAX_PAGE || size < 1 || size > MAX_PAGE_SIZE) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PAGE_INVALID);
     }
     if (!"id".equals(sort) && !"name".equals(sort)) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PAGE_INVALID);
     }
     return ResponseEntity.ok(
         new CustomerPageDto(
@@ -71,7 +73,10 @@ public class CustomerController {
   @GetMapping("/{id}")
   public ResponseEntity<Customer> getCustomer(@PathVariable Integer id) {
     Customer customer = customerRepository.findById(id);
-    return customer != null ? ResponseEntity.ok(customer) : ResponseEntity.notFound().build();
+    if (customer == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_CUSTOMER);
+    }
+    return ResponseEntity.ok(customer);
   }
 
   /**
@@ -96,7 +101,7 @@ public class CustomerController {
   public ResponseEntity<Customer> updateCustomer(
       @PathVariable Integer id, @RequestBody CustomerDto customerDto) {
     if (customerRepository.findById(id) == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_CUSTOMER);
     }
     Customer updated = toCustomer(id, customerDto);
     customerRepository.update(updated);
@@ -114,7 +119,7 @@ public class CustomerController {
   @DeleteMapping("/{id}")
   public ResponseEntity<Map<String, Object>> deleteCustomer(@PathVariable Integer id) {
     if (customerRepository.findById(id) == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_CUSTOMER);
     }
     if (!invoiceRepository.findByCustomerId(id).isEmpty()) {
       return ResponseEntity.status(HttpStatus.CONFLICT)

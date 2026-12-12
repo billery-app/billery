@@ -1,9 +1,8 @@
 package de.billery.api;
 
+import de.billery.api.error.ApiException;
 import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorBody;
-import de.billery.api.error.ErrorCode;
-import de.billery.db.DatabaseException;
 import de.billery.document.DocumentNotFoundException;
 import de.billery.document.DocumentStateException;
 import de.billery.document.InvalidStatusChangeException;
@@ -15,10 +14,11 @@ import de.billery.pdf.MissingConfigurationException;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.TransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -26,40 +26,26 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * Turns exceptions that escape a controller into a JSON error body ({@link ErrorBody}: {@code
  * {"message": "...", "code": "...", "params": {...}}}, code and params when the message has one,
  * #15) that the SPA's axios error handling can display. Without it a failed repository call would
- * surface as Spring's default HTML error page.
+ * surface as Spring's default HTML error page. Failures of the server and of the services it
+ * depends on are {@link FailureExceptionHandler}'s, which also catches everything else and is
+ * consulted last; the status rules are in {@code docs/reference/error-responses.md}.
  */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class ApiExceptionHandler {
 
   private static final Logger LOGGER = Logger.getLogger(ApiExceptionHandler.class.getName());
 
   /**
-   * A database operation failed (already logged with its cause by the repository).
+   * A request refused with its own status and coded message (404 for a missing object, 400 for
+   * unusable input, 403).
    *
-   * @param e the failure
-   * @return HTTP 500 with a generic message
+   * @param e the refusal
+   * @return its status with the message
    */
-  @ExceptionHandler(DatabaseException.class)
-  public ResponseEntity<Map<String, Object>> handleDatabase(DatabaseException e) {
-    return databaseFailure();
-  }
-
-  /**
-   * A transaction could not be opened, committed or rolled back. Nothing of the unit of work was
-   * stored.
-   *
-   * @param e the failure
-   * @return HTTP 500 with the same generic message as {@link #handleDatabase}
-   */
-  @ExceptionHandler(TransactionException.class)
-  public ResponseEntity<Map<String, Object>> handleTransaction(TransactionException e) {
-    LOGGER.log(Level.SEVERE, "Transaction failed", e);
-    return databaseFailure();
-  }
-
-  private static ResponseEntity<Map<String, Object>> databaseFailure() {
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .body(ErrorBody.from(ErrorCode.DATABASE_FAILED.with()));
+  @ExceptionHandler(ApiException.class)
+  public ResponseEntity<Map<String, Object>> handleApiException(ApiException e) {
+    return ResponseEntity.status(e.status()).body(ErrorBody.from(e));
   }
 
   /**

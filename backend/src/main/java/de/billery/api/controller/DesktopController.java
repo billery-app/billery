@@ -1,5 +1,7 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.desktop.DesktopBackupService;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
@@ -52,7 +54,7 @@ public class DesktopController {
   public ResponseEntity<Void> shutdown(
       @RequestHeader(value = "X-Shutdown-Token", required = false) String token) {
     if (SHUTDOWN_TOKEN.isEmpty() || !SHUTDOWN_TOKEN.equals(token)) {
-      return ResponseEntity.status(403).build();
+      throw ApiException.forbidden(RequestErrorCode.APP_WINDOW_ONLY);
     }
     // The backup on exit (if switched on) runs before the context closes; the Tauri shell waits
     // for the process to end (lib.rs, stop_backend).

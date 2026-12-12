@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
+import de.billery.TestStatus;
 import de.billery.api.controller.DemoFeedbackController;
 import de.billery.config.AppVersion;
 import de.billery.feedback.DemoFeedback.Message;
@@ -126,7 +127,7 @@ class DemoFeedbackTest {
 
     DemoFeedbackController controller = new DemoFeedbackController(feedback(false, topic(), ""));
     assertEquals(false, controller.feedbackState().get("enabled"));
-    assertEquals(HttpStatus.NOT_FOUND, controller.sendFeedback(post("Hallo")).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.sendFeedback(post("Hallo"))));
     assertTrue(bodies.isEmpty());
   }
 
@@ -172,7 +173,7 @@ class DemoFeedbackTest {
     assertEquals(Outcome.INVALID, demo.send(message("x".repeat(DemoFeedback.MAX_LENGTH + 1)), "a"));
     assertEquals(Outcome.SENT, demo.send(message("x".repeat(DemoFeedback.MAX_LENGTH)), "a"));
     var answer = new DemoFeedbackController(demo).sendFeedback(post(""));
-    assertEquals(HttpStatus.BAD_REQUEST, answer.getStatusCode());
+    assertEquals(HttpStatus.BAD_REQUEST, TestStatus.of(() -> answer));
     assertEquals("feedback.invalid", answer.getBody().get("code"));
   }
 
@@ -238,9 +239,8 @@ class DemoFeedbackTest {
 
     assertEquals(
         HttpStatus.BAD_REQUEST,
-        controller
-            .sendFeedback(post("{not json".getBytes(StandardCharsets.UTF_8)))
-            .getStatusCode());
+        TestStatus.of(
+            () -> controller.sendFeedback(post("{not json".getBytes(StandardCharsets.UTF_8)))));
     assertEquals(HttpStatus.NO_CONTENT, controller.sendFeedback(post("Hallo")).getStatusCode());
     assertEquals(1, bodies.size(), "only the valid one was delivered");
   }

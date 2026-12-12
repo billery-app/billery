@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.billery.TestFixtures;
+import de.billery.TestStatus;
 import de.billery.TestWiring;
 import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.EquipmentDto;
@@ -221,10 +222,10 @@ class EquipmentUsageTest {
   }
 
   @Test
-  void unusedEquipmentHasNoUsageAndUnknownEquipmentIs404() {
+  void unusedEquipmentHasNoUsageAndUnknownEquipmentIs404() throws Exception {
     assertEquals(List.of(), controller.getUsage(unused).getBody());
     assertEquals(1, controller.getUsage(laser).getBody().size());
-    assertEquals(HttpStatus.NOT_FOUND, controller.getUsage(999_999).getStatusCode());
+    assertEquals(HttpStatus.NOT_FOUND, TestStatus.of(() -> controller.getUsage(999_999)));
   }
 
   /** The number of the paid invoice dated {@code date}, read through the invoice API. */

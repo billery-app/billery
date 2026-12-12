@@ -1,6 +1,8 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.config.DemoMode;
 import de.billery.mail.MailAccountService;
 import de.billery.mail.MailTemplateService;
@@ -115,7 +117,10 @@ public class MailController {
     managers.requireManager();
     demo.refuse(ErrorCode.DEMO_MAIL_DISABLED);
     MailAccountService.AccountView updated = accounts.update(id, input);
-    return updated == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(updated);
+    if (updated == null) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_MAIL_ACCOUNT);
+    }
+    return ResponseEntity.ok(updated);
   }
 
   /**
@@ -127,9 +132,10 @@ public class MailController {
   @DeleteMapping("/accounts/{id}")
   public ResponseEntity<Void> delete(@PathVariable int id) {
     managers.requireManager();
-    return accounts.delete(id)
-        ? ResponseEntity.noContent().build()
-        : ResponseEntity.notFound().build();
+    if (!accounts.delete(id)) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_MAIL_ACCOUNT);
+    }
+    return ResponseEntity.noContent().build();
   }
 
   /**
@@ -141,9 +147,10 @@ public class MailController {
   @PostMapping("/accounts/{id}/default")
   public ResponseEntity<Void> makeDefault(@PathVariable int id) {
     managers.requireManager();
-    return accounts.makeDefault(id)
-        ? ResponseEntity.noContent().build()
-        : ResponseEntity.notFound().build();
+    if (!accounts.makeDefault(id)) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_MAIL_ACCOUNT);
+    }
+    return ResponseEntity.noContent().build();
   }
 
   /**
@@ -156,8 +163,9 @@ public class MailController {
   public ResponseEntity<Void> test(@PathVariable int id) {
     managers.requireManager();
     demo.refuse(ErrorCode.DEMO_MAIL_DISABLED);
-    return accounts.test(id)
-        ? ResponseEntity.noContent().build()
-        : ResponseEntity.notFound().build();
+    if (!accounts.test(id)) {
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_MAIL_ACCOUNT);
+    }
+    return ResponseEntity.noContent().build();
   }
 }

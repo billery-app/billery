@@ -1,7 +1,9 @@
 package de.billery.api.controller;
 
 import de.billery.api.dto.InvoiceTemplateDto;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
 import de.billery.document.DocumentStateException;
@@ -71,7 +73,7 @@ public class InvoiceTemplateController {
   public ResponseEntity<InvoiceTemplateDto> getTemplate(@PathVariable Integer id) {
     InvoiceTemplate template = templateRepository.findById(id);
     if (template == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
     return ResponseEntity.ok(convertToDto(template));
   }
@@ -92,7 +94,7 @@ public class InvoiceTemplateController {
       @PathVariable Integer documentTypeId) {
     InvoiceTemplate template = templateRepository.findDefaultByDocumentTypeId(documentTypeId);
     if (template == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
     return ResponseEntity.ok(convertToDto(template));
   }
@@ -111,9 +113,6 @@ public class InvoiceTemplateController {
     }
 
     InvoiceTemplate saved = templateRepository.save(template);
-    if (saved == null) {
-      return ResponseEntity.badRequest().build();
-    }
     return ResponseEntity.ok(convertToDto(saved));
   }
 
@@ -127,7 +126,7 @@ public class InvoiceTemplateController {
       Integer id, InvoiceTemplateDto dto) {
     InvoiceTemplate existing = templateRepository.findById(id);
     if (existing == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
 
     InvoiceTemplate template = convertFromDto(dto);
@@ -139,9 +138,6 @@ public class InvoiceTemplateController {
     }
 
     InvoiceTemplate updated = templateRepository.update(template);
-    if (updated == null) {
-      return ResponseEntity.badRequest().build();
-    }
     return ResponseEntity.ok(convertToDto(updated));
   }
 
@@ -153,7 +149,7 @@ public class InvoiceTemplateController {
   private ResponseEntity<Void> deleteTemplateInTransaction(Integer id) {
     InvoiceTemplate template = templateRepository.findById(id);
     if (template == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
     // The override is not a foreign key, so a plain DELETE would leave
     // referencing invoices with a dangling integer in invoice.template_id.
@@ -171,7 +167,7 @@ public class InvoiceTemplateController {
     }
     boolean deleted = templateRepository.delete(id);
     if (!deleted) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
     return ResponseEntity.ok().build();
   }
@@ -211,7 +207,7 @@ public class InvoiceTemplateController {
       Integer documentId, CloneForDocumentRequest body) {
     Invoice document = invoiceRepository.findById(documentId);
     if (document == null) {
-      return ResponseEntity.notFound().build();
+      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
     if (DocumentType.isFrozenOnceIssued(document.getDocumentTypeId())
         && document.getDocumentStatusId() != DocumentStatus.DRAFT) {
@@ -224,13 +220,13 @@ public class InvoiceTemplateController {
       InvoiceTemplate typeDefault =
           templateRepository.findDefaultByDocumentTypeId(document.getDocumentTypeId());
       if (typeDefault == null) {
-        return ResponseEntity.badRequest().build();
+        throw ApiException.badRequest(RequestErrorCode.TEMPLATE_SOURCE_MISSING);
       }
       sourceTemplateId = typeDefault.getId();
     }
     InvoiceTemplate source = templateRepository.findById(sourceTemplateId);
     if (source == null) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.TEMPLATE_SOURCE_MISSING);
     }
 
     InvoiceTemplate copy = buildCloneFromSource(source, documentId);
@@ -242,9 +238,6 @@ public class InvoiceTemplateController {
     copy.setDocumentSpecific(true);
 
     InvoiceTemplate saved = templateRepository.save(copy);
-    if (saved == null) {
-      return ResponseEntity.badRequest().build();
-    }
 
     // Persist the association so the document is immediately tied to its
     // per-document override, and the snapshot is fresh. Without this, the
@@ -276,7 +269,7 @@ public class InvoiceTemplateController {
   @PostMapping("/preview")
   public ResponseEntity<byte[]> previewPdf(@RequestBody PreviewRequest request) throws IOException {
     if (request == null || request.templateData() == null) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.PREVIEW_INCOMPLETE);
     }
     InvoiceTemplate draft = convertFromDto(request.templateData());
     byte[] pdf = pdfGenerator.generateTemplatePreviewPdf(draft, request.invoiceId());

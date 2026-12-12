@@ -2,6 +2,7 @@ package de.billery.desktop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import de.billery.TestStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -20,18 +21,18 @@ class DesktopBackupControllerTest {
     var settings = new DesktopBackupController.SettingsRequest("/tmp", 1, false, "");
 
     for (String token : new String[] {null, "", "falsch", "fenster "}) {
-      assertEquals(HttpStatus.FORBIDDEN, controller.status(token).getStatusCode());
+      assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> controller.status(token)));
       assertEquals(
-          HttpStatus.FORBIDDEN, controller.updateSettings(token, settings).getStatusCode());
-      assertEquals(HttpStatus.FORBIDDEN, controller.backupNow(token).getStatusCode());
-      assertEquals(HttpStatus.FORBIDDEN, controller.restore(token, restore).getStatusCode());
-      assertEquals(HttpStatus.FORBIDDEN, controller.cancelRestore(token).getStatusCode());
+          HttpStatus.FORBIDDEN, TestStatus.of(() -> controller.updateSettings(token, settings)));
+      assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> controller.backupNow(token)));
+      assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> controller.restore(token, restore)));
+      assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> controller.cancelRestore(token)));
     }
   }
 
   @Test
   void withoutAConfiguredTokenNothingIsAllowed() throws Exception {
-    assertEquals(HttpStatus.FORBIDDEN, withoutShell.status("").getStatusCode());
-    assertEquals(HttpStatus.FORBIDDEN, withoutShell.status(null).getStatusCode());
+    assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> withoutShell.status("")));
+    assertEquals(HttpStatus.FORBIDDEN, TestStatus.of(() -> withoutShell.status(null)));
   }
 }

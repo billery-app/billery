@@ -15,6 +15,7 @@ const ENUMS = [
   '../../../backend/src/main/java/de/billery/api/error/ErrorCode.java',
   '../../../backend/src/main/java/de/billery/api/error/DunningErrorCode.java',
   '../../../backend/src/main/java/de/billery/api/error/CustomerErrorCode.java',
+  '../../../backend/src/main/java/de/billery/api/error/RequestErrorCode.java',
   '../../../backend/src/main/java/de/billery/numbering/NumberingErrorCode.java',
   '../../../backend/src/main/java/de/billery/recurring/RecurringErrorCode.java',
   '../../../backend/src/saas/java/de/billery/saas/api/SaasErrorCode.java'

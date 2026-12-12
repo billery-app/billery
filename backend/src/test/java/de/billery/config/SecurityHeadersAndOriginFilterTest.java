@@ -62,7 +62,7 @@ class SecurityHeadersAndOriginFilterTest {
 
     assertEquals(403, response.getStatus());
     assertNull(chain.getRequest(), "the request went no further");
-    assertTrue(response.getContentAsString().contains("Untrusted or missing request origin"));
+    assertTrue(response.getContentAsString().contains("\"code\":\"request.originUntrusted\""));
   }
 
   @Test

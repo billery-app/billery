@@ -1,7 +1,9 @@
 package de.billery.desktop;
 
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorBody;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.desktop.DesktopBackupService.BackupFile;
 import de.billery.desktop.DesktopBackupService.BackupStatus;
 import java.io.IOException;
@@ -67,7 +69,7 @@ public class DesktopBackupController {
   }
 
   private static <T> ResponseEntity<T> forbidden() {
-    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    throw ApiException.forbidden(RequestErrorCode.APP_WINDOW_ONLY);
   }
 
   /**

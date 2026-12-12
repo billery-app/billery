@@ -1,5 +1,7 @@
 package de.billery.api.controller;
 
+import de.billery.api.error.ApiException;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.update.UpdateCheck;
 import java.util.Map;
 import org.springframework.context.annotation.Profile;
@@ -50,7 +52,7 @@ public class UpdateController {
       @RequestBody Map<String, Boolean> body) {
     Boolean on = body == null ? null : body.get("enabled");
     if (on == null) {
-      return ResponseEntity.badRequest().build();
+      throw ApiException.badRequest(RequestErrorCode.SWITCH_MISSING);
     }
     if (!updates.configurable()) {
       return ResponseEntity.status(409).body(updates.state(false));

@@ -11,6 +11,7 @@ import de.billery.api.dto.CustomerDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.PaymentRequest;
 import de.billery.api.dto.StatusChangeRequest;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
 import de.billery.db.Database;
@@ -202,8 +203,12 @@ class GobdExportTest {
 
   @Test
   void anInvertedPeriodIsRejected() throws Exception {
-    assertEquals(
-        400, exportResponse(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1), false).getStatus());
+    ApiException refused =
+        assertThrows(
+            ApiException.class,
+            () -> exportResponse(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 1), false));
+    assertEquals(400, refused.status().value());
+    assertEquals("export.periodInvalid", refused.userMessage().code().code());
   }
 
   private static final LocalDate JAN_1 = LocalDate.of(2026, 1, 1);

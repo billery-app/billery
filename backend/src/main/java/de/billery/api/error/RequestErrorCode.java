@@ -1,0 +1,73 @@
+package de.billery.api.error;
+
+/**
+ * The messages for refused requests and for failures of the server or the services it depends on,
+ * like {@link ErrorCode}. Which HTTP status each one answers with, and what a server failure means
+ * for the operator, is in {@code docs/reference/error-responses.md}.
+ */
+public enum RequestErrorCode implements MessageCode {
+  APP_WINDOW_ONLY("request.appWindowOnly", "Das geht nur im Fenster der Desktop-App."),
+  CLONE_INPUT_INVALID(
+      "request.cloneInputInvalid", "Die Angaben für die Kopie sind ungültig (Datum prüfen)."),
+  DATABASE_UNAVAILABLE(
+      "server.databaseUnavailable",
+      "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."),
+  FILTER_INVALID("request.filterInvalid", "Der Filter ist ungültig (Jahr, Zeitraum oder Status)."),
+  METHOD_NOT_ALLOWED("request.methodNotAllowed", "Diese Aktion ist hier nicht möglich."),
+  NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
+  NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),
+  NOT_FOUND_CUSTOMER("notFound.customer", "Diesen Kunden gibt es nicht (mehr)."),
+  NOT_FOUND_EQUIPMENT("notFound.equipment", "Diese Ausstattung gibt es nicht (mehr)."),
+  NOT_FOUND_FEEDBACK("notFound.feedback", "Rückmeldungen sind hier nicht eingeschaltet."),
+  NOT_FOUND_MAIL_ACCOUNT("notFound.mailAccount", "Dieses E-Mail-Konto gibt es nicht (mehr)."),
+  NOT_FOUND_OWNER("notFound.owner", "Es sind noch keine Firmendaten angelegt."),
+  NOT_FOUND_RECURRING_PLAN(
+      "notFound.recurringPlan", "Diese wiederkehrende Rechnung gibt es nicht (mehr)."),
+  NOT_FOUND_SERVICE("notFound.service", "Diese Leistung gibt es nicht (mehr)."),
+  NOT_FOUND_TEMPLATE("notFound.template", "Diese Vorlage gibt es nicht (mehr)."),
+  ORIGIN_UNTRUSTED(
+      "request.originUntrusted",
+      "Die Anfrage kommt nicht von Billery selbst und wurde abgewiesen."),
+  PAGE_INVALID("request.pageInvalid", "Seite, Seitengröße oder Sortierung sind ungültig."),
+  PERIOD_INVALID(
+      "request.periodInvalid",
+      "Der Zeitraum ist ungültig: Datum unlesbar, Ende vor Beginn oder zu lang."),
+  PREVIEW_INCOMPLETE("request.previewIncomplete", "Für die Vorschau fehlt die Vorlage."),
+  REQUEST_INVALID("request.invalid", "Die Anfrage ist ungültig."),
+  SEARCH_EMPTY("request.searchEmpty", "Bitte einen Suchbegriff eingeben."),
+  STATUS_MISSING("request.statusMissing", "Bitte einen Status angeben."),
+  STATUS_UNSUPPORTED(
+      "request.statusUnsupported", "Dieser Status kann für dieses Dokument nicht gesetzt werden."),
+  STORAGE_REFUSED(
+      "server.storageRefused",
+      "Der Dateispeicher lehnt den Zugriff ab. Bitte dem Betreiber melden."),
+  STORAGE_UNAVAILABLE(
+      "server.storageUnavailable",
+      "Der Dateispeicher ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."),
+  SWITCH_MISSING(
+      "request.switchMissing", "Bitte angeben, ob es an- oder ausgeschaltet werden soll."),
+  TEMPLATE_SOURCE_MISSING(
+      "request.templateSourceMissing", "Die Vorlage, von der kopiert werden soll, gibt es nicht."),
+  UNEXPECTED(
+      "server.unexpected",
+      "Unerwarteter Fehler (Kennung {reference}). Bitte dem Betreiber mit dieser Kennung melden."),
+  UNSUPPORTED_MEDIA_TYPE("request.mediaType", "Das Format der Anfrage wird nicht unterstützt.");
+
+  private final String key;
+  private final String text;
+
+  RequestErrorCode(String key, String text) {
+    this.key = key;
+    this.text = text;
+  }
+
+  @Override
+  public String code() {
+    return key;
+  }
+
+  @Override
+  public String template() {
+    return text;
+  }
+}

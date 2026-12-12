@@ -4,10 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import de.billery.api.controller.DesktopController;
 import de.billery.api.controller.HealthController;
+import de.billery.api.error.ApiException;
 import de.billery.api.error.ErrorCode;
-import de.billery.db.DatabaseException;
 import de.billery.pdf.MissingConfigurationException;
-import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -15,16 +14,6 @@ import org.springframework.http.HttpStatus;
 class ApiEndpointsTest {
 
   private final ApiExceptionHandler handler = new ApiExceptionHandler();
-
-  @Test
-  void databaseErrorsBecome500WithoutLeakingSqlDetails() {
-    var response =
-        handler.handleDatabase(
-            new DatabaseException("save invoice", new SQLException("FK violation on table x")));
-
-    assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
-    assertFalse(((String) response.getBody().get("message")).contains("FK violation"));
-  }
 
   @Test
   void missingConfigurationBecomes409WithTheUserFacingMessage() {
@@ -54,7 +43,10 @@ class ApiEndpointsTest {
     // including one that sends an empty token.
     DesktopController controller = new DesktopController(null, null);
 
-    assertEquals(HttpStatus.FORBIDDEN, controller.shutdown(null).getStatusCode());
-    assertEquals(HttpStatus.FORBIDDEN, controller.shutdown("").getStatusCode());
+    for (String token : new String[] {null, ""}) {
+      ApiException refused = assertThrows(ApiException.class, () -> controller.shutdown(token));
+      assertEquals(HttpStatus.FORBIDDEN, refused.status());
+      assertEquals("request.appWindowOnly", refused.userMessage().code().code());
+    }
   }
 }
