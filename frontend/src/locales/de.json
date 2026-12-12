@@ -2053,8 +2053,13 @@
     "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
   },
   "recurring": {
-    "hint": "Eine Serie kopiert eine Rechnung an jedem Termin in einen neuen Entwurf, mit dem Leistungszeitraum bis zum nächsten Termin. {'{{'}leistungszeitraum{'}}'} in Positionstexten wird dabei durch den Zeitraum ersetzt. Ausgestellt und versendet wird jeder Entwurf von Ihnen. Eine Serie richten Sie in der Ansicht einer Rechnung unter „Mehr“ ein.",
-    "empty": "Noch keine Serien. Öffnen Sie eine Rechnung und wählen Sie unter „Mehr“ „Als Serie einrichten“.",
+    "hint": "Bei einer Serie legt Billery zu jedem Termin automatisch einen neuen Rechnungsentwurf aus einer bestehenden Rechnung an und passt den Leistungszeitraum für Sie an. Prüfen, ausstellen und versenden können Sie jeden Entwurf in Ruhe selbst.",
+    "empty": "Noch keine Serien eingerichtet.",
+    "newPlan": "Neue Serie einrichten",
+    "searchPlaceholder": "Rechnung nach Nummer oder Kunde filtern …",
+    "noMatches": "Keine passende Rechnung gefunden",
+    "noInvoices": "Es gibt noch keine Rechnung, aus der eine Serie entstehen könnte. Legen Sie zuerst eine Rechnung an.",
+    "createInvoice": "Rechnung anlegen",
     "source": "Rechnung",
     "draftSource": "Entwurf vom {date}",
     "interval": "Intervall",

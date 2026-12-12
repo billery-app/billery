@@ -1,7 +1,17 @@
 <template>
   <section class="settings-section" data-testid="recurring-settings">
     <div class="card recurring-card">
-      <p class="muted">{{ $t('recurring.hint') }}</p>
+      <p class="muted recurring-intro">{{ $t('recurring.hint') }}</p>
+      <div v-if="canWrite" class="recurring-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="recurring-new"
+          @click="showCreate = true"
+        >
+          {{ $t('recurring.newPlan') }}
+        </button>
+      </div>
       <p v-if="loadError" class="notice notice-error" role="alert">{{ loadError }}</p>
       <p v-else-if="loaded && !plans.length" class="muted" data-testid="recurring-empty">{{ $t('recurring.empty') }}</p>
       <div v-else-if="plans.length" class="table-scroll" role="region" :aria-label="$t('settings.areas.recurring.title')" tabindex="0">
@@ -19,7 +29,13 @@
           <tbody>
             <tr v-for="plan in plans" :key="plan.id" :class="{ paused: !plan.active }" data-testid="recurring-row">
               <td>
-                <span class="source-number">{{ sourceLabel(plan) }}</span>
+                <router-link
+                  :to="{ path: '/invoices', query: { view: plan.sourceInvoiceId } }"
+                  class="source-number"
+                  data-testid="recurring-source-link"
+                >
+                  {{ sourceLabel(plan) }}
+                </router-link>
                 <span class="muted source-customer">{{ plan.customerName }}</span>
               </td>
               <td>
@@ -65,6 +81,13 @@
         </table>
       </div>
     </div>
+    <RecurringPlanModal
+      v-if="canWrite"
+      v-model:visible="showCreate"
+      :api="props.api"
+      :invoices-api="props.invoicesApi"
+      @created="loadPlans"
+    />
   </section>
 </template>
 
@@ -72,6 +95,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import recurringPlans, { INTERVALS, type RecurringPlan, type RecurringPlanRequest } from '../../services/api/recurringPlanService.ts'
+import invoiceService from '../../services/api/invoiceService.js'
+import RecurringPlanModal from '../documents/RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { showToast } from '../../composables/useToast.ts'
 import { activeRole, isSaas } from '../../services/platform/session.js'
@@ -79,20 +104,26 @@ import { formatDate } from '../../utils/format.ts'
 
 /**
  * Einstellungen → Wiederkehrende Rechnungen (#71): every plan with its source invoice, interval,
- * next date and end; pause, resume, change or delete it. A plan is set up from an invoice in the
- * document view ("Als Serie einrichten"). The drafts themselves come from the server's background
- * job and are issued by hand. In SaaS a reader only sees the list.
+ * next date and end; create, pause, resume, change or delete it. Plans can be created here (picking
+ * an existing invoice) or directly from an invoice in the document view ("Als Serie einrichten").
+ * The drafts themselves come from the server's background job and are issued by hand. In SaaS a
+ * reader only sees the list.
  */
-const props = withDefaults(defineProps<{ api?: typeof recurringPlans }>(), { api: () => recurringPlans })
+const props = withDefaults(
+  defineProps<{ api?: typeof recurringPlans; invoicesApi?: typeof invoiceService }>(),
+  { api: () => recurringPlans, invoicesApi: () => invoiceService }
+)
 
 const { t } = useI18n()
 const plans = ref<RecurringPlan[]>([])
 const loaded = ref(false)
 const loadError = ref('')
 const busy = ref<number | null>(null)
+const showCreate = ref(false)
 const canWrite = computed(() => !isSaas() || activeRole() !== 'READER')
 
-onMounted(async () => {
+async function loadPlans(): Promise<void> {
+  loadError.value = ''
   try {
     plans.value = await props.api.list()
   } catch (err) {
@@ -100,7 +131,9 @@ onMounted(async () => {
   } finally {
     loaded.value = true
   }
-})
+}
+
+onMounted(loadPlans)
 
 /** "monatlich", "vierteljährlich", "jährlich". */
 function intervalLabel(months: number): string {
@@ -147,9 +180,28 @@ async function remove(plan: RecurringPlan): Promise<void> {
 </script>
 
 <style scoped>
+.recurring-intro {
+  margin: 0;
+  max-width: 72ch;
+}
+
+.recurring-actions {
+  margin-top: var(--space-3);
+}
+
+.recurring-card > .muted:not(.recurring-intro) {
+  margin: var(--space-4) 0 0;
+}
+
 .recurring-card .source-number {
   display: block;
   font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.recurring-card .source-number:hover {
+  text-decoration: underline;
 }
 
 .recurring-card .source-customer {

@@ -1,8 +1,9 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import RecurringSettings from './RecurringSettings.vue'
 import { session } from '../../services/platform/session.js'
 import { askConfirm } from '../../composables/useConfirm.ts'
+import { SENT } from '../../utils/documents/documentStatus.ts'
 
 vi.mock('../../composables/useConfirm.ts', () => ({ askConfirm: vi.fn() }))
 
@@ -21,8 +22,11 @@ const plan = (id, extra = {}) => ({
   ...extra
 })
 
-async function render(api) {
-  const wrapper = mount(RecurringSettings, { props: { api } })
+async function render(api, invoicesApi) {
+  const wrapper = mount(RecurringSettings, {
+    props: { api, ...(invoicesApi ? { invoicesApi } : {}) },
+    global: { stubs: { RouterLink: RouterLinkStub } }
+  })
   await flushPromises()
   return wrapper
 }
@@ -35,7 +39,7 @@ afterEach(() => {
 })
 
 describe('RecurringSettings (#71)', () => {
-  it('lists every plan with its source, interval and next date', async () => {
+  it('lists every plan with a clickable source link, interval and next date', async () => {
     const wrapper = await render({ list: vi.fn().mockResolvedValue([plan(1), plan(2, { active: false })]) })
 
     const rows = wrapper.findAll('[data-testid="recurring-row"]')
@@ -45,6 +49,38 @@ describe('RecurringSettings (#71)', () => {
     expect(rows[0].text()).toContain('01.02.2027')
     expect(rows[1].text()).toContain('Entwurf vom 01.12.2026')
     expect(rows[1].text()).toContain('pausiert')
+
+    const links = wrapper.findAllComponents(RouterLinkStub)
+    expect(links[0].props('to')).toEqual({ path: '/invoices', query: { view: 11 } })
+    expect(links[1].props('to')).toEqual({ path: '/invoices', query: { view: 12 } })
+  })
+
+  it('opens the setup modal from the settings page and reloads the list after creating a plan', async () => {
+    const api = {
+      list: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([plan(1)]),
+      create: vi.fn().mockResolvedValue({ nextDate: '2027-02-01' })
+    }
+    const invoicesApi = {
+      getInvoicePage: vi.fn().mockResolvedValue({
+        data: {
+          items: [
+            { id: 11, invoiceNumber: 'RE-2026-007', customerName: 'Max Kunde', invoiceDate: '2026-12-01', grossAmount: 119, documentStatusId: SENT }
+          ]
+        }
+      })
+    }
+    const wrapper = await render(api, invoicesApi)
+    expect(wrapper.find('[data-testid="recurring-empty"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="recurring-new"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="recurring-plan"] form').trigger('submit')
+    await flushPromises()
+
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ sourceInvoiceId: 11, intervalMonths: 1 }))
+    expect(api.list).toHaveBeenCalledTimes(2)
+    expect(wrapper.findAll('[data-testid="recurring-row"]')).toHaveLength(1)
   })
 
   it('pauses a plan and shows what the server answered', async () => {
@@ -83,6 +119,7 @@ describe('RecurringSettings (#71)', () => {
     session.activeTenantId = 5
     const wrapper = await render({ list: vi.fn().mockResolvedValue([plan(1)]) })
 
+    expect(wrapper.find('[data-testid="recurring-new"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="recurring-toggle"]').exists()).toBe(false)
     expect(wrapper.find('select').exists()).toBe(false)
     expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('monatlich')
