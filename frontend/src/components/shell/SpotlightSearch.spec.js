@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { routerKey } from 'vue-router'
 import SpotlightSearch from './SpotlightSearch.vue'
 import searchService from '../../services/api/searchService.js'
 
@@ -9,7 +10,7 @@ const router = { push: vi.fn() }
 
 /** Six customers (only five are shown), one of each other kind. */
 const RESULT = {
-  customers: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, firstName: 'Kunde', lastName: `${i + 1}`, email: '' })),
+  customers: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, displayName: `Kunde ${i + 1}`, firstName: 'Kunde', lastName: `${i + 1}`, email: '' })),
   articles: [{ id: 30, name: 'Kabel', salesValue: 12.5 }],
   services: [{ id: 40, name: 'Montage', price: 80, unit: 'Std' }],
   invoices: [{ id: 11, documentNumber: 'RE-2026-007', customerName: 'Anna', totalPrice: 100 }],
@@ -18,7 +19,7 @@ const RESULT = {
 }
 
 function mountSpotlight(isOpen = true) {
-  return mount(SpotlightSearch, { props: { isOpen }, global: { mocks: { $router: router }, stubs: { teleport: true } } })
+  return mount(SpotlightSearch, { props: { isOpen }, global: { provide: { [routerKey]: router }, stubs: { teleport: true } } })
 }
 
 /** Types into the field and lets the debounce (150 ms) and the request finish. */
@@ -59,6 +60,7 @@ describe('SpotlightSearch', () => {
     const wrapper = mountSpotlight()
     await type(wrapper, 'an')
     expect(wrapper.findAll('.result-item')).toHaveLength(10)
+    expect(wrapper.text()).toContain('Kunde 5')
     expect(wrapper.text()).not.toContain('Kunde 6')
     expect(wrapper.text()).toContain('AN-12') // a draft offer without a number shows its id
   })
@@ -135,6 +137,29 @@ describe('SpotlightSearch', () => {
     await wrapper.setProps({ isOpen: true })
     expect(wrapper.get('.spotlight-input').element.value).toBe('')
     expect(wrapper.findAll('.result-item')).toHaveLength(0)
+  })
+
+  it('ignores a late failure after the overlay has closed and reopened', async () => {
+    const first = Promise.withResolvers()
+    searchService.search.mockReturnValueOnce(first.promise)
+    const wrapper = mountSpotlight()
+    await type(wrapper, 'an')
+    await wrapper.setProps({ isOpen: false })
+    await wrapper.setProps({ isOpen: true })
+    first.reject(new Error('Netzwerkfehler'))
+    await flushPromises()
+    expect(wrapper.find('.spotlight-loading').exists()).toBe(false)
+    expect(wrapper.find('.spotlight-error').exists()).toBe(false)
+    expect(wrapper.get('.spotlight-hint').text()).toContain('mindestens 2 Zeichen')
+  })
+
+  it('resets the selection when a new query starts', async () => {
+    const wrapper = mountSpotlight()
+    await type(wrapper, 'an')
+    await key(wrapper, 'ArrowDown')
+    await wrapper.get('.spotlight-input').setValue('anna')
+    await key(wrapper, 'Enter')
+    expect(router.push).not.toHaveBeenCalled()
   })
 
   it('clears the field with its button', async () => {

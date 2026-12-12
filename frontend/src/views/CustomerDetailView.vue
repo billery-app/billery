@@ -233,7 +233,7 @@ import ConvertModal from '../components/documents/ConvertModal.vue'
 import { useDocumentType } from '../composables/useDocumentType.js'
 import { isAccepted as _isAccepted, isDraft, isPaid, isOpenInvoice, isSent } from '../utils/documents/documentStatus.ts'
 import { isInvoice, isOffer, isCostCalc } from '../data/documentTypes.ts'
-import { convertDocument } from '../utils/documents/documentConversion.js'
+import { convertDocument } from '../utils/documents/documentConversion.ts'
 
 /**
  * An offer or cost calculation that still matters for the customer: open (draft, sent) or
@@ -260,7 +260,7 @@ export default {
       selectedDocument: null,
       showConvertModal: false,
       documentToConvert: null,
-      convertTargetType: 1,
+      convertTargetType: /** @type {import('@/utils/documents/documentConversion.ts').ConversionTarget} */ (1),
 
     }
   },

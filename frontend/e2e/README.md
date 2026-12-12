@@ -48,7 +48,7 @@ frontend/
 └── e2e/
     ├── README.md            # this file
     ├── smoke.spec.js        # main screens, template editor PDF preview, document view (action bar, lifecycle strip, "Mehr" menu) + customer search
-    ├── flows.spec.js        # core write flows: customer and invoice through the forms, issue, partial and full payment, send by mail, cancel, GoBD export; offer accepted
+    ├── flows.spec.js        # invoice lifecycle, payments, mail, GoBD export, both searches and conversion of an accepted offer to a draft
     ├── tour.spec.js         # the introductory tour (Einstellungen → Hilfe): five stations, "Überspringen"; the templates tour opens and closes the editor
     ├── global-setup.js      # marks the tour as seen (PUT /api/tour), so it does not start by itself over the screens
     ├── dashboard.spec.js    # / renders, period selector visible
@@ -65,10 +65,11 @@ The suite works on an empty database (that is what CI has):
   are never touched.
 - `invoices.spec.js` uses the first customer, or creates and deletes a
   temporary one, and deletes its draft in a `finally`.
-- `flows.spec.js` issues and cancels an invoice: **issued documents cannot be
-  deleted (GoBD)**, so it leaves an invoice, a credit note, an offer and their
-  customer (tagged `Ablauf<timestamp>`) behind. Run it only against the empty
-  CI database or a throwaway instance. It deletes its catalog service, its
+- `flows.spec.js` issues and cancels an invoice. **Issued documents cannot be
+  deleted (GoBD)**, so the test leaves records including an invoice, a credit note,
+  a converted offer, its draft invoice and their customer (tagged `Ablauf<timestamp>`).
+  Run it only against the empty CI database or a throwaway instance.
+  It deletes its catalog service, its
   mail account and company data it created. The send-by-mail step needs a
   [Mailpit](https://mailpit.axllent.org/) (`E2E_MAILPIT_URL`, SMTP on
   `E2E_SMTP_PORT`, default 1025) and is skipped without one:
