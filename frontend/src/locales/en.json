@@ -928,7 +928,8 @@
   },
   "filters": {
     "all": "All statuses",
-    "open": "Open (sent or partly paid)",
+    "open": "Open",
+    "openHint": "Sent or partly paid",
     "overdue": "Overdue",
     "expired": "Expired",
     "dunningDue": "Reminder due"

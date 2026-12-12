@@ -928,7 +928,8 @@
   },
   "filters": {
     "all": "Alle Status",
-    "open": "Offen (gesendet oder teilweise bezahlt)",
+    "open": "Offen",
+    "openHint": "Gesendet oder teilweise bezahlt",
     "overdue": "Überfällig",
     "expired": "Abgelaufen",
     "dunningDue": "Mahnung fällig"

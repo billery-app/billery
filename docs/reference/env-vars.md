@@ -37,6 +37,12 @@ via `java-dotenv` (see `config/AppConfig.java`).
 | `BILLERY_SECURITY_AUDIENCE` | *(required in the `saas` profile)* | The audience (`aud`) a token must carry; the start fails without it. |
 | `DB_MIGRATION_USER`, `DB_MIGRATION_PASSWORD` | *(unset)* | Optional pair for SaaS: the schema owner Flyway runs as, when `DB_USER` is the restricted application role (see [`deployment.md`](../operations/deployment.md#saas-database-roles)). Unset = migrations use `DB_USER`, as in self-host. Also the connection of the hourly notice about new terms (`LegalNoticeMailer`, #36), the one runtime job that reads across tenants; without the pair it does not run. |
 
+**Cloudflare R2** (a bucket with EU jurisdiction): `BILLERY_FILES_S3_ENDPOINT=https://<account id>.eu.r2.cloudflarestorage.com`
+(without `.eu` for a bucket without jurisdiction), `BILLERY_FILES_S3_REGION=auto`, and as key pair
+the R2 API token's **Access Key ID** and **Secret Access Key** (not the token value itself). A wrong
+secret key makes every upload fail with 502 `server.storageRefused`; `deploy/saas/check.sh` tests
+the pair.
+
 `Database.reloadFromEnv()` builds the JDBC URL from these variables on
 class load; `DbConfig` creates the HikariCP pool from the same settings.
 Changing them requires a backend restart.
