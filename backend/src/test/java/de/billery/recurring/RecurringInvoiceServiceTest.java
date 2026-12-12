@@ -132,6 +132,40 @@ class RecurringInvoiceServiceTest {
   }
 
   @Test
+  void planWithoutServicePeriodLeavesWorkDatesEmptyAndKeepsLineText() {
+    var line = TestFixtures.line("Rasenmähen", bd(1), bd(65)).build();
+    int mowingSource =
+        TestWiring.invoiceController()
+            .createInvoice(
+                TestFixtures.invoiceDto(customerId)
+                    .invoiceDate(LocalDate.of(2026, 12, 1))
+                    .workStartDate(LocalDate.of(2026, 12, 1))
+                    .workEndDate(LocalDate.of(2026, 12, 1))
+                    .items(List.of(line))
+                    .build())
+            .id();
+    RecurringPlan plan = service.create(mowingSource, 1, LocalDate.of(2027, 4, 1), null, false);
+    assertEquals(false, plan.includeServicePeriod());
+
+    assertEquals(1, service.createDueDrafts(LocalDate.of(2027, 4, 1)));
+
+    Invoice april =
+        TestWiring.invoiceRepository().findAll().stream()
+            .filter(i -> i.getId() != sourceId && i.getId() != mowingSource)
+            .findFirst()
+            .orElseThrow();
+    assertEquals("2027-04-01", april.getInvoiceDate());
+    assertEquals("", april.getWorkStartDate(), "single-day recurring job gets no period start");
+    assertEquals("", april.getWorkEndDate(), "single-day recurring job gets no period end");
+    var item = TestWiring.invoiceItemRepository().findByInvoiceId(april.getId()).get(0);
+    assertEquals("Rasenmähen", item.getItemName());
+
+    RecurringPlan toggled =
+        service.update(plan.id(), 1, null, true, true, LocalDate.of(2027, 4, 2));
+    assertTrue(toggled.includeServicePeriod());
+  }
+
+  @Test
   void deletingTheSourceDraftDeletesThePlan() {
     RecurringPlan plan = service.create(sourceId, 12, JAN_31, null);
     assertEquals(1, service.list().size());

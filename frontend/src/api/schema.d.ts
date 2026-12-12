@@ -1282,6 +1282,7 @@ export interface components {
             /** Format: date */
             endDate?: string;
             active?: boolean;
+            includeServicePeriod?: boolean;
         };
         RecurringPlanDto: {
             /** Format: int32 */
@@ -1300,6 +1301,7 @@ export interface components {
             /** Format: date */
             nextDate?: string;
             active?: boolean;
+            includeServicePeriod?: boolean;
             /** Format: int32 */
             unseenDrafts?: number;
         };

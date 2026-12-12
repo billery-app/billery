@@ -16,6 +16,7 @@ import java.time.LocalDate;
  * @param endDate the last possible date, or null
  * @param nextDate the date of the next draft
  * @param active false while paused
+ * @param includeServicePeriod whether generated drafts get a service period
  * @param unseenDrafts drafts created since the notice was last dismissed
  */
 public record RecurringPlanDto(
@@ -29,6 +30,7 @@ public record RecurringPlanDto(
     LocalDate endDate,
     LocalDate nextDate,
     boolean active,
+    boolean includeServicePeriod,
     int unseenDrafts) {
 
   /**
@@ -47,6 +49,7 @@ public record RecurringPlanDto(
         plan.endDate(),
         plan.nextDate(),
         plan.active(),
+        plan.includeServicePeriod(),
         plan.unseenDrafts());
   }
 }

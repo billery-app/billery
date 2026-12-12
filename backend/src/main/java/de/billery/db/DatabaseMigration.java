@@ -42,6 +42,7 @@ public final class DatabaseMigration {
     addNumberOrder();
     addDunning();
     addCustomerCompany();
+    addRecurringServicePeriod();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -141,6 +142,17 @@ public final class DatabaseMigration {
         "ALTER TABLE customer ADD CONSTRAINT IF NOT EXISTS chk_customer_type CHECK"
             + " ((customer_type = 'PERSON' AND first_name IS NOT NULL AND last_name IS NOT NULL)"
             + " OR (customer_type = 'COMPANY' AND company_name IS NOT NULL))");
+  }
+
+  /**
+   * Optional service period on recurring plans (PostgreSQL: {@code
+   * V9__recurring_service_period.sql}).
+   */
+  static void addRecurringServicePeriod() {
+    execute(
+        "add recurring_plan.include_service_period",
+        "ALTER TABLE recurring_plan ADD COLUMN IF NOT EXISTS include_service_period"
+            + " SMALLINT NOT NULL DEFAULT 1");
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

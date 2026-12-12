@@ -26,6 +26,9 @@ public final class ServicePeriod {
    * @return {@code TT.MM.JJJJ – TT.MM.JJJJ}
    */
   public static String format(LocalDate start, LocalDate end) {
+    if (start == null || end == null) {
+      return null;
+    }
     return GERMAN.format(start) + " – " + GERMAN.format(end);
   }
 
@@ -35,7 +38,7 @@ public final class ServicePeriod {
    * @return the text with every placeholder replaced
    */
   public static String fill(String text, String period) {
-    if (text == null || !text.contains("{{")) {
+    if (text == null || period == null || !text.contains("{{")) {
       return text;
     }
     return PLACEHOLDER.matcher(text).replaceAll(Matcher.quoteReplacement(period));
