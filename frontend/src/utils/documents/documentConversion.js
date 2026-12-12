@@ -1,34 +1,24 @@
 import invoiceAPI from '../../services/api/invoiceService.js'
-import { CONVERTED, DRAFT } from './documentStatus.ts'
 
 /**
- * Converts an accepted offer into an invoice draft, or an accepted cost
- * calculation into an offer, and marks the source as converted (linked to the
- * new document).
+ * Converts an accepted offer into an invoice draft, or a cost calculation into an offer, in one
+ * server step (`POST /api/invoices/{id}/convert`, Prüfbericht F1 / F2): the draft keeps customer,
+ * items, service period, notes, tax treatment and exemption reason; the source becomes
+ * "Umgewandelt" and is linked to it. Repeating the call after a lost answer returns the same
+ * draft instead of a second one.
  *
- * <p>An invoice created this way stays a draft: it gets its number only when
- * it is issued ("Ausstellen"), after the user has checked it and filled in the
- * Leistungsdatum. Issuing is an explicit, irreversible step (GoBD).</p>
+ * <p>An invoice created this way stays a draft: it gets its number only when it is issued
+ * ("Ausstellen"), after the user has checked it. Issuing is an explicit, irreversible step
+ * (GoBD).</p>
  *
- * @param {Object} source - The offer / cost calculation as returned by the API
- * @param {number} targetType - Document type id of the new document
+ * @param {{id: number}} source - The offer / cost calculation as returned by the API
  * @param {{invoiceDate: string, dueDate: string}} dates - From the ConvertModal
  * @returns {Promise<Object>} - The new document
  */
-export async function convertDocument(source, targetType, dates) {
-  const response = await invoiceAPI.createInvoice({
-    customerId: source.customerId,
+export async function convertDocument(source, dates) {
+  const response = await invoiceAPI.convertDocument(source.id, {
     invoiceDate: dates.invoiceDate,
-    dueDate: dates.dueDate,
-    workStartDate: source.workStartDate || null,
-    workEndDate: source.workEndDate || null,
-    notes: source.notes || '',
-    documentStatusId: DRAFT,
-    documentTypeId: targetType,
-    items: source.items || []
-  })
-  await invoiceAPI.updateInvoiceStatus(source.id, CONVERTED, {
-    convertedToInvoiceId: response.data.id
+    dueDate: dates.dueDate || null
   })
   return response.data
 }

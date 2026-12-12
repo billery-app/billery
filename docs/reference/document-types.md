@@ -95,8 +95,14 @@ status change.
   possible targets (`InvalidStatusChangeException`, mapped in `ApiExceptionHandler`; code
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
-- **`CONVERTED` is never a plain button.** The SPA converts through `utils/documents/documentConversion.js`,
-  which creates the next document and then sets `CONVERTED` with `convertedToInvoiceId`.
+- **`CONVERTED` is never a plain button.** Converting is one server step, `POST /api/invoices/{id}/convert`
+  `{invoiceDate, dueDate}` (`document/OfferConversion`, called by `utils/documents/documentConversion.js`): an
+  accepted offer becomes an invoice draft, a cost calculation an offer. In one transaction with the source row
+  locked, the draft is copied (`DocumentCopier.copy(source, copy, targetType)`: customer, items, service period,
+  notes, **tax treatment and exemption reason**; the per-document template and the offer-only fields stay
+  behind), the source becomes `CONVERTED` with `convertedToInvoiceId` and a history entry. A repeated or
+  parallel request (lost answer, double click) gets the same draft back (`OfferConversionTest`). Before
+  12.2026 the SPA did this in two calls and dropped the tax treatment (Prüfbericht F1 / F2).
 - **One table, two readers.** `backend/src/test/resources/status-parity/transitions.json` is read by
   `OfferStatusTransitionsTest` (Java) and by `useDocumentType.spec.js` (SPA, against
   `OFFER_TRANSITIONS` in `utils/documents/documentStatus.ts`). Changing the lifecycle means changing the

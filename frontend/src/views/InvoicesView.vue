@@ -503,7 +503,7 @@ export default {
     async onConvert(dates) {
       try {
         const targetType = this.convertTargetType
-        const created = await convertDocument(this.documentToConvert, targetType, dates)
+        const created = await convertDocument(this.documentToConvert, dates)
         this.showConvertModal = false
         this.documentToConvert = null
         this.loadInvoices()

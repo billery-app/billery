@@ -78,14 +78,30 @@ final class DocumentCopier {
    * @throws DocumentStateException (409) for a credit note or a dunning letter
    */
   Invoice copy(Invoice source, Copy copy) {
+    return copy(source, copy, source.getDocumentTypeId());
+  }
+
+  /**
+   * Copies the source into a document of another type (an accepted offer into an invoice draft, a
+   * cost calculation into an offer): tax treatment and exemption reason go along, the per-document
+   * template and the fields of the source's type do not.
+   *
+   * @param source the document to copy
+   * @param copy the values the copy gets
+   * @param targetType the copy's document type
+   * @return the stored copy
+   * @throws DocumentStateException (409) for a credit note or a dunning letter
+   */
+  Invoice copy(Invoice source, Copy copy, int targetType) {
     DerivedDocuments.requireClonable(source); // credit notes and dunning letters are never copied
+    boolean sameType = targetType == source.getDocumentTypeId();
     TaxTreatment treatment = draftTreatment.apply(TaxTreatment.parse(source.getTaxTreatment()));
     BigDecimal taxRate = DocumentService.defaultRate(treatment, source.getTaxRate());
     String documentNumber =
-        DocumentType.isInvoice(source.getDocumentTypeId())
+        DocumentType.isInvoice(targetType)
             ? ""
             : documentNumberService.generateDocumentNumber(
-                source.getDocumentTypeId(), java.time.LocalDate.parse(copy.invoiceDate()));
+                targetType, java.time.LocalDate.parse(copy.invoiceDate()));
 
     Invoice clone = new Invoice();
     clone.setCustomerId(source.getCustomerId());
@@ -95,15 +111,17 @@ final class DocumentCopier {
     clone.setTaxRate(taxRate);
     clone.setNotes(source.getNotes());
     clone.setDocumentNumber(documentNumber);
-    clone.setDocumentTypeId(source.getDocumentTypeId());
+    clone.setDocumentTypeId(targetType);
     clone.setDocumentStatusId(DocumentStatus.DRAFT);
     clone.setWorkStartDate(copy.workStartDate());
     clone.setWorkEndDate(copy.workEndDate());
-    clone.setOfferValidUntil(source.getOfferValidUntil());
-    clone.setCostCalculationBasis(source.getCostCalculationBasis());
-    clone.setTermsAndConditions(source.getTermsAndConditions());
-    // The per-document template override is shared, not duplicated.
-    clone.setTemplateId(source.getTemplateId());
+    if (sameType) {
+      clone.setOfferValidUntil(source.getOfferValidUntil());
+      clone.setCostCalculationBasis(source.getCostCalculationBasis());
+      clone.setTermsAndConditions(source.getTermsAndConditions());
+      // The per-document template override is shared, not duplicated; it belongs to its type.
+      clone.setTemplateId(source.getTemplateId());
+    }
     clone.setTaxTreatment(treatment.name());
     clone.setTaxExemptionReason(source.getTaxExemptionReason());
     invoiceRepository.save(clone);

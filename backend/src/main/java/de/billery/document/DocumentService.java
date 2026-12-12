@@ -53,7 +53,8 @@ public class DocumentService {
   /** Runs each write in one database transaction. */
   private final TransactionTemplate transactions;
 
-  private final DocumentCopier copier;
+  /** Copies documents; {@link OfferConversion} uses it too. */
+  final DocumentCopier copier;
 
   /**
    * Creates the service.

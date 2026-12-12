@@ -28,7 +28,7 @@
           :value="item.quantity"
           type="number"
           min="0"
-          step="1"
+          step="0.01"
           :placeholder="$t('items.quantity')"
           class="row-input row-input-num"
           @input="setItemField(item, 'quantity', numberOrText(inputValue($event)))"

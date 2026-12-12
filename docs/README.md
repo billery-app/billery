@@ -39,7 +39,7 @@ CI behaviour is defined by `.github/workflows/*.yml`.
 | Block types and their fields | `frontend/src/utils/template/blockRegistry.ts` |
 | Variable registry | `frontend/src/utils/template/variableRegistry.ts` |
 | Document type strategy | `backend/src/main/java/de/billery/document/` |
-| Environment variables | `backend/src/main/java/de/billery/data/Database.java`, `config/AppConfig.java`, `mail/MailSettings.java`, `backend/env.example` |
+| Environment variables | `backend/src/main/java/de/billery/db/Database.java`, `config/AppConfig.java`, `mail/MailSettings.java`, `backend/env.example` |
 | CI workflows | `.github/workflows/*.yml` |
 | Docker topology | `docker-compose.yml` (root) + `backend/docker-compose.yml` |
 

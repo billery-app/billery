@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import CustomerDetailView from './CustomerDetailView.vue'
 import customerAPI from '../services/api/customerService.js'
 import invoiceAPI from '../services/api/invoiceService.js'
@@ -130,7 +131,7 @@ describe('CustomerDetailView', () => {
     expect(convert.props('targetType')).toBe(1)
     convert.vm.$emit('convert', { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
     await flushPromises()
-    expect(convertDocument).toHaveBeenCalledWith(DOCUMENTS[5], 1, { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
+    expect(convertDocument).toHaveBeenCalledWith(DOCUMENTS[5], { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
     expect(invoiceAPI.getInvoicesByCustomer).toHaveBeenCalledTimes(2)
 
     wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-offer', DOCUMENTS[7])
@@ -160,5 +161,51 @@ describe('CustomerDetailView', () => {
     expect(router.push).toHaveBeenCalledWith('/customers')
     await wrapper.findAll('.actions .btn')[0].trigger('click')
     expect(wrapper.findComponent({ name: 'CustomerCreateModal' }).props('visible')).toBe(true)
+  })
+})
+
+describe('CustomerDetailView — another customer from the same card (Prüfbericht F3)', () => {
+  const BERTA = { ...CUSTOMER, id: 6, firstName: 'Berta', lastName: 'Test' }
+
+  function mountAt(route) {
+    return mount(CustomerDetailView, {
+      global: {
+        mocks: { $router: router, $route: route },
+        stubs: { CustomerCreateModal: true, DocumentViewModal: true, ConvertModal: true }
+      }
+    })
+  }
+
+  it('loads the new customer, shows nothing of the old one and creates documents for the one shown', async () => {
+    customerAPI.getCustomer.mockImplementation(id => Promise.resolve({ data: id === 6 ? BERTA : CUSTOMER }))
+    const route = reactive({ params: { id: '5' } })
+    const wrapper = mountAt(route)
+    await flushPromises()
+    expect(wrapper.get('.info-card h2').text()).toBe('Anna Müller')
+
+    route.params = { id: '6' }
+    await flushPromises()
+
+    expect(customerAPI.getCustomer).toHaveBeenLastCalledWith(6)
+    expect(invoiceAPI.getInvoicesByCustomer).toHaveBeenLastCalledWith(6)
+    expect(wrapper.get('.info-card h2').text()).toBe('Berta Test')
+    await wrapper.findAll('.btn-success')[0].trigger('click')
+    expect(router.push).toHaveBeenCalledWith({ path: '/invoices', query: { create: 'true', customerId: 6 } })
+  })
+
+  it('ignores the late answer for the customer that was left', async () => {
+    let answerAnna
+    customerAPI.getCustomer.mockImplementation(id => id === 5
+      ? new Promise(resolve => { answerAnna = () => resolve({ data: CUSTOMER }) })
+      : Promise.resolve({ data: BERTA }))
+    const route = reactive({ params: { id: '5' } })
+    const wrapper = mountAt(route)
+
+    route.params = { id: '6' }
+    await flushPromises()
+    answerAnna()
+    await flushPromises()
+
+    expect(wrapper.get('.info-card h2').text()).toBe('Berta Test')
   })
 })
