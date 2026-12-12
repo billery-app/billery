@@ -137,7 +137,7 @@ import { paymentChanges } from '../utils/documents/paymentEvents.ts'
 import { useDocumentType } from '../composables/useDocumentType.js'
 import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, CANCELLED, CONVERTED } from '../utils/documents/documentStatus.ts'
 import { INVOICE as _INVOICE, OFFER as _OFFER, COST_CALCULATION as _COST_CALCULATION, isBookkeepingRecord } from '../data/documentTypes.ts'
-import { convertDocument } from '../utils/documents/documentConversion.js'
+import { convertDocument } from '../utils/documents/documentConversion.ts'
 import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/tour/guidedTour.ts'
 
 export default {
@@ -176,7 +176,7 @@ export default {
       selectedInvoice: null,
       showConvertModal: false,
       documentToConvert: null,
-      convertTargetType: 1,
+      convertTargetType: /** @type {import('@/utils/documents/documentConversion.ts').ConversionTarget} */ (1),
       INVOICE: _INVOICE,
       OFFER: _OFFER,
       COST_CALCULATION: _COST_CALCULATION,

@@ -272,7 +272,7 @@ import { inputValue } from '../utils/dom.ts'
 import articleAPI from '../services/api/articleService.js'
 import equipmentAPI from '../services/api/equipmentService.js'
 import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'
-import { describeAmortisation } from '../utils/documents/equipmentAmortisation.js'
+import { describeAmortisation } from '../utils/documents/equipmentAmortisation.ts'
 import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/tour/guidedTour.ts'
 
 
@@ -567,7 +567,7 @@ export default {
      * the label repeats what the cell shows.
      *
      * @param {object} eq the equipment
-     * @param {object|null} amortisation what `describeAmortisation` returned for it
+     * @param {ReturnType<typeof describeAmortisation>} amortisation what `describeAmortisation` returned for it
      * @returns {string}
      */
     usageButtonLabel(eq, amortisation) {

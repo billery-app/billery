@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
  * and an invoice created through the forms, issued, paid in two parts, sent by mail, cancelled by
  * a credit note and exported for GoBD; an invoice paid with "Bezahlt" in the list and undone (#72);
  * an invoice set up as a series and deleted again (#71); an overdue invoice reminded from its view (#70);
- * an offer created and accepted. Like `smoke.spec.js` every
+ * an offer created, accepted, found through search and converted to a draft. Like `smoke.spec.js` every
  * step fails on a console error, an uncaught exception or an /api response >= 400.
  *
  * Issued documents are retained by design (GoBD): run this against the empty CI database or a
@@ -343,7 +343,7 @@ test('an overdue invoice gets a payment reminder from the document view (#70)', 
   expect(problems).toEqual([])
 })
 
-test('an offer is created in the form and accepted', async ({ page }) => {
+test('an accepted offer opens from search and converts to an invoice draft', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/invoices')
   await page.getByRole('button', { name: 'Angebote' }).first().click()
@@ -355,6 +355,30 @@ test('an offer is created in the form and accepted', async ({ page }) => {
   const strip = page.locator('.modal-footer .action-bar').getByRole('group', { name: 'Status setzen auf:' })
   await strip.getByRole('button', { name: 'Angenommen' }).click()
   await expect(statusBadge(page)).toHaveText('Angenommen')
+
+  // Find the customer with the global shortcut, then the offer in the full results.
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+k')
+  const search = page.getByPlaceholder('Suche...', { exact: true })
+  await expect(search).toBeFocused()
+  await search.fill(MARKER)
+  await expect(page.locator('.spotlight-results')).toContainText(`${MARKER} Kundin`)
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/\/customers\/\d+$/)
+  await expect(search).toBeHidden()
+
+  await page.goto('/search')
+  await page.getByPlaceholder('Suchbegriff eingeben...').fill(MARKER)
+  const offers = page.getByRole('region', { name: 'Suchergebnisse Angebote' })
+  await offers.getByRole('row').filter({ hasText: MARKER }).press('Enter')
+  await expect(statusBadge(page)).toHaveText('Angenommen')
+  await page.getByRole('button', { name: 'In Rechnung', exact: true }).click()
+  const created = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/invoices')
+  await page.getByRole('button', { name: 'Umwandeln', exact: true }).click()
+  const draft = await (await created).json()
+  expect(draft).toMatchObject({ documentTypeId: 1, documentStatusId: 1, workStartDate: TODAY })
+  await expect(page.locator('tbody tr', { hasText: MARKER })).toContainText('Umgewandelt')
   expect(problems).toEqual([])
 })
 

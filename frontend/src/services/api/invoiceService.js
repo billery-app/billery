@@ -70,8 +70,12 @@ export default {
   },
 
   /**
-   * Creates a new invoice
-   * @param {InvoiceDto} invoice - Invoice data
+   * Creates a draft. The forms send null for omitted service dates, which OpenAPI
+   * describes as optional date strings.
+   * @param {Omit<InvoiceDto, 'workStartDate' | 'workEndDate'> & {
+   *   workStartDate?: InvoiceDto['workStartDate'] | null,
+   *   workEndDate?: InvoiceDto['workEndDate'] | null
+   * }} invoice - Invoice data
    * @returns {Promise<Response<InvoiceDto>>} - Created invoice
    */
   createInvoice(invoice) {

@@ -1,19 +1,20 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { routerKey } from 'vue-router'
 import SearchView from './SearchView.vue'
 import searchService from '../services/api/searchService.js'
 
 vi.mock('../services/api/searchService.js', () => ({ default: { search: vi.fn() } }))
 
 const router = { push: vi.fn() }
-const mountSearch = () => mount(SearchView, { global: { mocks: { $router: router } } })
+const mountSearch = () => mount(SearchView, { global: { provide: { [routerKey]: router } } })
 
 const RESULT = {
-  customers: [{ id: 7, firstName: 'Anna', lastName: 'Müller', street: 'Weg', houseNumber: 1, postalCode: '12345', city: 'Stadt', phone: '', email: 'anna@example.de' }],
+  customers: [{ id: 7, displayName: 'Anna Müller', firstName: 'Anna', lastName: 'Müller', street: 'Weg', houseNumber: 1, postalCode: '12345', city: 'Stadt', phone: '', email: 'anna@example.de' }],
   articles: [{ id: 3, name: 'Kabel', salesValue: 12.5, purchaseValue: 8, unit: 'm', description: '' }],
   services: [{ id: 4, name: 'Montage', price: 80, unit: 'Std', description: '' }],
   invoices: [{ id: 11, documentNumber: 'RE-2026-007', customerName: 'Anna Müller', invoiceDate: '2026-12-01', dueDate: '2026-12-15', totalPrice: 1234.5, documentStatusId: 2, documentStatusName: 'Gesendet' }],
-  offers: [{ id: 12, documentNumber: null, customerName: 'Anna Müller', invoiceDate: '2026-12-01', offerValidUntil: '2026-12-31', totalPrice: 50, documentStatusId: 1, documentStatusName: 'Entwurf' }],
+  offers: [{ id: 12, documentNumber: null, customerName: 'Anna Müller', invoiceDate: '2026-12-01', dueDate: '2026-12-31', totalPrice: 50, documentStatusId: 1, documentStatusName: 'Entwurf' }],
   calculations: [{ id: 13, documentNumber: 'KV-2026-001', customerName: 'Anna Müller', invoiceDate: '2026-12-01', totalPrice: 10, documentStatusId: 1, documentStatusName: 'Entwurf' }]
 }
 
@@ -60,6 +61,28 @@ describe('SearchView', () => {
     expect(wrapper.text()).toContain('RE-2026-007')
     expect(wrapper.text()).toContain('AN-12') // a draft offer without a number shows its id
     expect(wrapper.text()).toContain('1.234,50 €')
+  })
+
+  it('uses the API due date as the validity date for offers, with no deadline column for estimates', async () => {
+    const wrapper = mountSearch()
+    await type(wrapper, 'Anna')
+    const sections = wrapper.findAll('.result-section')
+    expect(sections[3].findAll('td')[3].text()).toBe('15.12.2026')
+    expect(sections[4].findAll('td')[3].text()).toBe('31.12.2026')
+    expect(sections[5].findAll('td')).toHaveLength(5)
+  })
+
+  it('keeps the newest results when an earlier request finishes late', async () => {
+    const first = Promise.withResolvers()
+    searchService.search.mockReturnValueOnce(first.promise)
+    const wrapper = mountSearch()
+    await type(wrapper, 'A')
+    expect(wrapper.find('.loading').exists()).toBe(true)
+    await type(wrapper, 'Anna')
+    first.resolve({ data: {} })
+    await flushPromises()
+    expect(wrapper.findAll('.result-section')).toHaveLength(6)
+    expect(wrapper.find('.no-results').exists()).toBe(false)
   })
 
   it('opens what was found: customer, catalog entry, document', async () => {
