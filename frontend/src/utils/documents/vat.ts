@@ -5,6 +5,7 @@
  */
 
 import { t } from '../../i18n/index.js'
+import { centsToEuros, lineTotalCents, taxCents } from './money.ts'
 
 /** VAT rates a line may carry under regular taxation (§12 UStG). */
 export const VAT_RATES: readonly number[] = [19, 7]
@@ -74,42 +75,41 @@ export function legalNote(treatment: string | null | undefined, exemptionReason?
   return (treatment && LEGAL_NOTES[treatment as keyof typeof LEGAL_NOTES]) || ''
 }
 
-function cents(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100
-}
-
 function isNote(item: VatItem): boolean {
   return (item.itemType || '').toLowerCase() === 'custom'
 }
 
-function collect(items: VatItem[] | null | undefined, treatment: string | null | undefined, netByRate: Map<number, number>): void {
+function collect(items: VatItem[] | null | undefined, treatment: string | null | undefined, netByRate: Map<number, bigint>): void {
   if (!Array.isArray(items)) return
   for (const item of items) {
     if (!isNote(item)) {
-      const quantity = cents(Number(item.quantity) || 0)
-      const unitPrice = cents(Number(item.unitPrice) || 0)
       const rate = chargesVat(treatment) ? Number(item.taxRate ?? 19) : 0
-      netByRate.set(rate, (netByRate.get(rate) || 0) + cents(quantity * unitPrice))
+      netByRate.set(rate, (netByRate.get(rate) ?? 0n) + lineTotalCents(item.quantity, item.unitPrice))
     }
     collect(item.children, treatment, netByRate)
   }
 }
 
 /**
- * Net, VAT per rate and gross of an item tree. Tax is rounded once per rate
- * group, like the backend (EN 16931 BR-CO-17).
+ * Net, VAT per rate and gross of an item tree, in exact decimals like the backend
+ * (`money.ts`). Tax is rounded once per rate group (EN 16931 BR-CO-17).
  * @param items - root items with optional `children`
  * @param treatment - STANDARD, SMALL_BUSINESS, REVERSE_CHARGE, TAX_EXEMPT
  */
 export function calculateVat(items: VatItem[] | null | undefined, treatment: string | null | undefined): VatTotals {
-  const netByRate = new Map<number, number>()
+  const netByRate = new Map<number, bigint>()
   collect(items, treatment, netByRate)
+  let net = 0n
+  let tax = 0n
   const groups = [...netByRate.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([rate, net]) => ({ rate, net: cents(net), tax: cents(cents(net) * rate / 100) }))
-  const net = cents(groups.reduce((sum, g) => sum + g.net, 0))
-  const tax = cents(groups.reduce((sum, g) => sum + g.tax, 0))
-  return { groups, net, tax, gross: cents(net + tax) }
+    .map(([rate, groupNet]) => {
+      const groupTax = taxCents(groupNet, rate)
+      net += groupNet
+      tax += groupTax
+      return { rate, net: centsToEuros(groupNet), tax: centsToEuros(groupTax) }
+    })
+  return { groups, net: centsToEuros(net), tax: centsToEuros(tax), gross: centsToEuros(net + tax) }
 }
 
 /** "19 %", "7 %". */

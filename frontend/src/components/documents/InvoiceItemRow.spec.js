@@ -27,14 +27,25 @@ describe('InvoiceItemRow', () => {
     const { wrapper, item } = mountRow()
     await wrapper.get('[data-testid="item-name"]').setValue('Bodenfliesen verlegen')
     const inputs = wrapper.findAll('input')
-    const quantity = inputs.find(i => i.attributes('type') === 'number' && i.attributes('min') === '0' && i.attributes('step') === '0.01')
+    const quantity = inputs.find(i => i.attributes('step') === '0.0001')
     await quantity.setValue('3.5')
-    // a decimal quantity is valid input (Prüfbericht F4: step 1 made the form invalid)
+    // a decimal quantity is valid input (Prüfbericht F4: step 1 made the form invalid); the
+    // database keeps four decimals, a fifth is refused
     expect(quantity.element.checkValidity()).toBe(true)
-    await inputs.filter(i => i.attributes('step') === '0.01')[1].setValue('48')
+    await quantity.setValue('0.0001')
+    expect(quantity.element.checkValidity()).toBe(true)
+    await quantity.setValue('0.00001')
+    expect(quantity.element.checkValidity()).toBe(false)
+    await quantity.setValue('3.5')
+    await inputs.find(i => i.attributes('step') === '0.01').setValue('48')
     await wrapper.get('[data-testid="item-tax-rate"]').setValue(7)
     expect(item).toMatchObject({ itemName: 'Bodenfliesen verlegen', quantity: 3.5, unitPrice: 48, taxRate: 7 })
     expect(wrapper.get('.row-total').text()).toContain('168,00')
+  })
+
+  it('shows the line total the server stores, not a floating-point one (Prüfbericht F4)', () => {
+    const { wrapper } = mountRow({ item: line({ quantity: 1.5, unitPrice: 1.45 }) })
+    expect(wrapper.get('.row-total').text()).toContain('2,18')
   })
 
   it('shows a note line without price fields', () => {

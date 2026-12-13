@@ -202,6 +202,7 @@ import { useDocumentType } from '../../composables/useDocumentType.js'
 import { DRAFT, CANCELLED, CONVERTED, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
 import { INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
+import { lineTotal } from '../../utils/documents/money.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
 import { useMobileKeyboardZoom } from '../../composables/useMobileKeyboardZoom.ts'
 
@@ -481,7 +482,7 @@ function mapApiItemToLocal(item) {
     unitPrice,
     unit: item.unit,
     taxRate: item.taxRate !== null && item.taxRate !== undefined ? Number(item.taxRate) : 19,
-    totalPrice: item.totalPrice ? Number(item.totalPrice) : quantity * unitPrice,
+    totalPrice: item.totalPrice ? Number(item.totalPrice) : lineTotal(quantity, unitPrice),
     parentItemId: item.parentItemId || null,
     children: Array.isArray(item.children) ? item.children.map(mapApiItemToLocal) : []
   }
@@ -506,7 +507,7 @@ function serializeItemForApi(item) {
     unitPrice,
     unit: item.unit,
     taxRate: item.taxRate ?? 19,
-    totalPrice: quantity * unitPrice,
+    totalPrice: lineTotal(quantity, unitPrice),
     parentItemId: item.parentItemId || null,
     children: Array.isArray(item.children) ? item.children.map(serializeItemForApi) : []
   }

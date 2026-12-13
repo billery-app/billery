@@ -1863,6 +1863,7 @@
       "appWindowOnly": "Das geht nur im Fenster der Desktop-App.",
       "conversionRefused": "Dieses Dokument kann nicht umgewandelt werden: nur ein angenommenes Angebot in eine Rechnung oder ein Kostenvoranschlag in ein Angebot.",
       "itemTypeUnknown": "Unbekannte Positionsart: {type}.",
+      "quantityInvalid": "Ungültige Menge: {quantity}. Erlaubt sind 0 bis 99.999.999,9999 mit höchstens vier Nachkommastellen.",
       "cloneInputInvalid": "Die Angaben für die Kopie sind ungültig (Datum prüfen).",
       "filterInvalid": "Der Filter ist ungültig (Jahr, Zeitraum oder Status).",
       "methodNotAllowed": "Diese Aktion ist hier nicht möglich.",

@@ -1863,6 +1863,7 @@
       "appWindowOnly": "This only works in the desktop app window.",
       "conversionRefused": "This document cannot be converted: only an accepted offer into an invoice or a cost estimate into an offer.",
       "itemTypeUnknown": "Unknown kind of line: {type}.",
+      "quantityInvalid": "Invalid quantity: {quantity}. Allowed are 0 to 99,999,999.9999 with at most four decimal places.",
       "cloneInputInvalid": "The details for the copy are invalid (check the dates).",
       "filterInvalid": "The filter is invalid (year, period or status).",
       "methodNotAllowed": "This action is not possible here.",

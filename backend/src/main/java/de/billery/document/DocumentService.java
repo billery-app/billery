@@ -457,7 +457,9 @@ public class DocumentService {
     String itemType = InvoiceItem.ItemType.requireKnown(itemDto.itemType());
     boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(itemType);
     BigDecimal quantity =
-        isNote ? BigDecimal.ONE : cents(orDefault(itemDto.quantity(), BigDecimal.ONE));
+        isNote
+            ? BigDecimal.ONE
+            : InvoiceItem.requireQuantity(orDefault(itemDto.quantity(), BigDecimal.ONE));
     BigDecimal unitPrice =
         isNote ? BigDecimal.ZERO : cents(orDefault(itemDto.unitPrice(), BigDecimal.ZERO));
     BigDecimal totalPrice = isNote ? BigDecimal.ZERO : lineTotal(quantity, unitPrice);
@@ -480,9 +482,9 @@ public class DocumentService {
   }
 
   /**
-   * Rounds half-up to two decimals, the precision of the {@code quantity} and {@code unit_price}
-   * columns. Inputs are rounded <em>before</em> computing the line total, so a reloaded row always
-   * satisfies total = quantity × unit price.
+   * Rounds a unit price half-up to cents, the precision of the {@code unit_price} column, before
+   * the line total is computed, so a reloaded row always satisfies total = quantity × unit price.
+   * Quantities are not rounded but checked ({@link InvoiceItem#requireQuantity}).
    */
   static BigDecimal cents(BigDecimal value) {
     return value.setScale(2, RoundingMode.HALF_UP);
@@ -516,7 +518,8 @@ public class DocumentService {
     for (InvoiceItemDto item : items) {
       boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(item.itemType());
       if (!isNote) {
-        BigDecimal quantity = cents(orDefault(item.quantity(), BigDecimal.ONE));
+        BigDecimal quantity =
+            InvoiceItem.requireQuantity(orDefault(item.quantity(), BigDecimal.ONE));
         BigDecimal unitPrice = cents(orDefault(item.unitPrice(), BigDecimal.ZERO));
         total = total.add(lineTotal(quantity, unitPrice));
       }
