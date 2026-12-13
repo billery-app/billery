@@ -70,6 +70,17 @@ export default {
   },
 
   /**
+   * Converts an accepted offer into an invoice draft or a cost calculation into an offer, in one
+   * step; a repeated call returns the same draft.
+   * @param {number} id - the offer or cost calculation
+   * @param {{invoiceDate: string, dueDate: string | null}} dates - the new document's dates
+   * @returns {Promise<Response<InvoiceDto>>} - the draft
+   */
+  convertDocument(id, dates) {
+    return apiClient.post(`/invoices/${id}/convert`, dates)
+  },
+
+  /**
    * Creates a draft. The forms send null for omitted service dates, which OpenAPI
    * describes as optional date strings.
    * @param {Omit<InvoiceDto, 'workStartDate' | 'workEndDate'> & {

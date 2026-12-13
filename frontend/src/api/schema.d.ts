@@ -596,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["convert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/clone": {
         parameters: {
             query?: never;
@@ -1649,6 +1665,12 @@ export interface components {
             totalAmount?: number;
             /** Format: date-time */
             lastSentAt?: string;
+        };
+        ConvertRequest: {
+            /** Format: date */
+            invoiceDate?: string;
+            /** Format: date */
+            dueDate?: string;
         };
         FolderExportRequest: {
             /** Format: date */
@@ -3365,6 +3387,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DunningDto"];
+                };
+            };
+        };
+    };
+    convert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDto"];
                 };
             };
         };

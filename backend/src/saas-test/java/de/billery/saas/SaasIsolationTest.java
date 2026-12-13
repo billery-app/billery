@@ -90,7 +90,8 @@ class SaasIsolationTest extends SaasApiTestBase {
       int mailAccount,
       int spareMailAccount,
       int plan,
-      int sparePlan) {
+      int sparePlan,
+      int acceptedOffer) {
 
     /** Ids that exist nowhere: the reference answer of every attack. */
     static Fixture missing() {
@@ -112,6 +113,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           "00000000-0000-0000-0000-000000000000",
           "00000000-0000-0000-0000-000000000000",
+          MISSING,
           MISSING,
           MISSING,
           MISSING,
@@ -217,6 +219,24 @@ class SaasIsolationTest extends SaasApiTestBase {
               "{\"documentStatusId\":2}");
       assertEquals(200, issued.status(), issued.body());
     }
+    return id;
+  }
+
+  /** An accepted offer: what {@code POST /api/invoices/{id}/convert} converts. */
+  private int acceptedOffer(String token, int tenant, String tag, int customer) throws Exception {
+    int id =
+        create(
+            "/api/invoices",
+            token,
+            tenant,
+            "{\"customerId\":"
+                + customer
+                + ",\"invoiceDate\":\"2026-03-01\",\"documentTypeId\":2,\"notes\":\"Offer "
+                + tag
+                + "\",\"items\":[]}");
+    Reply accepted =
+        call("PATCH", "/api/invoices/" + id + "/status", token, tenant, "{\"documentStatusId\":3}");
+    assertEquals(200, accepted.status(), accepted.body());
     return id;
   }
 
@@ -356,7 +376,8 @@ class SaasIsolationTest extends SaasApiTestBase {
         mailAccount(token, tenant, "Mail" + tag),
         mailAccount(token, tenant, "MailS" + tag),
         create("/api/recurring-plans", token, tenant, planBody(issued)),
-        create("/api/recurring-plans", token, tenant, planBody(draft)));
+        create("/api/recurring-plans", token, tenant, planBody(draft)),
+        acceptedOffer(token, tenant, tag, customer));
   }
 
   /** A recurring plan of an invoice, starting far in the future (the job creates nothing). */
@@ -528,6 +549,12 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "POST /api/invoices/{id}/clone",
         Attack.send("POST", f -> "/api/invoices/" + f.draft() + "/clone", f -> "{}"));
+    a.put(
+        "POST /api/invoices/{id}/convert",
+        Attack.send(
+            "POST",
+            f -> "/api/invoices/" + f.acceptedOffer() + "/convert",
+            f -> "{\"invoiceDate\":\"2026-12-13\"}"));
     a.put(
         "PATCH /api/invoices/{id}/status",
         Attack.send(
@@ -1018,6 +1045,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/invoices", "{}"},
       {"POST", "/api/templates", "{}"},
       {"POST", "/api/templates/preview", "{}"},
+      {"POST", "/api/invoices/1/convert", "{\"invoiceDate\":\"2026-12-13\"}"},
       {"POST", "/api/templates/1/export", "{\"format\":\"docx\"}"},
       {"POST", "/api/tenant/invitations", "{}"},
       {"POST", "/api/tenant/close", null},

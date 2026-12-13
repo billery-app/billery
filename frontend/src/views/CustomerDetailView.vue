@@ -12,9 +12,9 @@
       <CustomerInfoCard :customer="customer">
         <div class="actions">
           <button class="btn btn-primary" @click="editCustomer">{{ $t('common.edit') }}</button>
-          <button class="btn btn-success" @click="createInvoice">{{ $t('dashboard.quick.invoice') }}</button>
-          <button class="btn btn-secondary" @click="createOffer">{{ $t('dashboard.quick.offer') }}</button>
-          <button class="btn btn-secondary" @click="createCostCalculation">{{ $t('dashboard.quick.costCalculation') }}</button>
+          <button class="btn btn-success" @click="createDocument()">{{ $t('dashboard.quick.invoice') }}</button>
+          <button class="btn btn-secondary" @click="createDocument('offer')">{{ $t('dashboard.quick.offer') }}</button>
+          <button class="btn btn-secondary" @click="createDocument('cost-calculation')">{{ $t('dashboard.quick.costCalculation') }}</button>
         </div>
       </CustomerInfoCard>
 
@@ -314,26 +314,39 @@ export default {
       }
     }
   },
+  watch: {
+    /** Another customer opened from this card (search, back button): nothing of the old one stays. */
+    customerId(id, previous) {
+      if (id === previous) return
+      Object.assign(this, {
+        customer: null, invoices: [], selectedDocument: null, selectedInvoiceId: null, error: null,
+        showInvoiceModal: false, showEditModal: false, showConvertModal: false, documentToConvert: null
+      })
+      this.loadData()
+    }
+  },
   mounted() {
     this.loadData()
   },
   methods: {
     async loadData() {
+      const id = this.customerId
       this.loading = true
       try {
         const [customerResponse, invoicesResponse] = await Promise.all([
           customerAPI.getCustomer(this.customerId),
           invoiceAPI.getInvoicesByCustomer(this.customerId)
         ])
+        if (id !== this.customerId) return // a later customer was opened meanwhile
         this.customer = customerResponse.data
         this.invoices = invoicesResponse.data
         if (this.selectedInvoiceId) {
           this.selectedDocument = this.invoices.find(document => document.id === this.selectedInvoiceId) || this.selectedDocument
         }
       } catch (err) {
-        this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
+        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
       } finally {
-        this.loading = false
+        if (id === this.customerId) this.loading = false
       }
     },
     goBack() {
@@ -346,23 +359,15 @@ export default {
       this.showEditModal = false
       this.loadData()
     },
-    createInvoice() {
-      this.$router.push({
-        path: '/invoices',
-        query: { create: 'true', customerId: this.customerId }
-      })
-    },
-    createOffer() {
-      this.$router.push({
-        path: '/invoices',
-        query: { create: 'true', customerId: this.customerId, type: 'offer' }
-      })
-    },
-    createCostCalculation() {
-      this.$router.push({
-        path: '/invoices',
-        query: { create: 'true', customerId: this.customerId, type: 'cost-calculation' }
-      })
+    /**
+     * A new document for the customer on the card (not the route, which may already name the
+     * next one while it loads, Prüfbericht F3).
+     * @param {string} [type] - `offer` or `cost-calculation`; an invoice without
+     */
+    createDocument(type) {
+      if (!this.customer) return
+      const query = { create: 'true', customerId: this.customer.id, ...(type ? { type } : {}) }
+      this.$router.push({ path: '/invoices', query })
     },
     viewInvoice(document) {
       this.selectedDocument = document
@@ -389,7 +394,7 @@ export default {
     },
     async onConvert(dates) {
       try {
-        await convertDocument(this.documentToConvert, this.convertTargetType, dates)
+        await convertDocument(this.documentToConvert, dates)
         this.showConvertModal = false
         this.documentToConvert = null
         this.loadData()

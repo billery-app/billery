@@ -9,10 +9,14 @@ public enum RequestErrorCode implements MessageCode {
   APP_WINDOW_ONLY("request.appWindowOnly", "Das geht nur im Fenster der Desktop-App."),
   CLONE_INPUT_INVALID(
       "request.cloneInputInvalid", "Die Angaben für die Kopie sind ungültig (Datum prüfen)."),
+  CONVERSION_REFUSED(
+      "request.conversionRefused",
+      "Dieses Dokument kann nicht umgewandelt werden: nur ein angenommenes Angebot in eine Rechnung oder ein Kostenvoranschlag in ein Angebot."),
   DATABASE_UNAVAILABLE(
       "server.databaseUnavailable",
       "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."),
   FILTER_INVALID("request.filterInvalid", "Der Filter ist ungültig (Jahr, Zeitraum oder Status)."),
+  ITEM_TYPE_UNKNOWN("request.itemTypeUnknown", "Unbekannte Positionsart: {type}."),
   METHOD_NOT_ALLOWED("request.methodNotAllowed", "Diese Aktion ist hier nicht möglich."),
   NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
   NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),

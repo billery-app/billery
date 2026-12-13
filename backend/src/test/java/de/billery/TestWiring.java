@@ -315,14 +315,32 @@ public final class TestWiring {
         documentNumberService(),
         statisticsService(),
         new de.billery.audit.NoActorNames(),
-        new de.billery.api.controller.InvoiceDtoMapper(
+        invoiceDtoMapper());
+  }
+
+  /** Returns a new {@link de.billery.api.controller.InvoiceDtoMapper}. */
+  public static de.billery.api.controller.InvoiceDtoMapper invoiceDtoMapper() {
+    return new de.billery.api.controller.InvoiceDtoMapper(
+        invoiceRepository(),
+        invoiceItemRepository(),
+        invoiceListRepository(),
+        customerRepository(),
+        paymentRepository(),
+        dunningRepository(),
+        lifecycleService());
+  }
+
+  /** Returns a new {@link de.billery.api.controller.DocumentConversionController}. */
+  public static de.billery.api.controller.DocumentConversionController conversionController() {
+    return new de.billery.api.controller.DocumentConversionController(
+        new de.billery.document.OfferConversion(
             invoiceRepository(),
-            invoiceItemRepository(),
-            invoiceListRepository(),
-            customerRepository(),
             paymentRepository(),
-            dunningRepository(),
-            lifecycleService()));
+            historyRepository(),
+            new DocumentStrategyRegistry(),
+            documentService(),
+            transactions()),
+        invoiceDtoMapper());
   }
 
   /** Returns a new {@link DocumentFileNames}. */

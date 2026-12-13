@@ -47,7 +47,7 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - Invoice statistics (revenue, tax breakdown, status counts)
 
 **Self-hosting and deployment**
-- Web stack: Spring Boot 4.1 (Java 25) backend, Vue 3 (Vite) frontend
+- Web stack: Spring Boot 4.2 (Java 25) backend, Vue 3 (Vite) frontend
 - PostgreSQL 17 in production, H2 for the self-contained desktop mode
 - Docker Compose stack (root) and a database-only Compose file
 - Short introductory tour (five stations, skippable, again under Einstellungen → Hilfe) and a public demo mode (`BILLERY_DEMO=true`, see `docs/operations/demo.md`)
@@ -105,7 +105,7 @@ The stack brings up PostgreSQL and the backend image, which also serves the buil
 
 - Java 25 (Temurin)
 - Maven 3.9+
-- Node.js `^20.19.0 || >=22.12.0`
+- Node.js 24 (as in CI; at least `22.12.0`, which Vitest needs)
 - Docker with Compose v2
 
 **1. Start the database**

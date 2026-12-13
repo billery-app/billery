@@ -63,8 +63,8 @@ jobs:
             if files=$(git diff --name-only "$base...HEAD"); then
               src='backend/src/main/java/de/billery'
               grep -qE '^(backend/|XRechnung/|scripts/fetch-kosit-validator\.sh|frontend/src/api/schema\.d\.ts|\.github/workflows/maven\.yml)' <<< "$files" || relevant=false
-              grep -qE "^(backend/src/main/resources/(db/|dummies\.sql|scheme)|backend/src/test/resources/[^/]*\.sql|$src/data/(Database|DatabaseInitializer|DatabaseMigration|SchemaMigrator)\.java|$src/config/DbConfig\.java|backend/pom\.xml|\.github/workflows/maven\.yml)" <<< "$files" || postgres=false
-              grep -qE "^(XRechnung/|scripts/fetch-kosit-validator\.sh|$src/(xmlgenerator|pdf|tax)/|$src/service/(EInvoiceService|DocumentPdfService)\.java|$src/data/(Invoice|InvoiceItem|PartySnapshot|Owner|Customer)\.java|backend/src/main/resources/fonts/|backend/src/test/java/de/billery/api/controller/(VatAndEInvoiceTest|ZugferdTest)\.java|backend/pom\.xml|\.github/workflows/maven\.yml)" <<< "$files" || xrechnung=false
+              grep -qE "^(backend/src/main/resources/(db/|dummies\.sql|scheme)|backend/src/test/resources/[^/]*\.sql|$src/db/|$src/config/DbConfig\.java|backend/pom\.xml|\.github/workflows/maven\.yml)" <<< "$files" || postgres=false
+              grep -qE "^(XRechnung/|scripts/fetch-kosit-validator\.sh|$src/(einvoice|pdf|tax)/|$src/document/DocumentPdfService\.java|$src/data/(Invoice|InvoiceItem|PartySnapshot|Owner|Customer)\.java|backend/src/main/resources/fonts/|backend/src/test/java/de/billery/api/controller/(VatAndEInvoiceTest|ZugferdTest)\.java|backend/pom\.xml|\.github/workflows/maven\.yml)" <<< "$files" || xrechnung=false
             fi
           else
             postgres=false; xrechnung=false
