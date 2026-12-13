@@ -453,7 +453,8 @@ public class DocumentService {
    */
   private InvoiceItem buildItem(
       int invoiceId, InvoiceItemDto itemDto, TaxTreatment treatment, BigDecimal defaultRate) {
-    String itemType = itemDto.itemType();
+    // 400 for an unknown type, not 500 (error-responses.md)
+    String itemType = InvoiceItem.ItemType.requireKnown(itemDto.itemType());
     boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(itemType);
     BigDecimal quantity =
         isNote ? BigDecimal.ONE : cents(orDefault(itemDto.quantity(), BigDecimal.ONE));

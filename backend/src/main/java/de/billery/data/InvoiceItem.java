@@ -1,5 +1,7 @@
 package de.billery.data;
 
+import de.billery.api.error.BadRequestException;
+import de.billery.api.error.RequestErrorCode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -72,6 +74,22 @@ public class InvoiceItem {
         }
       }
       throw new IllegalArgumentException("Unknown ItemType: " + value);
+    }
+
+    /**
+     * Checks a type sent by a client.
+     *
+     * @param value the type
+     * @return the same value
+     * @throws BadRequestException (400) for a type the application does not know
+     */
+    public static String requireKnown(String value) {
+      try {
+        fromValue(value);
+        return value;
+      } catch (IllegalArgumentException e) {
+        throw new BadRequestException(RequestErrorCode.ITEM_TYPE_UNKNOWN.with("type", value), e);
+      }
     }
   }
 

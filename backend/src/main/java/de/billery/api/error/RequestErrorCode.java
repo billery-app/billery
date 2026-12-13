@@ -16,6 +16,7 @@ public enum RequestErrorCode implements MessageCode {
       "server.databaseUnavailable",
       "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."),
   FILTER_INVALID("request.filterInvalid", "Der Filter ist ungültig (Jahr, Zeitraum oder Status)."),
+  ITEM_TYPE_UNKNOWN("request.itemTypeUnknown", "Unbekannte Positionsart: {type}."),
   METHOD_NOT_ALLOWED("request.methodNotAllowed", "Diese Aktion ist hier nicht möglich."),
   NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
   NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),
