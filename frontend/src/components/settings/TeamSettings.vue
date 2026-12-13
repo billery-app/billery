@@ -179,7 +179,7 @@ export default {
       }
       await this.load()
     },
-    /** Invites the address; the person is told outside the app (no mail is sent). */
+    /** Creates the invitation and reports the outcome of account preparation and mail delivery. */
     async invite() {
       this.error = null
       this.notice = null
@@ -219,6 +219,9 @@ export default {
         return { ok: true, text: this.$t('team.invited', { address }) }
       }
       const problem = reasonText(result.mailProblem, result.mailProblemCode)
+      if (result.mailProblemCode === 'saas.inviteAccountFailed' || result.mailProblemCode === 'saas.inviteAccountUnavailable') {
+        return { ok: false, text: this.$t('team.invitationAwaitingAccount', { address, reason: problem }) }
+      }
       const reason = problem ? ` (${problem.replace(/\.$/, '')})` : ''
       return {
         ok: false,

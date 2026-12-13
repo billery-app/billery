@@ -678,6 +678,7 @@
     "confirmRemove": "Really remove {email}?",
     "confirmClose": "Really close the company? No changes are possible after that.",
     "invited": "Invitation sent to {address}.",
+    "invitationAwaitingAccount": "Invitation for {address} saved. No invitation email was sent. {reason}",
     "invitedWithoutMail": "Invitation for {address} created, but no email was sent{reason}. Please tell the person yourself: sign in at {origin} with exactly this address."
   },
   "backup": {
@@ -1747,6 +1748,8 @@
       "inviteAddressInvalid": "Please enter a valid email address.",
       "inviteAlreadyInvited": "This address has already been invited.",
       "inviteAlreadyMember": "This person is already a member.",
+      "inviteAccountFailed": "Sign-in could not be prepared. Please contact the operator.",
+      "inviteAccountUnavailable": "The sign-in account is locked or inactive. Please contact the operator.",
       "inviteMailFailed": "The email could not be sent.",
       "inviteMailLimit": "The daily limit for invitation mails is reached.",
       "inviteMailNotSetUp": "Sending mail is not set up.",

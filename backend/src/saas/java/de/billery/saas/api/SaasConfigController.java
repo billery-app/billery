@@ -1,7 +1,7 @@
 package de.billery.saas.api;
 
+import de.billery.saas.identity.SignInIssuer;
 import de.billery.saas.legal.LegalDocuments;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,7 +31,6 @@ public class SaasConfigController {
    * Reads the settings.
    *
    * @param oidcIssuer the provider the app signs in at; defaults to the first trusted issuer
-   * @param trustedIssuers the issuers the backend accepts tokens from
    * @param clientId the app's client id at the provider (required)
    * @param scope the requested scopes; {@code offline_access} lets the provider issue refresh
    *     tokens for the silent renewal
@@ -41,8 +40,7 @@ public class SaasConfigController {
    * @param legal the operator's legal documents
    */
   public SaasConfigController(
-      @Value("${billery.oidc.issuer:}") String oidcIssuer,
-      @Value("${billery.security.issuers:}") String trustedIssuers,
+      SignInIssuer oidcIssuer,
       @Value("${billery.oidc.client-id}") String clientId,
       @Value("${billery.oidc.scope:openid profile email offline_access}") String scope,
       @Value("${billery.security.audience:}") String audience,
@@ -50,10 +48,7 @@ public class SaasConfigController {
       LegalDocuments legal) {
     this.version = version.version();
     this.legal = legal;
-    this.issuer =
-        oidcIssuer.isBlank()
-            ? Arrays.stream(trustedIssuers.split(",")).map(String::trim).findFirst().orElse("")
-            : oidcIssuer.trim();
+    this.issuer = oidcIssuer.value();
     this.clientId = clientId;
     this.scope = scope;
     this.audience = audience.trim();

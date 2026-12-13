@@ -94,6 +94,7 @@ noted above.
 | Private backup key | new key pair, new `BACKUP_AGE_RECIPIENT`, run a backup, then delete the backups made for the old key, on the server and at the storage | the old backups are readable with the leaked key for as long as they exist; deleting them shortens the time you can go back |
 | Storage key | new key at the provider, `.env` | check the bucket's access log for the old key |
 | SMTP password | at the mail provider, then `.env`, restart | |
+| `BILLERY_ZITADEL_TOKEN` | delete the personal access token of the service user in the ZITADEL console, create a new one, `.env`, restart | until then invitations report `saas.inviteAccountFailed`. Check the organization's users and ZITADEL's event log for users or changes the token made |
 | Access to the host or to a provider account | new keys or passwords, second factor, end other sessions | check what the access was used for |
 
 The single-page app has no client secret; nothing is to rotate for it.

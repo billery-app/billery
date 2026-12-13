@@ -3,6 +3,7 @@ package de.billery.saas.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import de.billery.config.AppVersion;
+import de.billery.saas.identity.SignInIssuer;
 import de.billery.saas.legal.LegalDocuments;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,7 @@ class SaasConfigControllerTest {
 
   private static SaasConfigController controller(LegalDocuments legal) {
     return new SaasConfigController(
-        "",
-        "https://id.example.com/realms/billery",
+        new SignInIssuer("", "https://id.example.com/realms/billery,https://next.example.com"),
         "billery-spa",
         "openid",
         "billery-api",

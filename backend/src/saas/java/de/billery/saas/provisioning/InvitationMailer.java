@@ -5,6 +5,7 @@ import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.InvitationAccounts;
 import de.billery.saas.identity.Role;
 import de.billery.saas.legal.LegalDocuments;
 import java.net.URI;
@@ -13,6 +14,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,13 +26,17 @@ import org.springframework.stereotype.Service;
 /**
  * Tells the invited person about an invitation by e-mail (SMTP account from {@code MAIL_*}). The
  * invitation itself is the database row: a mail that cannot be sent leaves it in place, and the
- * caller reports that the person has to be told another way. Plain text only; names typed by users
- * (company, inviter) are stripped of control characters so they cannot add header lines.
+ * caller reports the reason to the inviter. Plain text only; names typed by users (company,
+ * inviter) are stripped of control characters so they cannot add header lines.
  *
- * <p>Anyone who signs up can invite, so two things keep this from being a way to send mail to
+ * <p>Owners and administrators can invite. Two things limit the use of this feature to send mail to
  * strangers through our SMTP account: the app's address in the mail comes only from {@code
  * BILLERY_PUBLIC_URL}, never from the request (whose host the caller controls), and {@link
  * InvitationMailQuota} limits the mails per user, per recipient and for the whole system.
+ *
+ * <p>When the provider's own registration is off, {@link InvitationAccounts} gives the address a
+ * sign-in first, under the same limits, so nobody can make the provider mail strangers in bulk
+ * through Billery either.
  */
 @Service
 @Profile("saas")
@@ -58,6 +64,7 @@ public class InvitationMailer {
   private final InvitationMailQuota quota;
   private final String publicUrl;
   private final LegalDocuments legal;
+  private final InvitationAccounts accounts;
 
   /**
    * What happened to the mail.
@@ -72,6 +79,7 @@ public class InvitationMailer {
    * @param jdbc reads the company name and the inviting user's name
    * @param quota the limits of invitation mails
    * @param legal the operator's imprint and privacy policy, linked at the end of the mail (#36)
+   * @param accounts creates the invited person's sign-in at the provider, when configured
    * @param publicUrl where the app is reached ({@code BILLERY_PUBLIC_URL}); empty switches the
    *     invitation mail off
    * @throws IllegalStateException if the address is set but not a plain https URL (http only for
@@ -82,9 +90,11 @@ public class InvitationMailer {
       JdbcClient jdbc,
       InvitationMailQuota quota,
       @Value("${billery.public-url:}") String publicUrl,
-      LegalDocuments legal) {
+      LegalDocuments legal,
+      Optional<InvitationAccounts> accounts) {
     this.mail = mail;
     this.legal = legal;
+    this.accounts = accounts.orElse(email -> InvitationAccounts.Result.READY);
     this.jdbc = jdbc;
     this.quota = quota;
     this.publicUrl = normalizeUrl(publicUrl);
@@ -156,7 +166,30 @@ public class InvitationMailer {
             .query(String.class)
             .optional()
             .orElse("");
-    MailMessage message = compose(invitation, company, inviter, publicUrl);
+    return prepareAndDeliver(invitation, company, inviter);
+  }
+
+  /**
+   * After the limits: gives the address a sign-in at the provider when configured, then sends the
+   * mail, which tells the person to set up that sign-in first. Without a sign-in no mail goes out.
+   *
+   * @param invitation the invitation
+   * @param company the inviting company's name
+   * @param inviter the inviting user's name or address
+   * @return sent, or the reason shown to the inviting user
+   */
+  Outcome prepareAndDeliver(
+      InvitationService.Invitation invitation, String company, String inviter) {
+    InvitationAccounts.Result account = accounts.prepare(invitation.email());
+    if (account == InvitationAccounts.Result.UNAVAILABLE) {
+      return new Outcome(false, SaasErrorCode.INVITE_ACCOUNT_BLOCKED.with());
+    }
+    if (account == InvitationAccounts.Result.FAILED) {
+      return new Outcome(false, SaasErrorCode.INVITE_ACCOUNT_FAILED.with());
+    }
+    MailMessage message =
+        compose(
+            invitation, company, inviter, publicUrl, account == InvitationAccounts.Result.INVITED);
     message.setText(message.getText() + legal.mailFooter());
     return deliver(message);
   }
@@ -184,10 +217,16 @@ public class InvitationMailer {
    * @param company the inviting company's name
    * @param inviter the inviting user's name or address
    * @param appUrl where the app is reached
+   * @param accountInvited whether the sign-in provider mails the person an invitation to set up
+   *     their sign-in, which they need before they can accept
    * @return the message
    */
   static MailMessage compose(
-      InvitationService.Invitation invitation, String company, String inviter, String appUrl) {
+      InvitationService.Invitation invitation,
+      String company,
+      String inviter,
+      String appUrl,
+      boolean accountInvited) {
     String name = clean(company);
     String by = clean(inviter);
     MailMessage message = new MailMessage();
@@ -202,13 +241,20 @@ public class InvitationMailer {
             + ROLE_LABELS.getOrDefault(invitation.role(), invitation.role().name())
             + ").\n\n"
             + "So nehmen Sie die Einladung an:\n"
-            + "1. Öffnen Sie "
+            + (accountInvited
+                ? "1. Sie erhalten eine zweite E-Mail vom Anmeldedienst. Richten Sie darüber Ihren"
+                    + " Zugang ein und folgen Sie den Schritten zur Bestätigung Ihrer Adresse.\n"
+                : "")
+            + step(accountInvited, 1)
+            + "Öffnen Sie "
             + appUrl
             + "\n"
-            + "2. Melden Sie sich mit genau dieser E-Mail-Adresse an: "
+            + step(accountInvited, 2)
+            + "Melden Sie sich mit genau dieser E-Mail-Adresse an: "
             + invitation.email()
             + "\n"
-            + "3. Klicken Sie bei der Einladung auf „Annehmen“.\n\n"
+            + step(accountInvited, 3)
+            + "Klicken Sie bei der Einladung auf „Annehmen“.\n\n"
             + "Die Einladung gilt bis zum "
             + GERMAN_DATE.format(invitation.expiresAt())
             + ".\n\n"
@@ -233,6 +279,13 @@ public class InvitationMailer {
     return root.getClass().getSimpleName()
         + ": "
         + clean(message).replaceAll("[^\\s<>\"'(),;:]+@[^\\s<>\"'(),;:]+", "<address>");
+  }
+
+  /**
+   * The number of a step of the instructions, one later when setting up the sign-in comes first.
+   */
+  private static String step(boolean accountInvited, int number) {
+    return (accountInvited ? number + 1 : number) + ". ";
   }
 
   /** Removes line breaks and other control characters and collapses spaces. */

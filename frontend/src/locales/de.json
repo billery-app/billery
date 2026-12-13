@@ -678,6 +678,7 @@
     "confirmRemove": "{email} wirklich entfernen?",
     "confirmClose": "Das Unternehmen wirklich schließen? Danach sind keine Änderungen mehr möglich.",
     "invited": "Einladung an {address} verschickt.",
+    "invitationAwaitingAccount": "Einladung für {address} gespeichert. Keine Einladungsmail verschickt. {reason}",
     "invitedWithoutMail": "Einladung für {address} angelegt, aber keine E-Mail verschickt{reason}. Bitte die Person selbst informieren: Anmeldung unter {origin} mit genau dieser Adresse."
   },
   "backup": {
@@ -1747,6 +1748,8 @@
       "inviteAddressInvalid": "Bitte eine gültige E-Mail-Adresse angeben.",
       "inviteAlreadyInvited": "Diese Adresse ist bereits eingeladen.",
       "inviteAlreadyMember": "Diese Person ist bereits Mitglied.",
+      "inviteAccountFailed": "Der Zugang beim Anmeldedienst konnte nicht vorbereitet werden. Bitte den Betreiber informieren.",
+      "inviteAccountUnavailable": "Das Konto beim Anmeldedienst ist gesperrt oder deaktiviert. Bitte den Betreiber informieren.",
       "inviteMailFailed": "Die E-Mail konnte nicht verschickt werden.",
       "inviteMailLimit": "Das Tageslimit für Einladungsmails ist erreicht.",
       "inviteMailNotSetUp": "Der Mailversand ist nicht eingerichtet.",

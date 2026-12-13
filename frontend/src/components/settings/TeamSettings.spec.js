@@ -100,6 +100,24 @@ describe('TeamSettings as an owner', () => {
     expect(wrapper.find('.notice-warning').exists()).toBe(true)
   })
 
+  it.each([
+    ['saas.inviteAccountFailed', 'konnte nicht vorbereitet werden'],
+    ['saas.inviteAccountUnavailable', 'gesperrt oder deaktiviert']
+  ])('does not tell the invitee to sign in when the account is unavailable (%s)', async (code, reason) => {
+    teamService.invite.mockResolvedValue({ mailSent: false, mailProblemCode: code })
+    const wrapper = await mounted()
+    await wrapper.get('[data-testid="invite-form"] input').setValue('bob@example.com')
+    await wrapper.get('[data-testid="invite-form"]').trigger('submit')
+    await flushPromises()
+
+    const text = wrapper.get('[role="status"]').text()
+    expect(text).toContain('Einladung für bob@example.com gespeichert')
+    expect(text).toContain(reason)
+    expect(text).toContain('Betreiber informieren')
+    expect(text).not.toContain(window.location.origin)
+    expect(wrapper.find('.notice-warning').exists()).toBe(true)
+  })
+
   it('uses the shared design-system classes for its controls', async () => {
     const wrapper = await mounted()
 
