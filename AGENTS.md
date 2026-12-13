@@ -67,7 +67,7 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
 
 **Schema**
 - PostgreSQL: a new Flyway migration `V<n>__….sql` in the folder of the coming release
-  (`db/migration/<release>/`, e.g. `0.5/`; numbering runs on across folders); an applied migration is
+  (`db/migration/<release>/`, e.g. `0.6/`; numbering runs on across folders); an applied migration is
   never edited, not even a comment (`AppliedMigrationsTest`). SaaS migrations (`db/migration-saas`)
   number separately, in the same folders.
 - H2 (desktop): both `scheme-h2.sql` files **and** an idempotent step in `DatabaseMigration`

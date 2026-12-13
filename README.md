@@ -15,11 +15,12 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - Payment reminders and dunning letters (Zahlungserinnerung, 1. and 2. Mahnung) from an overdue invoice: from your own template, with an optional fee, frozen when created, sent through your own mail account and recorded in the invoice's history; a list filter shows the invoices due for their next stage, nothing is sent automatically
 - VAT rate per line (19 % / 7 %), totals per rate; tax treatments Kleinunternehmer (§ 19), reverse charge (§ 13b) and tax-exempt (§ 4) with the required invoice notes
 - Status tracking (draft, sent, partially paid, paid, accepted, rejected, cancelled, overdue, converted) with per-type transition rules; offers carry a validity date and a filter for expired ones
-- Document number series
+- Document number series with your own scheme per type (prefix, year, month, counter width), previewed before saving
+- Recurring invoices: a plan repeats an invoice monthly, quarterly or yearly as a draft; nothing is issued or sent by itself
 - Convert an accepted offer into an invoice draft, or a cost calculation into an offer, in one step that keeps items, service period and tax treatment
 
 **Contacts and catalog**
-- Customer management with address fields
+- Customers as a person or a company (company name, contact person), with address fields
 - Article and service catalog with net price, tax rate, and unit
 - Owner (issuing company) profile used in templates and exports
 
@@ -38,7 +39,8 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - XRechnung 3.0 e-invoice (UBL) for issued invoices and Stornorechnungen, built from the data frozen at issue and checked in CI against the official KoSIT validator
 - Send documents to the customer by mail from the document view, through the company's own SMTP accounts (several, one default, passwords stored encrypted), with editable templates per document type; an invoice draft is issued on sending after a confirmation, and the dispatch is recorded in the document's history
 - GoBD data export (§ 147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml`, PDFs and XRechnungs; process documentation in `docs/operations/verfahrensdokumentation.md`
-- Templates as DOCX or ODT: export a template to edit its texts in Word or LibreOffice, and start a new template from such a file (or from an ordinary letter, whose text lands in the notes)
+- Templates and documents as DOCX or ODT that look like their PDF: export a template to edit its texts in Word or LibreOffice and import it again, or start a new template from an ordinary letter; a document's file is an editable copy, the PDF and XRechnung stay the record
+- Company export and import: everything a company has, as one file (optionally encrypted), to move between the desktop app, a self-hosted server and the cloud
 - File upload endpoint for logos and attachments
 
 **Search and reporting**
