@@ -374,7 +374,8 @@ test('an accepted offer opens from search and converts to an invoice draft', asy
   await offers.getByRole('row').filter({ hasText: MARKER }).press('Enter')
   await expect(statusBadge(page)).toHaveText('Angenommen')
   await page.getByRole('button', { name: 'In Rechnung', exact: true }).click()
-  const created = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/invoices')
+  // one server step since Prüfbericht F1 / F2: POST /api/invoices/{id}/convert
+  const created = page.waitForResponse(r => r.request().method() === 'POST' && /^\/api\/invoices\/\d+\/convert$/.test(new URL(r.url()).pathname))
   await page.getByRole('button', { name: 'Umwandeln', exact: true }).click()
   const draft = await (await created).json()
   expect(draft).toMatchObject({ documentTypeId: 1, documentStatusId: 1, workStartDate: TODAY })
