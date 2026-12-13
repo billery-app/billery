@@ -4,6 +4,14 @@
 0737bfe50e2b457acc1a7b18653fb252ebabeb38c220303c9c4307651f38fa3c  src/main/resources/db/migration/0.3/V1__baseline.sql
 e5aaa5ab6d50886572f2970a079a97e1d8135f2abb0bfbc80c1750de7e7c5818  src/main/resources/db/migration/0.3/V2__tenant_id.sql
 ee9c7aa39dea2d5c1fab371c65906b173a9048741f814ab6039cc27cef296e72  src/main/resources/db/migration/0.3/V3__mail_accounts.sql
+97515bf66cf122ed16ca873179214f675c97da12850b9068187a508546bdce6a  src/main/resources/db/migration/0.5/V4__owner_logo.sql
+8022d57d97dcca5be9e3488f7dfcb877b21531de4e9ad955bc6bdf873e70588f  src/main/resources/db/migration/0.5/V5__recurring_plans.sql
+db704ae85f62661fb2d65b305f9caa03e0d0a5c588a25cd9c23df85578237536  src/main/resources/db/migration/0.5/V6__number_order.sql
+90ecf99cc3676170833914ea01365939d910dff6c0ac32f5c1d62f78bc19aac6  src/main/resources/db/migration/0.5/V7__dunning.sql
+2bb9805093fefb939b9eac6d2a2314251da15ea9068ca67b5c7e5679e1f0b012  src/main/resources/db/migration/0.5/V8__customer_company.sql
+c8ee8e5026cf781e523af91fac9d98bead7eafa22c2d1b56431ee4f9060942bf  src/main/resources/db/migration/0.5/V9__recurring_service_period.sql
+b6607861b74859e5c2d5d346bc804af415886933c15ccb0b8b9851a25f4d79df  src/main/resources/db/migration/0.5/V10__quantity_precision.sql
+e10b0facd3d6471bdb80e8cf8e3eae67abc4efa13c57cb893971ca2209031add  src/main/resources/db/migration/0.5/V11__offer_valid_until.sql
 d080563ceb31cf312097dc380ccb2c51e6e20c7728c1c1608ffe25382ac0a8a5  src/saas/resources/db/migration-saas/0.3/V1__tenant.sql
 2189bd1c919f35a3c47a5943c061c22109550bb93bd4731eea6fc1fd9b396052  src/saas/resources/db/migration-saas/0.3/V2__tenant_isolation.sql
 0ad87e510aee4065e36db10b247b598ff95f014bd426be97b4e2bd7f7896603c  src/saas/resources/db/migration-saas/0.3/V3__users_and_membership.sql
@@ -15,3 +23,5 @@ ba95a74743cb283774f855edd6ecee3402e2de60743a6aa9d5c10e233f77068c  src/saas/resou
 1cdfc72ad8bf6d44459acee38553268a7d1361eb4899cb86f7a1af9f0d097259  src/saas/resources/db/migration-saas/0.3/V9__mail.sql
 7837f84e37094ad021456a4eb3f0934eba4897940c8d04942a0a0056dfca56e5  src/saas/resources/db/migration-saas/0.3/V10__rls_not_forced.sql
 3dd7fa37ee3d7963b9114fd499476b8b233a39000bd1b38c2865cb28e38da567  src/saas/resources/db/migration-saas/0.3/V11__user_language.sql
+402777dadb1a30769bc8da7ada269467806a8ea3240062573a11c65e2dea4453  src/saas/resources/db/migration-saas/0.5/V12__user_tour_seen.sql
+3648e0fd6a9f831f873b64bdb49e9a9de344456c3f0216385ef507497e3b2a26  src/saas/resources/db/migration-saas/0.5/V13__recurring_plans.sql
