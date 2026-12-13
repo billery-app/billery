@@ -49,12 +49,24 @@ if [ ! -f "$JAR_FILE" ]; then
     exit 1
 fi
 
-# Discover required modules
+# Discover required modules: jdeps over the application classes and every library nested in the
+# Spring Boot JAR (BOOT-INF/lib). jdeps on the JAR itself sees only Spring Boot's launcher; that
+# left out jdk.xml.dom, which the PDF renderer (Flying Saucer) needs, and every PDF of the 0.5.0
+# desktop app failed with NoClassDefFoundError org/w3c/dom/css/CSSPrimitiveValue.
 echo "  Discovering required modules..."
-MODULES=$(jdeps --ignore-missing-deps --print-module-deps "$JAR_FILE" 2>/dev/null || true)
-# jdk.localedata: without it the runtime knows only the root locale and amounts print as
-# "1,234.56 €" instead of "1.234,56 €" (#22); --include-locales keeps only German and English.
-MODULES="${MODULES},java.desktop,java.naming,java.management,java.instrument,jdk.unsupported,java.scripting,java.security.jgss,java.security.sasl,jdk.localedata"
+DEPS_DIR="$(mktemp -d)"
+(cd "$DEPS_DIR" && unzip -q "$JAR_FILE" 'BOOT-INF/lib/*' 'BOOT-INF/classes/*')
+MODULES=$(
+    for target in "$DEPS_DIR"/BOOT-INF/lib/*.jar "$DEPS_DIR/BOOT-INF/classes"; do
+        jdeps --ignore-missing-deps --multi-release 25 --list-deps "$target" 2>/dev/null || true
+    done | sed 's/^ *//; s|/.*||' | grep -E '^(java|jdk)\.[a-z.]+$' | sort -u | paste -sd, -
+)
+rm -rf "$DEPS_DIR"
+# Always in, whatever jdeps finds: what the libraries of 0.5.0 need (the discovery above adds what a
+# new library brings), jdk.localedata (without it the runtime knows only the root locale and amounts
+# print as "1,234.56 €" instead of "1.234,56 €", #22; --include-locales keeps German and English),
+# java.security.sasl (reached only by reflection). build-desktop.ps1 has the same list.
+MODULES="${MODULES:+$MODULES,}java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.transaction.xa,java.xml,java.xml.crypto,jdk.httpserver,jdk.jfr,jdk.localedata,jdk.management,jdk.net,jdk.unsupported,jdk.xml.dom"
 
 echo "  Modules: $MODULES"
 
@@ -106,6 +118,46 @@ jlink ${MODULE_PATH_ARGS[@]+"${MODULE_PATH_ARGS[@]}"} \
       --compress=zip-6
 
 echo "  JRE created at: $JLINK_OUTPUT ($(du -sh "$JLINK_OUTPUT" | cut -f1))"
+
+# Smoke test of the runtime (Linux): the JAR on the bundled JRE renders a PDF. A module missing
+# from the runtime fails only when its code runs (0.5.0: every PDF), so start it and render one.
+if [ "$(uname -s)" = "Linux" ]; then
+    echo "  Smoke test: a template preview PDF on the bundled runtime..."
+    SMOKE_DIR="$(mktemp -d)"
+    SMOKE_PORT=18299
+    SMOKE_URL="http://127.0.0.1:$SMOKE_PORT"
+    # From its own directory: a .env next to the build (LOAD_DEMO_DATA, a database) must not apply.
+    (cd "$SMOKE_DIR" && exec env SPRING_PROFILES_ACTIVE=desktop LOAD_DEMO_DATA=false \
+        DB_URL="jdbc:h2:mem:smoke;MODE=MariaDB;DB_CLOSE_DELAY=-1" \
+        SERVER_PORT=$SMOKE_PORT FILES_PATH="$SMOKE_DIR" \
+        "$JLINK_OUTPUT/bin/java" -jar "$JAR_FILE" > "$SMOKE_DIR/backend.log" 2>&1) &
+    SMOKE_PID=$!
+    smoke_fail() {
+        echo "ERROR: $1 (backend log below)" >&2
+        tail -n 60 "$SMOKE_DIR/backend.log" >&2
+        kill "$SMOKE_PID" 2>/dev/null || true
+        exit 1
+    }
+    for _ in $(seq 1 90); do
+        curl -fsS "$SMOKE_URL/api/health" > /dev/null 2>&1 && break
+        kill -0 "$SMOKE_PID" 2>/dev/null || smoke_fail "the backend did not start on the bundled runtime"
+        sleep 1
+    done
+    SMOKE_HEADERS=(-H "Content-Type: application/json" -H "Origin: $SMOKE_URL")
+    curl -fsS "${SMOKE_HEADERS[@]}" -X POST "$SMOKE_URL/api/owners" \
+        -d '{"companyName":"Smoke","firstName":"S","lastName":"T","street":"W","houseNumber":"1","postalCode":"12345","city":"O"}' \
+        > /dev/null || smoke_fail "creating the company data failed"
+    TEMPLATE=$(curl -fsS "$SMOKE_URL/api/templates" | sed 's/^\[//; s/},{"id":.*/}/') \
+        || smoke_fail "reading the templates failed"
+    curl -fsS "${SMOKE_HEADERS[@]}" -X POST "$SMOKE_URL/api/templates/preview" \
+        -d "{\"templateData\":$TEMPLATE,\"invoiceId\":null}" -o "$SMOKE_DIR/preview.pdf" \
+        || smoke_fail "the template preview failed"
+    [ "$(head -c 4 "$SMOKE_DIR/preview.pdf")" = "%PDF" ] || smoke_fail "the preview is not a PDF"
+    kill "$SMOKE_PID" 2>/dev/null || true
+    wait "$SMOKE_PID" 2>/dev/null || true
+    rm -rf "$SMOKE_DIR"
+    echo "  Smoke test passed"
+fi
 
 # Step 4: Copy JAR and JRE into Tauri resources
 echo ""

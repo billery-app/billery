@@ -105,6 +105,17 @@ The Java runtime: both scripts make it with `jlink` from the JDK 25 that builds 
 `1.234,56 €`); nothing is downloaded. A JDK without `jmods` (JEP 493) links from its own runtime
 image. The release workflow uses `build-desktop.sh` with the JDK of `setup-java` on every system.
 
+- **Modules:** `jdeps` runs over the application classes and every library nested in the Spring
+  Boot JAR (`BOOT-INF/lib`), on top of a fixed list of what the libraries of 0.5.0 need (the same
+  list in both scripts). `jdeps` on the JAR itself sees only Spring Boot's launcher.
+  - That is how 0.5.0 shipped without `jdk.xml.dom`, which the PDF renderer needs: every PDF,
+    preview, DOCX/ODT and GoBD export of the desktop app failed with `NoClassDefFoundError:
+    org/w3c/dom/css/CSSPrimitiveValue`.
+  - A new library that needs another module is found by the discovery.
+- **Smoke test:** after `jlink`, `build-desktop.sh` starts the JAR on the new runtime (Linux, H2 in
+  memory, port 18299) and renders a template preview. A missing module fails only when its code
+  runs, so the build fails here, before an installer is made.
+
 The version in `tauri.conf.json`, `package.json` and `Cargo.toml` is the last release; the release
 workflow writes the tag's version into `tauri.conf.json`, so a local build carries the version it
 was built from, and an installer of a newer release replaces it.
