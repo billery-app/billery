@@ -2,22 +2,21 @@
 
 [![Docs](https://billery-app.github.io/billery/badges/docs.svg)](https://billery-app.github.io/billery/doxygen) [![Backend](https://billery-app.github.io/billery/badges/backend-coverage.svg)](https://billery-app.github.io/billery/jacoco/) [![Frontend](https://billery-app.github.io/billery/badges/frontend-coverage.svg)](https://billery-app.github.io/billery/coverage/) [![Swagger UI](https://img.shields.io/badge/swagger-ui-blue)](https://billery-app.github.io/billery/swagger/)
 
-Self-hosted invoicing application for German freelancers and small businesses. Manages customers, articles, services, and the issuing company, and produces invoices, offers, cost calculations, and final invoices from user-defined templates.
+Self-hosted invoicing application for German freelancers and small businesses. Manages customers, articles, services, and the issuing company, and produces invoices, offers and cost calculations from user-defined templates.
 
 ![image](docs/images/landingpage.png)
 
 ## Features
 
 **Documents**
-- Invoices, offers, cost calculations, parted invoices, and final invoices
+- Invoices, offers and cost calculations; parted and final invoices exist as document types, but a series of parted invoices closed by a final invoice is not built yet ([document types](docs/reference/document-types.md#lookup-table))
 - GoBD-oriented invoice flow: drafts get their number only when issued, issued invoices are frozen (no edit, no delete), corrections via Stornorechnung with its own number series
 - Payment tracking with partial payments and reversals (status derived from payments), audit trail per document
 - Payment reminders and dunning letters (Zahlungserinnerung, 1. and 2. Mahnung) from an overdue invoice: from your own template, with an optional fee, frozen when created, sent through your own mail account and recorded in the invoice's history; a list filter shows the invoices due for their next stage, nothing is sent automatically
 - VAT rate per line (19 % / 7 %), totals per rate; tax treatments Kleinunternehmer (§ 19), reverse charge (§ 13b) and tax-exempt (§ 4) with the required invoice notes
-- Status tracking (draft, sent, partially paid, paid, accepted, rejected, cancelled, overdue, converted) with per-type transition rules
+- Status tracking (draft, sent, partially paid, paid, accepted, rejected, cancelled, overdue, converted) with per-type transition rules; offers carry a validity date and a filter for expired ones
 - Document number series
-- Convert offers and cost calculations to invoices
-- Parted invoice series closed by a final invoice
+- Convert an accepted offer into an invoice draft, or a cost calculation into an offer, in one step that keeps items, service period and tax treatment
 
 **Contacts and catalog**
 - Customer management with address fields
