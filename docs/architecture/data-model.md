@@ -152,7 +152,7 @@ the one most likely to need future changes. Key columns:
 |--------|------|---------|
 | `id` | `INT AUTO_INCREMENT PRIMARY KEY` | Surrogate key. |
 | `customer_id` | `INT NOT NULL REFERENCES customer(id)` | FK, restricting (no cascade): a customer with documents cannot be deleted. |
-| `invoice_date`, `due_date` | `DATE` | German locale, ISO format. |
+| `invoice_date`, `due_date` | `DATE` | German locale, ISO format. `due_date` is the payment deadline; offers and cost calculations have none (`DocumentDeadline`). |
 | `total_price` | `DECIMAL(10,2)` | Net amount. `tax_amount` and `gross_amount` are derived, not stored. |
 | `tax_rate` | `DECIMAL(5,4)` | The document's **default** rate for lines sent without one, as a fraction (0.19); 0 when the treatment charges no VAT. Amounts are never computed from it — see [VAT](#vat-per-line-and-tax-treatment). |
 | `tax_treatment` | `VARCHAR(20)` | `STANDARD`, `SMALL_BUSINESS` (§19), `REVERSE_CHARGE` (§13b) or `TAX_EXEMPT` (§4). |
@@ -167,7 +167,7 @@ the one most likely to need future changes. Key columns:
 | `parent_invoice_id` | `INT REFERENCES invoice(id)` | Self-FK for versioning + offers / cost calculations linked to a final invoice. |
 | `period_id` | `INT REFERENCES invoice_period(id)` | For parted-invoice series. Added via `ALTER TABLE` after `invoice_period` is created (circular reference). |
 | `converted_to_invoice_id` | `INT REFERENCES invoice(id)` | If this is an offer / cost calculation, points at the invoice that resulted from accepting it. |
-| `offer_valid_until` | `DATE` | For offers. |
+| `offer_valid_until` | `DATE` | An offer's validity ("Gültig bis"), the only deadline of an offer; the "Abgelaufen" filter compares it. Before 0.5 the editor wrote it into `due_date`; V11 copied those dates (Prüfbericht F5). |
 | `cost_calculation_basis`, `terms_and_conditions` | `TEXT` | For non-invoice document types. |
 | `archived` | `INT DEFAULT 0` | Soft-delete flag. |
 | `cancels_invoice_id` | `INT NULL` | On a credit note: the invoice it cancels (foreign key). |

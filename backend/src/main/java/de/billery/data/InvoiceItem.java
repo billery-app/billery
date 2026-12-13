@@ -93,6 +93,11 @@ public class InvoiceItem {
     }
   }
 
+  /** Digits after the point a quantity may have: the scale of the {@code quantity} column. */
+  public static final int QUANTITY_SCALE = 4;
+
+  private static final BigDecimal QUANTITY_LIMIT = new BigDecimal("100000000");
+
   private int id;
   private int invoiceId;
   private String itemType;
@@ -329,5 +334,25 @@ public class InvoiceItem {
 
   public void setChildren(List<InvoiceItem> children) {
     this.children = children;
+  }
+
+  /**
+   * Checks a quantity sent by a client against the {@code quantity} column ({@code DECIMAL(12,4)},
+   * at least 0). It is never rounded: the line total is computed from the quantity as entered, so a
+   * stored quantity that differed from it would no longer match its total (Prüfbericht F4).
+   *
+   * @param value the quantity
+   * @return the same quantity with scale {@link #QUANTITY_SCALE}
+   * @throws BadRequestException (400) for a negative, too large or too precise quantity
+   */
+  public static BigDecimal requireQuantity(BigDecimal value) {
+    if (value.signum() < 0
+        || value.compareTo(QUANTITY_LIMIT) >= 0
+        || value.stripTrailingZeros().scale() > QUANTITY_SCALE) {
+      throw new BadRequestException(
+          RequestErrorCode.QUANTITY_INVALID.with(
+              "quantity", value.stripTrailingZeros().toPlainString()));
+    }
+    return value.setScale(QUANTITY_SCALE);
   }
 }

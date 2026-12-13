@@ -502,7 +502,7 @@ public class GobdExportService {
           item.getItemType(),
           item.getItemName(),
           item.getItemDescription(),
-          note ? "" : GobdCsv.decimal(item.getQuantity()),
+          note ? "" : GobdCsv.quantity(item.getQuantity()),
           item.getUnit(),
           note ? "" : GobdCsv.decimal(item.getUnitPrice()),
           note ? "" : GobdCsv.decimal(item.getTotalPrice()),

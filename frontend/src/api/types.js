@@ -28,6 +28,7 @@
 /** @typedef {Schemas['CustomerDto']} CustomerDto - A customer as the SPA sends it */
 /** @typedef {Schemas['Customer']} Customer - A customer as the API answers */
 /** @typedef {Schemas['CustomerPageDto']} CustomerPageDto - One page of the customer list */
+/** @typedef {Schemas['CustomerSummaryDto']} CustomerSummaryDto - The figures of the customer card */
 /** @typedef {Schemas['ArticleDto']} ArticleDto - A catalog article */
 /** @typedef {Schemas['Article']} Article - An article as the API answers a write */
 /** @typedef {Schemas['ServiceDto']} ServiceDto - A catalog service */

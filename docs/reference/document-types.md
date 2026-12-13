@@ -66,6 +66,13 @@ and looked up by `documentTypeId`.
 | 3 | `COST_CALCULATION` | `CostCalculationStrategy` | Cost calculation. Same lifecycle as the offer (`CostCalculationStrategy` reuses `OfferStrategy.TRANSITIONS`); convertible to an invoice. |
 | 4 | `PARTED_INVOICE` | `PartedInvoiceStrategy` | Parted invoice (advance / partial payments). Linked via `invoice.period_id` to the `invoice_period` table. |
 | 5 | `FINAL_INVOICE` | `FinalInvoiceStrategy` | Final invoice that closes a parted-invoice series. Same transitions as `INVOICE`. |
+
+**Parted and final invoices are not a complete flow yet** (Prüfbericht F6, decided 12.2026: the
+README promises only what is built). Types 4 and 5 have their data model, strategies and template
+seeds, but no code assigns a parted invoice to a series (`invoice_period` is read only by the
+company export), credits it on the final invoice or closes a series exactly once; the invoice list
+(types 1 and 6) and the search (types 1–3) do not show them. Building the series is a feature of
+its own.
 | 6 | `CREDIT_NOTE` | `CreditNoteStrategy` | Stornorechnung. Created already issued by cancelling an invoice; no transitions, cannot be created, edited, copied or deleted by hand. |
 | 7 | `DUNNING` | `DunningStrategy` | Zahlungserinnerung / 1. / 2. Mahnung (#70). See [Dunning letters](#dunning-letters). |
 
@@ -89,6 +96,15 @@ status change.
   `DocumentMailService`): the dispatch performs `DRAFT → SENT` and writes a `MAIL_SENT` history
   entry (recipients, subject, account, attachments); sending again leaves the status and only adds
   an entry.
+- **One deadline per type** (`document/DocumentDeadline`, `deadlineKind` in `data/documentTypes.ts`,
+  Prüfbericht F5): an offer has its validity, `offer_valid_until` ("Gültig bis" in editor, lists,
+  search, view and PDF, variable `{{gueltig_bis}}`); a cost calculation is a non-binding estimate
+  and has no deadline; every other document has its payment deadline `due_date` ("Fällig am").
+  The server stores only the one that fits the type, whatever the client sends; the editor has one
+  date field and sends it as both. "Abgelaufen" means a validity before today on an offer that is
+  not accepted, rejected, converted or cancelled (`InvoiceListQuery`, `isOfferExpired`). Offers
+  stored before 0.5 had the date in `due_date`; V11 (and on the desktop
+  `DatabaseMigration.copyOfferValidity`) copied it, `due_date` of an offer is no longer read.
 - **Setting the status a document already has is a no-op** (`200`, no history entry), so a double
   click on "Angenommen" is harmless.
 - **A refused change answers HTTP 400 with a JSON `message`** that names both statuses and the

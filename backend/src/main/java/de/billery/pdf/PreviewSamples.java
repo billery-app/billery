@@ -41,6 +41,7 @@ final class PreviewSamples {
     invoice.setDocumentNumber("MUSTER-0001");
     invoice.setInvoiceDate(today.toString());
     invoice.setDueDate(today.plusDays(14).toString());
+    invoice.setOfferValidUntil(today.plusDays(30).toString()); // read for an offer only
     invoice.setWorkStartDate(today.toString());
     invoice.setNotes("Dies ist eine Vorschau mit Beispieldaten.");
     invoice.setTotalPrice(

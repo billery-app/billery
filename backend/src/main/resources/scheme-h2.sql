@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS invoice_item (
     item_id INT NOT NULL,
     item_name VARCHAR(255) NULL,
     item_description TEXT NULL,
-    quantity DECIMAL(10,2) NOT NULL,
+    quantity DECIMAL(12,4) NOT NULL,
     unit_price DECIMAL(10,2) NOT NULL,
     total_price DECIMAL(10,2) NOT NULL,
     parent_item_id INT NULL,

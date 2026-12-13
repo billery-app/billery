@@ -21,3 +21,8 @@ MERGE INTO user_settings (setting_key, setting_value) KEY(setting_key) VALUES ('
 MERGE INTO user_settings (setting_key, setting_value) KEY(setting_key) VALUES ('company_address', 'Musterstraße 1, 12345 Musterstadt');
 MERGE INTO user_settings (setting_key, setting_value) KEY(setting_key) VALUES ('company_email', 'info@musterfirma.de');
 MERGE INTO user_settings (setting_key, setting_value) KEY(setting_key) VALUES ('default_tax_rate', '19');
+
+-- Offers keep their validity in offer_valid_until since 0.5 (Prüfbericht F5, V11): the
+-- generated offers above carry it in due_date, as the app stored it before.
+UPDATE invoice SET offer_valid_until = due_date
+WHERE document_type_id = 2 AND offer_valid_until IS NULL AND due_date IS NOT NULL;

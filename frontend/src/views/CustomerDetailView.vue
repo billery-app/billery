@@ -50,147 +50,46 @@
             :class="['tab-btn', { active: activeTab === 'invoices' }]" 
             @click="activeTab = 'invoices'"
           >
-            {{ $t('search.invoices', { count: trueInvoices.length }) }}
+            {{ $t('search.invoices', { count: invoiceCount }) }}
           </button>
           <button 
             :class="['tab-btn', { active: activeTab === 'offers' }]" 
             @click="activeTab = 'offers'"
           >
-            {{ $t('search.offers', { count: offers.length }) }}
+            {{ $t('search.offers', { count: offerCount }) }}
           </button>
           <button 
             :class="['tab-btn', { active: activeTab === 'costCalculations' }]" 
             @click="activeTab = 'costCalculations'"
           >
-            {{ $t('search.calculations', { count: costCalculations.length }) }}
+            {{ $t('search.calculations', { count: costCalcCount }) }}
           </button>
         </div>
 
-        <!-- Invoices Tab -->
         <div v-if="activeTab === 'invoices'" class="tab-content">
-          <div v-if="trueInvoices.length" class="table-scroll" role="region" :aria-label="$t('customerDetail.invoiceTable')" tabindex="0">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>{{ $t('documents.columns.invoiceNumber') }}</th>
-                <th>{{ $t('documents.columns.date') }}</th>
-                <th>{{ $t('dashboard.columns.due') }}</th>
-                <th>{{ $t('documents.columns.net') }}</th>
-                <th>{{ $t('documents.columns.gross') }}</th>
-                <th>{{ $t('documents.columns.status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="invoice in trueInvoices"
-                :key="invoice.id"
-                class="clickable-row"
-                tabindex="0"
-                :aria-label="$t('documents.open', { number: invoice.invoiceNumber || $t('dashboard.invoice') })"
-                @click="viewInvoice(invoice)"
-                @keydown.enter.prevent="viewInvoice(invoice)"
-                @keydown.space.prevent="viewInvoice(invoice)"
-              >
-                <td>{{ invoice.invoiceNumber }}</td>
-                <td>{{ formatDate(invoice.invoiceDate) }}</td>
-                <td>{{ formatDate(invoice.dueDate) }}</td>
-                <td>{{ formatCurrency(invoice.netAmount) }}</td>
-                <td>{{ formatCurrency(invoice.grossAmount) }}</td>
-                <td>
-                  <span :class="['status', dt.statusClass(invoice.documentStatusId)]">
-                    {{ dt.statusText(invoice.documentTypeId, invoice.documentStatusId) }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-          <div v-else class="empty-state">{{ $t('customerDetail.noInvoices') }}</div>
+          <CustomerDocumentTable
+            :documents="trueInvoices" :number-label="$t('documents.columns.invoiceNumber')" :deadline-label="$t('dashboard.columns.due')"
+            :table-label="$t('customerDetail.invoiceTable')" :empty-text="$t('customerDetail.noInvoices')" :row-name="$t('dashboard.invoice')"
+            @open="viewInvoice"
+          />
         </div>
-
-        <!-- Offers Tab -->
         <div v-if="activeTab === 'offers'" class="tab-content">
-          <div v-if="offers.length" class="table-scroll" role="region" :aria-label="$t('customerDetail.offerTable')" tabindex="0">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>{{ $t('customerDetail.offerNumber') }}</th>
-                <th>{{ $t('documents.columns.date') }}</th>
-                <th>{{ $t('documents.columns.validUntil') }}</th>
-                <th>{{ $t('documents.columns.net') }}</th>
-                <th>{{ $t('documents.columns.gross') }}</th>
-                <th>{{ $t('documents.columns.status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="offer in offers"
-                :key="offer.id"
-                class="clickable-row"
-                tabindex="0"
-                :aria-label="$t('documents.open', { number: offer.invoiceNumber || $t('search.offer') })"
-                @click="viewInvoice(offer)"
-                @keydown.enter.prevent="viewInvoice(offer)"
-                @keydown.space.prevent="viewInvoice(offer)"
-              >
-                <td>{{ offer.invoiceNumber }}</td>
-                <td>{{ formatDate(offer.invoiceDate) }}</td>
-                <td>{{ formatDate(offer.dueDate) }}</td>
-                <td>{{ formatCurrency(offer.netAmount) }}</td>
-                <td>{{ formatCurrency(offer.grossAmount) }}</td>
-                <td>
-                  <span :class="['status', dt.statusClass(offer.documentStatusId)]">
-                    {{ dt.statusText(offer.documentTypeId, offer.documentStatusId) }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-          <div v-else class="empty-state">{{ $t('customerDetail.noOffers') }}</div>
+          <CustomerDocumentTable
+            :documents="offers" :number-label="$t('customerDetail.offerNumber')" :deadline-label="$t('documents.columns.validUntil')"
+            :table-label="$t('customerDetail.offerTable')" :empty-text="$t('customerDetail.noOffers')" :row-name="$t('search.offer')"
+            @open="viewInvoice"
+          />
         </div>
-
-        <!-- Cost Calculations Tab -->
         <div v-if="activeTab === 'costCalculations'" class="tab-content">
-          <div v-if="costCalculations.length" class="table-scroll" role="region" :aria-label="$t('customerDetail.calculationTable')" tabindex="0">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>{{ $t('customerDetail.calculationNumber') }}</th>
-                <th>{{ $t('documents.columns.date') }}</th>
-                <th>{{ $t('documents.columns.validUntil') }}</th>
-                <th>{{ $t('documents.columns.net') }}</th>
-                <th>{{ $t('documents.columns.gross') }}</th>
-                <th>{{ $t('documents.columns.status') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="calc in costCalculations"
-                :key="calc.id"
-                class="clickable-row"
-                tabindex="0"
-                :aria-label="$t('documents.open', { number: calc.invoiceNumber || $t('search.calculation') })"
-                @click="viewInvoice(calc)"
-                @keydown.enter.prevent="viewInvoice(calc)"
-                @keydown.space.prevent="viewInvoice(calc)"
-              >
-                <td>{{ calc.invoiceNumber }}</td>
-                <td>{{ formatDate(calc.invoiceDate) }}</td>
-                <td>{{ formatDate(calc.dueDate) }}</td>
-                <td>{{ formatCurrency(calc.netAmount) }}</td>
-                <td>{{ formatCurrency(calc.grossAmount) }}</td>
-                <td>
-                  <span :class="['status', dt.statusClass(calc.documentStatusId)]">
-                    {{ dt.statusText(calc.documentTypeId, calc.documentStatusId) }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-          <div v-else class="empty-state">{{ $t('customerDetail.noCalculations') }}</div>
+          <CustomerDocumentTable
+            :documents="costCalculations" :number-label="$t('customerDetail.calculationNumber')" deadline-label=""
+            :table-label="$t('customerDetail.calculationTable')" :empty-text="$t('customerDetail.noCalculations')" :row-name="$t('search.calculation')"
+            @open="viewInvoice"
+          />
         </div>
+        <button v-if="hasMore" type="button" class="btn btn-secondary load-more" @click="loadPage(activeTab, pages[activeTab].page + 1)">
+          {{ $t('customerDetail.loadMore') }}
+        </button>
       </div>
     </div>
 
@@ -222,38 +121,32 @@
 </template>
 
 <script>
-import { formatCurrency, formatDate } from '../utils/format.ts'
+import { formatCurrency } from '../utils/format.ts'
 import { numberParam } from '../utils/route.ts'
 import customerAPI from '../services/api/customerService.js'
-import invoiceAPI from '../services/api/invoiceService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
 import CustomerInfoCard from '../components/masterdata/CustomerInfoCard.vue'
+import CustomerDocumentTable from '../components/masterdata/CustomerDocumentTable.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
-import { useDocumentType } from '../composables/useDocumentType.js'
-import { isAccepted as _isAccepted, isDraft, isPaid, isOpenInvoice, isSent } from '../utils/documents/documentStatus.ts'
-import { isInvoice, isOffer, isCostCalc } from '../data/documentTypes.ts'
+import { isAccepted as _isAccepted } from '../utils/documents/documentStatus.ts'
+import { isOffer, isCostCalc } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documents/documentConversion.ts'
-
-/**
- * An offer or cost calculation that still matters for the customer: open (draft, sent) or
- * accepted.
- * @param {number} statusId
- */
-function isInPlay(statusId) {
-  return isDraft(statusId) || isSent(statusId) || _isAccepted(statusId)
-}
+import { useCustomerDocuments } from '../composables/useCustomerDocuments.ts'
 
 export default {
   name: 'CustomerDetailView',
-  components: { CustomerCreateModal, CustomerInfoCard, DocumentViewModal, ConvertModal },
+  components: { CustomerCreateModal, CustomerInfoCard, CustomerDocumentTable, DocumentViewModal, ConvertModal },
+  // figures summed on the server and one page per tab, never every document (Prüfbericht F7)
+  setup() {
+    return useCustomerDocuments()
+  },
   data() {
     return {
       customer: null,
-      invoices: [],
       loading: false,
       error: null,
-      activeTab: 'invoices',
+      activeTab: /** @type {import('@/composables/useCustomerDocuments.ts').CardTab} */ ('invoices'),
       showEditModal: false,
       showInvoiceModal: false,
       selectedInvoiceId: null,
@@ -265,46 +158,38 @@ export default {
     }
   },
   computed: {
-    dt() {
-      return useDocumentType()
-    },
     customerId() {
       return numberParam(this.$route.params.id)
     },
-    // Issued, not cancelled invoices: INVOICE (1), PARTED_INVOICE (4), FINAL_INVOICE (5)
+    // Issued, not cancelled invoices (1, 4, 5); offers and cost calculations still in play
+    // (draft, sent, accepted): the server picks them (CustomerDocumentsController)
     trueInvoices() {
-      return this.invoices.filter(inv =>
-        (isInvoice(inv.documentTypeId) || !inv.documentTypeId)
-        && (isOpenInvoice(inv.documentStatusId) || isPaid(inv.documentStatusId))
-      )
+      return this.pages.invoices.items
     },
-    // Offers (2) still in play: open (draft, sent) or accepted; rejected, converted and
-    // cancelled ones are done
     offers() {
-      return this.invoices.filter(inv => isOffer(inv.documentTypeId) && isInPlay(inv.documentStatusId))
+      return this.pages.offers.items
     },
-    // Cost calculations (3), by the same rule
     costCalculations() {
-      return this.invoices.filter(inv => isCostCalc(inv.documentTypeId) && isInPlay(inv.documentStatusId))
+      return this.pages.costCalculations.items
     },
     invoiceCount() {
-      return this.trueInvoices.length
+      return this.summary?.invoices ?? 0
     },
     offerCount() {
-      return this.offers.length
+      return this.summary?.offers ?? 0
     },
     costCalcCount() {
-      return this.costCalculations.length
+      return this.summary?.calculations ?? 0
     },
     // Money actually received (sum of recorded payments, partial ones included)
     totalRevenue() {
-      return this.trueInvoices
-        .reduce((sum, inv) => sum + (inv.paidAmount || 0), 0)
+      return Number(this.summary?.received ?? 0)
     },
     openAmount() {
-      return this.trueInvoices
-        .filter(inv => isOpenInvoice(inv.documentStatusId))
-        .reduce((sum, inv) => sum + (inv.grossAmount || 0) - (inv.paidAmount || 0), 0)
+      return Number(this.summary?.open ?? 0)
+    },
+    hasMore() {
+      return this.hasMoreIn(this.activeTab)
     },
     selectedDocumentActions() {
       const document = this.selectedDocument
@@ -318,11 +203,16 @@ export default {
     /** Another customer opened from this card (search, back button): nothing of the old one stays. */
     customerId(id, previous) {
       if (id === previous) return
+      this.clearCard()
       Object.assign(this, {
-        customer: null, invoices: [], selectedDocument: null, selectedInvoiceId: null, error: null,
+        customer: null, selectedDocument: null, selectedInvoiceId: null, error: null,
         showInvoiceModal: false, showEditModal: false, showConvertModal: false, documentToConvert: null
       })
       this.loadData()
+    },
+    /** A tab is loaded when it is first opened. */
+    activeTab(tab) {
+      if (this.customer && this.pages[tab].page < 0) this.loadPage(tab, 0)
     }
   },
   mounted() {
@@ -333,21 +223,38 @@ export default {
       const id = this.customerId
       this.loading = true
       try {
-        const [customerResponse, invoicesResponse] = await Promise.all([
-          customerAPI.getCustomer(this.customerId),
-          invoiceAPI.getInvoicesByCustomer(this.customerId)
-        ])
+        const [customerResponse, card] = await Promise.all([customerAPI.getCustomer(id), this.fetchCard(id, this.activeTab)])
         if (id !== this.customerId) return // a later customer was opened meanwhile
         this.customer = customerResponse.data
-        this.invoices = invoicesResponse.data
-        if (this.selectedInvoiceId) {
-          this.selectedDocument = this.invoices.find(document => document.id === this.selectedInvoiceId) || this.selectedDocument
-        }
+        this.clearCard(card.summary)
+        this.setPage(this.activeTab, card.first)
       } catch (err) {
         if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
       } finally {
         if (id === this.customerId) this.loading = false
       }
+    },
+    /**
+     * Loads one page of a tab; page 0 replaces what the tab shows, a later page is appended.
+     * @param {import('@/composables/useCustomerDocuments.ts').CardTab} tab
+     * @param {number} page - 0-based
+     */
+    async loadPage(tab, page) {
+      const id = this.customerId
+      try {
+        const data = await this.fetchPage(id, tab, page)
+        if (id === this.customerId) this.setPage(tab, data)
+      } catch (err) {
+        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
+      }
+    },
+    /**
+     * @param {import('@/composables/useCustomerDocuments.ts').CardTab} tab
+     * @param {import('@/api/types.js').InvoicePageDto} data
+     */
+    setPage(tab, data) {
+      const selected = this.showPage(tab, data).find(document => document.id === this.selectedInvoiceId)
+      if (selected) this.selectedDocument = selected
     },
     goBack() {
       this.$router.push('/customers')
@@ -374,9 +281,6 @@ export default {
       this.selectedInvoiceId = document.id
       this.showInvoiceModal = true
     },
-    isAccepted(statusId) {
-      return _isAccepted(statusId)
-    },
     convertFromDocumentModal(document) {
       this.showInvoiceModal = false
       if (isOffer(document.documentTypeId)) this.convertToInvoice(document)
@@ -402,13 +306,16 @@ export default {
         this.error = this.$t('documents.convertFailed', { reason: err.message })
       }
     },
-    formatDate,
     formatCurrency
   }
 }
 </script>
 
 <style scoped>
+.load-more {
+  margin-top: 12px;
+}
+
 .customer-detail {
   padding: 20px;
   max-width: 1200px;
@@ -496,18 +403,13 @@ h1 {
   background: var(--color-surface-muted);
 }
 
-.loading, .error, .empty-state {
+.loading, .error {
   padding: 40px;
   text-align: center;
 }
 
 .error {
   color: var(--color-danger);
-}
-
-.empty-state {
-  color: var(--color-text-muted);
-  font-style: italic;
 }
 
 @media (max-width: 600px) {

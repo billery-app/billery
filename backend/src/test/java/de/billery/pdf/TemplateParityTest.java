@@ -155,6 +155,9 @@ class TemplateParityTest {
     invoice.setDocumentNumber(i.get("invoiceNumber").asText());
     invoice.setInvoiceDate(i.get("invoiceDate").asText());
     invoice.setDueDate(i.get("dueDate").asText());
+    if (i.has("offerValidUntil")) {
+      invoice.setOfferValidUntil(i.get("offerValidUntil").asText());
+    }
     invoice.setWorkStartDate(i.get("workStartDate").asText());
     invoice.setWorkEndDate(i.get("workEndDate").asText());
     invoice.setNotes(i.get("notes").asText());

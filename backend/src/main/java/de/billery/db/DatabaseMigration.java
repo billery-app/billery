@@ -1,6 +1,8 @@
 package de.billery.db;
 
+import de.billery.data.InvoiceItem;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -43,6 +45,8 @@ public final class DatabaseMigration {
     addDunning();
     addCustomerCompany();
     addRecurringServicePeriod();
+    widenQuantity();
+    copyOfferValidity();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -153,6 +157,40 @@ public final class DatabaseMigration {
         "add recurring_plan.include_service_period",
         "ALTER TABLE recurring_plan ADD COLUMN IF NOT EXISTS include_service_period"
             + " SMALLINT NOT NULL DEFAULT 1");
+  }
+
+  /**
+   * Quantities with four decimals (Prüfbericht F4; PostgreSQL: {@code
+   * V10__quantity_precision.sql}). Changed only while the column still has scale 2, so a start does
+   * not rebuild the table.
+   */
+  static void widenQuantity() {
+    if (columnScale("INVOICE_ITEM", "QUANTITY") < InvoiceItem.QUANTITY_SCALE) {
+      execute(
+          "invoice_item.quantity DECIMAL(12,4)",
+          "ALTER TABLE invoice_item ALTER COLUMN quantity SET DATA TYPE DECIMAL(12,4)");
+    }
+  }
+
+  /**
+   * An offer's validity in {@code offer_valid_until} (Prüfbericht F5; PostgreSQL: {@code
+   * V11__offer_valid_until.sql}). Matches nothing once copied: new offers store no due date.
+   */
+  static void copyOfferValidity() {
+    execute(
+        "copy offer validity",
+        "UPDATE invoice SET offer_valid_until = due_date WHERE document_type_id = 2"
+            + " AND offer_valid_until IS NULL AND due_date IS NOT NULL");
+  }
+
+  /** The scale of a numeric column, read from the metadata (upper-case names on H2). */
+  private static int columnScale(String table, String column) {
+    try (Connection connection = Database.getConnection();
+        ResultSet rs = connection.getMetaData().getColumns(null, null, table, column)) {
+      return rs.next() ? rs.getInt("DECIMAL_DIGITS") : InvoiceItem.QUANTITY_SCALE;
+    } catch (SQLException e) {
+      throw new DatabaseException("H2 migration failed: read scale of " + table + "." + column, e);
+    }
   }
 
   /** Runs one idempotent statement; a failure stops the start. */

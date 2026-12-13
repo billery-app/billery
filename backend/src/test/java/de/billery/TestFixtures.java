@@ -211,6 +211,7 @@ public final class TestFixtures {
     private Integer documentStatusId;
     private LocalDate invoiceDate;
     private LocalDate dueDate;
+    private LocalDate offerValidUntil;
     private BigDecimal netAmount;
     private BigDecimal taxRate;
     private BigDecimal taxAmount;
@@ -283,6 +284,15 @@ public final class TestFixtures {
      */
     public InvoiceDtoBuilder invoiceDate(LocalDate value) {
       this.invoiceDate = value;
+      return this;
+    }
+
+    /**
+     * @param value the offer's validity
+     * @return this builder
+     */
+    public InvoiceDtoBuilder offerValidUntil(LocalDate value) {
+      this.offerValidUntil = value;
       return this;
     }
 
@@ -487,7 +497,8 @@ public final class TestFixtures {
           taxTreatment,
           taxExemptionReason,
           vatGroups,
-          null);
+          null,
+          offerValidUntil);
     }
   }
 

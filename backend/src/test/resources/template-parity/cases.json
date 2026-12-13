@@ -76,6 +76,20 @@
       "expectStyle": ["text-align: left", "font-size: 18pt", "font-size: 10.5pt"]
     },
     {
+      "name": "offer meta shows its validity, not a due date (Prüfbericht F5)",
+      "invoice": { "documentTypeId": 2, "invoiceNumber": "AN-2026-0007", "dueDate": "", "offerValidUntil": "2026-11-30" },
+      "block": { "type": "invoice-meta", "data": { "invoiceTitle": "Angebot", "invoiceId": "", "invoiceDate": "", "dueDate": "{{faelligkeitsdatum}}" } },
+      "expectText": ["Angebotsnummer: AN-2026-0007", "Gültig bis: 30.11.2026"],
+      "expectAbsent": ["Fällig am"]
+    },
+    {
+      "name": "cost calculation meta has no deadline",
+      "invoice": { "documentTypeId": 3, "invoiceNumber": "KV-2026-0003", "offerValidUntil": "2026-11-30" },
+      "block": { "type": "invoice-meta", "data": { "invoiceTitle": "Kostenvoranschlag", "invoiceId": "", "invoiceDate": "" } },
+      "expectText": ["KV-2026-0003"],
+      "expectAbsent": ["Fällig am", "Gültig bis"]
+    },
+    {
       "name": "invoice meta legacy title size",
       "block": { "type": "invoice-meta", "data": { "invoiceTitle": "Rechnung" }, "config": { "format": { "fontSize": 18 } } },
       "expectStyle": ["font-size: 18pt", "font-size: 10.5pt"]

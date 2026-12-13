@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import CustomerDetailView from './CustomerDetailView.vue'
 import customerAPI from '../services/api/customerService.js'
-import invoiceAPI from '../services/api/invoiceService.js'
 import { convertDocument } from '../utils/documents/documentConversion.ts'
 
-vi.mock('../services/api/customerService.js', () => ({ default: { getCustomer: vi.fn() } }))
-vi.mock('../services/api/invoiceService.js', () => ({ default: { getInvoicesByCustomer: vi.fn() } }))
+vi.mock('../services/api/customerService.js', () => ({
+  default: { getCustomer: vi.fn(), getSummary: vi.fn(), getDocuments: vi.fn() }
+}))
 vi.mock('../utils/documents/documentConversion.ts', () => ({ convertDocument: vi.fn() }))
 
 const router = { push: vi.fn() }
@@ -21,20 +21,27 @@ const doc = (id, documentTypeId, documentStatusId, more = {}) => ({
   id, documentTypeId, documentStatusId, invoiceNumber: `N-${id}`, invoiceDate: '2026-11-01', dueDate: '2026-11-15',
   netAmount: 100, grossAmount: 119, paidAmount: 0, ...more
 })
+// What the server sends per tab (CustomerDocumentsController picks issued invoices and the
+// offers / cost calculations still in play; CustomerDocumentsTest covers the choice)
 const DOCUMENTS = [
   doc(1, 1, 6, { paidAmount: 119 }), // paid
   doc(2, 1, 2), // sent: 119 open
   doc(3, 1, 9, { paidAmount: 50 }), // partly paid: 69 open
-  doc(4, 1, 1), // a draft invoice: not counted
-  doc(5, 1, 8), // cancelled: not counted
   doc(6, 2, 3), // accepted offer
   doc(7, 2, 1), // draft offer
   doc(8, 3, 3), // accepted cost calculation
-  doc(9, 2, 2), // sent offer
-  doc(10, 2, 4), // rejected offer: done
-  doc(11, 2, 5), // converted offer: done
-  doc(12, 3, 8) // cancelled cost calculation: done
+  doc(9, 2, 2) // sent offer
 ]
+const TAB_TYPES = { invoices: 1, offers: 2, calculations: 3 }
+const SUMMARY = { received: 169, open: 188, invoices: 3, offers: 3, calculations: 1 }
+
+/** The server's page of a tab, out of the given documents. */
+function serve(documents) {
+  return (id, tab, page, size) => {
+    const items = documents.filter(d => d.documentTypeId === TAB_TYPES[tab])
+    return Promise.resolve({ data: { items: items.slice(page * size, (page + 1) * size), page, size, total: items.length } })
+  }
+}
 
 function mountDetail() {
   return mount(CustomerDetailView, {
@@ -51,7 +58,8 @@ const stat = (wrapper, index) => wrapper.findAll('.stat-card .stat-value')[index
 beforeEach(() => {
   vi.clearAllMocks()
   customerAPI.getCustomer.mockResolvedValue({ data: CUSTOMER })
-  invoiceAPI.getInvoicesByCustomer.mockResolvedValue({ data: DOCUMENTS })
+  customerAPI.getSummary.mockResolvedValue({ data: SUMMARY })
+  customerAPI.getDocuments.mockImplementation(serve(DOCUMENTS))
   convertDocument.mockResolvedValue({})
 })
 
@@ -60,12 +68,14 @@ describe('CustomerDetailView', () => {
     const wrapper = mountDetail()
     await flushPromises()
     expect(customerAPI.getCustomer).toHaveBeenCalledWith(5)
-    expect(invoiceAPI.getInvoicesByCustomer).toHaveBeenCalledWith(5)
+    expect(customerAPI.getSummary).toHaveBeenCalledWith(5)
+    // one page of the open tab, never every document (Prüfbericht F7)
+    expect(customerAPI.getDocuments).toHaveBeenCalledWith(5, 'invoices', 0, 20)
     expect(wrapper.get('.info-card h2').text()).toBe('Anna Müller')
     expect(wrapper.text()).toContain('04011000-12345-67')
   })
 
-  it('counts issued invoices only: received money and the open rest', async () => {
+  it('shows the figures the server summed: received money and the open rest', async () => {
     const wrapper = mountDetail()
     await flushPromises()
     expect(stat(wrapper, 0)).toBe('169,00 €') // 119 paid + 50 of the partly paid one
@@ -76,20 +86,42 @@ describe('CustomerDetailView', () => {
     expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-1', 'N-2', 'N-3'])
   })
 
-  it('switches between invoices, offers and cost calculations, the offers still in play', async () => {
+  it('switches between invoices, offers and cost calculations, loading a tab when it is opened', async () => {
     const wrapper = mountDetail()
     await flushPromises()
     const tabs = wrapper.findAll('.tab-btn')
     expect(tabs.map(tab => tab.text())).toEqual(['Rechnungen (3)', 'Angebote (3)', 'Kostenvoranschläge (1)'])
     await tabs[1].trigger('click')
-    // open and accepted ones; rejected, converted and cancelled ones are done
+    await flushPromises()
+    expect(customerAPI.getDocuments).toHaveBeenCalledWith(5, 'offers', 0, 20)
     expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-6', 'N-7', 'N-9'])
     await tabs[2].trigger('click')
+    await flushPromises()
     expect(wrapper.findAll('.tab-content tbody tr').map(row => row.find('td').text())).toEqual(['N-8'])
+    await tabs[1].trigger('click')
+    expect(customerAPI.getDocuments.mock.calls.filter(call => call[1] === 'offers')).toHaveLength(1)
+  })
+
+  it('loads the next page of a long tab on "Weitere laden" (Prüfbericht F7)', async () => {
+    const many = Array.from({ length: 45 }, (_, i) => doc(100 + i, 1, 2))
+    customerAPI.getDocuments.mockImplementation(serve(many))
+    const wrapper = mountDetail()
+    await flushPromises()
+    expect(wrapper.findAll('.tab-content tbody tr')).toHaveLength(20)
+
+    await wrapper.get('.load-more').trigger('click')
+    await flushPromises()
+    expect(customerAPI.getDocuments).toHaveBeenLastCalledWith(5, 'invoices', 1, 20)
+    expect(wrapper.findAll('.tab-content tbody tr')).toHaveLength(40)
+    await wrapper.get('.load-more').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.tab-content tbody tr')).toHaveLength(45)
+    expect(wrapper.find('.load-more').exists()).toBe(false)
   })
 
   it('says when a customer has no invoices yet', async () => {
-    invoiceAPI.getInvoicesByCustomer.mockResolvedValue({ data: [] })
+    customerAPI.getDocuments.mockImplementation(serve([]))
+    customerAPI.getSummary.mockResolvedValue({ data: { received: 0, open: 0, invoices: 0, offers: 0, calculations: 0 } })
     const wrapper = mountDetail()
     await flushPromises()
     expect(wrapper.get('.empty-state').text()).toBe('Keine Rechnungen vorhanden')
@@ -114,6 +146,7 @@ describe('CustomerDetailView', () => {
     const wrapper = mountDetail()
     await flushPromises()
     await wrapper.findAll('.tab-btn')[1].trigger('click')
+    await flushPromises()
     await wrapper.get('.tab-content tbody tr').trigger('keydown', { key: 'Enter' })
     const view = wrapper.findComponent({ name: 'DocumentViewModal' })
     expect(view.props('visible')).toBe(true)
@@ -124,17 +157,17 @@ describe('CustomerDetailView', () => {
   it('converts through the dialog and reloads', async () => {
     const wrapper = mountDetail()
     await flushPromises()
-    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-invoice', DOCUMENTS[5])
+    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-invoice', DOCUMENTS[3])
     await flushPromises()
     const convert = wrapper.findComponent({ name: 'ConvertModal' })
     expect(convert.props('visible')).toBe(true)
     expect(convert.props('targetType')).toBe(1)
     convert.vm.$emit('convert', { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
     await flushPromises()
-    expect(convertDocument).toHaveBeenCalledWith(DOCUMENTS[5], { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
-    expect(invoiceAPI.getInvoicesByCustomer).toHaveBeenCalledTimes(2)
+    expect(convertDocument).toHaveBeenCalledWith(DOCUMENTS[3], { invoiceDate: '2026-12-05', dueDate: '2026-12-19' })
+    expect(customerAPI.getSummary).toHaveBeenCalledTimes(2)
 
-    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-offer', DOCUMENTS[7])
+    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-offer', DOCUMENTS[5])
     await flushPromises()
     expect(wrapper.findComponent({ name: 'ConvertModal' }).props('targetType')).toBe(2)
   })
@@ -148,7 +181,7 @@ describe('CustomerDetailView', () => {
     convertDocument.mockRejectedValueOnce(new Error('409'))
     const wrapper = mountDetail()
     await flushPromises()
-    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-invoice', DOCUMENTS[5])
+    wrapper.findComponent({ name: 'DocumentViewModal' }).vm.$emit('convert-to-invoice', DOCUMENTS[3])
     wrapper.findComponent({ name: 'ConvertModal' }).vm.$emit('convert', { invoiceDate: '2026-12-05', dueDate: '' })
     await flushPromises()
     expect(wrapper.get('.error').text()).toContain('409')
@@ -187,7 +220,8 @@ describe('CustomerDetailView — another customer from the same card (Prüfberic
     await flushPromises()
 
     expect(customerAPI.getCustomer).toHaveBeenLastCalledWith(6)
-    expect(invoiceAPI.getInvoicesByCustomer).toHaveBeenLastCalledWith(6)
+    expect(customerAPI.getSummary).toHaveBeenLastCalledWith(6)
+    expect(customerAPI.getDocuments).toHaveBeenLastCalledWith(6, 'invoices', 0, 20)
     expect(wrapper.get('.info-card h2').text()).toBe('Berta Test')
     await wrapper.findAll('.btn-success')[0].trigger('click')
     expect(router.push).toHaveBeenCalledWith({ path: '/invoices', query: { create: 'true', customerId: 6 } })

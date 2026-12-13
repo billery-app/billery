@@ -32,7 +32,8 @@ final class DocumentCopier {
    * What the copy gets instead of the source's values.
    *
    * @param invoiceDate the document date (ISO)
-   * @param dueDate the due date (ISO, empty for none)
+   * @param dueDate the copy's deadline (ISO, empty for none): its due date, or for an offer its
+   *     validity ({@link DocumentDeadline})
    * @param workStartDate the start of the service period (ISO, empty for none)
    * @param workEndDate its end (ISO, empty for none)
    * @param itemText applied to every line's name and description
@@ -106,17 +107,17 @@ final class DocumentCopier {
     Invoice clone = new Invoice();
     clone.setCustomerId(source.getCustomerId());
     clone.setInvoiceDate(copy.invoiceDate());
-    clone.setDueDate(copy.dueDate());
     clone.setTotalPrice(source.getTotalPrice());
     clone.setTaxRate(taxRate);
     clone.setNotes(source.getNotes());
     clone.setDocumentNumber(documentNumber);
     clone.setDocumentTypeId(targetType);
+    // the copy's one deadline: due date of an invoice, validity of an offer (DocumentDeadline)
+    DocumentDeadline.apply(clone, copy.dueDate(), copy.dueDate());
     clone.setDocumentStatusId(DocumentStatus.DRAFT);
     clone.setWorkStartDate(copy.workStartDate());
     clone.setWorkEndDate(copy.workEndDate());
     if (sameType) {
-      clone.setOfferValidUntil(source.getOfferValidUntil());
       clone.setCostCalculationBasis(source.getCostCalculationBasis());
       clone.setTermsAndConditions(source.getTermsAndConditions());
       // The per-document template override is shared, not duplicated; it belongs to its type.

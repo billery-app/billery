@@ -50,6 +50,14 @@ final class GobdCsv {
   }
 
   /**
+   * @param quantity a line's quantity (up to four decimals)
+   * @return German notation without rounding and without trailing zeros, e.g. {@code 1,125}
+   */
+  static String quantity(BigDecimal quantity) {
+    return quantity.stripTrailingZeros().toPlainString().replace('.', ',');
+  }
+
+  /**
    * @param iso an ISO date, or null / empty
    * @return {@code DD.MM.YYYY}, or empty
    */

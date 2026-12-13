@@ -1,0 +1,52 @@
+{
+  "_comment": "Read by MoneyParityTest (Java) and money.spec.js (SPA): line totals and VAT must be the same cent on both sides (Prüfbericht F4). Amounts are strings so neither side reads them as binary fractions.",
+  "lines": [
+    { "quantity": "1.5", "unitPrice": "1.45", "total": "2.18" },
+    { "quantity": "1.5", "unitPrice": "0.03", "total": "0.05" },
+    { "quantity": "3", "unitPrice": "0.335", "total": "1.02" },
+    { "quantity": "0.125", "unitPrice": "10.00", "total": "1.25" },
+    { "quantity": "0.3333", "unitPrice": "3.00", "total": "1.00" },
+    { "quantity": "2.5", "unitPrice": "0.01", "total": "0.03" },
+    { "quantity": "1.0005", "unitPrice": "100.00", "total": "100.05" },
+    { "quantity": "1.15", "unitPrice": "1.00", "total": "1.15" },
+    { "quantity": "8.4", "unitPrice": "62.50", "total": "525.00" },
+    { "quantity": "0", "unitPrice": "99.99", "total": "0.00" },
+    { "quantity": "12345678.9999", "unitPrice": "0.01", "total": "123456.79" }
+  ],
+  "documents": [
+    {
+      "name": "the report's example",
+      "treatment": "STANDARD",
+      "items": [{ "quantity": "1.5", "unitPrice": "1.45", "taxRate": "19" }],
+      "net": "2.18", "tax": "0.41", "gross": "2.59"
+    },
+    {
+      "name": "half cents of VAT per rate, rounded once per group",
+      "treatment": "STANDARD",
+      "items": [
+        { "quantity": "1", "unitPrice": "0.50", "taxRate": "7" },
+        { "quantity": "1", "unitPrice": "0.50", "taxRate": "7" },
+        { "quantity": "1", "unitPrice": "2.50", "taxRate": "19" },
+        { "quantity": "0.5", "unitPrice": "5.05", "taxRate": "19" }
+      ],
+      "net": "6.03", "tax": "1.03", "gross": "7.06"
+    },
+    {
+      "name": "sub-items count, notes do not",
+      "treatment": "STANDARD",
+      "items": [
+        { "quantity": "2", "unitPrice": "10.00", "taxRate": "19", "children": [
+          { "quantity": "0.25", "unitPrice": "48.10", "taxRate": "19" },
+          { "itemType": "CUSTOM", "quantity": "1", "unitPrice": "0", "taxRate": "19" }
+        ] }
+      ],
+      "net": "32.03", "tax": "6.09", "gross": "38.12"
+    },
+    {
+      "name": "reverse charge charges no VAT",
+      "treatment": "REVERSE_CHARGE",
+      "items": [{ "quantity": "1.5", "unitPrice": "1.45", "taxRate": "19" }],
+      "net": "2.18", "tax": "0.00", "gross": "2.18"
+    }
+  ]
+}

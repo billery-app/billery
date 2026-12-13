@@ -529,8 +529,11 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/invoices/next-number",
         Attack.get(Kind.LIST, f -> "/api/invoices/next-number?documentTypeId=1"));
     a.put(
-        "GET /api/invoices/by-customer/{customerId}",
-        Attack.get(Kind.BY_ID, f -> "/api/invoices/by-customer/" + f.customer()));
+        "GET /api/customers/{id}/documents",
+        Attack.get(Kind.BY_ID, f -> "/api/customers/" + f.customer() + "/documents?tab=invoices"));
+    a.put(
+        "GET /api/customers/{id}/summary",
+        Attack.get(Kind.BY_ID, f -> "/api/customers/" + f.customer() + "/summary"));
     a.put("GET /api/invoices/{id}", Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.draft()));
     a.put(
         "PUT /api/invoices/{id}",

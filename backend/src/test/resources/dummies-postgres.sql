@@ -20,3 +20,8 @@ INSERT INTO user_settings (tenant_id, setting_key, setting_value) VALUES
   (1, 'company_email', 'info@musterfirma.de'),
   (1, 'default_tax_rate', '19')
 ON CONFLICT (tenant_id, setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value;
+
+-- Offers keep their validity in offer_valid_until since 0.5 (Prüfbericht F5, V11): the
+-- generated offers above carry it in due_date, as the app stored it before.
+UPDATE invoice SET offer_valid_until = due_date
+WHERE document_type_id = 2 AND offer_valid_until IS NULL AND due_date IS NOT NULL;

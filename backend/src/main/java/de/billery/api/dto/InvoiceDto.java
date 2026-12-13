@@ -18,6 +18,8 @@ import java.util.List;
  * @param vatGroups net and tax per VAT rate (response only; {@code taxAmount} is their sum)
  * @param dunning on an issued invoice with payment reminders: its highest stage and latest deadline
  *     (response only, #70); {@code null} otherwise
+ * @param offerValidUntil on an offer: how long it is valid ("Gültig bis"); {@code dueDate} is then
+ *     empty, and a cost calculation has neither ({@code DocumentDeadline}, Prüfbericht F5)
  */
 public record InvoiceDto(
     Integer id,
@@ -45,4 +47,5 @@ public record InvoiceDto(
     String taxTreatment,
     String taxExemptionReason,
     List<VatBreakdown.Group> vatGroups,
-    DunningSummary dunning) {}
+    DunningSummary dunning,
+    LocalDate offerValidUntil) {}

@@ -50,7 +50,7 @@
           <th>{{ isInvoiceTab ? $t('documents.columns.invoiceNumber') : $t('documents.columns.number') }}</th>
           <th>{{ $t('dashboard.columns.customer') }}</th>
           <th>{{ $t('documents.columns.date') }}</th>
-          <th>{{ isInvoiceTab ? $t('dashboard.columns.due') : $t('documents.columns.validUntil') }}</th>
+          <th v-if="tabToDocType(documentTypeTab) !== COST_CALCULATION">{{ isInvoiceTab ? $t('dashboard.columns.due') : $t('documents.columns.validUntil') }}</th>
           <th>{{ $t('documents.columns.net') }}</th>
           <th>{{ $t('documents.columns.gross') }}</th>
           <th>{{ $t('documents.columns.status') }}</th>
@@ -71,7 +71,7 @@
           <td>{{ invoice.invoiceNumber }}</td>
           <td>{{ invoice.customerName }}</td>
           <td>{{ formatDate(invoice.invoiceDate) }}</td>
-          <td>{{ formatDate(invoice.dueDate) }}</td>
+          <td v-if="tabToDocType(documentTypeTab) !== COST_CALCULATION">{{ formatDate(invoice.dueDate || invoice.offerValidUntil) }}</td>
           <td>{{ formatCurrency(invoice.netAmount) }}</td>
           <td>{{ formatCurrency(invoice.grossAmount) }}</td>
           <td><DocumentStatusCell :invoice="invoice" /></td>

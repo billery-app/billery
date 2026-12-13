@@ -147,12 +147,24 @@ describe('blockRegistry', () => {
 
     it('invoice-meta falls back to the document data for empty fields', () => {
       const html = render('invoice-meta', { invoiceId: '', invoiceDate: '', dueDate: '' }, {}, {
+        documentTypeId: 1,
+        variables: { rechnungsnummer: 'RE-7', rechnungsdatum: '01.02.2026', faelligkeitsdatum: '15.02.2026' }
+      })
+      expect(html).toContain('Rechnungsnummer:</strong> RE-7')
+      expect(html).toContain('01.02.2026')
+      expect(html).toContain('Fällig am:</strong> 15.02.2026')
+    })
+
+    it('invoice-meta shows an offer\'s validity, not a due date (Prüfbericht F5)', () => {
+      const html = render('invoice-meta', { invoiceId: '', invoiceDate: '', dueDate: '{{faelligkeitsdatum}}' }, {}, {
         documentTypeId: 2,
-        variables: { rechnungsnummer: 'AN-7', rechnungsdatum: '01.02.2026', faelligkeitsdatum: '15.02.2026' }
+        variables: { rechnungsnummer: 'AN-7', rechnungsdatum: '01.02.2026', gueltig_bis: '28.02.2026' }
       })
       expect(html).toContain('Angebotsnummer:</strong> AN-7')
-      expect(html).toContain('01.02.2026')
-      expect(html).toContain('15.02.2026')
+      expect(html).toContain('Gültig bis:</strong> 28.02.2026')
+      expect(html).not.toContain('Fällig am')
+      const none = render('invoice-meta', {}, {}, { documentTypeId: 2, variables: { gueltig_bis: '' } })
+      expect(none).not.toContain('Gültig bis')
     })
 
     it('invoice-meta shows no due date on a credit note', () => {

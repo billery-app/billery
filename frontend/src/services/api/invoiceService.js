@@ -61,15 +61,6 @@ export default {
   },
 
   /**
-   * Gets invoices by customer
-   * @param {number} customerId - Customer ID
-   * @returns {Promise<Response<InvoiceDto[]>>} - the customer's documents
-   */
-  getInvoicesByCustomer(customerId) {
-    return apiClient.get(`/invoices/by-customer/${customerId}`)
-  },
-
-  /**
    * Converts an accepted offer into an invoice draft or a cost calculation into an offer, in one
    * step; a repeated call returns the same draft.
    * @param {number} id - the offer or cost calculation

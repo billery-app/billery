@@ -1,7 +1,9 @@
 package de.billery.pdf;
 
 import de.billery.data.Invoice;
+import de.billery.document.DocumentDeadline;
 import de.billery.document.DocumentStrategyRegistry;
+import de.billery.document.DocumentType;
 import de.billery.repository.InvoiceRepository;
 import de.billery.storage.FileStorage;
 import java.awt.image.BufferedImage;
@@ -231,7 +233,7 @@ final class HeaderBlocks {
       invoiceDate = GermanFormat.date(invoice.getInvoiceDate());
     }
     if (dueDate.isEmpty()) {
-      dueDate = GermanFormat.date(invoice.getDueDate());
+      dueDate = GermanFormat.date(DocumentDeadline.dueDate(invoice));
     }
     if (leistungsdatum.isEmpty()) {
       leistungsdatum = GermanFormat.date(invoice.getWorkStartDate());
@@ -273,7 +275,13 @@ final class HeaderBlocks {
                 + " vom "
                 + GermanFormat.date(cancelled.getInvoiceDate()));
       }
-    } else {
+    } else if (invoice.getDocumentTypeId() == DocumentType.OFFER) {
+      // An offer's deadline is its validity; the block's due-date field is for invoices (F5).
+      String validUntil = GermanFormat.date(DocumentDeadline.validUntil(invoice));
+      if (!validUntil.isEmpty()) {
+        metaLine(html, "Gültig bis", validUntil);
+      }
+    } else if (DocumentDeadline.hasDueDate(invoice.getDocumentTypeId())) {
       metaLine(html, "Fällig am", dueDate);
     }
     if (showOrderNumber && orderNumber != null && !orderNumber.isEmpty()) {

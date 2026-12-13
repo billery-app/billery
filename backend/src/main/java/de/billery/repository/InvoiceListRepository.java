@@ -4,6 +4,7 @@ import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.api.dto.SearchResult.SearchInvoice;
 import de.billery.data.Invoice;
+import de.billery.document.DocumentDeadline;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -69,7 +70,11 @@ public class InvoiceListRepository extends BaseRepository {
               nullToEmpty(rs.getString("customer_name")),
               nullToEmpty(rs.getString("document_number")),
               nullToEmpty(rs.getString("invoice_date")),
-              nullToEmpty(rs.getString("due_date")),
+              // an offer shows its validity, a cost calculation no deadline (Prüfbericht F5)
+              DocumentDeadline.shown(
+                  rs.getInt("document_type_id"),
+                  rs.getString("due_date"),
+                  rs.getString("offer_valid_until")),
               decimalOrZero(rs, "total_price"),
               decimalOrZero(rs, "tax_rate").movePointRight(2),
               nullToEmpty(rs.getString("paid_date")),

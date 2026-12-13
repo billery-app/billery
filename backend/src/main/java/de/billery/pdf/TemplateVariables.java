@@ -3,6 +3,7 @@ package de.billery.pdf;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.Owner;
+import de.billery.document.DocumentDeadline;
 import de.billery.tax.TaxTreatment;
 import java.math.BigDecimal;
 import java.util.regex.Pattern;
@@ -145,8 +146,12 @@ final class TemplateVariables {
           result.replace("{{invoice_number}}", nullToEmpty(invoice.getFormattedInvoiceNumber()));
       result = result.replace("{{rechnungsdatum}}", GermanFormat.date(invoice.getInvoiceDate()));
       result = result.replace("{{invoice_date}}", GermanFormat.date(invoice.getInvoiceDate()));
-      result = result.replace("{{faelligkeitsdatum}}", GermanFormat.date(invoice.getDueDate()));
-      result = result.replace("{{due_date}}", GermanFormat.date(invoice.getDueDate()));
+      String dueDate = GermanFormat.date(DocumentDeadline.dueDate(invoice));
+      result = result.replace("{{faelligkeitsdatum}}", dueDate);
+      result = result.replace("{{due_date}}", dueDate);
+      result =
+          result.replace(
+              "{{gueltig_bis}}", GermanFormat.date(DocumentDeadline.validUntil(invoice)));
       result = result.replace("{{leistungsdatum}}", GermanFormat.date(invoice.getWorkStartDate()));
       result =
           result.replace(

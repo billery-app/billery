@@ -1,7 +1,7 @@
 package de.billery.export;
 
 import de.billery.api.error.ErrorCode;
-import de.billery.repository.InvoiceRepository;
+import de.billery.repository.ExportLockRepository;
 import de.billery.tenant.CurrentTenant;
 import java.time.Duration;
 import java.util.HashSet;
@@ -22,7 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class ExportRuns {
 
-  private final InvoiceRepository invoiceRepository;
+  private final ExportLockRepository exportLock;
   private final CurrentTenant currentTenant;
   private final PlatformTransactionManager transactionManager;
 
@@ -34,15 +34,15 @@ public class ExportRuns {
   private Duration maxDuration = Duration.ofMinutes(30);
 
   /**
-   * @param invoiceRepository takes the export lock across instances
+   * @param exportLock takes the export lock across instances
    * @param currentTenant whose export it is
    * @param transactions whose transaction manager holds one snapshot per export
    */
   public ExportRuns(
-      InvoiceRepository invoiceRepository,
+      ExportLockRepository exportLock,
       CurrentTenant currentTenant,
       TransactionTemplate transactions) {
-    this.invoiceRepository = invoiceRepository;
+    this.exportLock = exportLock;
     this.currentTenant = currentTenant;
     this.transactionManager = transactions.getTransactionManager();
   }
@@ -88,7 +88,7 @@ public class ExportRuns {
     }
     ZipExportRun run = new ZipExportRun(this, tenant, snapshot, deadline, maxOutputBytes);
     try {
-      if (!invoiceRepository.tryLockForExport(tenant)) {
+      if (!exportLock.tryLockForExport(tenant)) {
         throw new ExportBusyException(ErrorCode.EXPORT_ALREADY_RUNNING.with());
       }
       return run;

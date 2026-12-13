@@ -33,6 +33,16 @@ export function isBookkeepingRecord(typeId: number | null | undefined): boolean 
   return isInvoice(typeId) || isCreditNote(typeId)
 }
 
+/**
+ * The one deadline a document type has, as `DocumentDeadline` in the backend (Prüfbericht F5):
+ * an offer its validity ("Gültig bis", `offerValidUntil`), a cost calculation and a credit note
+ * none, every other document its payment deadline ("Fällig am", `dueDate`).
+ */
+export function deadlineKind(typeId: number | null | undefined): 'validUntil' | 'dueDate' | null {
+  if (typeId === OFFER) return 'validUntil'
+  return typeId === COST_CALCULATION || typeId === CREDIT_NOTE ? null : 'dueDate'
+}
+
 export function isOffer(typeId: number | null | undefined): boolean {
   return typeId === OFFER
 }

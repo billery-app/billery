@@ -1,5 +1,5 @@
 import { escapeHtml } from '../sanitize.ts'
-import { DOCUMENT_TYPES, CREDIT_NOTE } from '../../data/documentTypes.ts'
+import { DOCUMENT_TYPES, CREDIT_NOTE, deadlineKind } from '../../data/documentTypes.ts'
 import { t } from '../../i18n/index.js'
 
 /**
@@ -448,11 +448,12 @@ export const BLOCK_TYPES: BlockType[] = [
         ? `<h2 style="margin: 0 0 16px 0; font-size: ${pt(fmt.fontSize * 12 / 7)}; font-weight: 600; color: ${fmt.fontColor}; text-align: ${align};">${data.invoiceTitle}</h2>`
         : ''
       const row = (text: string) => `<div style="margin-bottom: 8px;">${text}</div>`
-      const isCreditNote = ctx.documentTypeId === CREDIT_NOTE
+      // the deadline by type, like HeaderBlocks: an offer's validity, an invoice's due date (F5)
+      const kind = deadlineKind(ctx.documentTypeId)
       return `<div class="invoice-meta-section" style="margin-bottom: 30px;">${title}<div style="${bodyStyle(config, this.formatDefaults)} text-align: ${align};">`
         + row(`<strong>${numberLabel(ctx.documentTypeId)}:</strong> ${invoiceId}`)
         + row(`<strong>Datum:</strong> ${invoiceDate}`)
-        + (isCreditNote ? '' : row(`<strong>Fällig am:</strong> ${dueDate}`))
+        + (kind === 'dueDate' ? row(`<strong>Fällig am:</strong> ${dueDate}`) : kind && v.gueltig_bis ? row(`<strong>Gültig bis:</strong> ${esc(v.gueltig_bis)}`) : '')
         + (config.showOrderNumber && data.orderNumber ? `<div><strong>Bestellnummer:</strong> ${data.orderNumber}</div>` : '')
         + (leistungsdatum && !leistungszeitraum ? row(`<strong>Leistungsdatum:</strong> ${leistungsdatum}`) : '')
         + (leistungszeitraum ? row(`<strong>Leistungszeitraum:</strong> ${leistungszeitraum}`) : '')

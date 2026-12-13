@@ -7,7 +7,7 @@
         <input v-model="form.invoiceDate" type="date" class="date-input" />
       </div>
       <div class="form-group">
-        <label>{{ $t('convert.dueDate') }}</label>
+        <label>{{ targetType === 2 ? $t('docForm.validUntil') : $t('convert.dueDate') }}</label>
         <input v-model="form.dueDate" type="date" class="date-input" />
       </div>
       <div v-if="validationError" class="error-msg">{{ validationError }}</div>

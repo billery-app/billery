@@ -6,6 +6,8 @@
  * and lose the in-place reactivity the form relies on.
  */
 
+import { lineTotal } from './money.ts'
+
 /** A line of the document form: its fields, and its sub-items. */
 export interface TreeItem {
   id?: number | null
@@ -42,4 +44,9 @@ export function removeItemAt<T>(siblings: T[], index: number): void {
 export function numberOrText(text: string): number | string {
   const number = parseFloat(text)
   return Number.isNaN(number) ? text : number
+}
+
+/** A line's total as the server stores it (`money.ts`: exact, half up, Prüfbericht F4). */
+export function lineTotalOf(item: TreeItem): number {
+  return lineTotal(item.quantity as number | string | null | undefined, item.unitPrice as number | string | null | undefined)
 }

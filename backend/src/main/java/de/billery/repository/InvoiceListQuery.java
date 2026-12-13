@@ -24,6 +24,8 @@ import java.util.Set;
  * @param status one of {@link #STATUS_FILTERS}, or {@code null}/blank for all
  * @param today the reference date of the derived filters {@code overdue}, {@code dunningDue} and
  *     {@code expired}
+ * @param customerId only the documents of this customer (the customer card, Prüfbericht F7), or
+ *     {@code null} for all
  *     <p>Dunning letters (type 7, #70) are never listed: they belong to their invoice and are shown
  *     on it.
  */
@@ -35,14 +37,16 @@ public record InvoiceListQuery(
     LocalDate to,
     String search,
     String status,
-    LocalDate today) {
+    LocalDate today,
+    Integer customerId) {
 
   /**
    * The status filter keys: the ones the document list offers ({@code
    * useDocumentType.statusFilterOptions}), plus {@code open} (sent or partly paid) and {@code
    * issued} (sent, partly paid or paid) for the dashboard, matching the open / paid / counted split
    * of {@code InvoiceStatisticsService}, and {@code dunningDue} (overdue invoices whose next
-   * dunning stage is due, #70).
+   * dunning stage is due, #70), and {@code active} (draft, sent or accepted: the offers and cost
+   * calculations still in play on the customer card).
    */
   public static final Set<String> STATUS_FILTERS =
       Set.of(
@@ -57,7 +61,8 @@ public record InvoiceListQuery(
           "rejected",
           "overdue",
           "dunningDue",
-          "expired");
+          "expired",
+          "active");
 
   /**
    * An overdue document, derived exactly like {@code isInvoiceOverdue} in {@code
@@ -91,6 +96,30 @@ public record InvoiceListQuery(
     }
   }
 
+  /**
+   * A query over all customers, as the document list asks it.
+   *
+   * @param documentTypeIds document types to show; empty means all
+   * @param archived the archive, the active documents, or {@code null} for both
+   * @param year calendar year of the document date, or {@code null}
+   * @param from first document date, or {@code null}
+   * @param to last document date, or {@code null}
+   * @param search text in the number or the customer's name, or {@code null}
+   * @param status a status filter key, or {@code null}
+   * @param today the reference date of the derived filters
+   */
+  public InvoiceListQuery(
+      List<Integer> documentTypeIds,
+      Boolean archived,
+      Integer year,
+      LocalDate from,
+      LocalDate to,
+      String search,
+      String status,
+      LocalDate today) {
+    this(documentTypeIds, archived, year, from, to, search, status, today, null);
+  }
+
   /** {@code WHERE} clause over {@code invoice i LEFT JOIN customer c} plus its parameters. */
   record Where(String sql, Map<String, Object> params) {}
 
@@ -100,6 +129,10 @@ public record InvoiceListQuery(
     conditions.add("COALESCE(i.document_type_id, 1) <> 7"); // dunning letters (#70)
     if (archived != null) {
       conditions.add(archived ? "COALESCE(i.archived, 0) = 1" : "COALESCE(i.archived, 0) = 0");
+    }
+    if (customerId != null) {
+      conditions.add("i.customer_id = :customerId");
+      params.put("customerId", customerId);
     }
     if (!documentTypeIds.isEmpty()) {
       conditions.add("i.document_type_id IN (:types)");
@@ -150,6 +183,7 @@ public record InvoiceListQuery(
       case "open" -> "i.document_status_id IN (2, 9)";
       case "issued" -> "i.document_status_id IN (2, 6, 9)";
       case "draft" -> "i.document_status_id = 1";
+      case "active" -> "i.document_status_id IN (1, 2, 3)";
       case "sent" -> "i.document_status_id = 2";
       case "accepted" -> "i.document_status_id = 3";
       case "rejected" -> "i.document_status_id = 4";
