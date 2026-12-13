@@ -116,11 +116,16 @@ try {
     # jdk.xml.dom (the PDF renderer) and broke every PDF of the 0.5.0 desktop app.
     $DepsDir = Join-Path ([IO.Path]::GetTempPath()) ("billery-deps-" + [guid]::NewGuid())
     Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $DepsRoot = [IO.Path]::GetFullPath($DepsDir) + [IO.Path]::DirectorySeparatorChar
     $Zip = [IO.Compression.ZipFile]::OpenRead($JarFile)
     try {
         foreach ($Entry in $Zip.Entries) {
             if ($Entry.Name -and ($Entry.FullName -like "BOOT-INF/lib/*.jar" -or $Entry.FullName -like "BOOT-INF/classes/*")) {
-                $Dest = Join-Path $DepsDir $Entry.FullName
+                # No entry may land outside the temporary folder ("../" in a name: zip slip).
+                $Dest = [IO.Path]::GetFullPath((Join-Path $DepsDir $Entry.FullName))
+                if (-not $Dest.StartsWith($DepsRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                    throw "Unexpected path in ${JarFile}: $($Entry.FullName)"
+                }
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dest) | Out-Null
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $Dest, $true)
             }
