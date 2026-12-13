@@ -9,12 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
+import de.billery.saas.identity.InvitationAccounts;
 import de.billery.saas.identity.Role;
-import de.billery.saas.identity.ZitadelAccounts;
 import de.billery.saas.legal.LegalDocuments;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,12 @@ class InvitationMailerTest {
 
     InvitationMailer.Outcome outcome =
         new InvitationMailer(
-                unconfigured, null, null, "https://app.test", LegalDocuments.none(), null)
+                unconfigured,
+                null,
+                null,
+                "https://app.test",
+                LegalDocuments.none(),
+                Optional.empty())
             .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
@@ -97,7 +103,8 @@ class InvitationMailerTest {
           throw new MailException("Mailversand fehlgeschlagen", new IllegalStateException("535"));
         };
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(failing, null, null, "https://app.test", LegalDocuments.none(), null)
+        new InvitationMailer(
+                failing, null, null, "https://app.test", LegalDocuments.none(), Optional.empty())
             .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test", false));
 
     assertFalse(outcome.sent());
@@ -108,7 +115,8 @@ class InvitationMailerTest {
   void anAcceptedDeliveryIsReportedAsSent() {
     List<MailMessage> sent = new ArrayList<>();
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, "https://app.test", LegalDocuments.none(), null)
+        new InvitationMailer(
+                sent::add, null, null, "https://app.test", LegalDocuments.none(), Optional.empty())
             .deliver(InvitationMailer.compose(INVITATION, "X", "Y", "https://app.test", false));
 
     assertTrue(outcome.sent());
@@ -121,7 +129,7 @@ class InvitationMailerTest {
     List<MailMessage> sent = new ArrayList<>();
 
     InvitationMailer.Outcome outcome =
-        new InvitationMailer(sent::add, null, null, " ", LegalDocuments.none(), null)
+        new InvitationMailer(sent::add, null, null, " ", LegalDocuments.none(), Optional.empty())
             .send(INVITATION, "127.0.0.1");
 
     assertFalse(outcome.sent());
@@ -129,19 +137,14 @@ class InvitationMailerTest {
     assertTrue(sent.isEmpty());
   }
 
-  /** A provider stub that answers every address the same way. */
-  private static ZitadelAccounts provider(ZitadelAccounts.Result result) {
-    return new ZitadelAccounts("", "", "", "") {
-      @Override
-      public ZitadelAccounts.Result prepare(String email) {
-        return result;
-      }
-    };
-  }
-
-  private static InvitationMailer mailer(List<MailMessage> sent, ZitadelAccounts accounts) {
+  private static InvitationMailer mailer(List<MailMessage> sent, InvitationAccounts accounts) {
     return new InvitationMailer(
-        sent::add, null, null, "https://app.test", LegalDocuments.none(), accounts);
+        sent::add,
+        null,
+        null,
+        "https://app.test",
+        LegalDocuments.none(),
+        Optional.ofNullable(accounts));
   }
 
   @Test
@@ -149,7 +152,7 @@ class InvitationMailerTest {
     List<MailMessage> sent = new ArrayList<>();
 
     InvitationMailer.Outcome outcome =
-        mailer(sent, provider(ZitadelAccounts.Result.INVITED))
+        mailer(sent, email -> InvitationAccounts.Result.INVITED)
             .prepareAndDeliver(INVITATION, "X", "Y");
 
     assertTrue(outcome.sent());
@@ -162,14 +165,28 @@ class InvitationMailerTest {
 
   @Test
   void anExistingOrNoProviderAccountKeepsTheThreeSteps() {
-    for (ZitadelAccounts.Result result :
-        List.of(ZitadelAccounts.Result.EXISTING, ZitadelAccounts.Result.OFF)) {
-      List<MailMessage> sent = new ArrayList<>();
-      mailer(sent, provider(result)).prepareAndDeliver(INVITATION, "X", "Y");
-      String text = sent.get(0).getText();
-      assertFalse(text.contains("Anmeldedienst"), text);
-      assertTrue(text.contains("1. Öffnen Sie https://app.test\n"), text);
-    }
+    assertRegularInvitation(null);
+    assertRegularInvitation(email -> InvitationAccounts.Result.READY);
+  }
+
+  /** No adapter is needed for providers that manage sign-up themselves. */
+  private static void assertRegularInvitation(InvitationAccounts accounts) {
+    List<MailMessage> sent = new ArrayList<>();
+    mailer(sent, accounts).prepareAndDeliver(INVITATION, "X", "Y");
+    String text = sent.getFirst().getText();
+    assertFalse(text.contains("Anmeldedienst"), text);
+    assertTrue(text.contains("1. Öffnen Sie https://app.test\n"), text);
+  }
+
+  @Test
+  void unavailableAccountsGetNoMailAndAnActionableReason() {
+    List<MailMessage> sent = new ArrayList<>();
+    InvitationMailer.Outcome outcome =
+        mailer(sent, email -> InvitationAccounts.Result.UNAVAILABLE)
+            .prepareAndDeliver(INVITATION, "X", "Y");
+    assertFalse(outcome.sent());
+    assertEquals("saas.inviteAccountUnavailable", outcome.problem().code().code());
+    assertTrue(sent.isEmpty());
   }
 
   @Test
@@ -177,7 +194,7 @@ class InvitationMailerTest {
     List<MailMessage> sent = new ArrayList<>();
 
     InvitationMailer.Outcome outcome =
-        mailer(sent, provider(ZitadelAccounts.Result.FAILED))
+        mailer(sent, email -> InvitationAccounts.Result.FAILED)
             .prepareAndDeliver(INVITATION, "X", "Y");
 
     assertFalse(outcome.sent());

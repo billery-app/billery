@@ -5,8 +5,8 @@ import de.billery.mail.MailException;
 import de.billery.mail.MailMessage;
 import de.billery.mail.MailProvider;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.InvitationAccounts;
 import de.billery.saas.identity.Role;
-import de.billery.saas.identity.ZitadelAccounts;
 import de.billery.saas.legal.LegalDocuments;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -14,6 +14,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,15 +26,15 @@ import org.springframework.stereotype.Service;
 /**
  * Tells the invited person about an invitation by e-mail (SMTP account from {@code MAIL_*}). The
  * invitation itself is the database row: a mail that cannot be sent leaves it in place, and the
- * caller reports that the person has to be told another way. Plain text only; names typed by users
- * (company, inviter) are stripped of control characters so they cannot add header lines.
+ * caller reports the reason to the inviter. Plain text only; names typed by users (company,
+ * inviter) are stripped of control characters so they cannot add header lines.
  *
- * <p>Anyone who signs up can invite, so two things keep this from being a way to send mail to
+ * <p>Owners and administrators can invite. Two things limit the use of this feature to send mail to
  * strangers through our SMTP account: the app's address in the mail comes only from {@code
  * BILLERY_PUBLIC_URL}, never from the request (whose host the caller controls), and {@link
  * InvitationMailQuota} limits the mails per user, per recipient and for the whole system.
  *
- * <p>When the provider's own registration is off, {@link ZitadelAccounts} gives the address a
+ * <p>When the provider's own registration is off, {@link InvitationAccounts} gives the address a
  * sign-in first, under the same limits, so nobody can make the provider mail strangers in bulk
  * through Billery either.
  */
@@ -63,7 +64,7 @@ public class InvitationMailer {
   private final InvitationMailQuota quota;
   private final String publicUrl;
   private final LegalDocuments legal;
-  private final ZitadelAccounts accounts;
+  private final InvitationAccounts accounts;
 
   /**
    * What happened to the mail.
@@ -90,10 +91,10 @@ public class InvitationMailer {
       InvitationMailQuota quota,
       @Value("${billery.public-url:}") String publicUrl,
       LegalDocuments legal,
-      ZitadelAccounts accounts) {
+      Optional<InvitationAccounts> accounts) {
     this.mail = mail;
     this.legal = legal;
-    this.accounts = accounts;
+    this.accounts = accounts.orElse(email -> InvitationAccounts.Result.READY);
     this.jdbc = jdbc;
     this.quota = quota;
     this.publicUrl = normalizeUrl(publicUrl);
@@ -179,12 +180,16 @@ public class InvitationMailer {
    */
   Outcome prepareAndDeliver(
       InvitationService.Invitation invitation, String company, String inviter) {
-    ZitadelAccounts.Result account = accounts.prepare(invitation.email());
-    if (account == ZitadelAccounts.Result.FAILED) {
+    InvitationAccounts.Result account = accounts.prepare(invitation.email());
+    if (account == InvitationAccounts.Result.UNAVAILABLE) {
+      return new Outcome(false, SaasErrorCode.INVITE_ACCOUNT_BLOCKED.with());
+    }
+    if (account == InvitationAccounts.Result.FAILED) {
       return new Outcome(false, SaasErrorCode.INVITE_ACCOUNT_FAILED.with());
     }
     MailMessage message =
-        compose(invitation, company, inviter, publicUrl, account == ZitadelAccounts.Result.INVITED);
+        compose(
+            invitation, company, inviter, publicUrl, account == InvitationAccounts.Result.INVITED);
     message.setText(message.getText() + legal.mailFooter());
     return deliver(message);
   }
@@ -238,7 +243,7 @@ public class InvitationMailer {
             + "So nehmen Sie die Einladung an:\n"
             + (accountInvited
                 ? "1. Sie erhalten eine zweite E-Mail vom Anmeldedienst. Richten Sie darüber Ihren"
-                    + " Zugang ein, damit ist auch Ihre Adresse bestätigt.\n"
+                    + " Zugang ein und folgen Sie den Schritten zur Bestätigung Ihrer Adresse.\n"
                 : "")
             + step(accountInvited, 1)
             + "Öffnen Sie "

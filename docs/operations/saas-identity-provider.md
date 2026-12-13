@@ -47,27 +47,35 @@ The checklist for the switch is in
 
 ## Closed registration: accounts for invited addresses (ZITADEL)
 
-With the provider's registration off (a closed beta), an invited person has no account to sign in
-with. For ZITADEL the application can create it: with `BILLERY_ZITADEL_TOKEN` and
-`BILLERY_ZITADEL_ORGANIZATION_ID` set, every invitation mail (`InvitationMailer`, after its limits)
-first asks ZITADEL's user service v2 (`saas.identity.ZitadelAccounts`):
+OIDC sign-in and tenant membership work independently of account provisioning. By default Billery
+sends the regular invitation and the operator or the identity provider handles sign-up. A deployment
+with closed registration can supply one `InvitationAccounts` adapter. It runs only when Billery mail
+is configured and the invitation mail limits have passed. It can request a separate setup message,
+report that sign-in is ready or report a problem. The mailer knows no provider API or account state.
 
-1. `POST /v2/users` searches the address (`emailQuery`, equal ignoring case).
-2. **No user:** `POST /v2/users/human` creates one in the organization, named after the address's
-   local part (ZITADEL needs a name; the person can change it), without a password and with
-   `email.returnCode`, so ZITADEL sends no separate verification mail. Then
-   `POST /v2/users/{id}/invite_code` with `sendCode` makes ZITADEL mail its invitation: the person
-   sets up a sign-in (password, passkey or an identity provider, as the organization allows), which
-   also verifies the address. A 409 (the address exists where the token cannot search) counts as
-   an account in use.
-3. **A user still in `USER_STATE_INITIAL`** (never set up) gets a fresh invitation code; the
-   previous one stops working.
-4. **A user in use** is left alone.
+The closed beta uses the optional ZITADEL adapter. A nonblank `BILLERY_ZITADEL_TOKEN` enables it.
+Set `BILLERY_ZITADEL_ORGANIZATION_ID` as well. The API URL defaults to the effective OIDC issuer
+(explicit `BILLERY_OIDC_ISSUER`, otherwise the first entry in `BILLERY_SECURITY_ISSUERS`). Set
+`BILLERY_ZITADEL_URL` to override it. The API address must use HTTPS.
 
-The Billery mail then says to set up the sign-in from the second mail first. If ZITADEL cannot be
-reached or refuses, the invitation stays, no Billery mail goes out and the inviting user reads
-`saas.inviteAccountFailed`; the log names the endpoint and ZITADEL's message, never the address.
-The account is not removed when the invitation is withdrawn or expires.
+1. Billery searches the configured organization for the invited address, ignoring case.
+2. For a new address it creates a human user without a password, using the local part of the address
+   for the required names. It requests `email.returnCode` to suppress the extra verification mail.
+   After a creation conflict (409) Billery repeats the lookup once. An unresolved conflict or
+   ambiguous result stops delivery.
+3. [ZITADEL v2](https://zitadel.com/docs/apis/v2) creates active accounts before the first sign-in.
+   For an active or initial account Billery checks the
+   [sign-in methods](https://zitadel.com/docs/reference/api/user/zitadel.user.v2.UserService.ListAuthenticationMethodTypes).
+   An existing password, passkey or linked identity provider keeps the regular Billery mail.
+4. For a newly created account or one without a first sign-in method, Billery requests a fresh
+   [invite code](https://zitadel.com/docs/reference/api/user/zitadel.user.v2.UserService.CreateInviteCode).
+   ZITADEL sends a setup mail that also verifies the address. Any earlier setup link is invalidated.
+   The Billery mail explains which message to use first.
+
+A locked or inactive account produces `saas.inviteAccountUnavailable`. Other provider failures
+produce `saas.inviteAccountFailed`. Billery retains the invitation and skips its own mail in both
+cases. After fixing the problem, withdraw the open invitation and invite the address again.
+Withdrawing an invitation or letting it expire leaves the provider account in place.
 
 Setting it up in the ZITADEL console:
 
@@ -82,9 +90,7 @@ Setting it up in the ZITADEL console:
 - The login policy allows the sign-in methods the invited people should use; the invitation offers
   those.
 
-Anyone with a company can invite, so this lets any member create accounts at the provider; the
-invitation mail limits (`saas-tenant-lifecycle.md`) apply to it, since the account is created only
-after they passed. Self-registration can stay off.
+Owners and administrators can invite within their role limits. Self-registration can stay off.
 
 ## How a user is recognised
 
@@ -103,6 +109,10 @@ verify e-mail addresses** (or that you control completely).
 
 Nothing is migrated in the database: the existing users and memberships stay, only new identity
 rows are added. The old provider keeps working until you remove it.
+
+Before changing the sign-in issuer, unset `BILLERY_ZITADEL_TOKEN` and restart to disable the beta
+adapter. Provision accounts through the new provider or supply a replacement `InvitationAccounts`
+implementation for closed registration. OIDC itself needs no invitation adapter.
 
 1. **Prepare the new provider.** Create the app client (see above) and make sure the users exist
    there with the **same, verified** e-mail addresses (import them, or let them register). Check

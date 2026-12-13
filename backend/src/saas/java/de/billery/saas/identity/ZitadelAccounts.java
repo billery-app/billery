@@ -2,6 +2,7 @@ package de.billery.saas.identity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
@@ -9,130 +10,118 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
- * Gives an invited address a sign-in at ZITADEL when the provider's own registration is off (closed
- * beta): an address without an account gets a new user in the operator's organization, and ZITADEL
- * mails it an invitation to set up its sign-in, which also verifies the address. An account that
- * has not been set up yet gets a fresh invitation; an account in use is left alone.
- *
- * <p>Switched on by {@code BILLERY_ZITADEL_TOKEN} (a personal access token of a service user that
- * may manage the organization's users) together with {@code BILLERY_ZITADEL_ORGANIZATION_ID};
- * {@code BILLERY_ZITADEL_URL} defaults to {@code BILLERY_OIDC_ISSUER}. Nothing here decides who may
- * join a company: that is still the invitation, accepted with the verified address.
+ * ZITADEL v2 adapter for closed registration. An active user can still lack a first sign-in method,
+ * for example when creating the user succeeded but requesting an invite code failed. Each new
+ * invitation checks that state again. Billery stores no provider user id or code.
  */
 @Service
 @Profile("saas")
-public class ZitadelAccounts {
+@Conditional(ZitadelAccounts.Configured.class)
+public final class ZitadelAccounts implements InvitationAccounts {
 
   private static final Logger LOG = LoggerFactory.getLogger(ZitadelAccounts.class);
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
-
-  /** What happened to the invited address at the provider. */
-  public enum Result {
-    /** No provider is configured: the person needs an account some other way. */
-    OFF,
-    /** The address already has an account in use: it signs in as usual. */
-    EXISTING,
-    /** The provider mails the person an invitation to set up the sign-in. */
-    INVITED,
-    /** The provider could not be reached or refused (logged without the address). */
-    FAILED
-  }
+  private static final Set<String> SIGN_IN_METHODS =
+      Set.of(
+          "AUTHENTICATION_METHOD_TYPE_PASSWORD",
+          "AUTHENTICATION_METHOD_TYPE_PASSKEY",
+          "AUTHENTICATION_METHOD_TYPE_IDP");
 
   private final URI base;
   private final String token;
   private final String organization;
   private final HttpClient client;
 
+  /** Compose also passes empty variables. Only a nonblank token enables this adapter. */
+  static final class Configured implements Condition {
+    @Override
+    public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+      return StringUtils.hasText(context.getEnvironment().getProperty("billery.zitadel.token"));
+    }
+  }
+
   /**
-   * @param url the provider's address ({@code BILLERY_ZITADEL_URL}); empty: the sign-in issuer
-   * @param issuer the issuer the app signs in at ({@code BILLERY_OIDC_ISSUER})
-   * @param token the service user's personal access token; empty switches this off
-   * @param organization the organization new users are created in
-   * @throws IllegalStateException if a token is set without an organization or an https address
+   * @param url optional API base overriding the sign-in issuer
+   * @param issuer the effective issuer used by the app
+   * @param token the service user's personal access token
+   * @param organization the organization managing the invited users
    */
   @Autowired
   public ZitadelAccounts(
       @Value("${billery.zitadel.url:}") String url,
-      @Value("${billery.oidc.issuer:}") String issuer,
-      @Value("${billery.zitadel.token:}") String token,
+      SignInIssuer issuer,
+      @Value("${billery.zitadel.token}") String token,
       @Value("${billery.zitadel.organization-id:}") String organization) {
     this(
-        url == null || url.isBlank() ? issuer : url,
+        apiBase(url, issuer),
         token,
         organization,
         HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
   }
 
-  ZitadelAccounts(String url, String token, String organization, HttpClient client) {
-    this.token = token == null ? "" : token.trim();
-    this.organization = organization == null ? "" : organization.trim();
+  /** Resolve the API base only for an enabled adapter, preserving any path prefix. */
+  static URI apiBase(String url, SignInIssuer issuer) {
+    String address = url.isBlank() ? issuer.value() : url.trim();
+    URI uri = URI.create(address.replaceAll("/+$", "") + "/");
+    if (!"https".equalsIgnoreCase(uri.getScheme())
+        || uri.getHost() == null
+        || uri.getUserInfo() != null
+        || uri.getQuery() != null
+        || uri.getFragment() != null) {
+      throw new IllegalStateException(
+          "BILLERY_ZITADEL_URL or the sign-in issuer must be an HTTPS address");
+    }
+    return uri;
+  }
+
+  /** The test client talks to a local HTTP stand-in. */
+  ZitadelAccounts(URI base, String token, String organization, HttpClient client) {
+    if (organization.isBlank()) {
+      throw new IllegalStateException(
+          "BILLERY_ZITADEL_TOKEN needs BILLERY_ZITADEL_ORGANIZATION_ID");
+    }
+    this.base = base;
+    this.token = token.trim();
+    this.organization = organization.trim();
     this.client = client;
-    if (this.token.isEmpty()) {
-      this.base = null;
-      return;
-    }
-    if (this.organization.isEmpty()) {
-      throw new IllegalStateException(
-          "BILLERY_ZITADEL_TOKEN needs BILLERY_ZITADEL_ORGANIZATION_ID, the organization new"
-              + " users are created in");
-    }
-    String address = url == null ? "" : url.trim().replaceAll("/+$", "");
-    if (!address.startsWith("https://") && !address.startsWith("http://127.0.0.1:")) {
-      throw new IllegalStateException(
-          "BILLERY_ZITADEL_URL (or BILLERY_OIDC_ISSUER) must be the provider's https address,"
-              + " not '"
-              + address
-              + "'");
-    }
-    this.base = URI.create(address + "/");
   }
 
-  /**
-   * Whether invited addresses get an account at the provider.
-   *
-   * @return false without a token
-   */
-  public boolean enabled() {
-    return base != null;
-  }
-
-  /**
-   * Makes sure an invited address can sign in: creates the user and has the provider invite it,
-   * invites again a user who has not set up a sign-in yet, or leaves an account in use alone.
-   *
-   * @param email the invited address, lower case
-   * @return what happened; never throws for a provider problem
-   */
+  @Override
   public Result prepare(String email) {
-    if (!enabled()) {
-      return Result.OFF;
-    }
     try {
-      JsonNode user = find(email);
-      String id;
-      if (user == null) {
-        id = create(email);
-        if (id == null) {
-          return Result.EXISTING;
-        }
-      } else if ("USER_STATE_INITIAL".equals(user.path("state").asText())) {
-        id = user.path("userId").asText();
-      } else {
-        return Result.EXISTING;
+      Optional<JsonNode> user = find(email);
+      if (user.isPresent()) {
+        return prepareExisting(user.get());
       }
-      call("v2/users/" + id + "/invite_code", inviteBody());
-      return Result.INVITED;
+      String id;
+      try {
+        id = create(email);
+      } catch (ProviderRefused e) {
+        if (e.status != 409) {
+          throw e;
+        }
+        // A concurrent create can win. A username conflict alone proves nothing about sign-in.
+        return prepareExisting(find(email).orElseThrow(() -> e));
+      }
+      return invite(id);
     } catch (IOException e) {
-      LOG.warn("ZITADEL could not set up an invited account: {}", e.getMessage());
+      LOG.warn("ZITADEL could not prepare an invited account: {}", e.getMessage());
       return Result.FAILED;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -140,89 +129,114 @@ public class ZitadelAccounts {
     }
   }
 
-  /** The user with this address, or null; the address is unique for sign-in, so one at most. */
-  private JsonNode find(String email) throws IOException, InterruptedException {
-    ObjectNode body = JSON.createObjectNode();
-    body.putObject("query").put("limit", 1);
-    ObjectNode query = body.putArray("queries").addObject().putObject("emailQuery");
-    query.put("emailAddress", email);
-    query.put("method", "TEXT_QUERY_METHOD_EQUALS_IGNORE_CASE");
-    JsonNode result = call("v2/users", body).path("result");
-    return result.isArray() && !result.isEmpty() ? result.get(0) : null;
+  /** Never issue a new code for a disabled account or replace an established sign-in. */
+  private Result prepareExisting(JsonNode user) throws IOException, InterruptedException {
+    String state = user.path("state").asText();
+    return switch (state) {
+      case "USER_STATE_INACTIVE", "USER_STATE_LOCKED" -> Result.UNAVAILABLE;
+      case "USER_STATE_INITIAL", "USER_STATE_ACTIVE" -> {
+        String id = userId(user);
+        yield hasSignIn(id) ? Result.READY : invite(id);
+      }
+      default -> throw new IOException("Unexpected ZITADEL user state");
+    };
   }
 
-  /**
-   * Creates a human user without a sign-in. The name is the address's local part (ZITADEL needs
-   * one; the person can change it); the address is verified by the invitation, so ZITADEL's own
-   * verification mail is suppressed ({@code returnCode}). Null when ZITADEL already has the address
-   * (409, e.g. in an organization the token cannot search): that person can sign in already.
-   */
+  /** Query all domains for a primary sign-in method. Second factors alone do not enable sign-in. */
+  private boolean hasSignIn(String id) throws IOException, InterruptedException {
+    JsonNode response = call("v2/users/" + id + "/authentication_methods", null);
+    JsonNode methods = response.path("authMethodTypes");
+    // Protobuf JSON may omit an empty repeated field.
+    if (methods.isMissingNode() && response.path("details").isObject()) {
+      return false;
+    }
+    if (!methods.isArray()) {
+      throw new IOException("Missing authentication methods in ZITADEL response");
+    }
+    for (JsonNode method : methods) {
+      if (SIGN_IN_METHODS.contains(method.asText())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Only a single matching account in the configured organization can be provisioned. */
+  private Optional<JsonNode> find(String email) throws IOException, InterruptedException {
+    ObjectNode body = JSON.createObjectNode();
+    body.putObject("query").put("limit", 2);
+    ArrayNode queries = body.putArray("queries");
+    ObjectNode query = queries.addObject().putObject("emailQuery");
+    query.put("emailAddress", email);
+    query.put("method", "TEXT_QUERY_METHOD_EQUALS_IGNORE_CASE");
+    queries.addObject().putObject("organizationIdQuery").put("organizationId", organization);
+    JsonNode response = call("v2/users", body);
+    JsonNode result = response.path("result");
+    if (result.isMissingNode() && response.path("details").isObject()) {
+      return Optional.empty();
+    }
+    if (!result.isArray() || result.size() > 1) {
+      throw new IOException("Invalid or ambiguous ZITADEL user search result");
+    }
+    return Optional.ofNullable(result.get(0));
+  }
+
+  /** Suppress the separate address-verification mail. Setup through the invite verifies it. */
   private String create(String email) throws IOException, InterruptedException {
     String local = email.substring(0, email.indexOf('@'));
-    String name = local.length() > 200 ? local.substring(0, 200) : local;
+    String name = local.substring(0, Math.min(200, local.length()));
     ObjectNode body = JSON.createObjectNode();
     body.putObject("organization").put("orgId", organization);
     body.putObject("profile").put("givenName", name).put("familyName", name);
     ObjectNode address = body.putObject("email");
     address.put("email", email);
     address.putObject("returnCode");
-    String id;
-    try {
-      id = call("v2/users/human", body).path("userId").asText();
-    } catch (ProviderRefused e) {
-      if (e.status == 409) {
-        return null;
-      }
-      throw e;
-    }
-    if (id.isEmpty()) {
-      throw new ProviderRefused(200, "no userId in the answer to creating a user");
+    return userId(call("v2/users/human", body));
+  }
+
+  private static String userId(JsonNode user) throws IOException {
+    String id = user.path("userId").asText("");
+    if (id.isBlank()) {
+      throw new IOException("Missing userId in ZITADEL response");
     }
     return id;
   }
 
-  private static ObjectNode inviteBody() {
+  private Result invite(String id) throws IOException, InterruptedException {
     ObjectNode body = JSON.createObjectNode();
     body.putObject("sendCode").put("applicationName", "Billery");
-    return body;
+    call("v2/users/" + id + "/invite_code", body);
+    return Result.INVITED;
   }
 
+  /** GET for method lookup, POST for requests with a JSON body. */
   private JsonNode call(String path, ObjectNode body) throws IOException, InterruptedException {
-    HttpRequest request =
+    HttpRequest.Builder request =
         HttpRequest.newBuilder(base.resolve(path))
             .timeout(TIMEOUT)
             .header("Authorization", "Bearer " + token)
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)))
-            .build();
-    HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            .header("Accept", "application/json");
+    if (body != null) {
+      request
+          .header("Content-Type", "application/json")
+          .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)));
+    }
+    HttpResponse<String> response =
+        client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     if (response.statusCode() / 100 != 2) {
-      // the answer names the problem (missing permission, invalid argument), not the address
-      throw new ProviderRefused(
-          response.statusCode(),
-          "POST /"
-              + path.replaceAll("users/[^/]+/", "users/<id>/")
-              + " answered "
-              + response.statusCode()
-              + " "
-              + JSON.readTree(response.body().isEmpty() ? "{}" : response.body())
-                  .path("message")
-                  .asText()
-                  .replaceAll("[^\\s]+@[^\\s]+", "<address>"));
+      // Keep the status even for a non-JSON conflict. Provider messages may include personal data.
+      throw new ProviderRefused(response.statusCode(), path);
     }
     return JSON.readTree(response.body());
   }
 
-  /** The provider answered with an error status (an {@link IOException}, like no answer at all). */
+  /** Only a conflict from user creation is recoverable by a second lookup. */
   private static final class ProviderRefused extends IOException {
     private static final long serialVersionUID = 1L;
-
-    /** The HTTP status of the answer. */
     private final int status;
 
-    ProviderRefused(int status, String message) {
-      super(message);
+    ProviderRefused(int status, String path) {
+      super("/" + path.replaceAll("users/[^/]+/", "users/<id>/") + " answered " + status);
       this.status = status;
     }
   }

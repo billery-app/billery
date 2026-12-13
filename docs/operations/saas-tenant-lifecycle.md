@@ -115,8 +115,9 @@ with that address and accepts, on the welcome page if they have no company yet, 
 "Einladungen" in the account menu (`POST /api/invitations/{id}/accept`).
 Only the **verified** address stored with their user matches, never an unverified claim of a token.
 An invitation lapses after 14 days; there is at most one open invitation per address and tenant.
-With the provider's registration off, `BILLERY_ZITADEL_TOKEN` lets the invitation mail create the
-invited person's account at ZITADEL first
+For closed registration an optional adapter can prepare the account before Billery sends mail.
+If the account is disabled or setup fails, resolve the reported problem, withdraw the invitation
+and invite the address again
 ([`saas-identity-provider.md`](./saas-identity-provider.md#closed-registration-accounts-for-invited-addresses-zitadel)).
 
 Who may do what: an owner manages every role, an admin only accountants and readers (hand out,
