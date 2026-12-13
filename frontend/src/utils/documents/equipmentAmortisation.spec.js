@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, expect, it } from 'vitest'
-import { describeAmortisation } from './equipmentAmortisation.js'
+import { describeAmortisation } from './equipmentAmortisation.ts'
 
 const row = fields => ({ id: 1, purchaseValue: 1000, totalRevenue: 0, usageCount: 0, paybackPercent: 0, ...fields })
 

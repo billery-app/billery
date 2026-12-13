@@ -6,7 +6,7 @@ vi.mock('../../services/api/invoiceService.js', () => ({
 }))
 
 import invoiceAPI from '../../services/api/invoiceService.js'
-import { convertDocument } from './documentConversion.js'
+import { convertDocument } from './documentConversion.ts'
 
 describe('convertDocument', () => {
   beforeEach(() => {
@@ -27,5 +27,10 @@ describe('convertDocument', () => {
     expect(invoiceAPI.convertDocument).toHaveBeenCalledWith(7, { invoiceDate: '2026-10-16', dueDate: null })
     expect(invoiceAPI.createInvoice).not.toHaveBeenCalled()
     expect(invoiceAPI.updateInvoiceStatus).not.toHaveBeenCalled()
+  })
+
+  it('refuses a source without id before calling the server', async () => {
+    await expect(convertDocument({}, { invoiceDate: '2026-10-16', dueDate: '' })).rejects.toThrow()
+    expect(invoiceAPI.convertDocument).not.toHaveBeenCalled()
   })
 })

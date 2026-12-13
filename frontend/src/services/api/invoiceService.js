@@ -74,15 +74,19 @@ export default {
    * step; a repeated call returns the same draft.
    * @param {number} id - the offer or cost calculation
    * @param {{invoiceDate: string, dueDate: string | null}} dates - the new document's dates
-   * @returns {Promise<{data: Object}>} - the draft
+   * @returns {Promise<Response<InvoiceDto>>} - the draft
    */
   convertDocument(id, dates) {
     return apiClient.post(`/invoices/${id}/convert`, dates)
   },
 
   /**
-   * Creates a new invoice
-   * @param {InvoiceDto} invoice - Invoice data
+   * Creates a draft. The forms send null for omitted service dates, which OpenAPI
+   * describes as optional date strings.
+   * @param {Omit<InvoiceDto, 'workStartDate' | 'workEndDate'> & {
+   *   workStartDate?: InvoiceDto['workStartDate'] | null,
+   *   workEndDate?: InvoiceDto['workEndDate'] | null
+   * }} invoice - Invoice data
    * @returns {Promise<Response<InvoiceDto>>} - Created invoice
    */
   createInvoice(invoice) {

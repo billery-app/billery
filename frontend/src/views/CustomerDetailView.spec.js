@@ -4,11 +4,11 @@ import { reactive } from 'vue'
 import CustomerDetailView from './CustomerDetailView.vue'
 import customerAPI from '../services/api/customerService.js'
 import invoiceAPI from '../services/api/invoiceService.js'
-import { convertDocument } from '../utils/documents/documentConversion.js'
+import { convertDocument } from '../utils/documents/documentConversion.ts'
 
 vi.mock('../services/api/customerService.js', () => ({ default: { getCustomer: vi.fn() } }))
 vi.mock('../services/api/invoiceService.js', () => ({ default: { getInvoicesByCustomer: vi.fn() } }))
-vi.mock('../utils/documents/documentConversion.js', () => ({ convertDocument: vi.fn() }))
+vi.mock('../utils/documents/documentConversion.ts', () => ({ convertDocument: vi.fn() }))
 
 const router = { push: vi.fn() }
 const CUSTOMER = {

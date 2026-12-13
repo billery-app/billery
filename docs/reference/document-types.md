@@ -96,7 +96,7 @@ status change.
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
 - **`CONVERTED` is never a plain button.** Converting is one server step, `POST /api/invoices/{id}/convert`
-  `{invoiceDate, dueDate}` (`document/OfferConversion`, called by `utils/documents/documentConversion.js`): an
+  `{invoiceDate, dueDate}` (`document/OfferConversion`, called by `utils/documents/documentConversion.ts`): an
   accepted offer becomes an invoice draft, a cost calculation an offer. In one transaction with the source row
   locked, the draft is copied (`DocumentCopier.copy(source, copy, targetType)`: customer, items, service period,
   notes, **tax treatment and exemption reason**; the per-document template and the offer-only fields stay

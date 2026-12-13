@@ -1,3 +1,4 @@
+import type { EquipmentSummaryDto } from '@/api/types.js'
 import { formatNumber } from '../format.ts'
 
 /**
@@ -9,11 +10,9 @@ import { formatNumber } from '../format.ts'
  * the amounts, not by the rounded percentage, so 999,60 € of 1.000 € reads "99,9 %" and not
  * "100 %". Equipment without a purchase price has nothing to amortise: no bar, no percentage.
  *
- * @param {object} [summary] a summary row (`purchaseValue`, `totalRevenue`, `usageCount`, `paybackPercent`)
- * @returns {{hasPurchaseValue: boolean, done: boolean, barWidth: number, percentText: string,
- *   revenue: number, usageCount: number}|null} null without a summary row
+ * @returns the bar and its label, or null when the equipment has no summary row
  */
-export function describeAmortisation(summary) {
+export function describeAmortisation(summary?: EquipmentSummaryDto | null) {
   if (!summary) return null
   const purchaseValue = Number(summary.purchaseValue) || 0
   const revenue = Number(summary.totalRevenue) || 0
