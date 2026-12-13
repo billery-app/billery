@@ -126,6 +126,8 @@ export function buildPreviewVariables({ invoice = null, customer = null }: {
 
     variables.faelligkeitsdatum = formatDateForPreview(invoice.dueDate)
     variables.due_date = variables.faelligkeitsdatum
+    // an offer's validity; the server sends no due date for an offer (DocumentDeadline, F5)
+    variables.gueltig_bis = formatDateForPreview(invoice.offerValidUntil)
 
     variables.leistungsdatum = formatDateForPreview(invoice.workStartDate)
     variables.leistungszeitraum = formatPeriod(invoice.workStartDate, invoice.workEndDate)
@@ -184,6 +186,7 @@ export function buildPreviewVariables({ invoice = null, customer = null }: {
     variables.invoice_date = ''
     variables.faelligkeitsdatum = ''
     variables.due_date = ''
+    variables.gueltig_bis = ''
     variables.leistungsdatum = ''
     variables.leistungszeitraum = ''
     variables.notizen = ''

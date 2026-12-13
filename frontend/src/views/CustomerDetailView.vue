@@ -135,7 +135,7 @@
               >
                 <td>{{ offer.invoiceNumber }}</td>
                 <td>{{ formatDate(offer.invoiceDate) }}</td>
-                <td>{{ formatDate(offer.dueDate) }}</td>
+                <td>{{ formatDate(offer.offerValidUntil) }}</td>
                 <td>{{ formatCurrency(offer.netAmount) }}</td>
                 <td>{{ formatCurrency(offer.grossAmount) }}</td>
                 <td>
@@ -158,7 +158,6 @@
               <tr>
                 <th>{{ $t('customerDetail.calculationNumber') }}</th>
                 <th>{{ $t('documents.columns.date') }}</th>
-                <th>{{ $t('documents.columns.validUntil') }}</th>
                 <th>{{ $t('documents.columns.net') }}</th>
                 <th>{{ $t('documents.columns.gross') }}</th>
                 <th>{{ $t('documents.columns.status') }}</th>
@@ -177,7 +176,6 @@
               >
                 <td>{{ calc.invoiceNumber }}</td>
                 <td>{{ formatDate(calc.invoiceDate) }}</td>
-                <td>{{ formatDate(calc.dueDate) }}</td>
                 <td>{{ formatCurrency(calc.netAmount) }}</td>
                 <td>{{ formatCurrency(calc.grossAmount) }}</td>
                 <td>

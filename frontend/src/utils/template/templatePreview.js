@@ -17,6 +17,7 @@ export const SAMPLE_DATA = {
   rechnungsnummer: 'RE-2025-001',
   rechnungsdatum: '2025-01-15',
   faelligkeitsdatum: '2025-02-15',
+  gueltig_bis: '2025-02-15',
   leistungsdatum: '10.01.2025',
   leistungszeitraum: '10.01.2025 – 12.01.2025',
   notizen: 'Hier können zusätzliche Hinweise oder Notizen stehen.',

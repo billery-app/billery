@@ -1,5 +1,5 @@
 {
-  "components/documents/DocumentModal.vue": 893,
+  "components/documents/DocumentModal.vue": 879,
   "components/documents/DocumentViewModal.vue": 905,
   "components/documents/InvoiceItemRow.vue": 584,
   "components/editor/BlockConfigPanel.vue": 674,
@@ -9,7 +9,7 @@
   "utils/template/blockRegistry.ts": 641,
   "utils/tour/guidedTour.ts": 348,
   "views/ArticlesServicesView.vue": 609,
-  "views/CustomerDetailView.vue": 466,
+  "views/CustomerDetailView.vue": 464,
   "views/DashboardView.vue": 760,
   "views/InvoicesView.vue": 573,
   "views/TemplatesView.vue": 453

@@ -18,9 +18,9 @@
             <span class="label">{{ $t('view.date') }}</span>
             <span class="value">{{ formatDate(doc.invoiceDate) }}</span>
           </div>
-          <div class="header-row">
-            <span class="label">{{ $t('view.due') }}</span>
-            <span class="value" :class="{ overdue: isOverdue }">{{ formatDate(doc.dueDate) }}</span>
+          <div v-if="doc.documentTypeId !== COST_CALCULATION" class="header-row">
+            <span class="label">{{ doc.documentTypeId === OFFER ? $t('docForm.validUntil') : $t('view.due') }}</span>
+            <span class="value" :class="{ overdue: isOverdue }">{{ formatDate(doc.dueDate || doc.offerValidUntil) }}</span>
           </div>
           <div v-if="doc.workStartDate && !doc.workEndDate" class="header-row">
             <span class="label">{{ $t('view.serviceDate') }}</span>
@@ -252,7 +252,7 @@ import { downloadBlob } from '../../utils/fileValidation.ts'
 import { useWordExport } from '../../composables/useWordExport.ts'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, DRAFT, SENT, CANCELLED } from '../../utils/documents/documentStatus.ts'
-import { isInvoice, isCreditNote } from '../../data/documentTypes.ts'
+import { COST_CALCULATION, OFFER, isInvoice, isCreditNote } from '../../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import SendMailModal from './SendMailModal.vue'
 import ActionMenu from '../ui/ActionMenu.vue'

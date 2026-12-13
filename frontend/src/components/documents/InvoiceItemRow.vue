@@ -58,7 +58,7 @@
         >
           <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
         </select>
-        <span class="row-total">{{ formatCurrency(lineTotal(item.quantity, item.unitPrice)) }}</span>
+        <span class="row-total">{{ formatCurrency(lineTotalOf(item)) }}</span>
       </template>
       <button
         type="button"
@@ -221,9 +221,8 @@
 
 <script setup>
 import { formatCurrency } from '../../utils/format.ts'
-import { lineTotal } from '../../utils/documents/money.ts'
 import { inputValue } from '../../utils/dom.ts'
-import { addChildItem, insertItemAfter, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
+import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, computed } from 'vue'
 import { VAT_RATES } from '../../utils/documents/vat.ts'

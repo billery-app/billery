@@ -56,6 +56,7 @@ export const VARIABLE_REGISTRY: readonly VariableDefinition[] = [
   variable('rechnungsnummer', VARIABLE_TYPES.STRING, 'Invoice'),
   variable('rechnungsdatum', VARIABLE_TYPES.DATE, 'Invoice'),
   variable('faelligkeitsdatum', VARIABLE_TYPES.DATE, 'Invoice'),
+  variable('gueltig_bis', VARIABLE_TYPES.DATE, 'Invoice'),
   variable('leistungsdatum', VARIABLE_TYPES.DATE, 'Invoice'),
   variable('leistungszeitraum', VARIABLE_TYPES.STRING, 'Invoice'),
   variable('notizen', VARIABLE_TYPES.STRING, 'Invoice'),

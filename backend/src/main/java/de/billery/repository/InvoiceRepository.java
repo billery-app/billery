@@ -198,12 +198,14 @@ public class InvoiceRepository extends BaseRepository {
                                          document_type_id, document_status_id,
                                          version, is_latest, version_group_id, rendered_html,
                                          work_start_date, work_end_date, template_id,
-                                         cancels_invoice_id, tax_treatment, tax_exemption_reason)
+                                         cancels_invoice_id, tax_treatment, tax_exemption_reason,
+                                         offer_valid_until)
                       VALUES (:customerId, :invoiceDate, :dueDate, :totalPrice, :taxRate,
                               :paidDate, :notes, :documentNumber, :documentTypeId,
                               :documentStatusId, :version, :isLatest, :versionGroupId,
                               :renderedHtml, :workStartDate, :workEndDate, :templateId,
-                              :cancelsInvoiceId, :taxTreatment, :taxExemptionReason)
+                              :cancelsInvoiceId, :taxTreatment, :taxExemptionReason,
+                              :offerValidUntil)
                       """),
                   invoice)
               .param(
@@ -241,7 +243,8 @@ public class InvoiceRepository extends BaseRepository {
                                           work_end_date = :workEndDate,
                                           template_id = :templateId,
                                           tax_treatment = :taxTreatment,
-                                          tax_exemption_reason = :taxExemptionReason
+                                          tax_exemption_reason = :taxExemptionReason,
+                                          offer_valid_until = :offerValidUntil
                         WHERE id = :id
                         """),
                     invoice)
@@ -458,7 +461,8 @@ public class InvoiceRepository extends BaseRepository {
         .param("workEndDate", dateOrNull(invoice.getWorkEndDate()))
         .param("templateId", invoice.getTemplateId())
         .param("taxTreatment", invoice.getTaxTreatment())
-        .param("taxExemptionReason", emptyToNull(invoice.getTaxExemptionReason()));
+        .param("taxExemptionReason", emptyToNull(invoice.getTaxExemptionReason()))
+        .param("offerValidUntil", dateOrNull(invoice.getOfferValidUntil()));
   }
 
   /**

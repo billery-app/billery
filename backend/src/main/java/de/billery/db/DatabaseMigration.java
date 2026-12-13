@@ -46,6 +46,7 @@ public final class DatabaseMigration {
     addCustomerCompany();
     addRecurringServicePeriod();
     widenQuantity();
+    copyOfferValidity();
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */
@@ -169,6 +170,17 @@ public final class DatabaseMigration {
           "invoice_item.quantity DECIMAL(12,4)",
           "ALTER TABLE invoice_item ALTER COLUMN quantity SET DATA TYPE DECIMAL(12,4)");
     }
+  }
+
+  /**
+   * An offer's validity in {@code offer_valid_until} (Prüfbericht F5; PostgreSQL: {@code
+   * V11__offer_valid_until.sql}). Matches nothing once copied: new offers store no due date.
+   */
+  static void copyOfferValidity() {
+    execute(
+        "copy offer validity",
+        "UPDATE invoice SET offer_valid_until = due_date WHERE document_type_id = 2"
+            + " AND offer_valid_until IS NULL AND due_date IS NOT NULL");
   }
 
   /** The scale of a numeric column, read from the metadata (upper-case names on H2). */

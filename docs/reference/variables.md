@@ -62,7 +62,8 @@ party snapshot, #121), not today's.
 |----------|------------|-----------|
 | `rechnungsnummer` | Rechnungsnummer | document number (`ENTWURF` for drafts) |
 | `rechnungsdatum` | Rechnungsdatum | `TT.MM.JJJJ` |
-| `faelligkeitsdatum` | Fälligkeitsdatum | `TT.MM.JJJJ` |
+| `faelligkeitsdatum` | Fälligkeitsdatum | `TT.MM.JJJJ`; empty for an offer or a cost calculation |
+| `gueltig_bis` | Gültig bis | an offer's validity, `TT.MM.JJJJ`; empty for any other document (Prüfbericht F5) |
 | `leistungsdatum` | Leistungsdatum | start of the service period |
 | `leistungszeitraum` | Leistungszeitraum | `TT.MM.JJJJ – TT.MM.JJJJ`; in the line texts of a recurring invoice it is replaced by each draft's period ([`recurring-invoices.md`](../architecture/recurring-invoices.md)) |
 | `notizen` | Notizen | the document's notes |

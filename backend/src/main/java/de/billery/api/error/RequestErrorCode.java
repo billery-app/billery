@@ -19,8 +19,7 @@ public enum RequestErrorCode implements MessageCode {
   ITEM_TYPE_UNKNOWN("request.itemTypeUnknown", "Unbekannte Positionsart: {type}."),
   QUANTITY_INVALID(
       "request.quantityInvalid",
-      "Ungültige Menge: {quantity}. Erlaubt sind 0 bis 99.999.999,9999 mit höchstens vier"
-          + " Nachkommastellen."),
+      "Ungültige Menge {quantity}: höchstens 4 Nachkommastellen, 0 bis 99.999.999,9999."),
   METHOD_NOT_ALLOWED("request.methodNotAllowed", "Diese Aktion ist hier nicht möglich."),
   NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
   NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),

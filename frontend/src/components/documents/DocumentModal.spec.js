@@ -560,3 +560,36 @@ describe('DocumentModal — a new article or service from the form', () => {
     wrapper.unmount()
   })
 })
+
+describe('DocumentModal — the deadline by document type (Prüfbericht F5)', () => {
+  const offer = { ...invoiceWithoutOverride, id: 8, documentTypeId: 2, documentStatusId: 1, invoiceNumber: 'AN-2026-008', dueDate: null, offerValidUntil: '2026-12-31' }
+
+  it('edits an offer\'s validity under "Gültig bis" and sends it', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const wrapper = mountModal({ invoice: offer })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const field = wrapper.get('[data-testid="document-deadline"]')
+    expect(field.element.closest('.form-group').textContent).toContain('Gültig bis')
+    expect(field.element.value).toBe('2026-12-31')
+    await field.setValue('2027-01-15')
+    await wrapper.vm.submit()
+
+    expect(invoiceAPI.updateInvoice.mock.calls.at(-1)[1]).toMatchObject({ offerValidUntil: '2027-01-15' })
+  })
+
+  it('shows no deadline for a cost calculation and "Fälligkeitsdatum" for an invoice', async () => {
+    const calculation = mountModal({ invoice: { ...offer, documentTypeId: 3, offerValidUntil: null } })
+    await calculation.setProps({ visible: true })
+    await flushPromises()
+    expect(calculation.find('[data-testid="document-deadline"]').exists()).toBe(false)
+
+    const invoice = mountModal({ invoice: { ...invoiceWithoutOverride, dueDate: '2026-11-01' } })
+    await invoice.setProps({ visible: true })
+    await flushPromises()
+    const field = invoice.get('[data-testid="document-deadline"]')
+    expect(field.element.closest('.form-group').textContent).toContain('Fälligkeitsdatum')
+    expect(field.element.value).toBe('2026-11-01')
+  })
+})

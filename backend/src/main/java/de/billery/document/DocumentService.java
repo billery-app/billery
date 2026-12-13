@@ -185,7 +185,6 @@ public class DocumentService {
     Invoice invoice = new Invoice();
     invoice.setCustomerId(customerId);
     invoice.setInvoiceDate(invoiceDate);
-    invoice.setDueDate(dueDate);
     invoice.setTotalPrice(totalPrice);
     invoice.setTaxRate(taxRate);
     invoice.setPaidDate(paidDate);
@@ -193,6 +192,7 @@ public class DocumentService {
     invoice.setDocumentNumber(documentNumber);
     invoice.setVersion(version);
     invoice.setDocumentTypeId(documentTypeId);
+    DocumentDeadline.apply(invoice, dueDate, iso(dto.offerValidUntil(), ""));
     invoice.setDocumentStatusId(documentStatusId);
     invoice.setVersionGroupId(versionGroupId);
     invoice.setWorkStartDate(workStartDate);
@@ -264,7 +264,7 @@ public class DocumentService {
 
     String invoiceDate =
         dto.invoiceDate() != null ? dto.invoiceDate().toString() : existing.getInvoiceDate();
-    String dueDate = dto.dueDate() != null ? dto.dueDate().toString() : existing.getDueDate();
+    String dueDate = iso(dto.dueDate(), existing.getDueDate());
     BigDecimal totalPrice =
         dto.items() != null ? calculateTotalFromItems(dto.items()) : existing.getTotalPrice();
     TaxTreatment treatment =
@@ -302,7 +302,8 @@ public class DocumentService {
     Invoice updated = existing.copy();
     updated.setCustomerId(customerId);
     updated.setInvoiceDate(invoiceDate);
-    updated.setDueDate(dueDate);
+    DocumentDeadline.apply(
+        updated, dueDate, iso(dto.offerValidUntil(), existing.getOfferValidUntil()));
     updated.setTotalPrice(totalPrice);
     updated.setTaxRate(taxRate);
     updated.setPaidDate(paidDate);
@@ -496,6 +497,10 @@ public class DocumentService {
    */
   static BigDecimal lineTotal(BigDecimal quantity, BigDecimal unitPrice) {
     return InvoiceItem.lineTotal(quantity, unitPrice);
+  }
+
+  private static String iso(LocalDate date, String fallback) {
+    return date != null ? date.toString() : fallback;
   }
 
   private static BigDecimal orDefault(BigDecimal value, BigDecimal fallback) {

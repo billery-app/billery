@@ -1457,6 +1457,8 @@ export interface components {
             taxExemptionReason?: string;
             vatGroups?: components["schemas"]["Group"][];
             dunning?: components["schemas"]["DunningSummary"];
+            /** Format: date */
+            offerValidUntil?: string;
         };
         InvoiceItemDto: {
             /** Format: int32 */

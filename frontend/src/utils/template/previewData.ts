@@ -88,7 +88,7 @@ const MONEY_VARIABLES: readonly string[] = ['netto', 'steuer', 'betrag', 'rabatt
  */
 export function formatVariables(values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...values }
-  for (const key of ['rechnungsdatum', 'faelligkeitsdatum', 'leistungsdatum']) {
+  for (const key of ['rechnungsdatum', 'faelligkeitsdatum', 'gueltig_bis', 'leistungsdatum']) {
     if (key in out) out[key] = germanDate(out[key])
   }
   for (const key of MONEY_VARIABLES) {

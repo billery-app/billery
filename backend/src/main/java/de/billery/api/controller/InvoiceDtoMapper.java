@@ -7,6 +7,7 @@ import de.billery.data.Customer;
 import de.billery.data.DunningSummary;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
+import de.billery.document.DocumentDeadline;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.document.InvoiceLifecycleService;
@@ -215,7 +216,7 @@ public class InvoiceDtoMapper {
         number,
         invoice.getDocumentStatusId(),
         date(invoice.getInvoiceDate()),
-        date(invoice.getDueDate()),
+        date(DocumentDeadline.dueDate(invoice)),
         vat.net(),
         invoice.getTaxRate(),
         vat.tax(),
@@ -234,7 +235,8 @@ public class InvoiceDtoMapper {
         treatment.name(),
         invoice.getTaxExemptionReason(),
         vat.groups(),
-        dunning);
+        dunning,
+        date(DocumentDeadline.validUntil(invoice)));
   }
 
   private static LocalDate date(String iso) {

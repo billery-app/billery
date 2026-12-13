@@ -27,9 +27,9 @@
             <label>{{ $t('view.date') }}</label>
             <input v-model="form.invoiceDate" type="date" required />
           </div>
-          <div class="form-group">
-            <label>{{ $t('convert.dueDate') }}</label>
-            <input v-model="form.dueDate" type="date" />
+          <div v-if="targetTypeId !== COST_CALCULATION" class="form-group">
+            <label>{{ targetTypeId === OFFER ? $t('docForm.validUntil') : $t('convert.dueDate') }}</label>
+            <input v-model="form.dueDate" type="date" data-testid="document-deadline" />
           </div>
         </div>
         <div class="form-row">
@@ -200,9 +200,8 @@ import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { DRAFT, CANCELLED, CONVERTED, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
-import { INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
+import { COST_CALCULATION, INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
-import { lineTotal } from '../../utils/documents/money.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
 import { useMobileKeyboardZoom } from '../../composables/useMobileKeyboardZoom.ts'
 
@@ -367,7 +366,8 @@ watch(() => props.visible, async (newVal) => {
         invoiceNumber: isConverting || (isBookkeepingRecord(props.invoice.documentTypeId)
           && isDraft(props.invoice.documentStatusId)) ? '' : (props.invoice.invoiceNumber || ''),
         invoiceDate: isConverting ? new Date().toISOString().split('T')[0] : props.invoice.invoiceDate,
-        dueDate: props.invoice.dueDate || '',
+        // one deadline field: an invoice's due date or an offer's validity (Prüfbericht F5)
+        dueDate: isConverting ? '' : (props.invoice.dueDate || props.invoice.offerValidUntil || ''),
         workStartDate: props.invoice.workStartDate || '',
         workEndDate: props.invoice.workEndDate || '',
         notes: props.invoice.notes || '',
@@ -482,7 +482,6 @@ function mapApiItemToLocal(item) {
     unitPrice,
     unit: item.unit,
     taxRate: item.taxRate !== null && item.taxRate !== undefined ? Number(item.taxRate) : 19,
-    totalPrice: item.totalPrice ? Number(item.totalPrice) : lineTotal(quantity, unitPrice),
     parentItemId: item.parentItemId || null,
     children: Array.isArray(item.children) ? item.children.map(mapApiItemToLocal) : []
   }
@@ -507,22 +506,9 @@ function serializeItemForApi(item) {
     unitPrice,
     unit: item.unit,
     taxRate: item.taxRate ?? 19,
-    totalPrice: lineTotal(quantity, unitPrice),
     parentItemId: item.parentItemId || null,
     children: Array.isArray(item.children) ? item.children.map(serializeItemForApi) : []
   }
-}
-
-function sumItemsDeep(items) {
-  if (!Array.isArray(items) || items.length === 0) return 0
-  let total = 0
-  for (const item of items) {
-    total += (item.totalPrice || 0)
-    if (Array.isArray(item.children) && item.children.length) {
-      total += sumItemsDeep(item.children)
-    }
-  }
-  return total
 }
 
 function countItemsDeep(items) {
@@ -616,9 +602,8 @@ async function submit() {
     const contentChanged = currentItemCount !== originalItemCount ||
         form.value.customerId !== props.invoice?.customerId
 
-    const itemsWithTotals = form.value.items.map(serializeItemForApi)
+    const serializedItems = form.value.items.map(serializeItemForApi)
 
-    const grossAmount = sumItemsDeep(itemsWithTotals)
 
     // Issued invoices are frozen; the list only offers "Bearbeiten" for drafts.
     if (isNonDraftEdit && isBookkeepingRecord(props.invoice.documentTypeId)) {
@@ -630,13 +615,14 @@ async function submit() {
       customerId: parseInt(form.value.customerId) || null,
       invoiceNumber: props.invoice?.invoiceNumber || '',
       invoiceDate: form.value.invoiceDate || null,
+      // the server keeps the one that fits the type (DocumentDeadline)
       dueDate: form.value.dueDate || null,
+      offerValidUntil: form.value.dueDate || null,
       workStartDate: form.value.workStartDate || null,
       workEndDate: form.value.workEndDate || null,
       notes: form.value.notes || '',
       documentStatusId: parseInt(form.value.documentStatusId) || DRAFT,
-      items: itemsWithTotals,
-      grossAmount: grossAmount,
+      items: serializedItems,
       taxRate: isKleinunternehmer.value ? 0.0 : 19.0,
       taxTreatment: effectiveTreatment.value,
       taxExemptionReason: form.value.taxTreatment === 'TAX_EXEMPT' ? form.value.taxExemptionReason : '',
