@@ -95,7 +95,7 @@ status change.
   possible targets (`InvalidStatusChangeException`, mapped in `ApiExceptionHandler`; code
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
-- **`CONVERTED` is never a plain button.** The SPA converts through `utils/documents/documentConversion.js`,
+- **`CONVERTED` is never a plain button.** The SPA converts through `utils/documents/documentConversion.ts`,
   which creates the next document and then sets `CONVERTED` with `convertedToInvoiceId`.
 - **One table, two readers.** `backend/src/test/resources/status-parity/transitions.json` is read by
   `OfferStatusTransitionsTest` (Java) and by `useDocumentType.spec.js` (SPA, against

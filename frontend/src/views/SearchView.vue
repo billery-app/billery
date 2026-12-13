@@ -7,314 +7,185 @@
         type="text"
         :placeholder="$t('search.placeholder')"
         class="search-input"
-        @input="debouncedSearch"
       />
     </div>
 
     <div v-if="loading" class="loading">{{ $t('search.running') }}</div>
-    <div v-if="error" class="error">{{ error }}</div>
+    <div v-else-if="error" class="error">{{ error }}</div>
 
-    <div v-if="hasSearched && !loading" class="results">
-      <div v-if="hasNoResults" class="no-results">{{ $t('spotlight.noResults', { query: lastQuery }) }}</div>
+    <div v-else-if="lastQuery" class="results">
+      <div v-if="!hasResults" class="no-results">{{ $t('spotlight.noResults', { query: lastQuery }) }}</div>
 
       <div v-if="result.customers?.length" class="result-section">
         <h2>{{ $t('search.customers', { count: result.customers.length }) }}</h2>
         <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('nav.customers') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('common.columns.name') }}</th>
-              <th>{{ $t('common.columns.address') }}</th>
-              <th>{{ $t('common.columns.phone') }}</th>
-              <th>{{ $t('common.columns.email') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="c in result.customers"
-              :key="'c-' + c.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('search.openCustomer', { name: c.displayName })"
-              @click="goToCustomer(c.id)"
-              @keydown.enter.prevent="goToCustomer(c.id)"
-              @keydown.space.prevent="goToCustomer(c.id)"
-            >
-              <td>{{ c.displayName }}</td>
-              <td>{{ c.street }} {{ c.houseNumber }}, {{ c.postalCode }} {{ c.city }}</td>
-              <td>{{ c.phone }}</td>
-              <td>{{ c.email }}</td>
-            </tr>
-          </tbody>
-        </table>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('common.columns.name') }}</th>
+                <th>{{ $t('common.columns.address') }}</th>
+                <th>{{ $t('common.columns.phone') }}</th>
+                <th>{{ $t('common.columns.email') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="c in result.customers"
+                :key="'c-' + c.id"
+                class="clickable-row"
+                tabindex="0"
+                :aria-label="$t('search.openCustomer', { name: c.displayName })"
+                @click="goToCustomer(c.id)"
+                @keydown.enter.prevent="goToCustomer(c.id)"
+                @keydown.space.prevent="goToCustomer(c.id)"
+              >
+                <td>{{ c.displayName }}</td>
+                <td>{{ c.street }} {{ c.houseNumber }}, {{ c.postalCode }} {{ c.city }}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.email }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
       <div v-if="result.articles?.length" class="result-section">
         <h2>{{ $t('search.articles', { count: result.articles.length }) }}</h2>
         <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('catalog.articles') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('common.columns.name') }}</th>
-              <th>{{ $t('catalog.columns.salesPrice') }}</th>
-              <th>{{ $t('catalog.columns.purchasePrice') }}</th>
-              <th>{{ $t('catalog.columns.unit') }}</th>
-              <th>{{ $t('catalog.columns.description') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="a in result.articles"
-              :key="'a-' + a.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('catalog.editArticle', { name: a.name })"
-              @click="goToCatalogItem(a.id, 'article')"
-              @keydown.enter.prevent="goToCatalogItem(a.id, 'article')"
-              @keydown.space.prevent="goToCatalogItem(a.id, 'article')"
-            >
-              <td>{{ a.name }}</td>
-              <td>{{ formatPrice(a.salesValue) }} €</td>
-              <td>{{ formatPrice(a.purchaseValue) }} €</td>
-              <td>{{ a.unit }}</td>
-              <td>{{ a.description }}</td>
-            </tr>
-          </tbody>
-        </table>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('common.columns.name') }}</th>
+                <th>{{ $t('catalog.columns.salesPrice') }}</th>
+                <th>{{ $t('catalog.columns.purchasePrice') }}</th>
+                <th>{{ $t('catalog.columns.unit') }}</th>
+                <th>{{ $t('catalog.columns.description') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="a in result.articles"
+                :key="'a-' + a.id"
+                class="clickable-row"
+                tabindex="0"
+                :aria-label="$t('catalog.editArticle', { name: a.name })"
+                @click="goToCatalogItem(a.id, 'article')"
+                @keydown.enter.prevent="goToCatalogItem(a.id, 'article')"
+                @keydown.space.prevent="goToCatalogItem(a.id, 'article')"
+              >
+                <td>{{ a.name }}</td>
+                <td>{{ searchPrice(a.salesValue) }}</td>
+                <td>{{ searchPrice(a.purchaseValue) }}</td>
+                <td>{{ a.unit }}</td>
+                <td>{{ a.description }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
       <div v-if="result.services?.length" class="result-section">
         <h2>{{ $t('search.services', { count: result.services.length }) }}</h2>
         <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('catalog.services') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('common.columns.name') }}</th>
-              <th>{{ $t('catalog.columns.unitPrice') }}</th>
-              <th>{{ $t('catalog.columns.unit') }}</th>
-              <th>{{ $t('catalog.columns.description') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="s in result.services"
-              :key="'s-' + s.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('catalog.editService', { name: s.name })"
-              @click="goToCatalogItem(s.id, 'service')"
-              @keydown.enter.prevent="goToCatalogItem(s.id, 'service')"
-              @keydown.space.prevent="goToCatalogItem(s.id, 'service')"
-            >
-              <td>{{ s.name }}</td>
-              <td>{{ formatPrice(s.price) }} €</td>
-              <td>{{ s.unit }}</td>
-              <td>{{ s.description }}</td>
-            </tr>
-          </tbody>
-        </table>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('common.columns.name') }}</th>
+                <th>{{ $t('catalog.columns.unitPrice') }}</th>
+                <th>{{ $t('catalog.columns.unit') }}</th>
+                <th>{{ $t('catalog.columns.description') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="s in result.services"
+                :key="'s-' + s.id"
+                class="clickable-row"
+                tabindex="0"
+                :aria-label="$t('catalog.editService', { name: s.name })"
+                @click="goToCatalogItem(s.id, 'service')"
+                @keydown.enter.prevent="goToCatalogItem(s.id, 'service')"
+                @keydown.space.prevent="goToCatalogItem(s.id, 'service')"
+              >
+                <td>{{ s.name }}</td>
+                <td>{{ searchPrice(s.price) }}</td>
+                <td>{{ s.unit }}</td>
+                <td>{{ s.description }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div v-if="result.invoices?.length" class="result-section">
-        <h2>{{ $t('search.invoices', { count: result.invoices.length }) }}</h2>
-        <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('search.kinds.invoices') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('dashboard.columns.number') }}</th>
-              <th>{{ $t('dashboard.columns.customer') }}</th>
-              <th>{{ $t('documents.columns.date') }}</th>
-              <th>{{ $t('dashboard.columns.due') }}</th>
-              <th>{{ $t('dashboard.columns.amount') }}</th>
-              <th>{{ $t('documents.columns.status') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="inv in result.invoices"
-              :key="'inv-' + inv.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('dashboard.openInvoice', { number: inv.documentNumber || $t('dashboard.invoice') })"
-              @click="goToInvoice(inv.id, 'invoice')"
-              @keydown.enter.prevent="goToInvoice(inv.id, 'invoice')"
-              @keydown.space.prevent="goToInvoice(inv.id, 'invoice')"
-            >
-              <td>{{ inv.documentNumber || 'RE-' + inv.id }}</td>
-              <td>{{ inv.customerName }}</td>
-              <td>{{ formatDate(inv.invoiceDate) }}</td>
-              <td>{{ formatDate(inv.dueDate) }}</td>
-              <td>{{ formatPrice(inv.totalPrice) }} €</td>
-              <td><span :class="'status-' + inv.documentStatusId">{{ inv.documentStatusName }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-        </div>
-      </div>
-
-      <div v-if="result.offers?.length" class="result-section">
-        <h2>{{ $t('search.offers', { count: result.offers.length }) }}</h2>
-        <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('search.kinds.offers') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('dashboard.columns.number') }}</th>
-              <th>{{ $t('dashboard.columns.customer') }}</th>
-              <th>{{ $t('documents.columns.date') }}</th>
-              <th>{{ $t('documents.columns.validUntil') }}</th>
-              <th>{{ $t('dashboard.columns.amount') }}</th>
-              <th>{{ $t('documents.columns.status') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="off in result.offers"
-              :key="'off-' + off.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('dashboard.openInvoice', { number: off.documentNumber || $t('search.offer') })"
-              @click="goToInvoice(off.id, 'offer')"
-              @keydown.enter.prevent="goToInvoice(off.id, 'offer')"
-              @keydown.space.prevent="goToInvoice(off.id, 'offer')"
-            >
-              <td>{{ off.documentNumber || 'AN-' + off.id }}</td>
-              <td>{{ off.customerName }}</td>
-              <td>{{ formatDate(off.invoiceDate) }}</td>
-              <td>{{ formatDate(off.offerValidUntil) }}</td>
-              <td>{{ formatPrice(off.totalPrice) }} €</td>
-              <td><span :class="'status-' + off.documentStatusId">{{ off.documentStatusName }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-        </div>
-      </div>
-
-      <div v-if="result.calculations?.length" class="result-section">
-        <h2>{{ $t('search.calculations', { count: result.calculations.length }) }}</h2>
-        <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('search.kinds.calculations') })" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('dashboard.columns.number') }}</th>
-              <th>{{ $t('dashboard.columns.customer') }}</th>
-              <th>{{ $t('documents.columns.date') }}</th>
-              <th>{{ $t('dashboard.columns.amount') }}</th>
-              <th>{{ $t('documents.columns.status') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="calc in result.calculations"
-              :key="'calc-' + calc.id"
-              class="clickable-row"
-              tabindex="0"
-              :aria-label="$t('dashboard.openInvoice', { number: calc.documentNumber || $t('search.calculation') })"
-              @click="goToInvoice(calc.id, 'costCalculation')"
-              @keydown.enter.prevent="goToInvoice(calc.id, 'costCalculation')"
-              @keydown.space.prevent="goToInvoice(calc.id, 'costCalculation')"
-            >
-              <td>{{ calc.documentNumber || 'KV-' + calc.id }}</td>
-              <td>{{ calc.customerName }}</td>
-              <td>{{ formatDate(calc.invoiceDate) }}</td>
-              <td>{{ formatPrice(calc.totalPrice) }} €</td>
-              <td><span :class="'status-' + calc.documentStatusId">{{ calc.documentStatusName }}</span></td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-for="group in documents" :key="group.key" class="result-section">
+        <h2>{{ $t(`search.${group.key}`, { count: group.rows.length }) }}</h2>
+        <div
+          class="table-scroll"
+          role="region"
+          :aria-label="$t('search.resultsLabel', { kind: $t(`search.kinds.${group.key}`) })"
+          tabindex="0"
+        >
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('dashboard.columns.number') }}</th>
+                <th>{{ $t('dashboard.columns.customer') }}</th>
+                <th>{{ $t('documents.columns.date') }}</th>
+                <th v-if="group.key === 'invoices'">{{ $t('dashboard.columns.due') }}</th>
+                <th v-if="group.key === 'offers'">{{ $t('documents.columns.validUntil') }}</th>
+                <th>{{ $t('dashboard.columns.amount') }}</th>
+                <th>{{ $t('documents.columns.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="doc in group.rows"
+                :key="doc.id"
+                class="clickable-row"
+                tabindex="0"
+                :aria-label="$t('dashboard.openInvoice', { number: doc.documentNumber || $t(group.label) })"
+                @click="router.push(doc.target)"
+                @keydown.enter.prevent="router.push(doc.target)"
+                @keydown.space.prevent="router.push(doc.target)"
+              >
+                <td>{{ doc.number }}</td>
+                <td>{{ doc.customerName }}</td>
+                <td>{{ formatDate(doc.invoiceDate) }}</td>
+                <td v-if="group.key !== 'calculations'">{{ formatDate(doc.dueDate) }}</td>
+                <td>{{ searchPrice(doc.totalPrice) }}</td>
+                <td><span :class="'status-' + doc.documentStatusId">{{ doc.documentStatusName }}</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
-    <div v-if="!hasSearched && !loading" class="initial-state">
+    <div v-else-if="tooShort" class="initial-state">
       <p>{{ $t('search.hint') }}</p>
     </div>
   </div>
 </template>
 
-<script>
-import { formatDate, formatNumber } from '../utils/format.ts'
-import searchService from '../services/api/searchService.js'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useSearch } from '@/composables/useSearch.ts'
+import { formatDate } from '@/utils/format.ts'
+import { documentGroups, searchPrice } from '@/utils/searchResults.ts'
 
-export default {
-  name: 'SearchView',
-  data() {
-    return {
-      // the debounce timer of the search (not shown)
-      debounceTimer: null,
-      query: '',
-      result: {},
-      loading: false,
-      error: null,
-      hasSearched: false,
-      lastQuery: ''
-    }
-  },
-  computed: {
-    hasNoResults() {
-      return !this.result.customers?.length &&
-             !this.result.articles?.length &&
-             !this.result.services?.length &&
-             !this.result.invoices?.length &&
-             !this.result.offers?.length &&
-             !this.result.calculations?.length
-    }
-  },
-  beforeUnmount() {
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer)
-    }
-  },
-  methods: {
-    debouncedSearch() {
-      if (this.debounceTimer) {
-        clearTimeout(this.debounceTimer)
-      }
-      this.debounceTimer = setTimeout(() => {
-        this.performSearch()
-      }, 300)
-    },
-    async performSearch() {
-      const q = this.query.trim()
-      if (!q) {
-        this.result = {}
-        this.hasSearched = false
-        return
-      }
+const router = useRouter()
+const { query, result, loading, error, lastQuery, tooShort, hasResults } = useSearch({ minLength: 1, delay: 300 })
+const documents = computed(() => documentGroups(result.value))
 
-      this.loading = true
-      this.error = null
-      this.lastQuery = q
+/** Open the customer detail page from a result row. */
+function goToCustomer(id: number | undefined) {
+  if (id != null) router.push(`/customers/${id}`)
+}
 
-      try {
-        const response = await searchService.search(q)
-        this.result = response.data
-        this.hasSearched = true
-      } catch (err) {
-        this.error = this.$t('search.failed', { reason: err.message })
-      } finally {
-        this.loading = false
-      }
-    },
-    formatPrice(price) {
-      return formatNumber(price, { minimumFractionDigits: 2 })
-    },
-    formatDate,
-    goToCustomer(id) {
-      this.$router.push(`/customers/${id}`)
-    },
-    goToInvoice(id, type) {
-      this.$router.push({ path: '/invoices', query: { view: id, type } })
-    },
-    goToCatalogItem(id, type) {
-      this.$router.push({
-        path: '/articles-services',
-        query: type === 'article' ? { article: id } : { service: id }
-      })
-    }
-  }
+/** The catalog selects the item by its kind in the query string. */
+function goToCatalogItem(id: number | undefined, type: 'article' | 'service') {
+  if (id != null) router.push({ path: '/articles-services', query: { [type]: id } })
 }
 </script>
 

@@ -6,13 +6,11 @@
   "components/editor/DesignPanel.vue": 367,
   "components/settings/MailSettings.vue": 333,
   "components/shell/GuidedTourBar.vue": 586,
-  "components/shell/SpotlightSearch.vue": 502,
   "utils/template/blockRegistry.ts": 641,
   "utils/tour/guidedTour.ts": 348,
   "views/ArticlesServicesView.vue": 609,
   "views/CustomerDetailView.vue": 467,
   "views/DashboardView.vue": 760,
   "views/InvoicesView.vue": 573,
-  "views/SearchView.vue": 346,
   "views/TemplatesView.vue": 453
 }

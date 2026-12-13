@@ -9,7 +9,7 @@ vi.mock('../../services/api/invoiceService.js', () => ({
 }))
 
 import invoiceAPI from '../../services/api/invoiceService.js'
-import { convertDocument } from './documentConversion.js'
+import { convertDocument } from './documentConversion.ts'
 import { DRAFT, CONVERTED, SENT } from './documentStatus.ts'
 
 describe('convertDocument', () => {
@@ -49,6 +49,23 @@ describe('convertDocument', () => {
     await convertDocument(offer, 1, { invoiceDate: '2026-10-16', dueDate: '' })
 
     expect(invoiceAPI.updateInvoiceStatus).toHaveBeenCalledWith(7, CONVERTED, { convertedToInvoiceId: 42 })
+  })
+
+  it('creates an offer from a cost calculation without issuing it', async () => {
+    await convertDocument({ id: 8, customerId: 3, documentTypeId: 3 }, 2, { invoiceDate: '2026-10-16', dueDate: '' })
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
+      documentTypeId: 2, documentStatusId: DRAFT, items: [], workStartDate: null, workEndDate: null
+    }))
+    expect(invoiceAPI.updateInvoiceStatus).toHaveBeenCalledWith(8, CONVERTED, { convertedToInvoiceId: 42 })
+  })
+
+  it('requires both document ids before marking the original as converted', async () => {
+    const dates = { invoiceDate: '2026-10-16', dueDate: '' }
+    await expect(convertDocument({}, 1, dates)).rejects.toThrow()
+    expect(invoiceAPI.createInvoice).not.toHaveBeenCalled()
+    invoiceAPI.createInvoice.mockResolvedValueOnce({ data: {} })
+    await expect(convertDocument(offer, 1, dates)).rejects.toThrow()
+    expect(invoiceAPI.updateInvoiceStatus).not.toHaveBeenCalled()
   })
 
   it('never issues the new invoice (issuing is an explicit step)', async () => {

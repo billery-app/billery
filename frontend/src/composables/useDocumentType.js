@@ -79,7 +79,7 @@ export function useDocumentType() {
 
     if (isOfferCalc) {
       // Exactly what the backend allows (OFFER_TRANSITIONS). "Umgewandelt" is never a plain
-      // button: converting runs through documentConversion.js, which creates the next document.
+      // button: converting runs through documentConversion.ts, which creates the next document.
       const from = currentStatus || DRAFT
       const next = (OFFER_TRANSITIONS[from] || []).filter(status => status !== CONVERTED)
       return [from, ...next].map(value => ({ value, label: statusText(typeId, value) }))

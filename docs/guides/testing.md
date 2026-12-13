@@ -188,7 +188,7 @@ frontend/src/
 │   ├── authService.spec.js            # SaaS sign-in: redirect, callback, tenants, in-memory token, renewal
 │   └── baseService.auth.spec.js       # the apiClient interceptors: headers, 401 renew + retry once, no loops
 ├── composables/                       # useHistory, useUnsavedChangesGuard, useDocumentType (+ offer status parity with the backend)
-└── utils/                             # pure JS modules
+└── utils/                             # JavaScript and TypeScript utilities
     ├── blockModel.spec.js             # order, migration, layout rows
     ├── blockRegistry.spec.js          # schema completeness, render cases
     ├── blockValidation.spec.js
@@ -255,8 +255,8 @@ the repo no longer holds a generated SVG for it. See
 
 ### Frontend
 
-1. Identify the source file (`Foo.vue` or `foo.js`).
-2. Create `Foo.spec.js` next to it.
+1. Identify the source file (`Foo.vue`, `foo.ts` or `foo.js`).
+2. Keep the spec next to it, for example `Foo.spec.ts`.
 3. Use `describe` / `it` and the appropriate testing utility
    (`@vue/test-utils` for components, direct calls for utilities).
 4. Run with `npm run test:run` (single) or `npm run test`
@@ -274,7 +274,9 @@ the repo no longer holds a generated SVG for it. See
   editor's PDF preview, the document view and, in `flows.spec.js`, the core
   write flows through the forms (customer, invoice, issue, partial and full
   payment, send by mail through a Mailpit the workflow starts, cancel, GoBD
-  export as a complete ZIP; an offer accepted). Every step fails on console
+  export as a complete ZIP). The offer flow uses the global shortcut to open
+  a customer and the search page to open an accepted offer, then converts it
+  to an invoice draft. Every step fails on console
   errors, CSP violations and `/api` errors. Not covered in the browser: the
   SaaS build (sign-in, tenants, team) and the DOCX/ODT exchange.
 - **DOCX / ODT** has unit tests in `template/export/TemplateExportTest` (the four default

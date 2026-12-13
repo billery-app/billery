@@ -4,6 +4,10 @@
     "strict": true,
     "checkJs": false
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/views/SearchView.vue",
+    "src/components/shell/SpotlightSearch.vue"
+  ],
   "exclude": ["node_modules", "dist", "src/**/*.spec.ts"]
 }
