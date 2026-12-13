@@ -604,7 +604,9 @@ class GobdExportTest {
             TestWiring.eInvoiceService(),
             TestWiring.documentPdfService(),
             new ExportRuns(
-                TestWiring.invoiceRepository(), () -> tenant[0], TestWiring.transactions()));
+                new de.billery.repository.ExportLockRepository(TestWiring.jdbcClient()),
+                () -> tenant[0],
+                TestWiring.transactions()));
     service.configureLimits(10, 10, BIG, 3_660, 2, 30);
 
     GobdExportService.PreparedExport first = service.prepare(JAN_1, DEC_31, false);

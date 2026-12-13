@@ -1076,22 +1076,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/invoices/by-customer/{customerId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getInvoicesByCustomer"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -1164,6 +1148,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1884,6 +1900,16 @@ export interface components {
             encrypted?: boolean;
             restorePending?: boolean;
             backups?: components["schemas"]["BackupFile"][];
+        };
+        CustomerSummaryDto: {
+            received?: number;
+            open?: number;
+            /** Format: int64 */
+            invoices?: number;
+            /** Format: int64 */
+            offers?: number;
+            /** Format: int64 */
+            calculations?: number;
         };
         CustomerPageDto: {
             items?: components["schemas"]["Customer"][];
@@ -4224,28 +4250,6 @@ export interface operations {
             };
         };
     };
-    getInvoicesByCustomer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                customerId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["InvoiceDto"][];
-                };
-            };
-        };
-    };
     health: {
         parameters: {
             query?: never;
@@ -4350,6 +4354,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EquipmentSummaryDto"][];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerSummaryDto"];
+                };
+            };
+        };
+    };
+    documents: {
+        parameters: {
+            query: {
+                tab: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoicePageDto"];
                 };
             };
         };

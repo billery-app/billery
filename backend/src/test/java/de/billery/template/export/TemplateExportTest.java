@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.billery.TestWiring;
 import de.billery.data.InvoiceTemplate;
 import de.billery.db.TestDatabase;
+import de.billery.document.DocumentDeadline;
 import de.billery.pdf.TemplateExportRenderer;
 import de.billery.storage.FileStorage;
 import java.io.ByteArrayInputStream;
@@ -107,7 +108,12 @@ class TemplateExportTest {
     return exporter.export(t, format, TEXT_FIELDS);
   }
 
-  /** The text fields of the template with a non-empty value, as the import names them. */
+  /**
+   * The text fields of the template with a non-empty value, as the import names them. The due-date
+   * field of the document-data block is not on an offer or a cost calculation (their deadline is a
+   * validity or none, {@code DocumentDeadline}, Prüfbericht F5); it still travels in the stored
+   * blocks.
+   */
   @SuppressWarnings("unchecked")
   private static Map<String, String> expectedFields(InvoiceTemplate t) throws Exception {
     Map<String, String> out = new LinkedHashMap<>();
@@ -115,7 +121,10 @@ class TemplateExportTest {
     for (int i = 0; i < blocks.size(); i++) {
       Map<String, Object> data = (Map<String, Object>) blocks.get(i).get("data");
       for (String key : TEXT_FIELDS.getOrDefault((String) blocks.get(i).get("type"), List.of())) {
-        if (data != null && data.get(key) instanceof String v && !v.isBlank()) {
+        boolean shown =
+            !("invoice-meta".equals(blocks.get(i).get("type")) && "dueDate".equals(key))
+                || DocumentDeadline.hasDueDate(t.getDocumentTypeId());
+        if (shown && data != null && data.get(key) instanceof String v && !v.isBlank()) {
           out.put(i + "." + key, v);
         }
       }

@@ -24,8 +24,8 @@ import org.springframework.stereotype.Repository;
  * (#84), which keeps the document itself.
  *
  * <p>Reads return the roots of the tree in insertion order, each with its children. The list
- * endpoints load the items of a whole page or customer in one query ({@link
- * #findGroupedByInvoiceIds}, {@link #findGroupedByCustomer}), never one query per document.
+ * endpoints load the items of a whole page in one query ({@link #findGroupedByInvoiceIds}), never
+ * one query per document.
  */
 @Repository
 public class InvoiceItemRepository extends BaseRepository {
@@ -98,29 +98,8 @@ public class InvoiceItemRepository extends BaseRepository {
   }
 
   /**
-   * Loads the items of one customer's documents in one query, grouped by document and nested like
-   * {@link #findByInvoiceId}. Used by list endpoints instead of one query per document.
-   *
-   * @param customerId the customer id
-   * @return document id → root items; documents without items are absent
-   */
-  public Map<Integer, List<InvoiceItem>> findGroupedByCustomer(int customerId) {
-    return groupAndNest(
-        run(
-            OPERATION,
-            () ->
-                jdbc.sql(
-                        ITEM_DISPLAY_SELECT
-                            + " WHERE ii.invoice_id IN"
-                            + " (SELECT id FROM invoice WHERE customer_id = :customerId)"
-                            + " ORDER BY ii.id")
-                    .param("customerId", customerId)
-                    .query(ITEM_MAPPER)
-                    .list()));
-  }
-
-  /**
-   * Like {@link #findGroupedByCustomer(int)}, restricted to the given documents (one page).
+   * Loads the items of the given documents (one page) in one query, grouped by document and nested
+   * like {@link #findByInvoiceId}. Used by list endpoints instead of one query per document.
    *
    * @param invoiceIds the document ids
    * @return document id → root items; documents without items are absent

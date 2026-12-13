@@ -5,6 +5,8 @@ import { apiClient } from '../platform/baseService.js'
  * @typedef {import('@/api/types.js').CustomerDto} CustomerDto
  * @typedef {import('@/api/types.js').Customer} Customer
  * @typedef {import('@/api/types.js').CustomerPageDto} CustomerPageDto
+ * @typedef {import('@/api/types.js').CustomerSummaryDto} CustomerSummaryDto
+ * @typedef {import('@/api/types.js').InvoicePageDto} InvoicePageDto
  */
 /**
  * @template T
@@ -33,6 +35,28 @@ export default {
    */
   getCustomer(id) {
     return apiClient.get(`/customers/${id}`)
+  },
+
+  /**
+   * One page of a tab of the customer card (Prüfbericht F7).
+   * @param {number} id - Customer ID
+   * @param {'invoices' | 'offers' | 'calculations'} tab - issued invoices, or offers / cost
+   *   calculations still in play
+   * @param {number} page - 0-based page
+   * @param {number} size - documents per page
+   * @returns {Promise<Response<InvoicePageDto>>}
+   */
+  getDocuments(id, tab, page, size) {
+    return apiClient.get(`/customers/${id}/documents`, { params: { tab, page, size } })
+  },
+
+  /**
+   * The figures of the customer card, summed on the server.
+   * @param {number} id - Customer ID
+   * @returns {Promise<Response<CustomerSummaryDto>>}
+   */
+  getSummary(id) {
+    return apiClient.get(`/customers/${id}/summary`)
   },
 
   /**

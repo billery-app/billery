@@ -567,6 +567,7 @@
     "failed": "The search failed: {reason}"
   },
   "customerDetail": {
+    "loadMore": "Load more",
     "back": "← Back",
     "title": "Customer details",
     "loading": "Loading the customer…",

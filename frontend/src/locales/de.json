@@ -567,6 +567,7 @@
     "failed": "Suche fehlgeschlagen: {reason}"
   },
   "customerDetail": {
+    "loadMore": "Weitere laden",
     "back": "← Zurück",
     "title": "Kundendetails",
     "loading": "Lade Kundendaten...",

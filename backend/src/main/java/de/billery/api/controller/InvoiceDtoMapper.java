@@ -33,9 +33,9 @@ import org.springframework.stereotype.Component;
  * Turns stored documents into the {@link InvoiceDto}s the SPA receives (#84, out of {@link
  * InvoiceController}): the customer's name, the item tree, the VAT totals ({@link VatCalculator}),
  * the paid amount, the credit note of a cancelled invoice and the dunning stage (#70). A single
- * document loads its related data one by one; the lists ({@link #page}, {@link #forCustomer}) load
- * them in batches, so their cost does not grow with a query per document. Both paths end in the
- * same {@code toDto}, so a document looks the same in the list and opened.
+ * document loads its related data one by one; the lists ({@link #page}) load them in batches, so
+ * their cost does not grow with a query per document. Both paths end in the same {@code toDto}, so
+ * a document looks the same in the list and opened.
  */
 @Component
 public class InvoiceDtoMapper {
@@ -77,8 +77,7 @@ public class InvoiceDtoMapper {
   }
 
   /**
-   * Converts one document, loading its related data individually. Lists use {@link #page} or {@link
-   * #forCustomer} instead.
+   * Converts one document, loading its related data individually. Lists use {@link #page} instead.
    *
    * @param invoice the document
    * @return the DTO
@@ -119,22 +118,6 @@ public class InvoiceDtoMapper {
         size,
         invoiceList.count(query),
         invoiceList.findYears(archived));
-  }
-
-  /**
-   * Converts the documents of one customer, without its dunning letters (they belong to their
-   * invoice, #70).
-   *
-   * @param customerId the customer
-   * @return the DTOs
-   */
-  public List<InvoiceDto> forCustomer(int customerId) {
-    List<Invoice> invoices =
-        invoiceRepository.findByCustomerId(customerId).stream()
-            .filter(i -> i.getDocumentTypeId() != DocumentType.DUNNING)
-            .toList();
-    List<Integer> ids = invoices.stream().map(Invoice::getId).toList();
-    return convertAll(invoices, ids, invoiceItems.findGroupedByCustomer(customerId));
   }
 
   /** The shared list conversion with a fixed number of queries. */

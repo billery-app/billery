@@ -238,11 +238,6 @@ public class InvoiceController {
     return ResponseEntity.ok(numbers.preview(documentTypeId, LocalDate.now()));
   }
 
-  @GetMapping("/by-customer/{customerId}")
-  public List<InvoiceDto> getInvoicesByCustomer(@PathVariable Integer customerId) {
-    return dtos.forCustomer(customerId);
-  }
-
   @PostMapping
   public InvoiceDto createInvoice(@RequestBody InvoiceDto dto) {
     Invoice invoice = documentService.createDocument(dto);

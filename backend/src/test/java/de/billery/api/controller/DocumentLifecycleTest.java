@@ -640,7 +640,8 @@ class DocumentLifecycleTest {
     for (InvoiceDto listed : all) {
       assertEquals(controller.getInvoice(listed.id()).getBody(), listed);
     }
-    for (InvoiceDto listed : controller.getInvoicesByCustomer(customerId)) {
+    for (InvoiceDto listed :
+        TestWiring.customerDocumentsController().documents(customerId, "invoices", 0, 20).items()) {
       assertEquals(controller.getInvoice(listed.id()).getBody(), listed);
     }
     List<InvoiceDto> archivedList = listed(true, false);

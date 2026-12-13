@@ -107,7 +107,10 @@ class DunningDocumentTest {
     assertEquals(List.of(invoice.id()), ids(page("open")));
     assertEquals(
         List.of(invoice.id()),
-        ids(invoices.getInvoicesByCustomer(customerId)),
+        ids(
+            TestWiring.customerDocumentsController()
+                .documents(customerId, "invoices", 0, 20)
+                .items()),
         "the customer's documents");
     assertTrue(
         TestWiring.searchController().search("Max").getBody().invoices().stream()

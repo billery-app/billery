@@ -17,7 +17,6 @@ import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatCalculator;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -143,7 +142,7 @@ public class DocumentService {
     String dueDate = dto.dueDate() != null ? dto.dueDate().toString() : "";
     String workStartDate = dto.workStartDate() != null ? dto.workStartDate().toString() : "";
     String workEndDate = dto.workEndDate() != null ? dto.workEndDate().toString() : "";
-    BigDecimal totalPrice = calculateTotalFromItems(dto.items());
+    BigDecimal totalPrice = ItemTotals.net(dto.items());
     TaxTreatment treatment = draftTreatment(TaxTreatment.parse(dto.taxTreatment()));
     BigDecimal taxRate = defaultRate(treatment, dto.taxRate());
     String paidDate = dto.paidDate() != null ? dto.paidDate().toString() : "";
@@ -266,7 +265,7 @@ public class DocumentService {
         dto.invoiceDate() != null ? dto.invoiceDate().toString() : existing.getInvoiceDate();
     String dueDate = iso(dto.dueDate(), existing.getDueDate());
     BigDecimal totalPrice =
-        dto.items() != null ? calculateTotalFromItems(dto.items()) : existing.getTotalPrice();
+        dto.items() != null ? ItemTotals.net(dto.items()) : existing.getTotalPrice();
     TaxTreatment treatment =
         dto.taxTreatment() != null
             ? TaxTreatment.parse(dto.taxTreatment())
@@ -457,13 +456,9 @@ public class DocumentService {
     // 400 for an unknown type, not 500 (error-responses.md)
     String itemType = InvoiceItem.ItemType.requireKnown(itemDto.itemType());
     boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(itemType);
-    BigDecimal quantity =
-        isNote
-            ? BigDecimal.ONE
-            : InvoiceItem.requireQuantity(orDefault(itemDto.quantity(), BigDecimal.ONE));
-    BigDecimal unitPrice =
-        isNote ? BigDecimal.ZERO : cents(orDefault(itemDto.unitPrice(), BigDecimal.ZERO));
-    BigDecimal totalPrice = isNote ? BigDecimal.ZERO : lineTotal(quantity, unitPrice);
+    BigDecimal quantity = isNote ? BigDecimal.ONE : ItemTotals.quantity(itemDto.quantity());
+    BigDecimal unitPrice = isNote ? BigDecimal.ZERO : ItemTotals.unitPrice(itemDto.unitPrice());
+    BigDecimal totalPrice = isNote ? BigDecimal.ZERO : InvoiceItem.lineTotal(quantity, unitPrice);
     String unit = isNote ? "" : (itemDto.unit() != null ? itemDto.unit() : "");
     int itemId = isNote ? 0 : (itemDto.itemId() != null ? itemDto.itemId() : 0);
 
@@ -482,56 +477,11 @@ public class DocumentService {
     return item;
   }
 
-  /**
-   * Rounds a unit price half-up to cents, the precision of the {@code unit_price} column, before
-   * the line total is computed, so a reloaded row always satisfies total = quantity × unit price.
-   * Quantities are not rounded but checked ({@link InvoiceItem#requireQuantity}).
-   */
-  static BigDecimal cents(BigDecimal value) {
-    return value.setScale(2, RoundingMode.HALF_UP);
-  }
-
-  /**
-   * Line total = quantity × unit price, rounded half-up to cents. The server always computes it; a
-   * {@code totalPrice} sent by the client is ignored.
-   */
-  static BigDecimal lineTotal(BigDecimal quantity, BigDecimal unitPrice) {
-    return InvoiceItem.lineTotal(quantity, unitPrice);
-  }
-
   private static String iso(LocalDate date, String fallback) {
     return date != null ? date.toString() : fallback;
   }
 
   private static BigDecimal orDefault(BigDecimal value, BigDecimal fallback) {
     return value != null ? value : fallback;
-  }
-
-  /**
-   * Net sum of all items (roots and sub-items) as the server will store them: priced rows
-   * contribute quantity × unit price, {@code CUSTOM} note rows contribute nothing.
-   */
-  public static BigDecimal calculateTotalFromItems(List<InvoiceItemDto> items) {
-    return sumItemsRecursive(items).setScale(2, RoundingMode.HALF_UP);
-  }
-
-  private static BigDecimal sumItemsRecursive(List<InvoiceItemDto> items) {
-    BigDecimal total = BigDecimal.ZERO;
-    if (items == null) {
-      return total;
-    }
-    for (InvoiceItemDto item : items) {
-      boolean isNote = InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(item.itemType());
-      if (!isNote) {
-        BigDecimal quantity =
-            InvoiceItem.requireQuantity(orDefault(item.quantity(), BigDecimal.ONE));
-        BigDecimal unitPrice = cents(orDefault(item.unitPrice(), BigDecimal.ZERO));
-        total = total.add(lineTotal(quantity, unitPrice));
-      }
-      if (item.children() != null) {
-        total = total.add(sumItemsRecursive(item.children()));
-      }
-    }
-    return total;
   }
 }

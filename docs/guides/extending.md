@@ -239,7 +239,7 @@ steps 4 and 5.
 
 - **Path conventions** — REST-style paths, pluralised resource
   names, kebab-case for multi-word paths (e.g.
-  `/api/invoices/by-customer/{id}`).
+  `/api/customers/{id}/documents`).
 - **HTTP verbs** — `GET` for reads, `POST` for creates, `PUT` for
   updates, `DELETE` for deletes. The existing controllers follow
   this strictly.

@@ -287,7 +287,10 @@ public final class TestWiring {
 
   /** Returns new {@link ExportRuns} (own slots, as each export service had before). */
   public static ExportRuns exportRuns() {
-    return new ExportRuns(invoiceRepository(), new DefaultCurrentTenant(), transactions());
+    return new ExportRuns(
+        new de.billery.repository.ExportLockRepository(jdbcClient()),
+        new DefaultCurrentTenant(),
+        transactions());
   }
 
   /** Returns a new {@link DocumentPdfService}. */
@@ -340,6 +343,17 @@ public final class TestWiring {
             new DocumentStrategyRegistry(),
             documentService(),
             transactions()),
+        invoiceDtoMapper());
+  }
+
+  /** Returns a new customer-card controller (pages and figures of a customer's documents). */
+  public static de.billery.api.controller.CustomerDocumentsController
+      customerDocumentsController() {
+    return new de.billery.api.controller.CustomerDocumentsController(
+        customerRepository(),
+        invoiceListRepository(),
+        invoiceItemRepository(),
+        paymentRepository(),
         invoiceDtoMapper());
   }
 
