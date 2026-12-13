@@ -55,7 +55,8 @@ fi
 # desktop app failed with NoClassDefFoundError org/w3c/dom/css/CSSPrimitiveValue.
 echo "  Discovering required modules..."
 DEPS_DIR="$(mktemp -d)"
-(cd "$DEPS_DIR" && unzip -q "$JAR_FILE" 'BOOT-INF/lib/*' 'BOOT-INF/classes/*')
+# jar from the JDK, not unzip: the Windows runner's Git Bash has no unzip (v0.5.1).
+(cd "$DEPS_DIR" && jar xf "$JAR_FILE" BOOT-INF/lib BOOT-INF/classes)
 MODULES=$(
     for target in "$DEPS_DIR"/BOOT-INF/lib/*.jar "$DEPS_DIR/BOOT-INF/classes"; do
         jdeps --ignore-missing-deps --multi-release 25 --list-deps "$target" 2>/dev/null || true
