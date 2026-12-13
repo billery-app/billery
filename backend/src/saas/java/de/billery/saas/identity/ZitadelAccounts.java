@@ -57,35 +57,31 @@ public final class ZitadelAccounts implements InvitationAccounts {
   }
 
   /**
-   * @param url optional API base overriding the sign-in issuer
-   * @param issuer the effective issuer used by the app
+   * @param url explicit HTTPS base of the API that receives the service token
    * @param token the service user's personal access token
    * @param organization the organization managing the invited users
    */
   @Autowired
   public ZitadelAccounts(
       @Value("${billery.zitadel.url:}") String url,
-      SignInIssuer issuer,
       @Value("${billery.zitadel.token}") String token,
       @Value("${billery.zitadel.organization-id:}") String organization) {
     this(
-        apiBase(url, issuer),
-        token,
-        organization,
-        HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
+        apiBase(url), token, organization, HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
   }
 
-  /** Resolve the API base only for an enabled adapter, preserving any path prefix. */
-  static URI apiBase(String url, SignInIssuer issuer) {
-    String address = url.isBlank() ? issuer.value() : url.trim();
-    URI uri = URI.create(address.replaceAll("/+$", "") + "/");
+  /** Only the explicitly configured API receives the token, even during an OIDC provider change. */
+  static URI apiBase(String url) {
+    if (url.isBlank()) {
+      throw new IllegalStateException("BILLERY_ZITADEL_TOKEN needs BILLERY_ZITADEL_URL");
+    }
+    URI uri = URI.create(url.trim().replaceAll("/+$", "") + "/");
     if (!"https".equalsIgnoreCase(uri.getScheme())
         || uri.getHost() == null
         || uri.getUserInfo() != null
         || uri.getQuery() != null
         || uri.getFragment() != null) {
-      throw new IllegalStateException(
-          "BILLERY_ZITADEL_URL or the sign-in issuer must be an HTTPS address");
+      throw new IllegalStateException("BILLERY_ZITADEL_URL must be an HTTPS address");
     }
     return uri;
   }

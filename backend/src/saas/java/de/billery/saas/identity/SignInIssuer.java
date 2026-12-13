@@ -5,7 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** The effective OIDC issuer shared by the SPA configuration and optional account provisioning. */
+/** The OIDC issuer used by the single-page app for sign-in. */
 @Component
 @Profile("saas")
 public final class SignInIssuer {

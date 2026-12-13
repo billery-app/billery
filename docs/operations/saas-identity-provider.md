@@ -54,9 +54,10 @@ is configured and the invitation mail limits have passed. It can request a separ
 report that sign-in is ready or report a problem. The mailer knows no provider API or account state.
 
 The closed beta uses the optional ZITADEL adapter. A nonblank `BILLERY_ZITADEL_TOKEN` enables it.
-Set `BILLERY_ZITADEL_ORGANIZATION_ID` as well. The API URL defaults to the effective OIDC issuer
-(explicit `BILLERY_OIDC_ISSUER`, otherwise the first entry in `BILLERY_SECURITY_ISSUERS`). Set
-`BILLERY_ZITADEL_URL` to override it. The API address must use HTTPS.
+With a token set, Billery requires both `BILLERY_ZITADEL_ORGANIZATION_ID` and an explicit HTTPS
+API base in `BILLERY_ZITADEL_URL` (for example `https://login.example.com`) at startup.
+Set the URL even when it matches the sign-in issuer. Changing `BILLERY_OIDC_ISSUER` or reordering
+`BILLERY_SECURITY_ISSUERS` leaves the destination of the service token unchanged.
 
 1. Billery searches the configured organization for the invited address, ignoring case.
 2. For a new address it creates a human user without a password, using the local part of the address
