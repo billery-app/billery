@@ -111,8 +111,28 @@ try {
         throw "Building the desktop runtime needs JDK 25 (found: $versionLine). Set JAVA_HOME."
     }
 
-    $Modules = (& $JdepsExe --ignore-missing-deps --print-module-deps $JarFile 2>$null | Select-Object -Last 1)
-    $Extra = "java.desktop,java.naming,java.management,java.instrument,jdk.unsupported,java.scripting,java.security.jgss,java.security.sasl,jdk.localedata"
+    # Like build-desktop.sh: jdeps over the application classes and every library nested in the
+    # Spring Boot JAR (BOOT-INF/lib); jdeps on the JAR itself sees only the launcher, which left out
+    # jdk.xml.dom (the PDF renderer) and broke every PDF of the 0.5.0 desktop app.
+    $DepsDir = Join-Path ([IO.Path]::GetTempPath()) ("billery-deps-" + [guid]::NewGuid())
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $Zip = [IO.Compression.ZipFile]::OpenRead($JarFile)
+    try {
+        foreach ($Entry in $Zip.Entries) {
+            if ($Entry.Name -and ($Entry.FullName -like "BOOT-INF/lib/*.jar" -or $Entry.FullName -like "BOOT-INF/classes/*")) {
+                $Dest = Join-Path $DepsDir $Entry.FullName
+                New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Dest) | Out-Null
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $Dest, $true)
+            }
+        }
+    } finally { $Zip.Dispose() }
+    $Targets = @(Get-ChildItem (Join-Path $DepsDir "BOOT-INF\lib") -Filter *.jar | ForEach-Object { $_.FullName }) + @(Join-Path $DepsDir "BOOT-INF\classes")
+    $Found = foreach ($Target in $Targets) { & $JdepsExe --ignore-missing-deps --multi-release 25 --list-deps $Target 2>$null }
+    $Modules = ($Found | ForEach-Object { ("$_".Trim() -split "/")[0] } | Where-Object { $_ -match '^(java|jdk)\.[a-z.]+$' } | Sort-Object -Unique) -join ","
+    Remove-Item -Recurse -Force $DepsDir
+    # Always in, the same list as build-desktop.sh: what the libraries of 0.5.0 need, locale data,
+    # the modules reached only by reflection. If the discovery above fails, this still runs the app.
+    $Extra = "java.base,java.compiler,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.transaction.xa,java.xml,java.xml.crypto,jdk.httpserver,jdk.jfr,jdk.localedata,jdk.management,jdk.net,jdk.unsupported,jdk.xml.dom"
     $Modules = if ($Modules) { "$Modules,$Extra" } else { $Extra }
     Write-Log "  Modules: $Modules"
 
