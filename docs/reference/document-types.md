@@ -182,6 +182,43 @@ document CSV use this amount. Final invoice line items retain the full scope
 before advance deduction. The PDF and XML carry the reconciliation, including
 the original statement on a credit note.
 
+## Job costing
+
+Open **Nachkalkulation** on an accepted or converted offer or a converted cost
+calculation. The open document supplies the planned quantities and net amounts.
+A cost calculation follows its converted offer through to the invoices, so you
+can compare the same work with either baseline. The difference is invoiced net
+minus planned net. A positive difference means more was billed than planned.
+
+The dashboard lists each job once, using the offer when available. Choose the
+period containing the **latest valid invoice date**. Expand a row to see the
+whole job, including earlier stages. Issued invoices count regardless of payment
+or archive status. Drafts, cancelled invoices and their reversals are excluded.
+
+Advances appear separately until the final invoice replaces them with the actual
+work. In the example above, the interim amount is €300. After settlement the
+partial and final lines total €1,050, or €50 above plan. Cancelling the final
+invoice restores the interim view.
+
+The item margin estimates the invoiced net for articles less their billed
+quantities times the **current** catalogue purchase prices. Changes to these
+prices also affect earlier jobs. Missing articles, prices of zero or less,
+and differing units leave the affected margin and the aggregate margin blank.
+Known line margins remain visible. Jobs without articles have no item margin.
+Labour, time tracking and actual costs from supplier invoices are outside this
+comparison.
+
+### Implementation notes
+
+- `GET /api/invoices/{id}/post-calculation` returns the comparison with lines,
+  HTTP 204 without issued invoices, or 404 for an unknown document.
+- `GET /api/invoices/post-calculations?from=2026-01-01&to=2026-01-31&page=0&size=5`
+  returns summaries with inclusive dates, newest first, and a `hasMore` flag.
+- Stages preserve the original offer positions. Regular conversions recreate
+  line IDs, so the comparison matches siblings by type, unit and catalogue ID
+  (name for free entries), in order of occurrence. A renamed free entry or a
+  change of unit can therefore appear as a removal and an addition.
+
 ## Template seeds
 
 `V1__baseline.sql` seeds four default templates, one per

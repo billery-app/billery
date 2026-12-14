@@ -55,6 +55,11 @@
         <button
           v-if="listActions.billing && doc.billingOfferId" type="button" class="btn btn-secondary"
           @click="emit('open-document', doc.billingOfferId)">{{ $t('billing.back') }}</button>
+        <PostCalculationPanel
+          v-if="(doc.documentTypeId === OFFER && [ACCEPTED, CONVERTED].includes(doc.documentStatusId))
+            || (doc.documentTypeId === COST_CALCULATION && doc.documentStatusId === CONVERTED)"
+          :key="`comparison-${doc.id}`" :plan-id="doc.id"
+        />
         <DocumentPayments :payments="payments" :busy="statusUpdating" @reverse="reversePayment" />
         <DunningSection v-if="isIssuedInvoice" :invoice="doc" @changed="loadBookkeepingDetails(); emit('status-updated')" />
 
@@ -219,6 +224,7 @@ import { formatCurrency, formatDate } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed, nextTick } from 'vue'
 import DocumentLines from './DocumentLines.vue'
+import PostCalculationPanel from './PostCalculationPanel.vue'
 import OfferBilling from './OfferBilling.vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import { downloadBlob } from '../../utils/fileValidation.ts'
@@ -302,15 +308,8 @@ const documentTypeLabel = computed(() => doc.value?.billingKind && !isCreditNote
 
 const viewTitle = computed(() => (doc.value ? `${documentTypeLabel.value} ${doc.value.invoiceNumber}` : ''))
 
-const statusTextComputed = computed(() => {
-  if (!doc.value) return '-'
-  return statusText(doc.value.documentTypeId, doc.value.documentStatusId)
-})
-
-const statusClassComputed = computed(() => {
-  if (!doc.value) return ''
-  return statusClass(doc.value.documentStatusId)
-})
+const statusTextComputed = computed(() => doc.value ? statusText(doc.value.documentTypeId, doc.value.documentStatusId) : '-')
+const statusClassComputed = computed(() => doc.value ? statusClass(doc.value.documentStatusId) : '')
 
 const vatLines = computed(() =>
   doc.value && chargesVat(doc.value.taxTreatment) ? doc.value.vatGroups || [] : []

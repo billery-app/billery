@@ -882,6 +882,11 @@ what is specific to the view (layout). A full-screen modal on phones sets `paddi
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 
+- **Job costing (#77).** `PostCalculationPanel` in the document view and
+  `PostCalculationList` on the dashboard share `PostCalculationDetail`. Each
+  loads only when expanded. Changing the dashboard period resets the page and
+  cancels outstanding requests. The server calculates the [net comparison](../reference/document-types.md#job-costing).
+
 - **Search (#39).** `composables/useSearch.ts` calls `GET /api/search` after a pause in typing.
   The search page (`SearchView.vue`) waits 300 ms for at least one character. The global
   shortcut opens `SpotlightSearch.vue`, which waits 150 ms for at least two characters.

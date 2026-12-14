@@ -996,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/post-calculation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/pdf": {
         parameters: {
             query?: never;
@@ -1052,6 +1068,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invoices/post-calculations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1834,6 +1866,40 @@ export interface components {
             /** Format: int32 */
             articleId?: number;
         };
+        ComparisonLine: {
+            position?: string;
+            name?: string;
+            unit?: string;
+            invoiceNumber?: string;
+            plannedQuantity?: number;
+            invoicedQuantity?: number;
+            planned?: number;
+            invoiced?: number;
+            difference?: number;
+            purchase?: number;
+            articleMargin?: number;
+            missingCost?: boolean;
+            advance?: boolean;
+        };
+        PostCalculation: {
+            /** Format: int32 */
+            planId?: number;
+            planNumber?: string;
+            customer?: string;
+            /** Format: date */
+            lastInvoiceDate?: string;
+            /** Format: int32 */
+            invoiceCount?: number;
+            settled?: boolean;
+            planned?: number;
+            invoiced?: number;
+            difference?: number;
+            purchase?: number;
+            articleMargin?: number;
+            /** Format: int32 */
+            missingCosts?: number;
+            lines?: components["schemas"]["ComparisonLine"][];
+        };
         AccountChoice: {
             /** Format: int32 */
             id?: number;
@@ -1916,6 +1982,10 @@ export interface components {
             issuedTaxAmount?: number;
             paidGross?: number;
             unpaidGross?: number;
+        };
+        PostCalculationPage: {
+            items?: components["schemas"]["PostCalculation"][];
+            hasMore?: boolean;
         };
         InvoicePageDto: {
             items?: components["schemas"]["InvoiceDto"][];
@@ -4225,6 +4295,28 @@ export interface operations {
             };
         };
     };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostCalculation"];
+                };
+            };
+        };
+    };
     downloadInvoicePdf: {
         parameters: {
             query?: never;
@@ -4312,6 +4404,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InvoiceStatistics"];
+                };
+            };
+        };
+    };
+    page: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostCalculationPage"];
                 };
             };
         };

@@ -92,6 +92,8 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "GET /api/invoices/next-number",
           "GET /api/invoices/page",
           "GET /api/invoices/statistics",
+          "GET /api/invoices/post-calculations",
+          "GET /api/invoices/{id}/post-calculation",
           "GET /api/invoices/{id}",
           "GET /api/invoices/{id}/billing",
           "GET /api/invoices/{id}/dunnings",
