@@ -13,7 +13,6 @@ import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
 import de.billery.repository.PaymentRepository;
-import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatCalculator;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -105,10 +104,7 @@ public class InvoiceLifecycleService {
    * @return the gross amount, scale 2
    */
   public BigDecimal grossAmount(Invoice invoice) {
-    return VatCalculator.calculate(
-            invoiceItems.findByInvoiceId(invoice.getId()),
-            TaxTreatment.parse(invoice.getTaxTreatment()))
-        .gross();
+    return VatCalculator.receivable(invoice, invoiceItems.findByInvoiceId(invoice.getId())).gross();
   }
 
   /**
@@ -162,6 +158,12 @@ public class InvoiceLifecycleService {
         invoice,
         PartySnapshot.capture(
             ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId())));
+    BillingLifecycle.settle(
+        invoiceRepository,
+        historyRepository,
+        invoice,
+        true,
+        invoice.getBilling() != null && grossAmount(invoice).signum() == 0);
     snapshots.freezeSnapshot(invoice);
     historyRepository.log(id, DocumentHistoryRepository.ACTION_ISSUED, "Nummer " + number);
     return invoice;
@@ -258,6 +260,7 @@ public class InvoiceLifecycleService {
 
   private Payment doReversePayment(int invoiceId, int paymentId) {
     Invoice invoice = require(invoiceId);
+    BillingLifecycle.beforeCorrection(invoiceRepository, invoice, true);
     Payment original = paymentRepository.findById(paymentId);
     if (original == null || original.invoiceId() != invoiceId) {
       throw new DocumentStateException(ErrorCode.PAYMENT_OTHER_INVOICE.with());
@@ -317,34 +320,17 @@ public class InvoiceLifecycleService {
       throw new DocumentStateException(ErrorCode.CANCEL_ALREADY_CANCELLED.with());
     }
 
+    BillingLifecycle.beforeCorrection(invoiceRepository, invoice, false);
     LocalDate today = LocalDate.now();
     String number = numberService.generateDocumentNumber(DocumentType.CREDIT_NOTE, today);
-    Invoice creditNote = new Invoice();
-    creditNote.setCustomerId(invoice.getCustomerId());
-    creditNote.setInvoiceDate(today.toString());
-    creditNote.setTotalPrice(invoice.getTotalPrice());
-    // The original rate, even if the owner has since become a Kleinunternehmer.
-    creditNote.setTaxRate(invoice.getTaxRate());
-    creditNote.setNotes(
-        "Stornorechnung zur Rechnung "
-            + invoice.getFormattedInvoiceNumber()
-            + " vom "
-            + LocalDate.parse(invoice.getInvoiceDate()).format(GERMAN_DATE));
-    creditNote.setDocumentNumber(number);
-    creditNote.setDocumentTypeId(DocumentType.CREDIT_NOTE);
-    creditNote.setDocumentStatusId(DocumentStatus.SENT);
-    creditNote.setWorkStartDate(invoice.getWorkStartDate());
-    creditNote.setWorkEndDate(invoice.getWorkEndDate());
-    creditNote.setCancelsInvoiceId(invoiceId);
-    // Same tax treatment as the invoice it reverses.
-    creditNote.setTaxTreatment(invoice.getTaxTreatment());
-    creditNote.setTaxExemptionReason(invoice.getTaxExemptionReason());
+    Invoice creditNote = CreditNote.from(invoice, today, number);
     invoiceRepository.save(creditNote);
     creditNote.setVersionGroupId(creditNote.getId());
     invoiceRepository.update(creditNote);
     invoiceItems.copyTree(invoiceId, creditNote.getId(), item -> {});
 
     invoiceRepository.updateStatus(invoiceId, DocumentStatus.CANCELLED, null);
+    BillingLifecycle.settle(invoiceRepository, historyRepository, invoice, false, false);
     // The credit note names the same parties as the invoice it reverses.
     PartySnapshot parties = PartySnapshot.fromJson(invoice.getPartySnapshot());
     snapshots.freezeParties(
@@ -437,6 +423,9 @@ public class InvoiceLifecycleService {
     Invoice invoice = invoiceRepository.findById(id);
     if (invoice == null) {
       throw new DocumentNotFoundException(id);
+    }
+    if (invoice.getBilling() != null && invoice.getParentInvoiceId() > 0) {
+      paymentRepository.lockInvoice(invoice.getParentInvoiceId());
     }
     return invoice;
   }

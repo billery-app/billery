@@ -6,6 +6,24 @@ package de.billery.api.error;
  * for the operator, is in {@code docs/reference/error-responses.md}.
  */
 public enum RequestErrorCode implements MessageCode {
+  BILLING_SOURCE("billing.source", "Bitte ein angenommenes Angebot für die Abrechnung öffnen."),
+  BILLING_LOCKED(
+      "billing.locked", "Bitte diesen Auftrag über die Abrechnung im Angebot verwalten."),
+  BILLING_DRAFT(
+      "billing.draft", "Bitte den vorhandenen Abrechnungsentwurf ausstellen oder löschen."),
+  BILLING_CLOSED(
+      "billing.closed", "Bitte zuerst die Schlussrechnung stornieren oder deren Entwurf löschen."),
+  BILLING_OPEN(
+      "billing.open",
+      "Vor der Schlussrechnung müssen alle Abschläge vollständig bezahlt oder storniert sein."),
+  BILLING_INVALID(
+      "billing.invalid", "Bitte Abrechnungsart, Betrag, Positionen und Datumsangaben prüfen."),
+  BILLING_EXCESS(
+      "billing.excess",
+      "Der Betrag überschreitet die verbleibende Leistung oder den verfügbaren Steueranteil."),
+  BILLING_REFUND(
+      "billing.refund", "Bitte zuerst die Zahlungen auf stornierte Rechnungen rückbuchen."),
+  BILLING_STALE("billing.stale", "Das Angebot hat sich geändert. Bitte erneut öffnen."),
   APP_WINDOW_ONLY("request.appWindowOnly", "Das geht nur im Fenster der Desktop-App."),
   CLONE_INPUT_INVALID(
       "request.cloneInputInvalid", "Die Angaben für die Kopie sind ungültig (Datum prüfen)."),

@@ -63,6 +63,8 @@ Ids are the ids of the source; the import gives new ones and maps the references
 
 Issued documents keep everything that makes them what they are: their number, `rendered_html` (the
 frozen layout), `party_snapshot` (seller and buyer at issue), payments and history.
+For [progress billing](./document-types.md#progress-billing), the transfer also
+preserves `billing_snapshot` and remaps `parent_invoice_id` to the imported offer.
 
 ### Not in the export
 

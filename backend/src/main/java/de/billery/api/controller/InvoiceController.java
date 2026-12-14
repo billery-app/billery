@@ -321,14 +321,7 @@ public class InvoiceController {
         }
       }
     } else {
-      invoiceRepository.updateStatus(id, newStatus, null);
-      if (newStatus == DocumentStatus.CONVERTED && body.convertedToInvoiceId() != null) {
-        invoiceRepository.setConvertedToInvoiceId(id, body.convertedToInvoiceId());
-      }
-      historyRepository.log(
-          id,
-          DocumentHistoryRepository.ACTION_STATUS_CHANGED,
-          DocumentStatus.transitionNote(current, newStatus));
+      documentService.changeQuoteStatus(id, current, newStatus, body.convertedToInvoiceId());
     }
     return ResponseEntity.ok(dtos.one(invoiceRepository.findById(id)));
   }

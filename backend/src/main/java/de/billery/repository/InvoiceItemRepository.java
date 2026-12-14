@@ -176,7 +176,13 @@ public class InvoiceItemRepository extends BaseRepository {
    * @param adjust changes a copied line before it is saved
    */
   public void copyTree(int sourceInvoiceId, int targetInvoiceId, Consumer<InvoiceItem> adjust) {
-    for (InvoiceItem root : findByInvoiceId(sourceInvoiceId)) {
+    copyRoots(findByInvoiceId(sourceInvoiceId), targetInvoiceId, adjust);
+  }
+
+  /** Copies chosen roots with all their descendants, keeping both order and rates. */
+  public void copyRoots(
+      List<InvoiceItem> roots, int targetInvoiceId, Consumer<InvoiceItem> adjust) {
+    for (InvoiceItem root : roots) {
       copyNode(root, targetInvoiceId, 0, adjust);
     }
   }

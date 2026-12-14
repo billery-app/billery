@@ -15,7 +15,6 @@ import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.PaymentRepository;
-import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
 import java.io.BufferedWriter;
@@ -297,9 +296,7 @@ public class GobdExportService {
             Map<Integer, BigDecimal> paid = paymentRepository.sumsByInvoiceIds(ids);
             for (Invoice doc : chunk) {
               VatBreakdown vat =
-                  VatCalculator.calculate(
-                      items.getOrDefault(doc.getId(), List.of()),
-                      TaxTreatment.parse(doc.getTaxTreatment()));
+                  VatCalculator.receivable(doc, items.getOrDefault(doc.getId(), List.of()));
               String cancels =
                   doc.getCancelsInvoiceId() > 0
                       ? numbers.computeIfAbsent(doc.getCancelsInvoiceId(), this::numberOf)
@@ -307,7 +304,9 @@ public class GobdExportService {
               GobdCsv.row(
                   out,
                   String.valueOf(doc.getId()),
-                  registry.getStrategy(doc.getDocumentTypeId()).getDisplayName(),
+                  doc.getBilling() != null && doc.getCancelsInvoiceId() == 0
+                      ? doc.getBilling().title()
+                      : registry.getStrategy(doc.getDocumentTypeId()).getDisplayName(),
                   doc.getDocumentNumber(),
                   statusName(doc.getDocumentStatusId()),
                   GobdCsv.date(doc.getInvoiceDate()),

@@ -60,6 +60,7 @@ describe('RecurringPlanModal (#71)', () => {
         data: {
           items: [
             { id: 10, invoiceNumber: 'RE-2026-010', customerName: 'Alpha GmbH', invoiceDate: '2026-12-01', grossAmount: 119, documentStatusId: SENT },
+            { id: 13, invoiceNumber: 'TR-2026-001', documentStatusId: SENT, billingKind: 'ADVANCE' },
             { id: 11, invoiceNumber: 'RE-2026-011', customerName: 'Storno AG', invoiceDate: '2026-12-02', grossAmount: 200, documentStatusId: CANCELLED },
             { id: 12, invoiceNumber: 'RE-2026-012', customerName: 'Beta KG', invoiceDate: '2026-12-08', grossAmount: 500, documentStatusId: SENT }
           ]

@@ -162,7 +162,7 @@ async function loadInvoices(query: string): Promise<void> {
       q: query.trim() || undefined
     })
     if (seq !== loadSeq) return
-    const eligible = (response.data?.items ?? []).filter(inv => inv.id != null && !isCancelled(inv.documentStatusId))
+    const eligible = (response.data?.items ?? []).filter(inv => inv.id != null && !inv.billingKind && !isCancelled(inv.documentStatusId))
     invoices.value = eligible
     if (!query.trim()) {
       hasAnyInvoice.value = eligible.length > 0

@@ -20,33 +20,34 @@ public class Invoice {
 
   private int id;
   private int customerId;
-  private String invoiceDate;
-  private String dueDate;
+  private String invoiceDate = "";
+  private String dueDate = "";
   private BigDecimal totalPrice;
 
   /** Default VAT rate in percent (19 means 19 %); stored as a fraction in the database. */
   private BigDecimal taxRate;
 
-  private String paidDate;
-  private String notes;
+  private String paidDate = "";
+  private String notes = "";
 
   // === v2 fields ===
-  private String documentNumber;
+  private String documentNumber = "";
   private int version;
   private int latest;
   private int versionGroupId;
   private int documentTypeId;
   private int documentStatusId;
-  private String workStartDate;
-  private String workEndDate;
+  private String workStartDate = "";
+  private String workEndDate = "";
   private int parentInvoiceId;
+  private BillingSnapshot billing;
   private int periodId;
   private int convertedToInvoiceId;
-  private String offerValidUntil;
-  private String costCalculationBasis;
-  private String termsAndConditions;
+  private String offerValidUntil = "";
+  private String costCalculationBasis = "";
+  private String termsAndConditions = "";
   private int archived;
-  private String renderedHtml;
+  private String renderedHtml = "";
   private Integer templateId;
   private int cancelsInvoiceId;
   private String taxTreatment = "STANDARD";
@@ -57,30 +58,12 @@ public class Invoice {
   private BigDecimal computedTaxAmount;
 
   public Invoice() {
-    this.id = 0;
-    this.customerId = 0;
-    this.invoiceDate = "";
-    this.dueDate = "";
     this.totalPrice = BigDecimal.ZERO;
     this.taxRate = BigDecimal.valueOf(19);
-    this.paidDate = "";
-    this.notes = "";
-    this.documentNumber = "";
     this.version = 1;
     this.latest = 1;
     this.documentTypeId = 1;
     this.documentStatusId = 1;
-    this.versionGroupId = 0;
-    this.workStartDate = "";
-    this.workEndDate = "";
-    this.parentInvoiceId = 0;
-    this.periodId = 0;
-    this.convertedToInvoiceId = 0;
-    this.offerValidUntil = "";
-    this.costCalculationBasis = "";
-    this.termsAndConditions = "";
-    this.archived = 0;
-    this.renderedHtml = "";
   }
 
   /**
@@ -110,6 +93,7 @@ public class Invoice {
     copy.workStartDate = workStartDate;
     copy.workEndDate = workEndDate;
     copy.parentInvoiceId = parentInvoiceId;
+    copy.billing = billing;
     copy.periodId = periodId;
     copy.convertedToInvoiceId = convertedToInvoiceId;
     copy.offerValidUntil = offerValidUntil;
@@ -281,6 +265,15 @@ public class Invoice {
 
   public void setWorkEndDate(String workEndDate) {
     this.workEndDate = workEndDate != null ? workEndDate : "";
+  }
+
+  /** Present on series documents and their credit notes. */
+  public BillingSnapshot getBilling() {
+    return billing;
+  }
+
+  public void setBilling(BillingSnapshot billing) {
+    this.billing = billing;
   }
 
   public int getParentInvoiceId() {

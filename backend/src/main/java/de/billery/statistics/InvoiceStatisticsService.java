@@ -9,7 +9,6 @@ import de.billery.repository.ArticleRepository;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceListRepository;
 import de.billery.repository.InvoiceRepository;
-import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
 import java.math.BigDecimal;
@@ -99,9 +98,7 @@ public class InvoiceStatisticsService {
     for (Invoice invoice : allInvoices) {
       vat.put(
           invoice.getId(),
-          VatCalculator.calculate(
-              items.getOrDefault(invoice.getId(), List.of()),
-              TaxTreatment.parse(invoice.getTaxTreatment())));
+          VatCalculator.receivable(invoice, items.getOrDefault(invoice.getId(), List.of())));
     }
 
     // Credit notes never count as paid or open invoices (the app cannot pay one, but legacy or

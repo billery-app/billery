@@ -304,6 +304,17 @@ public final class TestWiring {
         invoiceRepository(), invoiceItemRepository(), invoiceListRepository(), articleRepository());
   }
 
+  /** Billing on the same connection pool as the ordinary invoice lifecycle. */
+  public static de.billery.document.BillingService billingService() {
+    return new de.billery.document.BillingService(
+        invoiceRepository(),
+        invoiceItemRepository(),
+        paymentRepository(),
+        historyRepository(),
+        documentService(),
+        transactions());
+  }
+
   /** Returns a new {@link InvoiceController}. */
   public static InvoiceController invoiceController() {
     return new InvoiceController(

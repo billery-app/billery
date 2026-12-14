@@ -383,6 +383,47 @@ test('an accepted offer opens from search and converts to an invoice draft', asy
   expect(problems).toEqual([])
 })
 
+test('a paid percentage advance reduces the final invoice and closes the offer (#132)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const customer = await page.request.post('/api/customers', {
+    headers, data: { firstName: 'Teil', lastName: 'Auftrag', postalCode: '12345', city: 'Teststadt', street: 'Weg', houseNumber: 1 }
+  })
+  const offer = await page.request.post('/api/invoices', {
+    headers,
+    data: {
+      customerId: (await customer.json()).id, documentTypeId: 2, invoiceDate: TODAY, workStartDate: TODAY, taxRate: 19,
+      items: [{ itemType: 'service', itemName: 'Montage', quantity: 1, unit: 'Std', unitPrice: 100, taxRate: 19, children: [] }]
+    }
+  })
+  const id = (await offer.json()).id
+  const accepted = await page.request.patch(`/api/invoices/${id}/status`, { headers, data: { documentStatusId: 3 } })
+  expect(accepted.ok()).toBeTruthy()
+  await page.goto(`/invoices?type=offer&view=${id}`)
+  const click = name => page.getByRole('button', { name, exact: true }).click()
+  const issueAndPay = async amount => {
+    await click('Entwurf erstellen')
+    await click('Ausstellen')
+    await answer(page, true)
+    await click('Zahlung erfassen')
+    await expect(page.locator('#payment-amount')).toHaveValue(amount)
+    await page.locator('.payment-form').getByRole('button', { name: 'Speichern' }).click()
+    await expect(statusBadge(page)).toHaveText('Bezahlt')
+    await click('Zur Abrechnung im Angebot')
+  }
+  await click('In Etappen abrechnen')
+  await page.getByTestId('billing-amount').fill('20')
+  await issueAndPay('23.8')
+  await expect(page.locator('.billing')).toContainText('Abschlagsrechnung')
+  await click('In Etappen abrechnen')
+  await page.getByTestId('billing-mode').selectOption('FINAL')
+  await issueAndPay('95.2')
+  await expect(statusBadge(page)).toHaveText('Umgewandelt')
+  await expect(page.locator('.billing .stage')).toHaveCount(2)
+  await expect(page.locator('.billing')).toContainText('Schlussrechnung')
+  expect(problems).toEqual([])
+})
+
 async function streamChunks(stream) {
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)

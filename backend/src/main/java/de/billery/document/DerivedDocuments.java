@@ -18,6 +18,10 @@ final class DerivedDocuments {
    * @throws DocumentStateException for a credit note or a dunning
    */
   static void requireCreatableByHand(int documentTypeId) {
+    if (documentTypeId == DocumentType.PARTED_INVOICE
+        || documentTypeId == DocumentType.FINAL_INVOICE) {
+      throw new DocumentStateException(de.billery.api.error.RequestErrorCode.BILLING_LOCKED.with());
+    }
     if (documentTypeId == DocumentType.CREDIT_NOTE) {
       throw new DocumentStateException(ErrorCode.CREDIT_NOTE_ONLY_BY_CANCEL.with());
     }
@@ -44,6 +48,9 @@ final class DerivedDocuments {
   static void requireClonable(Invoice source) {
     if (source.getDocumentTypeId() == DocumentType.CREDIT_NOTE) {
       throw new DocumentStateException(ErrorCode.CREDIT_NOTE_NOT_CLONABLE.with());
+    }
+    if (source.getBilling() != null) {
+      throw new DocumentStateException(de.billery.api.error.RequestErrorCode.BILLING_LOCKED.with());
     }
     if (source.getDocumentTypeId() == DocumentType.DUNNING) {
       throw new DocumentStateException(DunningErrorCode.NOT_CLONABLE.with());

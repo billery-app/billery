@@ -13,7 +13,6 @@ import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceListQuery;
 import de.billery.repository.InvoiceListRepository;
 import de.billery.repository.PaymentRepository;
-import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatCalculator;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -137,9 +136,7 @@ public class CustomerDocumentsController {
         received = received.add(paidAmount);
         if (invoice.getDocumentStatusId() != DocumentStatus.PAID) {
           BigDecimal gross =
-              VatCalculator.calculate(
-                      items.getOrDefault(invoice.getId(), List.of()),
-                      TaxTreatment.parse(invoice.getTaxTreatment()))
+              VatCalculator.receivable(invoice, items.getOrDefault(invoice.getId(), List.of()))
                   .gross();
           open = open.add(gross.subtract(paidAmount));
         }

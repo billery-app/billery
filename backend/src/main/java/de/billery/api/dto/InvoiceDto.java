@@ -48,4 +48,6 @@ public record InvoiceDto(
     String taxExemptionReason,
     List<VatBreakdown.Group> vatGroups,
     DunningSummary dunning,
-    LocalDate offerValidUntil) {}
+    LocalDate offerValidUntil,
+    Integer billingOfferId,
+    de.billery.data.BillingSnapshot.Kind billingKind) {}

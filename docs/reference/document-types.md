@@ -64,15 +64,8 @@ and looked up by `documentTypeId`.
 | 1 | `INVOICE` | `InvoiceStrategy` | Regular invoice. Requested transitions: `DRAFT → SENT` (issue), `SENT/PARTIALLY_PAID → PAID` (record open amount), `SENT/PARTIALLY_PAID/PAID → CANCELLED` (credit note). |
 | 2 | `OFFER` | `OfferStrategy` | Offer / quote. Lifecycle: see [Offer and cost calculation lifecycle](#offer-and-cost-calculation-lifecycle). |
 | 3 | `COST_CALCULATION` | `CostCalculationStrategy` | Cost calculation. Same lifecycle as the offer (`CostCalculationStrategy` reuses `OfferStrategy.TRANSITIONS`); convertible to an invoice. |
-| 4 | `PARTED_INVOICE` | `PartedInvoiceStrategy` | Parted invoice (advance / partial payments). Linked via `invoice.period_id` to the `invoice_period` table. |
+| 4 | `PARTED_INVOICE` | `PartedInvoiceStrategy` | Advance or partial invoice linked to an accepted offer by `parent_invoice_id`. |
 | 5 | `FINAL_INVOICE` | `FinalInvoiceStrategy` | Final invoice that closes a parted-invoice series. Same transitions as `INVOICE`. |
-
-**Parted and final invoices are not a complete flow yet** (Prüfbericht F6, decided 12.2026: the
-README promises only what is built). Types 4 and 5 have their data model, strategies and template
-seeds, but no code assigns a parted invoice to a series (`invoice_period` is read only by the
-company export), credits it on the final invoice or closes a series exactly once; the invoice list
-(types 1 and 6) and the search (types 1–3) do not show them. Building the series is a feature of
-its own.
 | 6 | `CREDIT_NOTE` | `CreditNoteStrategy` | Stornorechnung. Created already issued by cancelling an invoice; no transitions, cannot be created, edited, copied or deleted by hand. |
 | 7 | `DUNNING` | `DunningStrategy` | Zahlungserinnerung / 1. / 2. Mahnung (#70). See [Dunning letters](#dunning-letters). |
 
@@ -132,6 +125,62 @@ table (e.g. `{{1, 2}, {2, 6}, {9, 6}, {2, 8}, {9, 8}, {6, 8}}` for
 `InvoiceStrategy`) and the base class exposes `isValidTransition`
 and `getAvailableStatuses` based on the table. Add a new
 transition by editing the array.
+
+## Progress billing
+
+Open an accepted offer in the document list and choose **In Etappen abrechnen**.
+The original conversion to a single invoice remains available until the first stage.
+The offer shows the agreed net, unbilled net (including draft reservations), actual
+gross payments, and links to the stages. Open a stage to issue, pay, cancel or
+delete a draft. Return to the offer with **Zur Abrechnung im Angebot**.
+
+- An **Abschlagsrechnung** requests a net amount or a percentage of the original
+  offer net. The amount is split proportionally over the remaining VAT bases.
+  Every installment rounds VAT by rate, independently.
+- A **Teilrechnung** bills separately completed work. Select whole top-level lines
+  including their subordinate lines. These services leave the scope of the final
+  invoice even if the customer still owes money on them. Use the final invoice
+  for the last remaining work.
+- A **Schlussrechnung** shows the remaining scope at full value, the paid advances
+  with their individual taxes, and the balance. Deselect work that was dropped
+  and add priced extras with a description and VAT rate. Check the draft before
+  issuing. Recreate it from the offer to make changes.
+
+For example, on a €1,000 net offer at 19%, invoice a 20% advance (€238 gross) and
+a completed €100 net line separately (€119 gross). Once the advance is paid,
+add €50 net for extra work. The final shows €950 net plus €180.50 VAT less €238
+received. Its new receivable is €892.50. The three invoices sum to €1,249.50 gross.
+
+### Limits
+
+One accepted, current offer per job. Separate stages have their own issue and
+service dates. No fractional quantities within a partial line, negative extras,
+overpayments or cross-rate offsets. Only one draft per job. Settle or cancel
+open advances before settlement, and record refunds of cancelled documents
+by reversing the corresponding payments. A final draft freezes the deductions.
+Delete it or cancel the issued final before correcting previous stages. A fully
+prepaid final closes as paid without adding a payment.
+
+### Implementation notes
+
+`GET /api/invoices/{id}/billing?page=0` returns the offer account and twenty
+stages per page. POST the same resource with the revision and a fresh request
+UUID. Retry a lost response with the same UUID. The offer row lock serialises
+creation against edits, conversion, payments and cancellation. The final closes
+the offer on issue. Cancelling it reopens the offer. Archived invoices still count.
+
+V12 and the H2 upgrade add nullable `invoice.billing_snapshot`. It stores the
+kind, request key, one-based offer positions, the German statement and rounded
+advance groups. The existing tenant-scoped `parent_invoice_id` points to the
+offer. Company transfer remaps this key and preserves position order. Existing
+documents have no snapshot. Series documents share the configured invoice
+layout and override its title. Type 4 and 5 keep their own number series.
+
+The stored header net and `VatCalculator.receivable` represent only the newly
+billed amount. Statistics, payments, reminders, customer balances and the GoBD
+document CSV use this amount. Final invoice line items retain the full scope
+before advance deduction. The PDF and XML carry the reconciliation, including
+the original statement on a credit note.
 
 ## Template seeds
 

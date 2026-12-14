@@ -116,7 +116,7 @@ erDiagram
 | `Invoice` | `invoice` | The document header. Holds versioning, type, status, totals. |
 | `InvoiceItem` | `invoice_item` | Line items (`item_type` is `ARTICLE`, `SERVICE`, or `CUSTOM`). Sub-items are stored via the self-referencing `parent_item_id` column (see [Sub-items](#sub-items-line-item-tree)). |
 | `InvoiceTemplate` | `invoice_template` | Block JSON + legacy HTML + CSS + margins. |
-| `InvoicePeriod` | `invoice_period` | For "parted invoice" (Teilrechnung) series. |
+| `InvoicePeriod` | `invoice_period` | Legacy invoice periods. Progress billing uses the accepted offer. |
 | `Payment` | `payment` | Append-only payment record against an invoice; reversals are negative rows with `reverses_payment_id`. See [Invoice lifecycle](#invoice-lifecycle-gobd). |
 | `DocumentHistoryEntry` | `document_history` | Audit log (action, date, notes, actor id and, filled in by the controller through `ActorNames`, the actor's name), written by `DocumentHistoryRepository`. |
 | `DocumentNumberSeries` | `document_number_series` | `last_number` per `(document_type_id, year)`; `doc_year = 0` holds a counter that never starts again (#82). The structure of the numbers is in `user_settings` (`number_pattern_*`, `number_yearly_*`); `invoice.number_year` / `number_sequence` record where each number stands in the order they were given (`V6__number_order.sql`), which the lists sort by. |
@@ -157,6 +157,7 @@ the one most likely to need future changes. Key columns:
 | `tax_rate` | `DECIMAL(5,4)` | The document's **default** rate for lines sent without one, as a fraction (0.19); 0 when the treatment charges no VAT. Amounts are never computed from it — see [VAT](#vat-per-line-and-tax-treatment). |
 | `tax_treatment` | `VARCHAR(20)` | `STANDARD`, `SMALL_BUSINESS` (§19), `REVERSE_CHARGE` (§13b) or `TAX_EXEMPT` (§4). |
 | `tax_exemption_reason` | `VARCHAR(255)` | Legal basis printed for `TAX_EXEMPT`, e.g. "gemäß § 4 Nr. 14 UStG". |
+| `billing_snapshot` | `TEXT` | Immutable JSON for a billing stage or credit note, including the request key, positions and rounded advances. |
 | `party_snapshot` | `TEXT` | Seller and buyer as JSON, frozen at issue (`PartySnapshot`); source of the XRechnung. |
 | `paid_date` | `DATE` | Set only with status PAID (CHECK `chk_invoice_paid_date_status`): the date of the last payment, derived by `InvoiceLifecycleService`. |
 | `notes` | `TEXT` | Free text. |
@@ -164,7 +165,7 @@ the one most likely to need future changes. Key columns:
 | `version`, `is_latest`, `version_group_id` | `INT` | Versioning. `is_latest` is `TINYINT(1)`. |
 | `document_type_id`, `document_status_id` | `INT` | FKs to lookup tables. |
 | `work_start_date`, `work_end_date` | `DATE` | For service invoices. |
-| `parent_invoice_id` | `INT REFERENCES invoice(id)` | Self-FK for versioning + offers / cost calculations linked to a final invoice. |
+| `parent_invoice_id` | `INT REFERENCES invoice(id)` | Self-FK from a billing stage to its accepted offer. |
 | `period_id` | `INT REFERENCES invoice_period(id)` | For parted-invoice series. Added via `ALTER TABLE` after `invoice_period` is created (circular reference). |
 | `converted_to_invoice_id` | `INT REFERENCES invoice(id)` | If this is an offer / cost calculation, points at the invoice that resulted from accepting it. |
 | `offer_valid_until` | `DATE` | An offer's validity ("Gültig bis"), the only deadline of an offer; the "Abgelaufen" filter compares it. Before 0.5 the editor wrote it into `due_date`; V11 copied those dates (Prüfbericht F5). |
@@ -196,11 +197,10 @@ alongside the invoice — see
 [template-system.md > Per-document override cleanup](./template-system.md#per-document-override-cleanup)
 for the full lifecycle.
 
-The `parent_invoice_id` ↔ `version_group_id` pair is what makes the
-versioning work: every revision of the same document shares a
-`version_group_id` and a `parent_invoice_id` chain, and exactly one row
-in the group has `is_latest = 1`. The application is responsible for
-maintaining the invariant on save.
+Every revision of a document shares the same `version_group_id`. The application
+keeps exactly one row in the group marked `is_latest = 1`. Each invoice in
+[progress billing](../reference/document-types.md#progress-billing) has its own
+version group. The shared `parent_invoice_id` links those invoices to the offer.
 
 ## Invoice lifecycle (GoBD)
 

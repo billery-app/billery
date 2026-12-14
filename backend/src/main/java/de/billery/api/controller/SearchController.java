@@ -43,7 +43,9 @@ public class SearchController {
     List<SearchResult.SearchInvoice> allInvoices = invoiceList.search(query);
 
     List<SearchResult.SearchInvoice> invoices =
-        allInvoices.stream().filter(i -> i.documentTypeId() == 1).toList();
+        allInvoices.stream()
+            .filter(i -> de.billery.document.DocumentType.isInvoice(i.documentTypeId()))
+            .toList();
     List<SearchResult.SearchInvoice> offers =
         allInvoices.stream().filter(i -> i.documentTypeId() == 2).toList();
     List<SearchResult.SearchInvoice> calculations =

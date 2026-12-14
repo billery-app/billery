@@ -17,11 +17,19 @@ Technische Details für Entwickler stehen in
 | Belegart | Nummernkreis (Standard-Präfix) | Buchhaltungsrelevant |
 |----------|-------------------------------|----------------------|
 | Rechnung | `RE-JJJJ-NNN` | ja |
-| Teilrechnung | `TR-JJJJ-NNN` | ja |
-| Endrechnung | `SR-JJJJ-NNN` | ja |
+| Abschlagsrechnung und Teilrechnung | `TR-JJJJ-NNN` | ja |
+| Schlussrechnung | `SR-JJJJ-NNN` | ja |
 | Stornorechnung | `ST-JJJJ-NNN` | ja |
 | Angebot | `AN-JJJJ-NNN` | nein |
 | Kostenvoranschlag | `KV-JJJJ-NNN` | nein |
+
+Bei einer Abrechnung in Etappen bleibt das angenommene Angebot die Grundlage.
+Abschlags- und Teilrechnungen teilen sich einen Nummernkreis. Eine Teilrechnung
+erfasst abgeschlossene Leistungen, die in der Schlussrechnung entfallen.
+Die Schlussrechnung weist bezahlte Abschläge mit Nettobetrag und Umsatzsteuer aus
+und zieht sie vom Gesamtbetrag der verbleibenden Leistungen ab. Offene Abschläge
+müssen zuvor bezahlt oder storniert werden. Ein Storno der Schlussrechnung öffnet
+das Angebot für eine korrigierte Abrechnung.
 
 Je Belegart gibt es einen eigenen, lückenlos fortlaufenden Nummernkreis, der jedes Jahr
 neu beginnt oder über die Jahre fortläuft (Tabelle `document_number_series`). Eine Nummer

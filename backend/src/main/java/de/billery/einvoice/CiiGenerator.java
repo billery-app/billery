@@ -4,6 +4,7 @@ import static de.billery.einvoice.XRechnungGenerator.blank;
 import static de.billery.einvoice.XRechnungGenerator.isVatId;
 import static de.billery.einvoice.XRechnungGenerator.money;
 
+import de.billery.data.BillingSnapshot;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import de.billery.data.PartySnapshot;
@@ -85,9 +86,9 @@ public class CiiGenerator {
     xml.leaf("ram:ID", invoice.getDocumentNumber());
     xml.leaf("ram:TypeCode", creditNote ? "381" : "380");
     date(xml, "ram:IssueDateTime", "udt", invoice.getInvoiceDate());
-    if (!blank(invoice.getNotes())) {
+    if (!blank(BillingSnapshot.note(invoice))) {
       xml.open("ram:IncludedNote");
-      xml.leaf("ram:Content", invoice.getNotes());
+      xml.leaf("ram:Content", BillingSnapshot.note(invoice));
       xml.close("ram:IncludedNote");
     }
     xml.close("rsm:ExchangedDocument");
@@ -296,7 +297,11 @@ public class CiiGenerator {
     xml.plainAmount("ram:TaxBasisTotalAmount", vat.net());
     xml.amount("ram:TaxTotalAmount", vat.tax());
     xml.plainAmount("ram:GrandTotalAmount", vat.gross());
-    xml.plainAmount("ram:DuePayableAmount", vat.gross());
+    BigDecimal prepaid = BillingSnapshot.prepaid(invoice);
+    if (prepaid.signum() > 0) {
+      xml.plainAmount("ram:TotalPrepaidAmount", prepaid);
+    }
+    xml.plainAmount("ram:DuePayableAmount", vat.gross().subtract(prepaid));
     xml.close("ram:SpecifiedTradeSettlementHeaderMonetarySummation");
     if (creditNote && cancelledInvoice != null) {
       xml.open("ram:InvoiceReferencedDocument");

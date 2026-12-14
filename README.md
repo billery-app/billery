@@ -9,7 +9,8 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 ## Features
 
 **Documents**
-- Invoices, offers and cost calculations; parted and final invoices exist as document types, but a series of parted invoices closed by a final invoice is not built yet ([document types](docs/reference/document-types.md#lookup-table))
+- Invoices, offers and cost calculations
+- [Progress billing](docs/reference/document-types.md#progress-billing) from an accepted offer with percentage or fixed advances, separate invoices for completed work, and a final invoice that deducts paid advances
 - GoBD-oriented invoice flow: drafts get their number only when issued, issued invoices are frozen (no edit, no delete), corrections via Stornorechnung with its own number series
 - Payment tracking with partial payments and reversals (status derived from payments), audit trail per document
 - Payment reminders and dunning letters (Zahlungserinnerung, 1. and 2. Mahnung) from an overdue invoice: from your own template, with an optional fee, frozen when created, sent through your own mail account and recorded in the invoice's history; a list filter shows the invoices due for their next stage, nothing is sent automatically

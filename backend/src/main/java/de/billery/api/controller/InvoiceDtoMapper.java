@@ -185,7 +185,7 @@ public class InvoiceDtoMapper {
       Integer cancelledBy,
       DunningSummary dunning) {
     TaxTreatment treatment = TaxTreatment.parse(invoice.getTaxTreatment());
-    VatBreakdown vat = VatCalculator.calculate(items, treatment);
+    VatBreakdown vat = VatCalculator.receivable(invoice, items);
     // A dunning has no number of its own (#70); "ENTWURF" would be wrong.
     String number =
         invoice.getDocumentTypeId() == DocumentType.DUNNING
@@ -205,7 +205,7 @@ public class InvoiceDtoMapper {
         vat.tax(),
         vat.gross(),
         invoice.getPaidDateAsLocalDate(),
-        invoice.getNotes(),
+        de.billery.data.BillingSnapshot.note(invoice),
         invoice.getDocumentTypeId(),
         convertItems(items),
         invoice.isArchived(),
@@ -219,7 +219,9 @@ public class InvoiceDtoMapper {
         invoice.getTaxExemptionReason(),
         vat.groups(),
         dunning,
-        date(DocumentDeadline.validUntil(invoice)));
+        date(DocumentDeadline.validUntil(invoice)),
+        invoice.getParentInvoiceId() > 0 ? invoice.getParentInvoiceId() : null,
+        invoice.getBilling() == null ? null : invoice.getBilling().kind());
   }
 
   private static LocalDate date(String iso) {

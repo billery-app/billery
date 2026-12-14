@@ -91,7 +91,9 @@ class SaasIsolationTest extends SaasApiTestBase {
       int spareMailAccount,
       int plan,
       int sparePlan,
-      int acceptedOffer) {
+      int acceptedOffer,
+      int billingOffer,
+      String revision) {
 
     /** Ids that exist nowhere: the reference answer of every attack. */
     static Fixture missing() {
@@ -117,7 +119,9 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           MISSING,
           MISSING,
-          MISSING);
+          MISSING,
+          MISSING,
+          "none");
     }
   }
 
@@ -233,7 +237,7 @@ class SaasIsolationTest extends SaasApiTestBase {
                 + customer
                 + ",\"invoiceDate\":\"2026-03-01\",\"documentTypeId\":2,\"notes\":\"Offer "
                 + tag
-                + "\",\"items\":[]}");
+                + "\",\"items\":[{\"itemType\":\"service\",\"itemName\":\"Montage\",\"quantity\":1,\"unitPrice\":100,\"taxRate\":19}]}");
     Reply accepted =
         call("PATCH", "/api/invoices/" + id + "/status", token, tenant, "{\"documentStatusId\":3}");
     assertEquals(200, accepted.status(), accepted.body());
@@ -355,6 +359,9 @@ class SaasIsolationTest extends SaasApiTestBase {
                 + "\"role\":\"READER\"}");
     assertEquals(201, invited.status(), invited.body());
     String invitation = MAPPER.readTree(invited.body()).get("id").asText();
+    int job = acceptedOffer(token, tenant, tag, customer);
+    Reply summary = get("/api/invoices/" + job + "/billing", token, tenant);
+    String revision = MAPPER.readTree(summary.body()).get("revision").asText();
     return new Fixture(
         tag,
         owner,
@@ -377,7 +384,9 @@ class SaasIsolationTest extends SaasApiTestBase {
         mailAccount(token, tenant, "MailS" + tag),
         create("/api/recurring-plans", token, tenant, planBody(issued)),
         create("/api/recurring-plans", token, tenant, planBody(draft)),
-        acceptedOffer(token, tenant, tag, customer));
+        acceptedOffer(token, tenant, tag, customer),
+        job,
+        revision);
   }
 
   /** A recurring plan of an invoice, starting far in the future (the job creates nothing). */
@@ -534,6 +543,20 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "GET /api/customers/{id}/summary",
         Attack.get(Kind.BY_ID, f -> "/api/customers/" + f.customer() + "/summary"));
+    a.put(
+        "GET /api/invoices/{id}/billing",
+        Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.billingOffer() + "/billing"));
+    a.put(
+        "POST /api/invoices/{id}/billing",
+        Attack.send(
+            "POST",
+            f -> "/api/invoices/" + f.billingOffer() + "/billing",
+            f ->
+                """
+        {"requestId":"36c3d0be-52e1-4aeb-9229-1c96c140256a","kind":"ADVANCE","amount":10,"invoiceDate":"2026-03-01",
+          "workStartDate":"2026-03-01","revision":"%s"}
+        """
+                    .formatted(f.revision())));
     a.put("GET /api/invoices/{id}", Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.draft()));
     a.put(
         "PUT /api/invoices/{id}",
