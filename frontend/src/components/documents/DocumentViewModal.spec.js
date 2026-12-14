@@ -40,7 +40,7 @@ async function open(typeId, statusId, listActions = {}) {
   vi.spyOn(invoiceAPI, 'getInvoice').mockResolvedValue({ data: document(typeId, statusId) })
   vi.spyOn(invoiceAPI, 'getHistory').mockResolvedValue({ data: [] })
   vi.spyOn(invoiceAPI, 'getPayments').mockResolvedValue({ data: [] })
-  // The document loads when `visible` turns true, not on mount (watcher without `immediate`).
+  // The document loads once the modal is visible.
   const wrapper = mount(DocumentViewModal, {
     props: { visible: false, invoiceId: 1, listActions },
     global: { stubs: { teleport: true } },

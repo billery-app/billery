@@ -49,14 +49,14 @@
         </div>
 
         <OfferBilling
-          v-if="listActions.billing && doc.documentTypeId === OFFER && [ACCEPTED, CONVERTED].includes(doc.documentStatusId)"
+          v-if="listActions.billing && isAcceptedOffer"
           :key="doc.id" :offer="doc" @active="billingActive = $event" @open="emit('open-document', $event)"
         />
         <button
           v-if="listActions.billing && doc.billingOfferId" type="button" class="btn btn-secondary"
           @click="emit('open-document', doc.billingOfferId)">{{ $t('billing.back') }}</button>
         <PostCalculationPanel
-          v-if="(doc.documentTypeId === OFFER && [ACCEPTED, CONVERTED].includes(doc.documentStatusId))
+          v-if="isAcceptedOffer
             || (doc.documentTypeId === COST_CALCULATION && doc.documentStatusId === CONVERTED)"
           :key="`comparison-${doc.id}`" :plan-id="doc.id"
         />
@@ -222,7 +222,8 @@
 <script setup>
 import { formatCurrency, formatDate } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
-import { ref, watch, computed, nextTick } from 'vue'
+import { ref, computed, nextTick } from 'vue'
+import { useDocumentDetails } from '../../composables/useDocumentDetails.ts'
 import DocumentLines from './DocumentLines.vue'
 import PostCalculationPanel from './PostCalculationPanel.vue'
 import OfferBilling from './OfferBilling.vue'
@@ -275,21 +276,16 @@ const emit = defineEmits([
 /** What the opening list allows for this document (edit, archive, restore, delete, convert). */
 const listActions = computed(() => props.listActions || {})
 
-const doc = ref(null)
-const loading = ref(false)
 const billingActive = ref(false)
 const statusUpdating = ref(false)
 const pdfLoading = ref(false)
-const error = ref(null)
 
 const actionError = ref(null)
 /** What the last mail dispatch did ("Gesendet an …"), shown above the actions. */
 const mailNotice = ref(null)
 const showSendMail = ref(false)
 const showRecurring = ref(false)
-const payments = ref([])
-const history = ref([])
-const relatedNumber = ref('')
+const paymentInvoiceId = ref(null)
 const showPaymentForm = ref(false)
 const paymentForm = ref(emptyPaymentForm(0))
 
@@ -302,6 +298,9 @@ const footerForm = ref(null)
 
 /** @type {import('vue').Ref<{close: () => void} | null>} */
 const moreMenu = ref(null)
+
+const { doc, loading, error, payments, history, relatedNumber, loadInvoice, loadBookkeepingDetails, currentOpening } =
+  useDocumentDetails(() => props.visible ? props.invoiceId : null, resetFooter)
 
 const documentTypeLabel = computed(() => doc.value?.billingKind && !isCreditNoteDoc.value
   ? t(`billing.${doc.value.billingKind}`) : (doc.value ? documentLabel(doc.value.documentTypeId) : ''))
@@ -320,6 +319,8 @@ const taxNote = computed(() =>
 
 const isOverdue = computed(() => isInvoiceOverdue(doc.value))
 
+const isAcceptedOffer = computed(() => doc.value?.documentTypeId === OFFER &&
+  (doc.value.documentStatusId === ACCEPTED || doc.value.documentStatusId === CONVERTED))
 const isInvoiceDoc = computed(() => !!doc.value && isInvoice(doc.value.documentTypeId))
 const isCreditNoteDoc = computed(() => !!doc.value && isCreditNote(doc.value.documentTypeId))
 const isDraftDoc = computed(() => !!doc.value && isDraft(doc.value.documentStatusId))
@@ -334,11 +335,9 @@ const openAmount = computed(() => {
   return Math.max(0, Math.round(open * 100) / 100)
 })
 
-
 function emptyPaymentForm(amount) {
   return { paymentDate: localToday(), amount, paymentMethod: 'Überweisung', reference: '', notes: '' }
 }
-
 
 /**
  * The statuses an offer or cost calculation may get next, as `{ value, label }`. Invoices and
@@ -427,6 +426,13 @@ const menuActions = computed(() => {
 
 /** Forms, menu and the last error belong to one document: closed when another one is shown. */
 function resetFooter() {
+  paymentInvoiceId.value = null
+  showSendMail.value = false
+  showRecurring.value = false
+  billingActive.value = false
+  statusUpdating.value = false
+  pdfLoading.value = false
+  cloneLoading.value = false
   showCloneForm.value = false
   showPaymentForm.value = false
   moreMenu.value?.close()
@@ -444,30 +450,15 @@ const canSendMail = computed(() => !!doc.value && !session.demo && !(isSaas() &&
  * @param {{issued: boolean, documentNumber: string, to: string[]}} result
  */
 async function onMailSent(result) {
+  const current = currentOpening()
   actionError.value = null
   await loadInvoice()
   emit('status-updated')
+  if (!current()) return
   mailNotice.value = result.issued
     ? t('view.mailIssuedSent', { number: result.documentNumber, to: result.to.join(', ') })
     : t('view.mailSent', { to: result.to.join(', ') })
 }
-
-watch(() => props.visible, async (newVal) => {
-  resetFooter()
-  if (newVal && props.invoiceId) {
-    await loadInvoice()
-  } else {
-    doc.value = null
-    error.value = null
-  }
-})
-
-watch(() => props.invoiceId, async (newVal) => {
-  if (props.visible && newVal) {
-    resetFooter()
-    await loadInvoice()
-  }
-})
 
 /** Puts the focus into the form that has just replaced the action bar. */
 async function focusFooterForm() {
@@ -475,59 +466,25 @@ async function focusFooterForm() {
   footerForm.value?.querySelector('input')?.focus()
 }
 
-async function loadInvoice() {
-  billingActive.value = false
-  loading.value = true
-  error.value = null
-  try {
-    const response = await invoiceAPI.getInvoice(props.invoiceId)
-    doc.value = response.data
-    await loadBookkeepingDetails()
-  } catch (err) {
-    error.value = t('common.loadFailed', { reason: err.message })
-  } finally {
-    loading.value = false
-  }
-}
-
-/** Payments, audit trail and the number of the related invoice / credit note. */
-async function loadBookkeepingDetails() {
-  const d = doc.value
-  payments.value = []
-  history.value = []
-  relatedNumber.value = ''
-  if (!d) return
-  const requests = [invoiceAPI.getHistory(d.id)]
-  if (isInvoice(d.documentTypeId) && !isDraft(d.documentStatusId)) {
-    requests.push(invoiceAPI.getPayments(d.id))
-  }
-  const [historyResponse, paymentsResponse] = await Promise.all(requests)
-  history.value = historyResponse.data || []
-  payments.value = paymentsResponse ? paymentsResponse.data || [] : []
-  const relatedId = d.cancelsInvoiceId || d.cancelledByInvoiceId
-  if (relatedId) {
-    const related = await invoiceAPI.getInvoice(relatedId)
-    relatedNumber.value = related.data.invoiceNumber
-  }
-}
-
 /** Runs a bookkeeping action, reloads the document and reports failures inline. */
 async function runAction(action) {
-  if (statusUpdating.value) return
+  if (statusUpdating.value || !doc.value || props.invoiceId !== doc.value.id) return
+  const current = currentOpening()
   statusUpdating.value = true
   actionError.value = null
   try {
-    await action()
-    await loadInvoice()
+    await action(current)
+    if (current()) await loadInvoice()
     emit('status-updated')
   } catch (err) {
-    actionError.value = err.message
+    if (current()) actionError.value = err.message
   } finally {
-    statusUpdating.value = false
+    if (current()) statusUpdating.value = false
   }
 }
 
 async function issue() {
+  const original = doc.value
   // Issued invoices are frozen, including the data the e-invoice is built from, so point out
   // missing master data now. A paper / PDF invoice can still be issued without it.
   let eInvoiceHint = ''
@@ -539,26 +496,30 @@ async function issue() {
   } catch {
     // The check is advisory; issuing does not depend on it.
   }
-  if (!(await askConfirm({ message: t('view.confirmIssue') + eInvoiceHint, confirmLabel: t('view.issue') }))) {
+  if (doc.value !== original || !(await askConfirm({ message: t('view.confirmIssue') + eInvoiceHint, confirmLabel: t('view.issue') }))) {
     return
   }
-  runAction(() => invoiceAPI.updateInvoiceStatus(doc.value.id, SENT))
+  if (doc.value === original) runAction(() => invoiceAPI.updateInvoiceStatus(original.id, SENT))
 }
 
 /** Downloads the XRechnung; missing master data comes back as a readable message. */
 async function downloadXRechnung() {
+  if (!doc.value || props.invoiceId !== doc.value.id) return
+  const { id, invoiceNumber } = doc.value
+  const current = currentOpening()
   actionError.value = null
   try {
-    const response = await invoiceAPI.downloadXRechnung(doc.value.id)
+    const response = await invoiceAPI.downloadXRechnung(id)
     downloadBlob(new Blob([response.data], { type: 'application/xml' }),
-      `XRechnung_${doc.value.invoiceNumber}.xml`)
+      `XRechnung_${invoiceNumber}.xml`)
   } catch (err) {
-    actionError.value = t('view.eInvoiceFailed', { reason: err.message })
+    if (current()) actionError.value = t('view.eInvoiceFailed', { reason: err.message })
   }
 }
 
 /** Opens the payment form in place of the action bar, preset with the open amount. */
 function openPaymentForm() {
+  paymentInvoiceId.value = doc.value.id
   paymentForm.value = emptyPaymentForm(openAmount.value)
   actionError.value = null
   showCloneForm.value = false
@@ -576,27 +537,31 @@ function openCloneForm() {
 }
 
 function savePayment() {
-  runAction(async () => {
-    await invoiceAPI.recordPayment(doc.value.id, paymentForm.value)
-    showPaymentForm.value = false
+  const id = paymentInvoiceId.value
+  if (!id || id !== doc.value?.id || id !== props.invoiceId) return
+  runAction(async current => {
+    await invoiceAPI.recordPayment(id, paymentForm.value)
+    if (current()) showPaymentForm.value = false
   })
 }
 
 async function reversePayment(payment) {
+  const original = doc.value
   if (!(await askConfirm({ message: t('view.confirmReverse', { amount: formatCurrency(payment.amount), date: formatDate(payment.paymentDate) }), danger: true }))) {
     return
   }
-  runAction(() => invoiceAPI.reversePayment(doc.value.id, payment.id))
+  if (doc.value === original) runAction(() => invoiceAPI.reversePayment(original.id, payment.id))
 }
 
 async function cancelInvoice() {
+  const original = doc.value
   if (!(await askConfirm({ message: t('view.confirmCancelInvoice'), confirmLabel: t('view.cancel'), danger: true }))) {
     return
   }
-  const original = doc.value
-  runAction(async () => {
+  if (doc.value !== original) return
+  runAction(async current => {
     const creditNote = (await invoiceAPI.cancelInvoice(original.id)).data
-    if (!original.billingKind && await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
+    if (current() && !original.billingKind && await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
       await invoiceAPI.cloneInvoice(original.id, {
         invoiceDate: localToday(),
         workStartDate: original.workStartDate || null
@@ -611,18 +576,20 @@ async function cancelInvoice() {
  * (an invoice is cancelled by {@link cancelInvoice}, with a credit note).
  */
 async function cancelOffer() {
+  const original = doc.value
   if (!(await askConfirm({ message: t('view.confirmCancelOffer', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }), confirmLabel: t('view.cancel'), danger: true }))) {
     return
   }
-  updateStatus(CANCELLED)
+  if (doc.value === original) updateStatus(CANCELLED)
 }
 
 /** Asks before the document leaves the list for the archive; the list then archives it. */
 async function requestArchive() {
+  const original = doc.value
   if (!(await askConfirm({ message: t('view.confirmArchive', { type: documentTypeLabel.value, number: doc.value.invoiceNumber }), confirmLabel: t('view.archive') }))) {
     return
   }
-  emit('archive-request', doc.value.id)
+  if (doc.value === original) emit('archive-request', original.id)
 }
 
 /**
@@ -631,16 +598,17 @@ async function requestArchive() {
  */
 async function updateStatus(newStatus) {
   if (!doc.value || statusUpdating.value) return
+  const current = currentOpening()
   statusUpdating.value = true
   actionError.value = null
   try {
     await invoiceAPI.updateInvoiceStatus(doc.value.id, newStatus)
-    doc.value.documentStatusId = newStatus
+    if (current()) doc.value.documentStatusId = newStatus
     emit('status-updated')
   } catch (err) {
-    actionError.value = t('documents.statusFailed', { reason: err.message })
+    if (current()) actionError.value = t('documents.statusFailed', { reason: err.message })
   } finally {
-    statusUpdating.value = false
+    if (current()) statusUpdating.value = false
   }
 }
 
@@ -649,22 +617,25 @@ function close() {
 }
 
 async function downloadPdf() {
-  if (!props.invoiceId) return
+  if (!doc.value || props.invoiceId !== doc.value.id) return
+  const current = currentOpening()
+  const id = doc.value.id
+  const filename = `${documentTypeLabel.value}_${doc.value.invoiceNumber || id}.pdf`
   pdfLoading.value = true
   actionError.value = null
   try {
-    const response = await invoiceAPI.downloadInvoicePdf(props.invoiceId)
-    downloadBlob(new Blob([response.data], { type: 'application/pdf' }),
-      `${documentTypeLabel.value}_${doc.value?.invoiceNumber || props.invoiceId}.pdf`)
+    const response = await invoiceAPI.downloadInvoicePdf(id)
+    downloadBlob(new Blob([response.data], { type: 'application/pdf' }), filename)
   } catch (err) {
-    actionError.value = 'PDF-Download fehlgeschlagen: ' + err.message
+    if (current()) actionError.value = t('dunning.pdfFailed', { reason: err.message })
   } finally {
-    pdfLoading.value = false
+    if (current()) pdfLoading.value = false
   }
 }
 
 async function cloneDocument() {
-  if (!props.invoiceId || !doc.value) return
+  if (!doc.value || props.invoiceId !== doc.value.id) return
+  const current = currentOpening()
   cloneLoading.value = true
   actionError.value = null
   try {
@@ -672,17 +643,17 @@ async function cloneDocument() {
       invoiceDate: cloneForm.value.invoiceDate || localToday(),
       workStartDate: cloneForm.value.workStartDate || null
     })
-    showCloneForm.value = false
     emit('cloned')
+    if (!current()) return
+    showCloneForm.value = false
     emit('update:visible', false)
   } catch (err) {
     // Not `error`: that one replaces the whole document view, and the form would be gone.
-    actionError.value = t('view.duplicateFailed', { reason: err.message })
+    if (current()) actionError.value = t('view.duplicateFailed', { reason: err.message })
   } finally {
-    cloneLoading.value = false
+    if (current()) cloneLoading.value = false
   }
 }
-
 
 </script>
 
@@ -784,7 +755,6 @@ async function cloneDocument() {
   font-weight: 600;
   width: fit-content;
 }
-
 
 .tax-note {
   margin: 8px 0 0;
