@@ -36,6 +36,15 @@ public class InvoiceTest {
         field.set(source, "value-" + n);
       } else if (type == BigDecimal.class) {
         field.set(source, BigDecimal.valueOf(1000 + n));
+      } else if (type == BillingSnapshot.class) {
+        field.set(
+            source,
+            new BillingSnapshot(
+                BillingSnapshot.Kind.ADVANCE,
+                java.util.UUID.randomUUID(),
+                java.util.List.of(),
+                java.util.List.of(),
+                "Abschlag"));
       } else {
         fail("no test value for " + field.getName() + " of type " + type);
       }
@@ -66,6 +75,16 @@ public class InvoiceTest {
     assertAmount(net, invoice.getNetAmount(), 0.01);
     assertAmount(tax, invoice.getTaxAmount(), 0.01);
     assertAmount(gross, invoice.getGrossAmount(), 0.01);
+  }
+
+  @Test
+  void clearingPaidStatusRemovesThePaymentDate() {
+    Invoice invoice = new Invoice();
+    invoice.setPaid(true);
+    assertTrue(invoice.isPaid());
+    invoice.setPaid(false);
+    assertFalse(invoice.isPaid());
+    assertEquals("", invoice.getPaidDate());
   }
 
   @Test

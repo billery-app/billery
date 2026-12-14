@@ -35,42 +35,7 @@ public class InvoiceRepository extends BaseRepository {
   static final String PAGE_ORDER =
       " ORDER BY CASE WHEN i.document_number IS NULL THEN 0 ELSE 1 END, COALESCE(i.number_year, (SELECT g.number_year FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, COALESCE(i.number_sequence, (SELECT g.number_sequence FROM invoice g WHERE g.id = i.version_group_id), 0) DESC, i.document_number DESC, i.id DESC";
 
-  /** Maps an {@code invoice} row ({@code SELECT *}). */
-  static final RowMapper<Invoice> INVOICE_MAPPER =
-      (rs, rowNum) -> {
-        Invoice invoice = new Invoice();
-        invoice.setId(rs.getInt("id"));
-        invoice.setCustomerId(rs.getInt("customer_id"));
-        invoice.setInvoiceDate(rs.getString("invoice_date"));
-        invoice.setDueDate(rs.getString("due_date"));
-        invoice.setTotalPrice(decimalOrZero(rs, "total_price"));
-        invoice.setTaxRate(decimalOrZero(rs, "tax_rate").movePointRight(2));
-        invoice.setPaidDate(rs.getString("paid_date"));
-        invoice.setNotes(rs.getString("notes"));
-        invoice.setDocumentNumber(rs.getString("document_number"));
-        invoice.setVersion(rs.getInt("version"));
-        invoice.setIsLatest(rs.getInt("is_latest"));
-        invoice.setDocumentTypeId(rs.getInt("document_type_id"));
-        invoice.setDocumentStatusId(rs.getInt("document_status_id"));
-        invoice.setVersionGroupId(rs.getInt("version_group_id"));
-        invoice.setWorkStartDate(rs.getString("work_start_date"));
-        invoice.setWorkEndDate(rs.getString("work_end_date"));
-        invoice.setParentInvoiceId(rs.getInt("parent_invoice_id"));
-        invoice.setPeriodId(rs.getInt("period_id"));
-        invoice.setConvertedToInvoiceId(rs.getInt("converted_to_invoice_id"));
-        invoice.setOfferValidUntil(rs.getString("offer_valid_until"));
-        invoice.setCostCalculationBasis(rs.getString("cost_calculation_basis"));
-        invoice.setTermsAndConditions(rs.getString("terms_and_conditions"));
-        invoice.setArchived(rs.getInt("archived"));
-        invoice.setRenderedHtml(rs.getString("rendered_html"));
-        int templateId = rs.getInt("template_id");
-        invoice.setTemplateId(rs.wasNull() ? null : templateId);
-        invoice.setCancelsInvoiceId(rs.getInt("cancels_invoice_id"));
-        invoice.setTaxTreatment(rs.getString("tax_treatment"));
-        invoice.setTaxExemptionReason(rs.getString("tax_exemption_reason"));
-        invoice.setPartySnapshot(rs.getString("party_snapshot"));
-        return invoice;
-      };
+  static final RowMapper<Invoice> INVOICE_MAPPER = InvoiceRow::read;
 
   private final JdbcClient jdbc;
 
@@ -110,6 +75,23 @@ public class InvoiceRepository extends BaseRepository {
                     "SELECT * FROM invoice i WHERE invoice_date BETWEEN :from AND :to" + PAGE_ORDER)
                 .param("from", from)
                 .param("to", to)
+                .query(INVOICE_MAPPER)
+                .list());
+  }
+
+  /** Serialises quote edits with conversion and billing. */
+  public Invoice forUpdate(int id) {
+    return run(OPERATION, () -> queryOne("SELECT * FROM invoice WHERE id = :v FOR UPDATE", id));
+  }
+
+  /** All stages, including archived and cancelled documents, in their original order. */
+  public List<Invoice> stages(int id) {
+    return run(
+        OPERATION,
+        () ->
+            jdbc.sql(
+                    "SELECT * FROM invoice WHERE parent_invoice_id = :id AND billing_snapshot IS NOT NULL ORDER BY id")
+                .param("id", id)
                 .query(INVOICE_MAPPER)
                 .list());
   }
@@ -160,18 +142,21 @@ public class InvoiceRepository extends BaseRepository {
                                          version, is_latest, version_group_id, rendered_html,
                                          work_start_date, work_end_date, template_id,
                                          cancels_invoice_id, tax_treatment, tax_exemption_reason,
-                                         offer_valid_until)
+                                         offer_valid_until, parent_invoice_id, billing_snapshot)
                       VALUES (:customerId, :invoiceDate, :dueDate, :totalPrice, :taxRate,
                               :paidDate, :notes, :documentNumber, :documentTypeId,
                               :documentStatusId, :version, :isLatest, :versionGroupId,
                               :renderedHtml, :workStartDate, :workEndDate, :templateId,
                               :cancelsInvoiceId, :taxTreatment, :taxExemptionReason,
-                              :offerValidUntil)
+                              :offerValidUntil, :parent, :billing)
                       """),
                   invoice)
               .param(
                   "cancelsInvoiceId",
                   invoice.getCancelsInvoiceId() > 0 ? invoice.getCancelsInvoiceId() : null)
+              .param(
+                  "parent", invoice.getParentInvoiceId() > 0 ? invoice.getParentInvoiceId() : null)
+              .param("billing", invoice.getBilling() == null ? null : invoice.getBilling().toJson())
               .update(keys);
           invoice.setId(generatedId(keys));
           return null;
@@ -385,6 +370,16 @@ public class InvoiceRepository extends BaseRepository {
     return run(
         "findCreditNoteFor",
         () -> queryOne("SELECT * FROM invoice WHERE cancels_invoice_id = :v", invoiceId));
+  }
+
+  /** Lock the version that a new revision would supersede, even if it is not the first. */
+  public Invoice latestVersionForUpdate(int groupId) {
+    return run(
+        OPERATION,
+        () ->
+            queryOne(
+                "SELECT * FROM invoice WHERE version_group_id = :v ORDER BY version DESC, id DESC LIMIT 1 FOR UPDATE",
+                groupId));
   }
 
   /** Runs a single-row {@code SELECT *} on {@code invoice} with one parameter {@code :v}. */

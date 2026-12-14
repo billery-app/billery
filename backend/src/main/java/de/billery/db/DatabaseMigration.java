@@ -47,6 +47,9 @@ public final class DatabaseMigration {
     addRecurringServicePeriod();
     widenQuantity();
     copyOfferValidity();
+    execute(
+        "add invoice.billing_snapshot",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS billing_snapshot TEXT");
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */

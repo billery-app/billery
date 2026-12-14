@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { t } from '../i18n/index.js'
-import { DOCUMENT_TYPES, getDocumentType, getDocumentTypeById, getDocumentTypeKey, INVOICE, OFFER, COST_CALCULATION, CREDIT_NOTE, isInvoice, isCreditNote } from '../data/documentTypes.ts'
+import { DOCUMENT_TYPES, getDocumentType, getDocumentTypeById, getDocumentTypeKey, INVOICE, OFFER, COST_CALCULATION, CREDIT_NOTE, PARTED_INVOICE, FINAL_INVOICE, isInvoice, isCreditNote } from '../data/documentTypes.ts'
 import { DRAFT, SENT, ACCEPTED, REJECTED, CONVERTED, PAID, CANCELLED, PARTIALLY_PAID, isDraft, isSent, isAccepted, isRejected, isPaid, isPartiallyPaid, isCancelled, isInvoiceOverdue, isOfferExpired, isDunningDue, OFFER_TRANSITIONS } from '../utils/documents/documentStatus.ts'
 
 const TAB_KEYS = ['invoice', 'offer', 'costCalculation']
@@ -9,9 +9,9 @@ export function useDocumentType() {
 
   function tabConfig(key) {
     const dt = getDocumentType(key)
-    if (!dt) return { key: 'invoice', label: t('documentTypes.invoice.plural'), types: [INVOICE, CREDIT_NOTE] }
+    if (!dt) return { key: 'invoice', label: t('documentTypes.invoice.plural'), types: [INVOICE, PARTED_INVOICE, FINAL_INVOICE, CREDIT_NOTE] }
     // Stornorechnungen are listed next to the invoices they cancel.
-    const types = dt.id === INVOICE ? [INVOICE, CREDIT_NOTE] : [dt.id]
+    const types = dt.id === INVOICE ? [INVOICE, PARTED_INVOICE, FINAL_INVOICE, CREDIT_NOTE] : [dt.id]
     return { key: dt.key, label: dt.plural || dt.label, types }
   }
 

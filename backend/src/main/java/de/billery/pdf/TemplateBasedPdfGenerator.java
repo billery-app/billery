@@ -10,12 +10,10 @@ import de.billery.document.DocumentType;
 import de.billery.repository.*;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.storage.FileStorage;
-import de.billery.tax.TaxTreatment;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
 import java.io.IOException;
 import java.util.*;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.stereotype.Component;
 
@@ -109,14 +107,7 @@ public class TemplateBasedPdfGenerator {
       CreditNoteRendering.negateItems(items);
     }
     LOGGER.fine(
-        () ->
-            "Rendering invoice "
-                + storedInvoice.getId()
-                + " with template "
-                + template.getId()
-                + (Integer.valueOf(template.getId()).equals(storedInvoice.getTemplateId())
-                    ? " (override)"
-                    : ""));
+        () -> "Rendering invoice " + storedInvoice.getId() + " with template " + template.getId());
     try {
       return generateHtmlFromBlocks(template, invoice, customer, owner, items);
     } catch (RuntimeException e) {
@@ -142,7 +133,7 @@ public class TemplateBasedPdfGenerator {
     Customer customer =
         CreditNoteRendering.buyer(stored, customerRepository.findById(stored.getCustomerId()));
     List<InvoiceItem> items = invoiceItems.findByInvoiceId(stored.getId());
-    VatBreakdown vat = VatCalculator.calculate(items, TaxTreatment.parse(stored.getTaxTreatment()));
+    VatBreakdown vat = VatCalculator.receivable(stored, items);
     Dunning dunning = dunnings.view(stored);
     Invoice doc = DunningRendering.renderCopy(dunning, stored);
     doc.setComputedTaxAmount(vat.tax());
@@ -235,16 +226,17 @@ public class TemplateBasedPdfGenerator {
       if (override != null && hasValidBlocks(override)) {
         return override;
       }
-      if (LOGGER.isLoggable(Level.WARNING)) {
-        LOGGER.warning(
-            "Invoice "
-                + invoice.getId()
-                + " references template "
-                + templateId
-                + " which is missing or has no blocks; falling back to type default");
-      }
+      LOGGER.warning(
+          () ->
+              "Unavailable template "
+                  + templateId
+                  + " for invoice "
+                  + invoice.getId()
+                  + ", using default");
     }
-    return getTemplateForDocumentType(invoice.getDocumentTypeId());
+    // Series documents share the configured invoice design, including on upgraded installations.
+    return getTemplateForDocumentType(
+        invoice.getBilling() == null ? invoice.getDocumentTypeId() : DocumentType.INVOICE);
   }
 
   private InvoiceTemplate getTemplateForDocumentType(Integer documentTypeId) {
@@ -308,9 +300,11 @@ public class TemplateBasedPdfGenerator {
           blocks, strategies.getStrategy(DocumentType.CREDIT_NOTE).getDisplayName());
     }
 
+    if (invoice.getBilling() != null && invoice.getDocumentTypeId() != DocumentType.CREDIT_NOTE) {
+      overrideInvoiceTitle(blocks, invoice.getBilling().title());
+    }
     // One VAT computation per render; the items are already negated for a credit note.
-    VatBreakdown vat =
-        VatCalculator.calculate(items, TaxTreatment.parse(invoice.getTaxTreatment()));
+    VatBreakdown vat = VatCalculator.receivable(invoice, items);
     invoice.setComputedTaxAmount(vat.tax());
 
     List<String> rendered = new ArrayList<>();
@@ -324,6 +318,7 @@ public class TemplateBasedPdfGenerator {
           renderBlock(blockType, blockData, blockConfig, invoice, customer, owner, items, vat));
       halfWidth.add("half".equals(BlockConfig.text(blockConfig, "width", "full")));
     }
+    BillingRendering.insertStatement(invoice, blocks, rendered, halfWidth);
     String bodyContent = layoutBlocks(rendered, halfWidth);
 
     StringBuilder html = new StringBuilder();

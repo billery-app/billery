@@ -12,7 +12,9 @@ import de.billery.TestWiring;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.dto.StatusChangeRequest;
+import de.billery.data.BillingSnapshot.Kind;
 import de.billery.db.TestDatabase;
+import de.billery.document.BillingRequest;
 import de.billery.pdf.FacturXEmbedder;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -21,11 +23,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPathConstants;
@@ -167,6 +171,10 @@ class ZugferdTest {
               "BT-112 gross",
               "//*[local-name()='TaxInclusiveAmount']",
               "//*[local-name()='GrandTotalAmount']"),
+          new Field(
+              "BT-113 prepaid",
+              "//*[local-name()='PrepaidAmount']",
+              "//*[local-name()='TotalPrepaidAmount']"),
           new Field(
               "BT-115 payable",
               "//*[local-name()='PayableAmount']",
@@ -363,12 +371,17 @@ class ZugferdTest {
     Files.write(dir.resolve("offer.pdf"), pdf(offer));
   }
 
-  /** The attached XMLs pass the KoSIT validator (scenario EN16931 XRechnung (CII)). */
+  /** Validate UBL and attached CII including BT-113 on settlements and credit notes. */
   @Test
   @EnabledIfEnvironmentVariable(named = "XRECHNUNG_VALIDATOR_DIR", matches = ".+")
   void theAttachedXmlsPassTheKositValidator(@TempDir Path dir) throws Exception {
     List<Path> files = new ArrayList<>();
     for (Map.Entry<String, Integer> document : issueEveryTaxCase().entrySet()) {
+      files.add(
+          Files.writeString(
+              dir.resolve(document.getKey() + "-ubl.xml"),
+              xrechnung(document.getValue()),
+              StandardCharsets.UTF_8));
       files.add(
           Files.writeString(
               dir.resolve(document.getKey() + "-cii.xml"),
@@ -418,6 +431,14 @@ class ZugferdTest {
                     .id())
             .id();
     documents.put("mixed-rates", mixed);
+    int offer = create(withType(dto(List.of(item("Montage", 1, 100, "Std", 19))), OFFER)).id();
+    controller.updateInvoiceStatus(offer, new StatusChangeRequest(3, null, null));
+    int advance = bill(offer, Kind.ADVANCE, new BigDecimal("25"));
+    documents.put("advance", advance);
+    TestWiring.lifecycleService().recordFullPayment(advance, LocalDate.now());
+    int settlement = bill(offer, Kind.FINAL, null);
+    documents.put("settlement", settlement);
+    documents.put("settlement-credit", controller.cancelInvoice(settlement).id());
     documents.put(
         "reverse-charge",
         issue(
@@ -464,7 +485,13 @@ class ZugferdTest {
     List<String> expected = new ArrayList<>();
     expected.addAll(values(cii, FIELDS.get(0).cii()));
     expected.add(values(cii, "//*[local-name()='BuyerTradeParty']/*[local-name()='Name']").get(0));
-    for (String term : List.of("BT-109 net", "BT-112 gross", "BT-131 line total")) {
+    for (String term :
+        List.of(
+            "BT-109 net",
+            "BT-112 gross",
+            "BT-113 prepaid",
+            "BT-115 payable",
+            "BT-131 line total")) {
       for (String amount : values(cii, field(term).cii())) {
         expected.add(german(amount));
       }
@@ -542,6 +569,29 @@ class ZugferdTest {
 
   private String xrechnung(int id) {
     return new String(controller.downloadXRechnung(id).getBody(), StandardCharsets.UTF_8);
+  }
+
+  private int bill(int offer, Kind kind, BigDecimal amount) {
+    var service = TestWiring.billingService();
+    var today = LocalDate.now();
+    return issue(
+            service
+                .create(
+                    offer,
+                    new BillingRequest(
+                        UUID.randomUUID(),
+                        kind,
+                        today,
+                        today.plusDays(14),
+                        today,
+                        null,
+                        amount,
+                        null,
+                        null,
+                        null,
+                        service.summary(offer, 0).revision()))
+                .getId())
+        .id();
   }
 
   private InvoiceDto create(InvoiceDto dto) {

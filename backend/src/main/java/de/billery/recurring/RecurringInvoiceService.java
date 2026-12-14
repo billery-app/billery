@@ -117,7 +117,7 @@ public class RecurringInvoiceService {
     if (source == null) {
       throw new DocumentNotFoundException(sourceInvoiceId);
     }
-    if (!DocumentType.isInvoice(source.getDocumentTypeId())) {
+    if (source.getBilling() != null || !DocumentType.isInvoice(source.getDocumentTypeId())) {
       throw new BadRequestException(RecurringErrorCode.RECURRING_SOURCE.with());
     }
     check(intervalMonths, startDate, endDate);

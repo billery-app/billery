@@ -1,5 +1,6 @@
 package de.billery.einvoice;
 
+import de.billery.data.BillingSnapshot;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import de.billery.data.PartySnapshot;
@@ -131,8 +132,8 @@ public class XRechnungGenerator {
     }
     xml.leaf(
         creditNote ? "cbc:CreditNoteTypeCode" : "cbc:InvoiceTypeCode", creditNote ? "381" : "380");
-    if (!blank(invoice.getNotes())) {
-      xml.leaf("cbc:Note", invoice.getNotes());
+    if (!blank(BillingSnapshot.note(invoice))) {
+      xml.leaf("cbc:Note", BillingSnapshot.note(invoice));
     }
     xml.leaf("cbc:DocumentCurrencyCode", EUR);
     xml.leaf(
@@ -163,7 +164,7 @@ public class XRechnungGenerator {
     }
     writePayment(xml, invoice, parties.seller(), creditNote);
     writeTaxTotal(xml, vat, treatment, invoice.getTaxExemptionReason());
-    writeMonetaryTotal(xml, vat);
+    writeMonetaryTotal(xml, vat, BillingSnapshot.prepaid(invoice));
     writeLines(xml, items, treatment, creditNote);
     xml.close(root);
     return xml.toString();
@@ -226,12 +227,15 @@ public class XRechnungGenerator {
     xml.close(element);
   }
 
-  private static void writeMonetaryTotal(XmlWriter xml, VatBreakdown vat) {
+  private static void writeMonetaryTotal(XmlWriter xml, VatBreakdown vat, BigDecimal prepaid) {
     xml.open("cac:LegalMonetaryTotal");
     xml.amount("cbc:LineExtensionAmount", vat.net());
     xml.amount("cbc:TaxExclusiveAmount", vat.net());
     xml.amount("cbc:TaxInclusiveAmount", vat.gross());
-    xml.amount("cbc:PayableAmount", vat.gross());
+    if (prepaid.signum() > 0) {
+      xml.amount("cbc:PrepaidAmount", prepaid);
+    }
+    xml.amount("cbc:PayableAmount", vat.gross().subtract(prepaid));
     xml.close("cac:LegalMonetaryTotal");
   }
 

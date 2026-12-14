@@ -60,7 +60,7 @@
         <tr
           v-for="invoice in invoices"
           :key="invoice.id"
-          :class="[{ archived: invoice.archived, 'overdue-row': invoice.documentTypeId === INVOICE && isInvoiceOverdue(invoice) }, 'clickable-row']"
+          :class="[{ archived: invoice.archived, 'overdue-row': isInvoiceTab && !invoice.cancelsInvoiceId && isInvoiceOverdue(invoice) }, 'clickable-row']"
           :data-tour="guidedRowTourAttr(invoice)"
           tabindex="0"
           :aria-label="$t('documents.open', { number: invoice.invoiceNumber || $t('documents.draft') })"
@@ -68,7 +68,7 @@
           @keydown.enter.prevent="viewInvoice(invoice)"
           @keydown.space.prevent="viewInvoice(invoice)"
         >
-          <td>{{ invoice.invoiceNumber }}</td>
+          <td>{{ invoice.invoiceNumber }}<small v-if="invoice.billingKind && !invoice.cancelsInvoiceId" class="stage-type">{{ $t(`billing.${invoice.billingKind}`) }}</small></td>
           <td>{{ invoice.customerName }}</td>
           <td>{{ formatDate(invoice.invoiceDate) }}</td>
           <td v-if="tabToDocType(documentTypeTab) !== COST_CALCULATION">{{ formatDate(invoice.dueDate || invoice.offerValidUntil) }}</td>
@@ -106,6 +106,7 @@
       :list-actions="selectedInvoiceActions"
       @status-updated="onDocumentStatusUpdated"
       @cloned="loadInvoices"
+      @open-document="loadInvoiceForView"
       @edit-request="editFromDocumentModal"
       @archive-request="archiveFromDocumentModal"
       @restore-request="restoreFromDocumentModal"
@@ -227,6 +228,7 @@ export default {
       if (!invoice) return {}
       const draft = this.isDraft(invoice.documentStatusId)
       return {
+        billing: true,
         edit: !this.showArchived
           && invoice.documentStatusId !== this.CANCELLED
           && invoice.documentStatusId !== this.CONVERTED
@@ -526,16 +528,6 @@ export default {
       }
       return undefined
     },
-    async downloadPdf(id) {
-      try {
-        const response = await invoiceAPI.downloadInvoicePdf(id)
-        const blob = new Blob([response.data], { type: 'application/pdf' })
-        const url = window.URL.createObjectURL(blob)
-        window.open(url)
-      } catch (err) {
-        this.error = 'PDF-Download fehlgeschlagen: ' + err.message
-      }
-    },
     formatDate,
     formatCurrency,
     async updateStatus(id, statusId) {
@@ -563,6 +555,7 @@ export default {
 </script>
 
 <style scoped>
+.stage-type { display: block; color: var(--color-text-muted); }
 .invoices { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 20px; }
 .page-heading { min-width: 0; }
 .page-heading-mobile { display: none; }

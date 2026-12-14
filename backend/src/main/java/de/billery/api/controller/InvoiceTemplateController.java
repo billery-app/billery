@@ -205,7 +205,7 @@ public class InvoiceTemplateController {
 
   private ResponseEntity<Map<String, Object>> cloneForDocumentInTransaction(
       Integer documentId, CloneForDocumentRequest body) {
-    Invoice document = invoiceRepository.findById(documentId);
+    Invoice document = invoiceRepository.forUpdate(documentId);
     if (document == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }

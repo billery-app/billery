@@ -91,7 +91,7 @@ describe('useDocumentType — GoBD invoice flow', () => {
   })
 
   it('lists credit notes in the invoice tab only', () => {
-    expect(activeDocTypes('invoice')).toEqual([INVOICE, CREDIT_NOTE])
+    expect(activeDocTypes('invoice')).toEqual([INVOICE, 4, 5, CREDIT_NOTE])
     expect(activeDocTypes('offer')).toEqual([OFFER])
   })
 

@@ -123,7 +123,7 @@ describe('InvoicesView server-side paging', () => {
     const wrapper = await mountInvoicesView()
 
     expect(lastQuery()).toMatchObject({
-      page: 0, size: 50, types: [1, 6], archived: false, year: new Date().getFullYear(), q: '', status: ''
+      page: 0, size: 50, types: [1, 4, 5, 6], archived: false, year: new Date().getFullYear(), q: '', status: ''
     })
     wrapper.unmount()
   })

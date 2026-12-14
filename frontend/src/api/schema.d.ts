@@ -644,6 +644,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices/{id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}/archive": {
         parameters: {
             query?: never;
@@ -669,7 +685,7 @@ export interface paths {
         };
         get: operations["getAll"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1163,7 +1179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary"];
+        get: operations["summary_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1475,6 +1491,10 @@ export interface components {
             dunning?: components["schemas"]["DunningSummary"];
             /** Format: date */
             offerValidUntil?: string;
+            /** Format: int32 */
+            billingOfferId?: number;
+            /** @enum {string} */
+            billingKind?: "ADVANCE" | "PARTIAL" | "FINAL";
         };
         InvoiceItemDto: {
             /** Format: int32 */
@@ -1690,6 +1710,30 @@ export interface components {
             /** Format: date */
             dueDate?: string;
         };
+        BillingRequest: {
+            /** Format: uuid */
+            requestId?: string;
+            /** @enum {string} */
+            kind?: "ADVANCE" | "PARTIAL" | "FINAL";
+            /** Format: date */
+            invoiceDate?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date */
+            workStartDate?: string;
+            /** Format: date */
+            workEndDate?: string;
+            amount?: number;
+            percent?: number;
+            positions?: number[];
+            extras?: components["schemas"]["Extra"][];
+            revision?: string;
+        };
+        Extra: {
+            name?: string;
+            net?: number;
+            rate?: number;
+        };
         FolderExportRequest: {
             /** Format: date */
             from?: string;
@@ -1818,6 +1862,31 @@ export interface components {
             notes?: string;
             performedBy?: string;
             performedByName?: string;
+        };
+        Stage: {
+            /** Format: int32 */
+            id?: number;
+            /** @enum {string} */
+            kind?: "ADVANCE" | "PARTIAL" | "FINAL";
+            number?: string;
+            /** Format: int32 */
+            status?: number;
+            gross?: number;
+            paid?: number;
+        };
+        Summary: {
+            agreedNet?: number;
+            remainingNet?: number;
+            paidGross?: number;
+            available?: number[];
+            stages?: components["schemas"]["Stage"][];
+            /** Format: int32 */
+            total?: number;
+            openAdvances?: boolean;
+            refundDue?: boolean;
+            closed?: boolean;
+            draft?: boolean;
+            revision?: string;
         };
         InvoiceStatistics: {
             /** Format: date */
@@ -3495,6 +3564,56 @@ export interface operations {
             };
         };
     };
+    summary: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Summary"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceDto"];
+                };
+            };
+        };
+    };
     archiveInvoice: {
         parameters: {
             query?: never;
@@ -3535,7 +3654,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -4358,7 +4477,7 @@ export interface operations {
             };
         };
     };
-    summary: {
+    summary_1: {
         parameters: {
             query?: never;
             header?: never;

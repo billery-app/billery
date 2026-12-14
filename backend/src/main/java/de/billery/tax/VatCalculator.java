@@ -1,5 +1,6 @@
 package de.billery.tax;
 
+import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -54,6 +55,44 @@ public final class VatCalculator {
       tax = tax.add(groupTax);
     }
     return new VatBreakdown(List.copyOf(groups), net, tax, net.add(tax));
+  }
+
+  /** The new receivable. The two XML formats separately report the full amount and BT-113. */
+  public static VatBreakdown receivable(Invoice invoice, List<InvoiceItem> items) {
+    VatBreakdown full = calculate(items, TaxTreatment.parse(invoice.getTaxTreatment()));
+    if (invoice.getBilling() == null || invoice.getBilling().advances().isEmpty()) {
+      return full;
+    }
+    boolean negative = full.net().signum() < 0; // the credit note's PDF
+    return subtract(full, invoice.getBilling().advances(), negative);
+  }
+
+  /** Deduct exactly the rounded tax previously charged, once per advance and rate. */
+  public static VatBreakdown subtract(
+      VatBreakdown full, List<VatBreakdown.Group> advances, boolean negative) {
+    Map<BigDecimal, VatBreakdown.Group> rates = new TreeMap<>();
+
+    for (VatBreakdown.Group group : full.groups()) {
+      rates.put(group.ratePercent(), group);
+    }
+    for (VatBreakdown.Group advance : advances) {
+      BigDecimal rate = advance.ratePercent();
+      VatBreakdown.Group group =
+          rates.getOrDefault(rate, new VatBreakdown.Group(rate, BigDecimal.ZERO, BigDecimal.ZERO));
+      rates.put(
+          rate,
+          new VatBreakdown.Group(
+              rate,
+              group.net().subtract(negative ? advance.net().negate() : advance.net()),
+              group.tax().subtract(negative ? advance.tax().negate() : advance.tax())));
+    }
+    BigDecimal net = BigDecimal.ZERO;
+    BigDecimal tax = BigDecimal.ZERO;
+    for (VatBreakdown.Group group : rates.values()) {
+      net = net.add(group.net());
+      tax = tax.add(group.tax());
+    }
+    return new VatBreakdown(List.copyOf(rates.values()), net, tax, net.add(tax));
   }
 
   /**

@@ -100,6 +100,46 @@ class CompanyImportTest {
   }
 
   @Test
+  void partialWorkStaysBilledAfterAnImportWithNewIds() throws Exception {
+    int customer = TestWiring.customerRepository().save(TestFixtures.customer()).getId();
+    var line = TestFixtures.line("Fahrt", bd(1), bd(25)).build();
+    var offer =
+        TestWiring.invoiceController()
+            .createInvoice(
+                TestFixtures.invoiceDto(customer)
+                    .documentTypeId(2)
+                    .items(List.of(line, line))
+                    .build());
+    TestWiring.invoiceController()
+        .updateInvoiceStatus(offer.id(), new StatusChangeRequest(3, null, null));
+    var billing = TestWiring.billingService();
+    var today = LocalDate.now();
+    var partial =
+        billing.create(
+            offer.id(),
+            new de.billery.document.BillingRequest(
+                java.util.UUID.randomUUID(),
+                de.billery.data.BillingSnapshot.Kind.PARTIAL,
+                today,
+                today,
+                today,
+                null,
+                null,
+                null,
+                List.of(1),
+                null,
+                billing.summary(offer.id(), 0).revision()));
+    TestWiring.lifecycleService().issue(partial.getId());
+    byte[] data = export(null);
+    TestDatabaseConfig.clearData();
+    importInto(data, null);
+    var restored = TestWiring.invoiceRepository().findByDocumentNumber(offer.invoiceNumber());
+    var summary = billing.summary(restored.getId(), 0);
+    assertEquals(List.of(2), summary.available());
+    de.billery.TestMoney.assertAmount(25, summary.remainingNet(), 0);
+  }
+
+  @Test
   void aMovedCompanyIsTheSameCompany() throws Exception {
     byte[] export = export(null);
     TestDatabaseConfig.clearData();

@@ -498,7 +498,9 @@ public final class TestFixtures {
           taxExemptionReason,
           vatGroups,
           null,
-          offerValidUntil);
+          offerValidUntil,
+          null,
+          null);
     }
   }
 

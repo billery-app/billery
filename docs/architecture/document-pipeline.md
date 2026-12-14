@@ -236,6 +236,14 @@ PDFs through veraPDF.
 
 ## XRechnung
 
+For [progress billing](../reference/document-types.md#progress-billing), both
+syntaxes keep the full line totals and VAT. BT-113 is the gross of previously
+received advances, BT-115 is the balance, and BT-22 lists the references,
+net amounts, VAT amounts and gross amounts. The PDF inserts this statement
+before the totals even when a template omits the notes block. Review the
+transitional rule before 1 July 2030
+([BMF letter of 15 October 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2026-10-15-obligatorische-elektronische-rechnung.pdf?__blob=publicationFile)).
+
 `einvoice/XRechnungGenerator.java` produces the XRechnung XML
 output required for German government e-invoicing; `CiiGenerator`
 writes the same document in CII syntax for the ZUGFeRD PDF, with the

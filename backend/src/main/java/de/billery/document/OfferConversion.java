@@ -70,6 +70,7 @@ public class OfferConversion {
     if (source == null) {
       throw new DocumentNotFoundException(sourceId);
     }
+    BillingLifecycle.requireIndependent(invoices, source);
     int target = targetType(source.getDocumentTypeId());
     if (source.getDocumentStatusId() == DocumentStatus.CONVERTED) {
       Invoice done = invoices.findById(source.getConvertedToInvoiceId());

@@ -48,46 +48,17 @@
           </div>
         </div>
 
+        <OfferBilling
+          v-if="listActions.billing && doc.documentTypeId === OFFER && [ACCEPTED, CONVERTED].includes(doc.documentStatusId)"
+          :key="doc.id" :offer="doc" @active="billingActive = $event" @open="emit('open-document', $event)"
+        />
+        <button
+          v-if="listActions.billing && doc.billingOfferId" type="button" class="btn btn-secondary"
+          @click="emit('open-document', doc.billingOfferId)">{{ $t('billing.back') }}</button>
         <DocumentPayments :payments="payments" :busy="statusUpdating" @reverse="reversePayment" />
         <DunningSection v-if="isIssuedInvoice" :invoice="doc" @changed="loadBookkeepingDetails(); emit('status-updated')" />
 
-        <div class="items-section">
-          <h3>{{ $t('view.items') }}</h3>
-          <div v-if="flatItems.length" class="table-scroll" role="region" :aria-label="$t('view.items')" tabindex="0">
-          <table class="items-table">
-            <thead>
-              <tr>
-                <th>{{ $t('view.position') }}</th>
-                <th>{{ $t('view.articleService') }}</th>
-                <th class="numeric">{{ $t('catalog.columns.quantity') }}</th>
-                <th class="numeric">{{ $t('catalog.columns.unit') }}</th>
-                <th class="numeric">{{ $t('view.unitPrice') }}</th>
-                <th v-if="mixedRates" class="numeric">{{ $t('catalog.columns.vat') }}</th>
-                <th class="numeric">{{ $t('catalog.columns.total') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(entry, index) in flatItems"
-                :key="entry.item.id || index"
-                :class="{ 'item-row-child': entry.depth > 0 }"
-              >
-                <td>{{ index + 1 }}</td>
-                <td :class="{ 'item-description-cell': entry.depth > 0 }">
-                  <div class="item-name">{{ entry.item.itemName || $t('view.noName') }}</div>
-                  <div v-if="entry.item.itemDescription" class="item-description">{{ entry.item.itemDescription }}</div>
-                </td>
-                <td class="numeric">{{ formatQuantity(entry.item.quantity) }}</td>
-                <td class="numeric">{{ entry.item.unit || '-' }}</td>
-                <td class="numeric">{{ formatCurrency(entry.item.unitPrice) }}</td>
-                <td v-if="mixedRates" class="numeric">{{ isNoteItem(entry.item) ? '' : formatRate(entry.item.taxRate) }}</td>
-                <td class="numeric">{{ formatCurrency(entry.item.totalPrice) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          </div>
-          <div v-else class="no-items">{{ $t('view.noItems') }}</div>
-        </div>
+        <DocumentLines :items="doc.items" :mixed-rates="vatLines.length > 1" />
 
         <div class="totals-section">
           <div class="total-row">
@@ -220,8 +191,8 @@
               data-testid="send-mail-button"
               @click="showSendMail = true"
             >{{ $t('view.mail') }}</button>
-            <button v-if="!isCreditNoteDoc" type="button" class="btn btn-secondary" @click="openCloneForm">{{ $t('view.duplicate') }}</button>
-            <button v-if="listActions.edit" type="button" class="btn btn-secondary" @click="emit('edit-request', doc)">{{ $t('common.edit') }}</button>
+            <button v-if="!isCreditNoteDoc && !doc.billingKind" type="button" class="btn btn-secondary" @click="openCloneForm">{{ $t('view.duplicate') }}</button>
+            <button v-if="listActions.edit && !doc.billingKind && !billingActive" type="button" class="btn btn-secondary" @click="emit('edit-request', doc)">{{ $t('common.edit') }}</button>
             <button v-if="listActions.restore" type="button" class="btn btn-secondary" @click="emit('restore-request', doc.id)">{{ $t('view.restore') }}</button>
           </div>
 
@@ -244,14 +215,16 @@
 </template>
 
 <script setup>
-import { formatCurrency, formatDate, formatNumber } from '../../utils/format.ts'
+import { formatCurrency, formatDate } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
 import { ref, watch, computed, nextTick } from 'vue'
+import DocumentLines from './DocumentLines.vue'
+import OfferBilling from './OfferBilling.vue'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import { downloadBlob } from '../../utils/fileValidation.ts'
 import { useWordExport } from '../../composables/useWordExport.ts'
 import { useDocumentType } from '../../composables/useDocumentType.js'
-import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, DRAFT, SENT, CANCELLED } from '../../utils/documents/documentStatus.ts'
+import { isInvoiceOverdue, isDraft, isOpenInvoice, isCancelled, ACCEPTED, CONVERTED, DRAFT, SENT, CANCELLED } from '../../utils/documents/documentStatus.ts'
 import { COST_CALCULATION, OFFER, isInvoice, isCreditNote } from '../../data/documentTypes.ts'
 import { chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import SendMailModal from './SendMailModal.vue'
@@ -284,6 +257,7 @@ const emit = defineEmits([
   'update:visible',
   'status-updated',
   'cloned',
+  'open-document',
   'edit-request',
   'archive-request',
   'restore-request',
@@ -297,6 +271,7 @@ const listActions = computed(() => props.listActions || {})
 
 const doc = ref(null)
 const loading = ref(false)
+const billingActive = ref(false)
 const statusUpdating = ref(false)
 const pdfLoading = ref(false)
 const error = ref(null)
@@ -322,7 +297,8 @@ const footerForm = ref(null)
 /** @type {import('vue').Ref<{close: () => void} | null>} */
 const moreMenu = ref(null)
 
-const documentTypeLabel = computed(() => (doc.value ? documentLabel(doc.value.documentTypeId) : ''))
+const documentTypeLabel = computed(() => doc.value?.billingKind && !isCreditNoteDoc.value
+  ? t(`billing.${doc.value.billingKind}`) : (doc.value ? documentLabel(doc.value.documentTypeId) : ''))
 
 const viewTitle = computed(() => (doc.value ? `${documentTypeLabel.value} ${doc.value.invoiceNumber}` : ''))
 
@@ -339,32 +315,9 @@ const statusClassComputed = computed(() => {
 const vatLines = computed(() =>
   doc.value && chargesVat(doc.value.taxTreatment) ? doc.value.vatGroups || [] : []
 )
-const mixedRates = computed(() => vatLines.value.length > 1)
 const taxNote = computed(() =>
   doc.value ? legalNote(doc.value.taxTreatment, doc.value.taxExemptionReason) : ''
 )
-
-function isNoteItem(item) {
-  return (item.itemType || '').toLowerCase() === 'custom'
-}
-
-/** Quantity without forced decimals: "2", "1,5". */
-function formatQuantity(quantity) {
-  return formatNumber(quantity ?? 0, { maximumFractionDigits: 4 })
-}
-
-function flattenItems(items, depth = 0, acc = []) {
-  if (!Array.isArray(items)) return acc
-  for (const item of items) {
-    acc.push({ item, depth })
-    if (Array.isArray(item.children) && item.children.length) {
-      flattenItems(item.children, depth + 1, acc)
-    }
-  }
-  return acc
-}
-
-const flatItems = computed(() => flattenItems(doc.value?.items || []))
 
 const isOverdue = computed(() => isInvoiceOverdue(doc.value))
 
@@ -394,7 +347,7 @@ function emptyPaymentForm(amount) {
  * not offered "Storniert" here, it is simply deleted.
  */
 const nextStatuses = computed(() => {
-  if (!doc.value || isInvoiceDoc.value || isCreditNoteDoc.value) return []
+  if (!doc.value || billingActive.value || isInvoiceDoc.value || isCreditNoteDoc.value) return []
   const currentStatus = doc.value.documentStatusId
   return getStatusOptions(doc.value.documentTypeId, currentStatus)
     .filter(opt => opt.value !== currentStatus)
@@ -425,7 +378,7 @@ const lifecycleActions = computed(() => {
       run: () => updateStatus(opt.value)
     }))
   // Converting is the step after "Angenommen"; the list decides whether it is possible.
-  if (listActions.value.convertToInvoice) {
+  if (listActions.value.convertToInvoice && !billingActive.value) {
     actions.push({ key: 'to-invoice', label: t('view.toInvoice'), kind: 'step', run: async () => emit('convert-to-invoice', doc.value) })
   }
   if (listActions.value.convertToOffer) {
@@ -461,7 +414,7 @@ const menuActions = computed(() => {
   } else if (nextStatuses.value.some(opt => opt.value === CANCELLED)) {
     actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelOffer })
   }
-  if (isInvoiceDoc.value && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
+  if (!doc.value.billingKind && isInvoiceDoc.value && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
     actions.push({ key: 'recurring', label: t('recurring.setUp'), danger: false, run: () => { showRecurring.value = true } })
   }
   if (listActions.value.archive) {
@@ -524,6 +477,7 @@ async function focusFooterForm() {
 }
 
 async function loadInvoice() {
+  billingActive.value = false
   loading.value = true
   error.value = null
   try {
@@ -643,7 +597,7 @@ async function cancelInvoice() {
   const original = doc.value
   runAction(async () => {
     const creditNote = (await invoiceAPI.cancelInvoice(original.id)).data
-    if (await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
+    if (!original.billingKind && await askConfirm(t('view.confirmCopyAfterCancel', { number: creditNote.invoiceNumber }))) {
       await invoiceAPI.cloneInvoice(original.id, {
         invoiceDate: localToday(),
         workStartDate: original.workStartDate || null
@@ -837,77 +791,6 @@ async function cloneDocument() {
   margin: 8px 0 0;
   font-size: 0.85em;
   color: var(--color-text-muted);
-}
-
-.items-section {
-  margin-bottom: 24px;
-}
-
-.items-section h3 {
-  margin: 0 0 12px 0;
-  color: var(--color-text-strong);
-  font-size: 1.1em;
-}
-
-.items-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.items-table th,
-.items-table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.items-table th {
-  background: var(--color-surface-subtle);
-  font-weight: 600;
-  color: var(--color-text-strong);
-  font-size: 0.85em;
-}
-
-.items-table td {
-  color: var(--color-text-strong);
-}
-
-.items-table .numeric {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.item-name {
-  font-weight: 500;
-}
-
-.item-description {
-  font-size: 0.85em;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-.item-row-child td {
-  background: var(--color-surface-subtle);
-}
-
-.item-description-cell {
-  padding-left: 32px;
-}
-
-.item-description-cell .item-name {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-.no-items {
-  padding: 20px;
-  text-align: center;
-  color: var(--color-text-muted);
-  font-style: italic;
-  background: var(--color-surface-subtle);
-  border-radius: 8px;
 }
 
 .totals-section {

@@ -149,6 +149,7 @@ CREATE TABLE IF NOT EXISTS invoice (
     work_start_date DATE,
     work_end_date DATE,
     parent_invoice_id INT,
+    billing_snapshot TEXT,
     period_id INT,
     offer_valid_until DATE,
     converted_to_invoice_id INT,
