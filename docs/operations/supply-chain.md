@@ -42,9 +42,9 @@ weekly run writes the full report (all severities, fixed or not) into the job su
 2. **Cannot update** (no compatible release, breaking change): upgrade a transitive dependency
    explicitly, or replace the library. Say in the pull request why the simple update was not possible.
    Current cases:
-   - `frontend/package.json` `overrides`: `glob` `14.0.6` and `minimatch` `11.0.8`, pinned
+   - `frontend/package.json` `overrides`: `glob` `14.0.6` and `minimatch` `11.0.10`, pinned
      exactly (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c,
-     GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4). Both come only through `@vue/test-utils` ->
+     GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w). Both come only through `@vue/test-utils` ->
      `js-beautify` (its command-line tool, which the tests never load); `js-beautify` 2.0.3 still
      asks for `glob ^13`. The pin keeps the 14-day minimum age; a newer fix is raised by hand.
      Remove the overrides when `js-beautify` allows the fixed versions.
