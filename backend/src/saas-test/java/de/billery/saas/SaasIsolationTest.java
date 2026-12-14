@@ -533,6 +533,13 @@ class SaasIsolationTest extends SaasApiTestBase {
         Attack.send("DELETE", f -> "/api/owners/" + f.owner(), f -> null));
     // documents
     a.put("GET /api/invoices/page", Attack.get(Kind.LIST, f -> "/api/invoices/page"));
+    a.put(
+        "GET /api/invoices/post-calculations",
+        Attack.get(
+            Kind.LIST, f -> "/api/invoices/post-calculations?from=2000-01-01&to=2099-12-31"));
+    a.put(
+        "GET /api/invoices/{id}/post-calculation",
+        Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.billingOffer() + "/post-calculation"));
     a.put("GET /api/invoices/statistics", Attack.get(Kind.LIST, f -> "/api/invoices/statistics"));
     a.put(
         "GET /api/invoices/next-number",

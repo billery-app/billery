@@ -421,6 +421,17 @@ test('a paid percentage advance reduces the final invoice and closes the offer (
   await expect(statusBadge(page)).toHaveText('Umgewandelt')
   await expect(page.locator('.billing .stage')).toHaveCount(2)
   await expect(page.locator('.billing')).toContainText('Schlussrechnung')
+
+  // The full net amount includes the advance exactly once, in both views.
+  await page.locator('summary').filter({ hasText: 'Nachkalkulation' }).click()
+  const comparison = page.getByTestId('post-calculation')
+  await expect(comparison.locator('dd').nth(1)).toHaveText(/100,00\s*€/u)
+  await expect(comparison.locator('dd').nth(2)).toHaveText(/^0,00\s*€/u)
+  await page.goto('/')
+  await click('Aufträge anzeigen')
+  await page.locator('.jobs .job .row').filter({ hasText: 'Auftrag' }).first().click()
+  await expect(comparison.locator('.line')).toHaveCount(1)
+  await expect(comparison.locator('.line')).toContainText('Montage')
   expect(problems).toEqual([])
 })
 

@@ -51,9 +51,9 @@
       </div>
       <div v-if="selectedPeriod === 'custom'" class="custom-date-inputs">
         <label>{{ $t('dashboard.from') }}</label>
-        <input v-model="customStartDate" type="date" @change="updateCustomPeriod" />
+        <input v-model="customStartDate" type="date" />
         <label>{{ $t('dashboard.to') }}</label>
-        <input v-model="customEndDate" type="date" @change="updateCustomPeriod" />
+        <input v-model="customEndDate" type="date" />
       </div>
     </div>
     
@@ -199,6 +199,8 @@
       </div>
     </div>
     
+    <PostCalculationList :range="isoRange" :revision="jobRevision" />
+
     <!-- Create Modals -->
     <DocumentModal
       v-model:visible="showCreateInvoice"
@@ -237,6 +239,8 @@ import DocumentModal from '../components/documents/DocumentModal.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import OverdueInvoices from '../components/documents/OverdueInvoices.vue'
 import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'
+import { localToday } from '../utils/dates.ts'
+import PostCalculationList from '../components/documents/PostCalculationList.vue'
 import { isInvoiceOverdue } from '../utils/documents/documentStatus.ts'
 import { INVOICE, PARTED_INVOICE, FINAL_INVOICE, OFFER, COST_CALCULATION } from '../data/documentTypes.ts'
 
@@ -336,13 +340,8 @@ const dateRange = computed(() => {
 /** The period as ISO dates (local calendar days, not UTC). */
 const isoRange = computed(() => {
   const { startDate, endDate } = dateRange.value
-  return { from: isoDate(startDate), to: isoDate(endDate) }
+  return { from: localToday(startDate), to: localToday(endDate) }
 })
-
-function isoDate(date) {
-  const pad = n => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
 
 const filteredInvoices = computed(() => listPage.value.items)
 const listTotal = computed(() => listPage.value.total)
@@ -407,11 +406,6 @@ function selectPeriod(period) {
   selectedPeriod.value = period
 }
 
-function updateCustomPeriod() {
-  // Triggered when custom date inputs change
-  // The computed properties will automatically recalculate
-}
-
 /** Figures of the dashboard: a missing figure reads as 0. */
 function formatCurrency(value) {
   return formatAmount(value ?? 0)
@@ -437,6 +431,7 @@ function createCostCalculation() {
   showCreateInvoice.value = true
 }
 
+const jobRevision = ref(0)
 const isLoading = ref(false)
 
 async function loadArticles() {
@@ -495,6 +490,7 @@ async function loadList() {
  * parallel; each loader handles its own error, so one failing request doesn't blank the rest.
  */
 async function loadData() {
+  jobRevision.value++
   isLoading.value = true
   try {
     loadError.value = null
