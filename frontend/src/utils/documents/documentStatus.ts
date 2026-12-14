@@ -1,3 +1,4 @@
+import { localToday } from '../dates.ts'
 import { isInvoice } from '../../data/documentTypes.ts'
 
 /**
@@ -72,9 +73,7 @@ export function isInvoiceOverdue(invoice: StatusDates | null | undefined): boole
   if (invoice.paidDate) return false
   if (!invoice.dueDate) return false
   if (invoice.documentStatusId != null && TERMINAL_STATUSES.has(invoice.documentStatusId)) return false
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return new Date(invoice.dueDate) < today
+  return invoice.dueDate < localToday()
 }
 
 /** The dunning state of an invoice as the API sends it (`InvoiceDto.dunning`, #70). */
@@ -96,9 +95,7 @@ export function isDunningDue(invoice: DunningState | null | undefined): boolean 
   if (!invoice || !isInvoice(invoice.documentTypeId) || !isInvoiceOverdue(invoice)) return false
   const dunning = invoice.dunning
   if (!dunning) return true
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return dunning.stage < LAST_DUNNING_STAGE && new Date(dunning.dueDate) < today
+  return dunning.stage < LAST_DUNNING_STAGE && dunning.dueDate < localToday()
 }
 
 /**
@@ -116,7 +113,5 @@ export function isOfferExpired(doc: StatusDates | null | undefined): boolean {
       || doc.documentStatusId === CANCELLED) {
     return false
   }
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return new Date(doc.offerValidUntil) < today
+  return doc.offerValidUntil < localToday()
 }

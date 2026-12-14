@@ -8,7 +8,7 @@
       <div class="stat-card" :class="{ active: selectedFilter === null }" @click="selectedFilter = null">
         <div class="stat-icon">📄</div>
         <div class="stat-content">
-          <div class="stat-value">{{ periodStats.totalInvoices }}</div>
+          <div class="stat-value">{{ stats ? periodStats.totalInvoices : '–' }}</div>
           <div class="stat-label">{{ $t('dashboard.cards.total') }}</div>
         </div>
       </div>
@@ -16,7 +16,7 @@
       <div class="stat-card paid" :class="{ active: selectedFilter === 'paid' }" @click="selectedFilter = 'paid'">
         <div class="stat-icon">✅</div>
         <div class="stat-content">
-          <div class="stat-value">{{ periodStats.paidInvoices }}</div>
+          <div class="stat-value">{{ stats ? periodStats.paidInvoices : '–' }}</div>
           <div class="stat-label">{{ $t('dashboard.cards.paid') }}</div>
         </div>
       </div>
@@ -24,7 +24,7 @@
       <div class="stat-card unpaid" :class="{ active: selectedFilter === 'unpaid' }" @click="selectedFilter = 'unpaid'">
         <div class="stat-icon">⚠️</div>
         <div class="stat-content">
-          <div class="stat-value">{{ periodStats.unpaidInvoices }}</div>
+          <div class="stat-value">{{ stats ? periodStats.unpaidInvoices : '–' }}</div>
           <div class="stat-label">{{ $t('dashboard.cards.unpaid') }}</div>
         </div>
       </div>
@@ -57,6 +57,10 @@
       </div>
     </div>
     
+    <div v-if="invalidPeriod || statsError" role="alert" class="load-error" data-testid="load-error">
+      {{ invalidPeriod ? $t('gobd.datesReversed') : statsError }}
+    </div>
+
     <!-- Main Content Grid -->
     <div class="dashboard-grid">
       <!-- Invoices Widget -->
@@ -66,11 +70,11 @@
           <span class="badge" data-testid="list-total" :class="{ 'badge-paid': selectedFilter === 'paid', 'badge-unpaid': selectedFilter === 'unpaid' }">{{ listTotal }}</span>
         </div>
         <div class="widget-content">
-          <div v-if="loadError" class="load-error" data-testid="load-error">{{ loadError }}</div>
-          <div v-if="filteredInvoices.length === 0" class="empty-state">
+          <div v-if="listError" class="load-error" role="alert">{{ listError }}</div>
+          <div v-else-if="!invalidPeriod && !listLoading && filteredInvoices.length === 0" class="empty-state">
             {{ $t('dashboard.empty') }}
           </div>
-          <div v-else class="table-scroll table-scroll--compact" role="region" :aria-label="$t('dashboard.tableLabel')" tabindex="0">
+          <div v-if="filteredInvoices.length" class="table-scroll table-scroll--compact" role="region" :aria-label="$t('dashboard.tableLabel')" tabindex="0">
           <table class="data-table">
             <thead>
               <tr>
@@ -99,11 +103,12 @@
             </tbody>
           </table>
           </div>
-          <div v-if="listTotal > filteredInvoices.length" class="widget-footer">
-            <router-link :to="invoicesLink">{{ $t('dashboard.showAll') }}</router-link>
-          </div>
+          <DocumentPager
+            class="widget-footer" :page="listPage.page ?? 0" :page-size="LIST_SIZE"
+            :total="listTotal" :loading="listLoading" @change="loadList"
+          />
         </div>
-        <div class="widget-summary">
+        <div v-if="stats" class="widget-summary">
           <span></span> <!-- Placeholder -->
           <span class="summary-amount">{{ $t('dashboard.sum', { amount: formatCurrency(filteredTotal) }) }}</span>
         </div>
@@ -142,7 +147,7 @@
     </div>
     
     <!-- Period Statistics -->
-    <div class="widget full-width">
+    <div v-if="stats" class="widget full-width">
       <div class="widget-header">
         <h2>{{ $t('dashboard.stats.title') }}</h2>
       </div>
@@ -199,7 +204,7 @@
       </div>
     </div>
     
-    <PostCalculationList :range="isoRange" :revision="jobRevision" />
+    <PostCalculationList v-if="!invalidPeriod" :range="isoRange" :revision="jobRevision" />
 
     <!-- Create Modals -->
     <DocumentModal
@@ -235,6 +240,7 @@ import { useI18n } from 'vue-i18n'
 import articleAPI from '../services/api/articleService.js'
 import invoiceAPI from '../services/api/invoiceService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
+import DocumentPager from '../components/documents/DocumentPager.vue'
 import DocumentModal from '../components/documents/DocumentModal.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import OverdueInvoices from '../components/documents/OverdueInvoices.vue'
@@ -245,11 +251,13 @@ import { isInvoiceOverdue } from '../utils/documents/documentStatus.ts'
 import { INVOICE, PARTED_INVOICE, FINAL_INVOICE, OFFER, COST_CALCULATION } from '../data/documentTypes.ts'
 
 // The dashboard never loads all documents: the figures come from GET /api/invoices/statistics,
-// the table shows the first invoices of the selected card from GET /api/invoices/page.
+// the table pages through invoices of the selected card from GET /api/invoices/page.
 const stats = ref(null)
 /** @type {import('vue').Ref<import('@/api/types.js').InvoicePageDto>} */
 const listPage = ref({ items: [], total: 0 })
-const loadError = ref(null)
+const statsError = ref('')
+const listError = ref('')
+const listLoading = ref(false)
 /** The overdue card; reloaded with the rest. */
 const overdue = ref(null)
 let statisticsRequest = 0
@@ -300,48 +308,30 @@ const periods = computed(() =>
   }))
 )
 
-const dateRange = computed(() => {
+// Date inputs already contain local ISO calendar days. Parsing them as timestamps
+// would shift them to the previous day in time zones west of UTC.
+const isoRange = computed(() => {
   const now = new Date()
-  let startDate, endDate
-  
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  const today = localToday(now)
+  const yearStart = localToday(new Date(year, 0, 1))
   switch (selectedPeriod.value) {
     case 'currentMonth':
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-      endDate = now
-      break
+      return { from: localToday(new Date(year, month, 1)), to: today }
     case 'lastMonth':
-      startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-      endDate = new Date(now.getFullYear(), now.getMonth(), 0)
-      break
-    case 'currentYear':
-      startDate = new Date(now.getFullYear(), 0, 1)
-      endDate = now
-      break
+      return { from: localToday(new Date(year, month - 1, 1)), to: localToday(new Date(year, month, 0)) }
     case 'lastYear':
-      startDate = new Date(now.getFullYear() - 1, 0, 1)
-      endDate = new Date(now.getFullYear() - 1, 11, 31)
-      break
+      return { from: localToday(new Date(year - 1, 0, 1)), to: localToday(new Date(year, 0, 0)) }
     case 'last12Months':
-      startDate = new Date(now.getFullYear(), now.getMonth() - 12, 1)
-      endDate = now
-      break
+      return { from: localToday(new Date(year, month - 11, 1)), to: today }
     case 'custom':
-      startDate = customStartDate.value ? new Date(customStartDate.value) : new Date(now.getFullYear(), 0, 1)
-      endDate = customEndDate.value ? new Date(customEndDate.value) : now
-      break
+      return { from: customStartDate.value || yearStart, to: customEndDate.value || today }
     default:
-      startDate = new Date(now.getFullYear(), 0, 1)
-      endDate = now
+      return { from: yearStart, to: today }
   }
-  
-  return { startDate, endDate }
 })
-
-/** The period as ISO dates (local calendar days, not UTC). */
-const isoRange = computed(() => {
-  const { startDate, endDate } = dateRange.value
-  return { from: localToday(startDate), to: localToday(endDate) }
-})
+const invalidPeriod = computed(() => isoRange.value.from > isoRange.value.to)
 
 const filteredInvoices = computed(() => listPage.value.items)
 const listTotal = computed(() => listPage.value.total)
@@ -350,32 +340,6 @@ const filteredTotal = computed(() => {
   if (selectedFilter.value === 'paid') return periodStats.value.paidRevenue
   if (selectedFilter.value === 'unpaid') return periodStats.value.unpaidRevenue
   return periodStats.value.totalRevenue
-})
-
-const invoicesLink = computed(() => {
-  /** @type {Record<string, string>} */
-  const query = {}
-  if (selectedFilter.value) {
-    // The document list knows "open" (sent or partly paid), not the card's "unpaid".
-    query.filter = LIST_STATUS[selectedFilter.value]
-  }
-  // Add year for year-based periods
-  if (selectedPeriod.value === 'currentYear') {
-    query.year = String(new Date().getFullYear())
-  } else if (selectedPeriod.value === 'lastYear') {
-    query.year = String(new Date().getFullYear() - 1)
-  } else if (selectedPeriod.value === 'custom' && customStartDate.value) {
-    const year = new Date(customStartDate.value).getFullYear()
-    if (customEndDate.value) {
-      const endYear = new Date(customEndDate.value).getFullYear()
-      if (year === endYear) {
-        query.year = String(year)
-      }
-    } else {
-      query.year = String(year)
-    }
-  }
-  return { path: '/invoices', query }
 })
 
 /**
@@ -432,7 +396,6 @@ function createCostCalculation() {
 }
 
 const jobRevision = ref(0)
-const isLoading = ref(false)
 
 async function loadArticles() {
   try {
@@ -455,22 +418,33 @@ async function loadServices() {
 /** Figures of the selected period; a superseded response is dropped. */
 async function loadStatistics() {
   const request = ++statisticsRequest
+  stats.value = null
+  statsError.value = ''
+  if (invalidPeriod.value) return
   const { from, to } = isoRange.value
   try {
     const response = await invoiceAPI.getStatistics(from, to)
     if (request === statisticsRequest) stats.value = response.data
   } catch (error) {
-    if (request === statisticsRequest) loadError.value = t('dashboard.statsFailed', { reason: error.message })
+    if (request === statisticsRequest) statsError.value = t('dashboard.statsFailed', { reason: error.message })
   }
 }
 
-/** First invoices of the selected card and period; a superseded response is dropped. */
-async function loadList() {
+/**
+ * A filter change clears the old selection immediately. While paging through the
+ * same selection, keep the current page and controls until the response arrives.
+ * @param {number | null} page Target page, or null to reset the list.
+ */
+async function loadList(page = null) {
   const request = ++listRequest
+  listError.value = ''
+  listLoading.value = !invalidPeriod.value
+  if (page === null || invalidPeriod.value) listPage.value = { items: [], total: 0 }
+  if (invalidPeriod.value) return
   const { from, to } = isoRange.value
   try {
     const response = await invoiceAPI.getInvoicePage({
-      page: 0,
+      page: page ?? 0,
       size: LIST_SIZE,
       types: INVOICE_TYPES,
       archived: false,
@@ -481,38 +455,35 @@ async function loadList() {
     })
     if (request === listRequest) listPage.value = response.data
   } catch (error) {
-    if (request === listRequest) loadError.value = t('dashboard.listFailed', { reason: error.message })
-  }
-}
-
-/**
- * Loads everything the dashboard shows. The five requests are independent, so they run in
- * parallel; each loader handles its own error, so one failing request doesn't blank the rest.
- */
-async function loadData() {
-  jobRevision.value++
-  isLoading.value = true
-  try {
-    loadError.value = null
-    await Promise.all([loadStatistics(), loadList(), loadArticles(), loadServices(), overdue.value?.load()])
+    if (request === listRequest) listError.value = t('dashboard.listFailed', { reason: error.message })
   } finally {
-    isLoading.value = false
+    if (request === listRequest) listLoading.value = false
   }
 }
 
-onMounted(loadData)
+function loadDashboard() {
+  void loadStatistics()
+  void loadList()
+  void loadArticles()
+  void loadServices()
+}
+
+// The overdue card loads itself on mount. Refresh it after changes to a document.
+function loadData() {
+  jobRevision.value++
+  void overdue.value?.load()
+  loadDashboard()
+}
+
+onMounted(loadDashboard)
 
 watch(isoRange, (now, before) => {
   if (now.from === before.from && now.to === before.to) return
-  loadError.value = null
-  loadStatistics()
-  loadList()
+  void loadStatistics()
+  void loadList()
 })
 
-watch(selectedFilter, () => {
-  loadError.value = null
-  loadList()
-})
+watch(selectedFilter, () => { void loadList() })
 </script>
 
 <style scoped>
@@ -693,22 +664,6 @@ watch(selectedFilter, () => {
 
 .widget-content {
   padding: 0;
-}
-
-.widget-footer {
-  padding: 12px 20px;
-  border-top: 1px solid var(--color-border);
-  text-align: right;
-}
-
-.widget-footer a {
-  color: var(--color-primary);
-  text-decoration: none;
-  font-size: 0.9em;
-}
-
-.widget-footer a:hover {
-  text-decoration: underline;
 }
 
 .widget-summary {

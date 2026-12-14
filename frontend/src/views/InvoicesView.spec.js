@@ -119,6 +119,30 @@ describe('InvoicesView document-type navigation', () => {
 describe('InvoicesView server-side paging', () => {
   const lastQuery = () => invoiceAPI.getInvoicePage.mock.calls.at(-1)[0]
 
+  it.each(['dunningDue', 'overdue'])('opens %s from the dashboard across all years', async status => {
+    const wrapper = await mountInvoicesView('/invoices?type=invoice&year=all&filter=' + status)
+    expect(lastQuery()).toMatchObject({ year: '', status })
+    expect(wrapper.get('.year-select').element.value).toBe('')
+    wrapper.unmount()
+  })
+
+  it('drops stale rows after a failed filter and clears only the list error on recovery', async () => {
+    invoiceAPI.getInvoicePage.mockImplementationOnce(() => pageOf([{ id: 1, invoiceNumber: 'OLD', documentTypeId: 1 }]))
+    const wrapper = await mountInvoicesView()
+    expect(wrapper.text()).toContain('OLD')
+    invoiceAPI.getInvoicePage.mockRejectedValueOnce(new Error('Network Error'))
+    await wrapper.get('.year-select').setValue('')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('OLD')
+    expect(wrapper.text()).toContain('Network Error')
+    wrapper.vm.error = 'Action failed'
+    await wrapper.get('.year-select').setValue(String(wrapper.vm.years[0]))
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Network Error')
+    expect(wrapper.text()).toContain('Action failed')
+    wrapper.unmount()
+  })
+
   it('loads the first page of the invoice tab with the current year', async () => {
     const wrapper = await mountInvoicesView()
 

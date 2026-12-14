@@ -42,6 +42,7 @@
       <button v-if="!showArchived" class="btn btn-primary" data-tour="document-new" @click="openCreateModal">{{ newButtonLabel }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('documents.loading') }}</div>
+    <div v-if="listError" class="error">{{ listError }}</div>
     <div v-if="error" class="error">{{ error }}</div>
     <div v-if="invoices.length" class="table-scroll" role="region" :aria-label="$t('documents.tableLabel')" tabindex="0">
     <table class="data-table">
@@ -79,12 +80,8 @@
       </tbody>
     </table>
     </div>
-    <nav v-if="total > pageSize" class="pager" :aria-label="$t('common.pages')" data-testid="pager">
-      <button class="btn btn-small btn-secondary" :disabled="page === 0 || loading" @click="goToPage(page - 1)">{{ $t('common.previous') }}</button>
-      <span class="pager-info" data-testid="pager-info">{{ $t('documents.pager', { page: page + 1, pages: pageCount, total }) }}</span>
-      <button class="btn btn-small btn-secondary" :disabled="page + 1 >= pageCount || loading" @click="goToPage(page + 1)">{{ $t('common.next') }}</button>
-    </nav>
-    <div v-if="!invoices.length && !loading" class="no-data">
+    <DocumentPager :page="page" :page-size="pageSize" :total="total" :loading="loading" @change="goToPage" />
+    <div v-if="!invoices.length && !loading && !listError" class="no-data">
       {{ emptyStateMessage }}
     </div>
 
@@ -129,6 +126,7 @@ import { numberParam, param } from '../utils/route.ts'
 import { inputValue } from '../utils/dom.ts'
 import invoiceAPI from '../services/api/invoiceService.js'
 import articleAPI from '../services/api/articleService.js'
+import DocumentPager from '../components/documents/DocumentPager.vue'
 import DocumentModal from '../components/documents/DocumentModal.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
@@ -143,7 +141,7 @@ import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDoc
 
 export default {
   name: 'InvoicesView',
-  components: { DocumentModal, DocumentViewModal, ConvertModal, DocumentStatusCell },
+  components: { DocumentPager, DocumentModal, DocumentViewModal, ConvertModal, DocumentStatusCell },
   data() {
     return {
       // not shown: the debounce timer of the search, the number of the latest list request (an
@@ -160,12 +158,13 @@ export default {
       articles: [],
       services: [],
       searchQuery: '',
-      selectedYear: new Date().getFullYear(),
+      selectedYear: /** @type {number|''} */ (new Date().getFullYear()),
       selectedFilter: '',
       listReady: false,
       loading: false,
       isLoadingData: false,
       error: null,
+      listError: null,
       showModal: false,
       editingInvoice: null,
       showArchived: false,
@@ -215,9 +214,6 @@ export default {
       const years = new Set(this.years)
       if (this.selectedYear) years.add(this.selectedYear)
       return Array.from(years).sort((a, b) => b - a)
-    },
-    pageCount() {
-      return Math.max(1, Math.ceil(this.total / this.pageSize))
     },
     /** Everything the backend filters by; a change starts again at page 1. */
     listFilters() {
@@ -297,9 +293,7 @@ export default {
         this.selectedFilter = this.filterOptions.some(opt => opt.value === filter) ? filter : ''
       }
       const year = numberParam(this.$route.query.year)
-      if (year) {
-        this.selectedYear = year
-      }
+      if (year || param(this.$route.query.year) === 'all') this.selectedYear = year || ''
       const editId = numberParam(this.$route.query.edit)
       if (editId) {
         this.loadInvoiceForEdit(editId)
@@ -340,8 +334,7 @@ export default {
      * request was started is dropped, so fast typing or clicking cannot show a stale page.
      */
     async loadInvoices() {
-      const request = this.listRequest + 1
-      this.listRequest = request
+      const request = ++this.listRequest
       try {
         const response = await invoiceAPI.getInvoicePage({
           page: this.page,
@@ -354,6 +347,7 @@ export default {
         })
         if (request !== this.listRequest) return
         const { items, total, years } = response.data
+        this.listError = null
         this.invoices = items
         this.total = total
         this.years = years
@@ -365,7 +359,9 @@ export default {
         await this.refreshSelectedInvoice(items)
       } catch (err) {
         if (request === this.listRequest) {
-          this.error = this.$t('documents.loadFailed', { reason: err.message })
+          this.invoices = []
+          this.total = 0
+          this.listError = this.$t('documents.loadFailed', { reason: err.message })
         }
       }
     },
@@ -561,8 +557,6 @@ export default {
 .page-heading-mobile { display: none; }
 .mobile-doc-type-picker { display: none; }
 .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
-.pager-info { color: var(--color-text-muted); font-size: 14px; }
 .doc-type-tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 24px; background: var(--color-surface-muted); border-radius: 12px; padding: 4px; max-width: 500px; margin-left: auto; margin-right: auto; }
 .doc-type-tabs .tab-btn { padding: 12px 28px; border: none; background: transparent; cursor: pointer; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--color-text-muted); transition: all 0.2s; }
 .doc-type-tabs .tab-btn:hover { color: var(--color-text-strong); background: color-mix(in srgb, var(--color-surface) 50%, transparent); }

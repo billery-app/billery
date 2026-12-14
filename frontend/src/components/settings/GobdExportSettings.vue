@@ -28,6 +28,7 @@
 </template>
 
 <script>
+import { localToday } from '../../utils/dates.ts'
 import exportAPI, { isCompleteZip } from '../../services/api/exportService.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../../services/platform/desktopApp.ts'
 import { saveBlob } from '../../utils/saveDownload.ts'
@@ -44,7 +45,7 @@ export default {
     const today = new Date()
     return {
       exportFrom: `${today.getFullYear()}-01-01`,
-      exportTo: today.toISOString().split('T')[0],
+      exportTo: localToday(today),
       exportDocuments: true,
       exporting: false,
       exportError: null,

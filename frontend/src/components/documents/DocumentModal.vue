@@ -186,6 +186,7 @@
 </template>
 
 <script setup>
+import { localToday } from '../../utils/dates.ts'
 import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { formatCurrency } from '../../utils/format.ts'
@@ -274,7 +275,7 @@ const modalTitle = computed(() => documentFormTitle(currentTypeId.value, isEditM
 const form = ref(/** @type {Record<string, any>} */ ({
   customerId: '',
   invoiceNumber: '',
-  invoiceDate: new Date().toISOString().split('T')[0],
+  invoiceDate: localToday(),
   dueDate: '',
   workStartDate: '',
   workEndDate: '',
@@ -350,6 +351,7 @@ async function loadOwnerSettings() {
 
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
+    const today = localToday()
     await loadOwnerSettings()
 
     itemTypeTab.value = 'articles'
@@ -365,7 +367,7 @@ watch(() => props.visible, async (newVal) => {
         customerId: props.invoice.customerId,
         invoiceNumber: isConverting || (isBookkeepingRecord(props.invoice.documentTypeId)
           && isDraft(props.invoice.documentStatusId)) ? '' : (props.invoice.invoiceNumber || ''),
-        invoiceDate: isConverting ? new Date().toISOString().split('T')[0] : props.invoice.invoiceDate,
+        invoiceDate: isConverting ? today : props.invoice.invoiceDate,
         // one deadline field: an invoice's due date or an offer's validity (Prüfbericht F5)
         dueDate: isConverting ? '' : (props.invoice.dueDate || props.invoice.offerValidUntil || ''),
         workStartDate: props.invoice.workStartDate || '',
@@ -387,7 +389,7 @@ watch(() => props.visible, async (newVal) => {
       form.value = {
         customerId: props.initialCustomerId || '',
         invoiceNumber: '',
-        invoiceDate: new Date().toISOString().split('T')[0],
+        invoiceDate: today,
         dueDate: '',
         workStartDate: '',
         workEndDate: '',
@@ -400,9 +402,7 @@ watch(() => props.visible, async (newVal) => {
         taxExemptionReason: ''
       }
       showWorkEndDate.value = false
-      if (!isInvoice(props.documentType)) {
-        fetchNextInvoiceNumber()
-      }
+      if (!isInvoice(props.documentType)) fetchNextInvoiceNumber()
     }
 
   } else {

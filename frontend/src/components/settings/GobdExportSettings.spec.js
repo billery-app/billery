@@ -6,6 +6,19 @@ import GobdExportSettings from './GobdExportSettings.vue'
 const EMPTY_ZIP = new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)])
 
 describe('GobdExportSettings', () => {
+  it('starts and ends the export on the local New Year’s Day just after midnight', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2027-01-01T00:30:00'))
+      const wrapper = mount(GobdExportSettings)
+      expect(wrapper.get('[data-testid="export-from"]').element.value).toBe('2027-01-01')
+      expect(wrapper.get('[data-testid="export-to"]').element.value).toBe('2027-01-01')
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('offers a period and downloads the export for it', async () => {
     const { default: exportAPI } = await import('../../services/api/exportService.js')
     const spy = vi.spyOn(exportAPI, 'gobdExport').mockResolvedValue({ data: new Blob([EMPTY_ZIP]) })
