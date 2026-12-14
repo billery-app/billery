@@ -65,9 +65,9 @@ const emit = defineEmits(['open', 'changed'])
 
 const SIZE = 5
 const headingId = 'overdue-invoices-title'
-const allLink = { path: '/invoices', query: { type: 'invoice', filter: 'overdue' } }
+const allLink = { path: '/invoices', query: { type: 'invoice', year: 'all', filter: 'overdue' } }
 /** The invoices whose next dunning stage is due (#70). */
-const dunningLink = { path: '/invoices', query: { type: 'invoice', filter: 'dunningDue' } }
+const dunningLink = { path: '/invoices', query: { type: 'invoice', year: 'all', filter: 'dunningDue' } }
 
 /** @type {import('vue').Ref<import('@/api/types.js').InvoiceDto[]>} */
 const items = ref([])

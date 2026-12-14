@@ -73,6 +73,22 @@ function mountModal(props) {
   return mount(DocumentModal, { props: { ...baseProps(), ...props } })
 }
 
+describe('Local document dates', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it.each([
+    [1, '2027-01-01T00:30:00'], [2, '2027-07-01T01:30:00'], [3, '2027-01-01T00:30:00']
+  ])('uses the local date when opening document type %i', async (documentType, time) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(time))
+    const wrapper = mountModal({ documentType })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    expect(wrapper.get('input[type="date"]').element.value).toBe(time.slice(0, 10))
+    wrapper.unmount()
+  })
+})
+
 describe('DocumentModal — narrow-screen structure', () => {
   it('keeps save and cancel actions fixed outside the scrolling form fields', () => {
     const wrapper = mountModal({ visible: true })

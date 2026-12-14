@@ -11,6 +11,16 @@ const mountModal = (props) =>
   mount(RecurringPlanModal, { props, global: { stubs: { RouterLink: RouterLinkStub } } })
 
 describe('RecurringPlanModal (#71)', () => {
+  it.each([
+    ['2027-01-31', '2027-02-28'], ['2028-01-31', '2028-02-29'], ['2027-03-31', '2027-04-30']
+  ])('clamps the first monthly date after %s to %s', (invoiceDate, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T10:00:00'))
+    const wrapper = mountModal({ visible: true, invoiceId: 7, invoiceDate, api: {} })
+    expect(wrapper.get('[data-testid="recurring-start"]').element.value).toBe(expected)
+    wrapper.unmount()
+  })
+
   it('presets the first date one interval after the invoice and sets the plan up', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-10T10:00:00'))

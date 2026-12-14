@@ -10,7 +10,7 @@
   "utils/tour/guidedTour.ts": 348,
   "views/ArticlesServicesView.vue": 609,
   "views/CustomerDetailView.vue": 370,
-  "views/DashboardView.vue": 759,
-  "views/InvoicesView.vue": 566,
+  "views/DashboardView.vue": 720,
+  "views/InvoicesView.vue": 560,
   "views/TemplatesView.vue": 453
 }

@@ -89,6 +89,7 @@ describe('Dashboard loads figures from the server, not the full document list', 
     const wrapper = await mountDashboard()
     const now = new Date()
 
+    expect(invoiceAPI.getInvoicePage.mock.calls.filter(([q]) => q.status === 'overdue')).toHaveLength(1)
     expect(invoiceAPI.getStatistics).toHaveBeenCalledWith(`${now.getFullYear()}-01-01`, iso(now))
     expect(lastPageQuery()).toMatchObject({
       page: 0, size: 5, types: [1, 4, 5], includeArchived: true,
@@ -111,7 +112,7 @@ describe('Dashboard loads figures from the server, not the full document list', 
     wrapper.unmount()
   })
 
-  it('lists the open invoices (sent or partly paid) for the unpaid card and links the list with "open"', async () => {
+  it('lists the open invoices (sent or partly paid) for the unpaid card and keeps the same scope on the next page', async () => {
     const wrapper = await mountDashboard()
 
     await wrapper.find('.stat-card.unpaid').trigger('click')
@@ -119,7 +120,27 @@ describe('Dashboard loads figures from the server, not the full document list', 
 
     expect(lastPageQuery().status).toBe('open')
     expect(wrapper.find('.summary-amount').text()).toContain('1.742,29')
-    expect(wrapper.find('.widget-footer a').attributes('href')).toContain('filter=open')
+    const first = lastPageQuery()
+    invoiceAPI.getInvoicePage.mockResolvedValueOnce({ data: { items: invoices(6).slice(5), page: 1, size: 5, total: 6 } })
+    await wrapper.findAll('[data-testid="pager"] button')[1].trigger('click')
+    await flushPromises()
+    expect(lastPageQuery()).toEqual({ ...first, page: 1 })
+    expect(wrapper.get('tbody').text()).toContain('RE-2026-006')
+    expect(wrapper.get('tbody').text()).not.toContain('RE-2026-001')
+
+    // Keep the pager mounted while going back, but discard that response on a card change.
+    const back = Promise.withResolvers()
+    invoiceAPI.getInvoicePage.mockReturnValueOnce(back.promise)
+    await wrapper.get('[data-testid="pager"] button').trigger('click')
+    expect(lastPageQuery()).toEqual(first)
+    expect(wrapper.get('[data-testid="pager-info"]').text()).toContain('Seite 2')
+    expect(wrapper.get('[data-testid="pager"] button').element.disabled).toBe(true)
+    await wrapper.get('.stat-card.paid').trigger('click')
+    await flushPromises()
+    expect(lastPageQuery()).toMatchObject({ status: 'paid', page: 0 })
+    back.resolve({ data: { items: [], total: 0, page: 0, size: 5 } })
+    await flushPromises()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5)
     expect(invoiceAPI.getStatistics).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })
@@ -146,6 +167,63 @@ describe('Dashboard loads figures from the server, not the full document list', 
     const year = now.getFullYear() - 1
     expect(invoiceAPI.getStatistics).toHaveBeenLastCalledWith(`${year}-01-01`, `${year}-12-31`)
     expect(lastPageQuery()).toMatchObject({ from: `${year}-01-01`, to: `${year}-12-31` })
+    wrapper.unmount()
+  })
+
+  it('uses twelve calendar months including the current month', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-14T12:00:00'))
+      const wrapper = await mountDashboard()
+      await wrapper.findAll('.period-buttons button').find(b => b.text() === 'Letzte 12 Monate').trigger('click')
+      expect(lastPageQuery()).toMatchObject({ from: '2026-01-01', to: '2026-12-14' })
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('passes custom dates unchanged and discards late results when the range becomes invalid', async () => {
+    const wrapper = await mountDashboard()
+    await wrapper.findAll('.period-buttons button').at(-1).trigger('click')
+    const [start, end] = wrapper.findAll('.custom-date-inputs input')
+    await start.setValue('2026-12-14')
+    await end.setValue('2026-12-14')
+    await flushPromises()
+    expect(lastPageQuery()).toMatchObject({ from: '2026-12-14', to: '2026-12-14' })
+    const pending = Promise.withResolvers()
+    invoiceAPI.getInvoicePage.mockReturnValueOnce(pending.promise)
+    await start.setValue('2026-12-13')
+    invoiceAPI.getInvoicePage.mockClear()
+    invoiceAPI.getStatistics.mockClear()
+    await end.setValue('2026-12-12')
+    pending.resolve({ data: { items: invoices(5), total: 5 } })
+    await flushPromises()
+    expect(invoiceAPI.getInvoicePage).not.toHaveBeenCalled()
+    expect(invoiceAPI.getStatistics).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="load-error"]').text()).toContain('Startdatum')
+    expect(wrapper.text()).not.toContain('2.693,17')
+    expect(wrapper.find('tbody tr').exists()).toBe(false)
+    await end.setValue('2026-12-14')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="load-error"]').exists()).toBe(false)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+    wrapper.unmount()
+  })
+
+  it('clears stale totals and rows on failure and keeps the statistics error when changing cards', async () => {
+    const wrapper = await mountDashboard()
+    invoiceAPI.getStatistics.mockRejectedValueOnce(new Error('stats failed'))
+    invoiceAPI.getInvoicePage.mockRejectedValueOnce(new Error('page failed'))
+    await wrapper.findAll('.period-buttons button').find(b => b.text() === 'Letztes Jahr').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('2.693,17')
+    expect(wrapper.find('tbody tr').exists()).toBe(false)
+    expect(wrapper.text()).toContain('page failed')
+    await wrapper.get('.stat-card.paid').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('stats failed')
+    expect(wrapper.text()).not.toContain('page failed')
     wrapper.unmount()
   })
 

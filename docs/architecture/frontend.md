@@ -887,6 +887,15 @@ what is specific to the view (layout). A full-screen modal on phones sets `paddi
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 
+- **Dashboard periods.** The last twelve months start on the first day of the
+  month eleven months ago and end today. Custom dates stay local calendar
+  days. Invalid ranges clear the previous results and suspend period queries.
+  The dashboard and document list share `DocumentPager`. Paging the dashboard
+  preserves its period, invoice types, status and inclusion of archived records.
+  The separate overdue card links to the document list with `year=all` for
+  both overdue and dunning filters. Opening the list directly still defaults
+  to the current year.
+
 - **Job costing (#77).** `PostCalculationPanel` in the document view and
   `PostCalculationList` on the dashboard share `PostCalculationDetail`. Each
   loads only when expanded. Changing the dashboard period resets the page and

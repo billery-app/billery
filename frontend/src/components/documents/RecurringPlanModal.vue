@@ -138,8 +138,11 @@ function presetStart(sourceDate: string | null | undefined): string {
   const today = localToday()
   if (!sourceDate) return today
   const date = new Date(`${sourceDate}T00:00:00`)
-  date.setMonth(date.getMonth() + intervalMonths.value)
-  const next = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  const day = date.getDate()
+  date.setMonth(date.getMonth() + intervalMonths.value, 1)
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+  date.setDate(Math.min(day, lastDay))
+  const next = localToday(date)
   return next < today ? today : next
 }
 
