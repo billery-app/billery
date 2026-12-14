@@ -645,6 +645,11 @@ the PDF.
 
 ### Action bar of the view modal
 
+`useDocumentDetails` watches the visible document ID once. Closing or switching
+documents invalidates pending reads and resets the forms, even when reopening
+the same ID. The payment form keeps its original invoice ID. PDF and XRechnung
+downloads keep the ID and file name from the click that started the request.
+
 Everything a user can do with an open document sits in one bar at the
 bottom of `DocumentViewModal.vue` (`.modal-footer`, sticky, so it stays
 visible while a long document scrolls). The header only shows the title,
