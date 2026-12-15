@@ -50,4 +50,46 @@ public record InvoiceDto(
     DunningSummary dunning,
     LocalDate offerValidUntil,
     Integer billingOfferId,
-    de.billery.data.BillingSnapshot.Kind billingKind) {}
+    de.billery.data.BillingSnapshot.Kind billingKind) {
+
+  /**
+   * This document's content as the next version of a numbered offer or cost calculation: the number
+   * becomes "{@code base/}" (the server appends the version), the status a draft.
+   *
+   * @param baseNumber the number without its version suffix, e.g. {@code AN-2026-007}
+   * @param typeId the type of the version's group
+   * @return the copy to create
+   */
+  public InvoiceDto asNextVersionOf(String baseNumber, int typeId) {
+    return new InvoiceDto(
+        null,
+        customerId,
+        customerName,
+        baseNumber + "/",
+        de.billery.document.DocumentStatus.DRAFT,
+        invoiceDate,
+        dueDate,
+        netAmount,
+        taxRate,
+        taxAmount,
+        grossAmount,
+        null,
+        notes,
+        typeId,
+        items,
+        archived,
+        workStartDate,
+        workEndDate,
+        templateId,
+        paidAmount,
+        null,
+        null,
+        taxTreatment,
+        taxExemptionReason,
+        vatGroups,
+        null,
+        offerValidUntil,
+        null,
+        null);
+  }
+}

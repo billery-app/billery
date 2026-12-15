@@ -589,6 +589,17 @@ class SaasIsolationTest extends SaasApiTestBase {
             f -> "/api/invoices/" + f.acceptedOffer() + "/convert",
             f -> "{\"invoiceDate\":\"2026-12-13\"}"));
     a.put(
+        "POST /api/invoices/{id}/revise",
+        Attack.send(
+            "POST",
+            f -> "/api/invoices/" + f.acceptedOffer() + "/revise",
+            f ->
+                "{\"customerId\":"
+                    + f.customer()
+                    + ",\"invoiceDate\":\"2026-03-02\",\"documentTypeId\":2,\"items\":[{\"itemType\":"
+                    + "\"service\",\"itemName\":\"Montage\",\"quantity\":2,\"unitPrice\":100,"
+                    + "\"taxRate\":19}]}"));
+    a.put(
         "PATCH /api/invoices/{id}/status",
         Attack.send(
             "PATCH",
@@ -1079,6 +1090,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/templates", "{}"},
       {"POST", "/api/templates/preview", "{}"},
       {"POST", "/api/invoices/1/convert", "{\"invoiceDate\":\"2026-12-13\"}"},
+      {"POST", "/api/invoices/1/revise", "{}"},
       {"POST", "/api/templates/1/export", "{\"format\":\"docx\"}"},
       {"POST", "/api/tenant/invitations", "{}"},
       {"POST", "/api/tenant/close", null},

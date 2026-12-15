@@ -78,10 +78,15 @@ EXPOSE 8080
 
 # Non-secret defaults only. Database credentials are passed at runtime and never
 # added to image metadata (hadolint DL3064).
+# TZ: the calendar day the application calls "today" (credit-note and reversal dates, the year of a
+# new document number, the overdue, expired and dunning filters). Without it the container runs in
+# UTC, and between midnight and 1 a.m. (2 a.m. in summer) German time it would still be yesterday.
+# The JVM reads TZ with its own time-zone data, Alpine needs no tzdata for it.
 ENV DB_HOST=postgres \
     DB_PORT=5432 \
     DB_NAME=billery \
-    FILES_PATH=/app/uploads
+    FILES_PATH=/app/uploads \
+    TZ=Europe/Berlin
 
 # Run the application in headless mode (no display required)
 # The heap follows the container's memory limit (mem_limit in Compose): 75 % of it, the rest is for

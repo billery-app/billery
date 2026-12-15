@@ -72,6 +72,20 @@ export default {
   },
 
   /**
+   * The edited content of a sent, accepted or rejected offer or cost calculation becomes its next
+   * version ("/2", a draft), and the edited one is cancelled, in one step.
+   * @param {number} id - the edited document
+   * @param {Omit<InvoiceDto, 'workStartDate' | 'workEndDate'> & {
+   *   workStartDate?: InvoiceDto['workStartDate'] | null,
+   *   workEndDate?: InvoiceDto['workEndDate'] | null
+   * }} edited - its content as the editor has it
+   * @returns {Promise<Response<InvoiceDto>>} - the new version
+   */
+  reviseDocument(id, edited) {
+    return apiClient.post(`/invoices/${id}/revise`, edited)
+  },
+
+  /**
    * Creates a draft. The forms send null for omitted service dates, which OpenAPI
    * describes as optional date strings.
    * @param {Omit<InvoiceDto, 'workStartDate' | 'workEndDate'> & {

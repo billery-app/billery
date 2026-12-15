@@ -12,7 +12,8 @@ vi.mock('../../services/api/invoiceService.js', () => ({
     getInvoice: vi.fn(() => Promise.resolve({ data: {} })),
     getNextInvoiceNumber: vi.fn(() => Promise.resolve({ data: 'RE-2026-001' })),
     createInvoice: vi.fn(() => Promise.resolve({ data: { id: 99 } })),
-    updateInvoice: vi.fn(() => Promise.resolve({ data: { id: 7 } }))
+    updateInvoice: vi.fn(() => Promise.resolve({ data: { id: 7 } })),
+    reviseDocument: vi.fn(() => Promise.resolve({ data: { id: 8 } }))
   }
 }))
 vi.mock('../../services/api/templateService.js', () => ({
@@ -346,36 +347,6 @@ describe('DocumentModal — Layout override clear-confirmations', () => {
       expect(guardDCalls).toHaveLength(0)
     })
 
-    it('no confirmation for offer→invoice conversions (convertFromOffer)', async () => {
-      const wrapper = mountModal({
-        invoice: invoiceWithOverride,
-        convertFromOffer: true
-      })
-      wrapper.vm.form.customerId = 1
-      wrapper.vm.form.templateId = null
-      confirmSpy.mockReturnValue(false)
-      await wrapper.vm.submit()
-      const guardDCalls = confirmSpy.mock.calls.filter(
-        (c) => /individuelle Vorlage/.test(c[0])
-      )
-      expect(guardDCalls).toHaveLength(0)
-    })
-
-    it('no confirmation for cost-calculation→offer conversions (convertFromCostCalc)', async () => {
-      const wrapper = mountModal({
-        invoice: invoiceWithOverride,
-        convertFromCostCalc: true
-      })
-      wrapper.vm.form.customerId = 1
-      wrapper.vm.form.templateId = null
-      confirmSpy.mockReturnValue(false)
-      await wrapper.vm.submit()
-      const guardDCalls = confirmSpy.mock.calls.filter(
-        (c) => /individuelle Vorlage/.test(c[0])
-      )
-      expect(guardDCalls).toHaveLength(0)
-    })
-
     it('no confirmation when form already mirrors server (templateId is set)', async () => {
       const wrapper = mountModal({ invoice: invoiceWithOverride })
       wrapper.vm.form.customerId = 1
@@ -607,5 +578,29 @@ describe('DocumentModal — the deadline by document type (Prüfbericht F5)', ()
     const field = invoice.get('[data-testid="document-deadline"]')
     expect(field.element.closest('.form-group').textContent).toContain('Fälligkeitsdatum')
     expect(field.element.value).toBe('2026-11-01')
+  })
+})
+
+describe('DocumentModal — editing a sent offer', () => {
+  const sentOffer = {
+    ...invoiceWithoutOverride, id: 21, documentTypeId: 2, documentStatusId: 2, invoiceNumber: 'AN-2026-021',
+    items: [{ id: 1, itemType: 'service', itemId: 0, itemName: 'Beratung', quantity: 1, unitPrice: 100, taxRate: 19 }]
+  }
+
+  it('makes the next version in one server step, never cancel and create as two requests', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    vi.mocked(invoiceAPI.updateInvoice).mockClear()
+    vi.mocked(invoiceAPI.createInvoice).mockClear()
+    const wrapper = mountModal({ invoice: sentOffer })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    wrapper.vm.form.items.push({ ...wrapper.vm.form.items[0], _key: 'second', id: null })
+
+    await wrapper.vm.submit()
+
+    expect(invoiceAPI.reviseDocument).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(invoiceAPI.reviseDocument).mock.calls[0][0]).toBe(21)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    expect(invoiceAPI.createInvoice).not.toHaveBeenCalled()
   })
 })

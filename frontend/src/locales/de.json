@@ -1932,6 +1932,7 @@
     },
     "request": {
       "appWindowOnly": "Das geht nur im Fenster der Desktop-App.",
+      "revisionRefused": "Eine neue Version gibt es nur für ein gesendetes, angenommenes oder abgelehntes Angebot oder einen Kostenvoranschlag.",
       "conversionRefused": "Dieses Dokument kann nicht umgewandelt werden: nur ein angenommenes Angebot in eine Rechnung oder ein Kostenvoranschlag in ein Angebot.",
       "itemTypeUnknown": "Unbekannte Positionsart: {type}.",
       "quantityInvalid": "Ungültige Menge {quantity}: höchstens 4 Nachkommastellen, 0 bis 99.999.999,9999.",

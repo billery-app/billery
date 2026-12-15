@@ -354,6 +354,13 @@ public final class TestWiring {
             new DocumentStrategyRegistry(),
             documentService(),
             transactions()),
+        new de.billery.document.DocumentRevision(
+            invoiceRepository(),
+            paymentRepository(),
+            historyRepository(),
+            new DocumentStrategyRegistry(),
+            documentService(),
+            transactions()),
         invoiceDtoMapper());
   }
 
