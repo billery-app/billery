@@ -177,6 +177,7 @@ class CustomItemInvariantTest {
         BigDecimal.valueOf(294.0), // bogus
         null,
         null,
+        null,
         null);
   }
 
@@ -194,6 +195,7 @@ class CustomItemInvariantTest {
         parent.totalPrice(),
         parent.parentItemId(),
         children,
+        null,
         null);
   }
 

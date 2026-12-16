@@ -42,6 +42,8 @@
         </div>
       </div>
 
+      <UnbilledWorkPanel :customer-id="customer.id" />
+
       <!-- Documents Section -->
         <div class="card documents-section">
         <h2>{{ $t('nav.documents') }}</h2>
@@ -127,6 +129,7 @@ import customerAPI from '../services/api/customerService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
 import CustomerInfoCard from '../components/masterdata/CustomerInfoCard.vue'
 import CustomerDocumentTable from '../components/masterdata/CustomerDocumentTable.vue'
+import UnbilledWorkPanel from '../components/masterdata/UnbilledWorkPanel.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
 import { isAccepted as _isAccepted } from '../utils/documents/documentStatus.ts'
@@ -136,7 +139,7 @@ import { useCustomerDocuments } from '../composables/useCustomerDocuments.ts'
 
 export default {
   name: 'CustomerDetailView',
-  components: { CustomerCreateModal, CustomerInfoCard, CustomerDocumentTable, DocumentViewModal, ConvertModal },
+  components: { CustomerCreateModal, CustomerInfoCard, CustomerDocumentTable, DocumentViewModal, ConvertModal, UnbilledWorkPanel },
   // figures summed on the server and one page per tab, never every document (Prüfbericht F7)
   setup() {
     return useCustomerDocuments()
@@ -172,15 +175,9 @@ export default {
     costCalculations() {
       return this.pages.costCalculations.items
     },
-    invoiceCount() {
-      return this.summary?.invoices ?? 0
-    },
-    offerCount() {
-      return this.summary?.offers ?? 0
-    },
-    costCalcCount() {
-      return this.summary?.calculations ?? 0
-    },
+    invoiceCount() { return this.summary?.invoices ?? 0 },
+    offerCount() { return this.summary?.offers ?? 0 },
+    costCalcCount() { return this.summary?.calculations ?? 0 },
     // Money actually received (sum of recorded payments, partial ones included)
     totalRevenue() {
       return Number(this.summary?.received ?? 0)

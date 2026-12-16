@@ -205,14 +205,25 @@ class TenantPurgeTest {
             + ", '2026-02-01', 0, 0.19, 7, "
             + (t * 100 + 1)
             + ", 0, 0, 1)",
+        // unbilled work, billed by the first line (reference into the invoice items)
+        "INSERT INTO unbilled_item (id, tenant_id, customer_id, item_name, quantity, work_date)"
+            + " VALUES ("
+            + (t * 100)
+            + ", "
+            + t
+            + ", "
+            + (t * 100)
+            + ", 'U', 1, '2026-01-01')",
         "INSERT INTO invoice_item (id, tenant_id, invoice_id, item_type, item_id, quantity,"
-            + " unit_price, total_price) VALUES ("
+            + " unit_price, total_price, unbilled_item_id) VALUES ("
             + (t * 100 + 1)
             + ", "
             + t
             + ", "
             + (t * 100 + 1)
-            + ", 'ARTICLE', 1, 1, 1, 1)",
+            + ", 'ARTICLE', 1, 1, 1, 1, "
+            + (t * 100)
+            + ")",
         "INSERT INTO invoice_item (tenant_id, invoice_id, item_type, item_id, quantity, unit_price,"
             + " total_price, parent_item_id) VALUES ("
             + t

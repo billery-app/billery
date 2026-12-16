@@ -104,6 +104,7 @@ class TenantSchemaTest {
             "payment",
             "recurring_plan",
             "service",
+            "unbilled_item",
             "user_settings"),
         withColumn);
     assertTrue(

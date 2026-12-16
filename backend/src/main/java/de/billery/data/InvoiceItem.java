@@ -115,6 +115,7 @@ public class InvoiceItem {
   private BigDecimal taxRatePercent = BigDecimal.valueOf(19);
 
   private int parentItemId;
+  private int unbilledItemId;
   private List<InvoiceItem> children;
 
   /**
@@ -326,6 +327,20 @@ public class InvoiceItem {
 
   public void setParentItemId(int parentItemId) {
     this.parentItemId = parentItemId;
+  }
+
+  /**
+   * @return the unbilled work this line bills ({@code invoice_item.unbilled_item_id}), 0 for none
+   */
+  public int getUnbilledItemId() {
+    return unbilledItemId;
+  }
+
+  /**
+   * @param unbilledItemId the unbilled work this line bills, 0 for none
+   */
+  public void setUnbilledItemId(int unbilledItemId) {
+    this.unbilledItemId = unbilledItemId;
   }
 
   public List<InvoiceItem> getChildren() {

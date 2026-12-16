@@ -93,7 +93,7 @@
       >
         <span class="suggestion-label">
           <strong class="suggestion-name">{{ suggestion.name }}</strong>
-          <span class="suggestion-price">{{ formatSuggestionPrice(suggestion) }}</span>
+          <span class="suggestion-price">{{ formatSuggestionPrice(suggestion) }}<template v-if="suggestion.usage"> · {{ $t('items.companionUsage', suggestion.usage) }}</template></span>
         </span>
         <div class="suggestion-actions">
           <button
@@ -220,18 +220,14 @@
 <script setup>
 import AmountInput from './AmountInput.vue'
 import LastPriceHint from './LastPriceHint.vue'
+import { COMPANIONS } from '../../composables/useCompanions.ts'
 import { formatCurrency } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
 import { useI18n } from 'vue-i18n'
-import { ref, computed } from 'vue'
+import { ref, computed, inject } from 'vue'
 import { VAT_RATES } from '../../utils/documents/vat.ts'
-import {
-  buildLineItemFromSuggestion,
-  linkedCatalogIds,
-  partitionCatalogByIds,
-  suggestionsForItem
-} from '../../utils/documents/itemSuggestions.ts'
+import { buildLineItemFromSuggestion, linkedCatalogIds, partitionCatalogByIds, suggestionsForItem } from '../../utils/documents/itemSuggestions.ts'
 
 const { t } = useI18n()
 
@@ -253,8 +249,9 @@ const emit = defineEmits(['dismiss-suggestion'])
 
 const effectiveAllItems = computed(() => (Array.isArray(props.allItems) ? props.allItems : props.parentArray))
 
+const companions = inject(COMPANIONS, null)
 const rowSuggestions = computed(() =>
-  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions)
+  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions, companions?.value)
 )
 
 const childArticleGroups = computed(() =>

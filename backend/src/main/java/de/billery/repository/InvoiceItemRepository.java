@@ -38,7 +38,7 @@ public class InvoiceItemRepository extends BaseRepository {
    */
   private static final String ITEM_DISPLAY_SELECT =
       """
-      SELECT ii.id, ii.invoice_id, ii.item_type, ii.item_id, ii.parent_item_id,
+      SELECT ii.id, ii.invoice_id, ii.item_type, ii.item_id, ii.parent_item_id, ii.unbilled_item_id,
              ii.quantity, ii.unit_price, ii.total_price, ii.tax_rate_percent,
              COALESCE(ii.unit, a.unit, s.unit) as unit,
              COALESCE(ii.item_name, a.article_name, s.servicename) as item_name,
@@ -66,6 +66,7 @@ public class InvoiceItemRepository extends BaseRepository {
         item.setItemDescription(nullToEmpty(rs.getString("item_description")));
         item.setUnit(nullToEmpty(rs.getString("unit")));
         item.setTaxRatePercent(decimalOrZero(rs, "tax_rate_percent"));
+        item.setUnbilledItemId(rs.getInt("unbilled_item_id"));
         return item;
       };
 
@@ -149,16 +150,19 @@ public class InvoiceItemRepository extends BaseRepository {
                       INSERT INTO invoice_item (invoice_id, item_type, item_id, item_name,
                                                item_description, quantity, unit_price,
                                                total_price, parent_item_id, unit,
-                                               tax_rate_percent)
+                                               tax_rate_percent, unbilled_item_id)
                       VALUES (:invoiceId, :itemType, :itemId, :itemName, :itemDescription,
                               :quantity, :unitPrice, :totalPrice, :parentItemId, :unit,
-                              :taxRatePercent)
+                              :taxRatePercent, :unbilledItemId)
                       """),
                   item,
                   isNote)
               .param("parentItemId", item.getParentItemId() > 0 ? item.getParentItemId() : null)
               .param("unit", emptyToNull(item.getUnit()))
               .param("taxRatePercent", item.getTaxRatePercent())
+              .param(
+                  "unbilledItemId",
+                  item.getUnbilledItemId() > 0 && !isNote ? item.getUnbilledItemId() : null)
               .update(keys);
           item.setId(generatedId(keys));
           return null;
@@ -214,6 +218,32 @@ public class InvoiceItemRepository extends BaseRepository {
 
   private static boolean isCustomType(String itemType) {
     return itemType != null && InvoiceItem.ItemType.CUSTOM.getValue().equalsIgnoreCase(itemType);
+  }
+
+  /**
+   * Whether a line may bill a row of unbilled work: it exists, belongs to the document's customer,
+   * its timer is stopped, and no other line bills it. The document's own old lines are deleted
+   * before its lines are saved again, so they do not count.
+   *
+   * @param unbilledItemId the row
+   * @param invoiceId the document the line is on
+   * @return whether it is open
+   */
+  public boolean isUnbilledOpen(int unbilledItemId, int invoiceId) {
+    return run(
+            OPERATION,
+            () ->
+                jdbc.sql(
+                        "SELECT COUNT(*) FROM unbilled_item u WHERE u.id = :id"
+                            + " AND u.customer_id = (SELECT i.customer_id FROM invoice i"
+                            + " WHERE i.id = :invoice)"
+                            + " AND u.timer_started_at IS NULL AND NOT EXISTS"
+                            + " (SELECT 1 FROM invoice_item li WHERE li.unbilled_item_id = u.id)")
+                    .param("id", unbilledItemId)
+                    .param("invoice", invoiceId)
+                    .query(Long.class)
+                    .single())
+        > 0;
   }
 
   /**

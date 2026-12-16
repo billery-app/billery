@@ -44,7 +44,9 @@ documents stay complete, because issued documents print from their frozen HTML.
 The tables are listed parents before children, the order an import inserts them in
 (`CompanyFormat.TABLES`):
 
-1. `owner`, `customer`, `article`, `service`, `equipment`;
+1. `owner`, `customer`, `article`, `service`, `equipment`, `unbilled_item` (unbilled work and
+   running timers; billed rows too, `invoice_item.unbilled_item_id` is rewritten like the other
+   references);
 2. `invoice_template`, `invoice`, `invoice_period`, `invoice_item`, `payment`, `document_history`;
 3. `document_number_series`, `user_settings`, `mail_account`, `recurring_plan` (#71; its
    `source_invoice_id` is rewritten like the other references).

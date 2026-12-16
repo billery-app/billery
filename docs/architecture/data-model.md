@@ -105,6 +105,8 @@ erDiagram
     INVOICE ||--o{ INVOICE_PERIOD : "split into"
     INVOICE_TEMPLATE }o--|| DOCUMENT_TYPE : "for type"
     INVOICE_TEMPLATE ||--o{ INVOICE : "rendered as"
+    CUSTOMER ||--o{ UNBILLED_ITEM : "has open work"
+    UNBILLED_ITEM |o--o| INVOICE_ITEM : "billed by"
 ```
 
 | Entity | Table | Notes |
@@ -123,6 +125,7 @@ erDiagram
 | `DocumentType` / `DocumentStatus` | `document_type` / `document_status` | Lookup tables, seeded with fixed IDs. |
 | `UserSettings` | `user_settings` | Key-value table for per-user settings (also the mail templates, `mail_<kind>_subject` / `mail_<kind>_text`, kinds including `reminder`, `dunning_1`, `dunning_2`, and the dunning defaults `dunning_stage<N>_fee` / `_days` / `_text`, #70). |
 | `RecurringPlan` | `recurring_plan` | A recurring invoice (#71): the source invoice, interval in months (1, 3, 12), start, optional end, next date, paused or not, drafts not yet seen. Deleting the source draft deletes the plan. PostgreSQL: `V5__recurring_plans.sql` (SaaS `V13`); H2: both `scheme-h2.sql` and `DatabaseMigration`. Details: [`recurring-invoices.md`](./recurring-invoices.md). |
+| `UnbilledItem` (`UnbilledItemDto`) | `unbilled_item` | Work noted for a customer and not billed yet (offene Posten): catalog reference (`item_type` `ARTICLE` / `SERVICE`, `item_id`, 0 for a free name), name, description, unit, quantity (4 places), unit price, VAT rate, `work_date`, and `timer_started_at` while a timer runs. A line of an invoice bills it through `invoice_item.unbilled_item_id` (unique, `ON DELETE SET NULL`): the row is **billed** while such a line exists, **open** otherwise, so deleting the draft or the line opens it again. Deleting the customer deletes it. PostgreSQL: `V13__unbilled_items.sql` (SaaS `V14`); H2: both `scheme-h2.sql` and `DatabaseMigration.addUnbilledItems`. |
 | `MailAccount` | `mail_account` | A company's own SMTP account for mail to customers: server, port, security, login, sender, the password encrypted by `mail.CredentialCipher` (never returned by the API), one default per company. PostgreSQL: `V3__mail_accounts.sql`; H2: both `scheme-h2.sql`. |
 
 `V1__baseline.sql` and `V1__baseline.sql` seed the `document_type` and
@@ -513,6 +516,8 @@ wrong. Class and file names are current as of the move; the code is the referenc
 - **Sub-items (line-item tree):** `invoice_item.parent_item_id` is a self-FK with `ON DELETE CASCADE`. `InvoiceItemRepository.nest` flattens the row set into a tree on read; `DocumentService.saveItems` / `saveChildItems` / `cloneItemTree` do recursive DFS inserts. **Sub-items stand on their own in v1** — the parent line's `totalPrice` does not roll up its children; both contribute independently to `netAmount` / `grossAmount` via `sumItemsRecursive`. The PDF path (`TemplateBasedPdfGenerator.renderItemRow`) walks the tree and renders child rows indented. The editor (`DocumentModal.vue` + `editor/InvoiceItemRow.vue`) and the view modal (`DocumentViewModal.vue`) expose the tree in the UI. The XRechnung path does not.
 
 - **`item_type = CUSTOM` is a free-text note, not a priced line.** It is only allowed as a sub-item (root rows are always `ARTICLE` or `SERVICE`). The application layer forces `quantity=1`, `unit_price=0`, `total_price=0`, `unit=""` on every save (`DocumentService.buildItem` + `InvoiceRepository.saveInvoiceItem`); the editor hides pricing inputs and the PDF renders the qty / unit / price columns as em-dashes for that row. `item_name` and `item_description` are persisted in `invoice_item`, so the note survives a round-trip.
+
+- **Unbilled work (offene Posten):** `DraftItems.buildItem` accepts an `unbilledItemId` only for a row that is open and not timing (`InvoiceItemRepository.isUnbilledOpen`, else 409 `UNBILLED_NOT_AVAILABLE`); the unique index `uq_invoice_item_unbilled` keeps a row on one line at a time. A draft is saved by deleting and re-inserting its lines, so saving it again keeps the reference. Copies (conversion, cancellation, recurring invoices) never carry the reference: a credit note does not bill the work a second time, and a cancelled invoice still counts as having billed it. `UnbilledItemRepository` derives the state (`OPEN`, `RUNNING`, `BILLED`) from a `LEFT JOIN invoice_item`; `work/UnbilledWork` rounds a stopped timer up to quarter hours (at least one minute counts).
 
 - **VAT per line:** `invoice_item.tax_rate_percent` (percent, 19 or 7) and `invoice_item.unit` are stored per line; `invoice.tax_treatment` (`STANDARD`, `SMALL_BUSINESS`, `REVERSE_CHARGE`, `TAX_EXEMPT`) decides whether VAT is charged; `invoice.tax_rate` is only the default for lines without a rate. **All amounts come from `tax/VatCalculator`** (grouped by rate, rounded once per group) — API, payments, statistics, PDF, XRechnung, GoBD export. Never compute tax from `invoice.tax_rate` or `Invoice.getTaxAmount()` (that is only correct after the renderer sets `computedTaxAmount`). `SMALL_BUSINESS` is forced exactly when the owner is a Kleinunternehmer.
 

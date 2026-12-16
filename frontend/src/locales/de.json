@@ -1003,6 +1003,7 @@
     "TAX_EXEMPT": "Steuerfrei (§ 4 UStG)"
   },
   "items": {
+    "companionUsage": "meist dabei: auf {together} von {total} Rechnungen",
     "earlier": {
       "open": "Aus früheren Dokumenten",
       "title": "Positionen aus früheren Dokumenten",
@@ -1968,6 +1969,10 @@
       "yearlyNeedsYear": "Ein Zähler, der jedes Jahr wieder bei 1 beginnt, braucht das Jahr im Schema (jahr oder jahr2), sonst kämen die Nummern jedes Jahr wieder."
     },
     "request": {
+      "timerNotRunning": "Für diesen Posten läuft keine Zeiterfassung.",
+      "unbilledNotAvailable": "Der Posten „{name}“ ist schon abgerechnet oder seine Zeiterfassung läuft noch.",
+      "unbilledBilled": "Dieser Posten ist schon abgerechnet und lässt sich nicht mehr ändern oder löschen.",
+      "unbilledInvalid": "Ein offener Posten braucht eine Bezeichnung, eine gültige Menge (höchstens 4 Nachkommastellen), einen Preis ab 0 und, für eine Zeiterfassung, eine Leistung oder Bezeichnung.",
       "appWindowOnly": "Das geht nur im Fenster der Desktop-App.",
       "priceAdjustmentInvalid": "Die Preisanpassung braucht einen Prozentwert von −50 bis +100 und mindestens einen Artikel oder eine Leistung.",
       "revisionRefused": "Eine neue Version gibt es nur für ein gesendetes, angenommenes oder abgelehntes Angebot oder einen Kostenvoranschlag.",
@@ -1997,6 +2002,7 @@
       "unexpected": "Unerwarteter Fehler (Kennung {reference}). Bitte dem Betreiber mit dieser Kennung melden."
     },
     "notFound": {
+      "unbilled": "Diesen offenen Posten gibt es nicht (mehr).",
       "article": "Diesen Artikel gibt es nicht (mehr).",
       "customer": "Diesen Kunden gibt es nicht (mehr).",
       "equipment": "Diese Ausstattung gibt es nicht (mehr).",
@@ -2199,5 +2205,25 @@
     "created": "Serie eingerichtet: der erste Entwurf entsteht am {date}.",
     "banner": "{count} neuer Rechnungsentwurf aus einer Serie | {count} neue Rechnungsentwürfe aus Serien",
     "bannerShow": "Entwürfe anzeigen"
+  },
+  "unbilled": {
+    "title": "Offene Posten",
+    "hint": "Erfasste Arbeit und Material, das noch auf keiner Rechnung steht. In einer Rechnung übernehmen Sie es mit „Offene Posten übernehmen“.",
+    "add": "+ Posten erfassen",
+    "fromCatalog": "Aus dem Katalog…",
+    "workDate": "Leistungsdatum",
+    "timerService": "Leistung für die Zeiterfassung",
+    "timerFree": "Ohne Katalogleistung",
+    "timerName": "Was wird gemacht?",
+    "timerStart": "Zeit starten",
+    "timerStop": "Stoppen",
+    "since": "läuft seit {time}",
+    "none": "Keine offenen Posten.",
+    "deleteQuestion": "„{name}“ löschen?",
+    "saveFailed": "Speichern fehlgeschlagen: {reason}",
+    "deleteFailed": "Löschen fehlgeschlagen: {reason}",
+    "takeOpen": "Offene Posten übernehmen",
+    "takeTitle": "Offene Posten des Kunden",
+    "takeAll": "Alle auswählen"
   }
 }

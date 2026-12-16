@@ -38,6 +38,15 @@ export default {
   },
 
   /**
+   * The catalog items that usually come along with the given ones on the invoices.
+   * @param {string[]} keys - catalog items as `type:id`, at most 20
+   * @returns {Promise<Response<import('@/api/types.js').CompanionDto[]>>}
+   */
+  getCompanions(keys) {
+    return apiClient.get('/catalog/companions', { params: { items: keys.join(',') } })
+  },
+
+  /**
    * Raises or lowers the sales prices of selected articles and services by a percentage; with
    * `apply: false` only the preview.
    * @param {{articleIds: number[], serviceIds: number[], percent: number,

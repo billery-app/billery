@@ -310,7 +310,7 @@ before restoring the app's settings, so pinch zoom stays available.
 | `/customers` | `CustomersView` |
 | `/customers/:id` | `CustomerDetailView` |
 | `/invoices` | `InvoicesView` |
-| `/articles-services` | `ArticlesServicesView` |
+| `/articles-services` | `ArticlesServicesView` (catalog; `PriceAdjustModal` raises or lowers chosen prices by a percentage with a preview, `EquipmentUsageModal` lists where equipment is used) |
 | `/owners` | `OwnersView` |
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
@@ -637,6 +637,25 @@ remove; the `+ Unterposition` button opens a small picker
 `item.children`. The maximum visible depth is 2 (root + one level of
 sub-items); the data model and the backend support deeper
 nesting, but the v1 UI does not expose it.
+
+**Lines come and go through `utils/documents/formItems.ts`**: `itemFromApi` / `itemToApi` (the
+API shape, including `unbilledItemId`), `catalogLine` (a catalog entry), `lineFromEarlier` (a line
+of the customer's earlier documents, `EarlierItemsModal.vue`, `GET /api/customers/{id}/items`) and
+`lineFromUnbilled` (a row of unbilled work, `UnbilledItemsModal.vue`, shown for invoice types
+only; the line keeps the row's id, and saving the document bills it). Quantity and price are
+`AmountInput.vue`: a plain number is taken at once, a calculation (`3,5 × 4,2`, `+ - * / ×`,
+brackets; `utils/documents/amountExpression.ts`, decimal arithmetic on text, rounded half-up to
+4 / 2 places) on Enter or blur; an invalid one marks the field and keeps the old value. The modal
+provides two lookups the rows inject: `LAST_PRICES` (`composables/useLastPrices.ts`, the newest
+price per catalog item for the chosen customer, shown by `LastPriceHint.vue` with a button that
+takes it) and `COMPANIONS` (`composables/useCompanions.ts`, `GET /api/catalog/companions`: what
+usually comes along on the invoices; `suggestionsForItem` adds those after the fixed links of the
+catalog, with "meist dabei: auf 4 von 6 Rechnungen"). Both ask again only when the set of
+catalog items or the customer changes and drop a late answer.
+
+The customer card shows `components/masterdata/UnbilledWorkPanel.vue` (offene Posten): running
+timers with their stop button, the open rows a page at a time, and `UnbilledItemForm.vue` to
+note or change a row (free, or from the catalog). Service: `services/api/unbilledService.ts`.
 
 The view modal `DocumentViewModal.vue` flattens the tree into a
 position-numbered list at render time (`flatItems` computed) and

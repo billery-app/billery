@@ -47,7 +47,7 @@ function mountDetail() {
   return mount(CustomerDetailView, {
     global: {
       mocks: { $router: router, $route: { params: { id: '5' } } },
-      stubs: { CustomerCreateModal: true, DocumentViewModal: true, ConvertModal: true }
+      stubs: { CustomerCreateModal: true, DocumentViewModal: true, ConvertModal: true, UnbilledWorkPanel: true }
     }
   })
 }
@@ -204,7 +204,7 @@ describe('CustomerDetailView — another customer from the same card (Prüfberic
     return mount(CustomerDetailView, {
       global: {
         mocks: { $router: router, $route: route },
-        stubs: { CustomerCreateModal: true, DocumentViewModal: true, ConvertModal: true }
+        stubs: { CustomerCreateModal: true, DocumentViewModal: true, ConvertModal: true, UnbilledWorkPanel: true }
       }
     })
   }

@@ -83,6 +83,7 @@
           <div class="items-header">
             <h3>{{ $t('view.items') }}</h3>
             <button type="button" class="btn btn-small btn-secondary" :disabled="!form.customerId" data-testid="earlier-open" @click="showEarlierItems = true">{{ $t('items.earlier.open') }}</button>
+            <button v-if="isInvoiceDocument" type="button" class="btn btn-small btn-secondary" :disabled="!form.customerId" data-testid="unbilled-open" @click="showUnbilled = true">{{ $t('unbilled.takeOpen') }}</button>
             <div class="item-type-tabs">
               <button type="button" :class="['tab', itemTypeTab === 'articles' ? 'active' : '']" @click="itemTypeTab = 'articles'">{{ $t('catalog.articles') }}</button>
               <button type="button" :class="['tab', itemTypeTab === 'services' ? 'active' : '']" @click="itemTypeTab = 'services'">{{ $t('catalog.services') }}</button>
@@ -134,6 +135,7 @@
           </div>
         </div>
 
+        <UnbilledItemsModal v-if="showUnbilled" :customer-id="Number(form.customerId)" :taken="unbilledIdsOf(form.items)" @close="showUnbilled = false" @take="form.items.push(...$event.map(lineFromUnbilled)); showUnbilled = false" />
         <EarlierItemsModal v-if="showEarlierItems" :customer-id="Number(form.customerId)" @close="showEarlierItems = false" @take="form.items.push(...$event.map(lineFromEarlier)); showEarlierItems = false" />
         <div v-for="(item, index) in form.items" :key="item._key || index" class="items-tree">
           <InvoiceItemRow
@@ -199,8 +201,10 @@ import invoiceAPI from '../../services/api/invoiceService.js'
 import ArticleServiceCreateModal from '../masterdata/ArticleServiceCreateModal.vue'
 import ownerAPI from '../../services/api/ownerService.js'
 import InvoiceItemRow from './InvoiceItemRow.vue'
-import { catalogLine, itemFromApi, itemToApi, lineFromEarlier } from '../../utils/documents/formItems.ts'
+import { catalogLine, itemFromApi, itemToApi, lineFromEarlier, lineFromUnbilled, unbilledIdsOf } from '../../utils/documents/formItems.ts'
 import EarlierItemsModal from './EarlierItemsModal.vue'
+import UnbilledItemsModal from './UnbilledItemsModal.vue'
+import { COMPANIONS, useCompanions } from '../../composables/useCompanions.ts'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
@@ -291,6 +295,7 @@ const selectedService = ref(null)
 const dismissedSuggestions = ref(/** @type {string[]} */ ([]))
 const showWorkEndDate = ref(false)
 const showEarlierItems = ref(false)
+const showUnbilled = ref(false)
 
 const articleSelectorGroups = computed(() =>
   partitionCatalogByIds(
@@ -405,6 +410,7 @@ watch(() => props.visible, async (newVal) => {
 
 // what the chosen customer was charged last time for the catalog items on the document
 provide(LAST_PRICES, useLastPrices(computed(() => form.value.customerId), computed(() => form.value.items)))
+provide(COMPANIONS, useCompanions(computed(() => form.value.items)))
 
 async function fetchNextInvoiceNumber() {
   try {

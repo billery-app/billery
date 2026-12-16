@@ -1,6 +1,6 @@
 // @vitest-environment node -- pure logic, no DOM: faster without jsdom (#84)
 import { describe, expect, it } from 'vitest'
-import { catalogLine, itemFromApi, itemToApi, lineFromEarlier } from './formItems.ts'
+import { catalogLine, itemFromApi, itemToApi, lineFromEarlier, lineFromUnbilled, unbilledIdsOf } from './formItems.ts'
 
 describe('formItems: the lines of the document form', () => {
   it('reads a stored line with its sub-items and sends it back without its form key', () => {
@@ -29,5 +29,15 @@ describe('formItems: the lines of the document form', () => {
     expect(line).toMatchObject({ itemType: 'service', itemId: 7, itemName: 'Montage', quantity: 3, unitPrice: 65, taxRate: 19 })
     expect(line).not.toHaveProperty('id')
     expect(line).not.toHaveProperty('documentId')
+  })
+
+  it('bills unbilled work by a line that carries the row, and keeps the reference through the form', () => {
+    const line = lineFromUnbilled({ id: 12, itemType: 'article', itemId: 0, itemName: 'Silikon', unit: 'Kartusche', quantity: 3, unitPrice: 8.9, taxRate: 19 })
+    expect(line).toMatchObject({ unbilledItemId: 12, itemName: 'Silikon', quantity: 3, unitPrice: 8.9 })
+    expect(line).not.toHaveProperty('id')
+    expect(itemToApi(line).unbilledItemId).toBe(12)
+    expect(itemFromApi({ id: 1, itemName: 'X', unbilledItemId: 12 }).unbilledItemId).toBe(12)
+    expect(itemToApi(lineFromEarlier({ itemName: 'Y' })).unbilledItemId).toBeNull()
+    expect(unbilledIdsOf([line, { _key: 'a', children: [{ _key: 'b', unbilledItemId: 4 }] }])).toEqual([12, 4])
   })
 })

@@ -49,6 +49,7 @@ export interface ApiItem {
   unit?: string
   taxRate?: number | string | null
   parentItemId?: number | null
+  unbilledItemId?: number | null
   children?: ApiItem[] | null
 }
 
@@ -74,6 +75,7 @@ export function itemFromApi(item: ApiItem): TreeItem {
     unit: item.unit,
     taxRate: item.taxRate !== null && item.taxRate !== undefined ? Number(item.taxRate) : 19,
     parentItemId: item.parentItemId || null,
+    unbilledItemId: item.unbilledItemId ?? null,
     children: Array.isArray(item.children) ? item.children.map(itemFromApi) : []
   }
 }
@@ -91,6 +93,7 @@ export function itemToApi(item: TreeItem): ApiItem {
     unit: item.unit as string,
     taxRate: (item.taxRate as number | string | null | undefined) ?? 19,
     parentItemId: item.parentItemId || null,
+    unbilledItemId: (item.unbilledItemId as number | null | undefined) ?? null,
     children: Array.isArray(item.children) ? item.children.map(itemToApi) : []
   }
 }
@@ -116,6 +119,18 @@ export function catalogLine(kind: 'article' | 'service', entry: CatalogArticleLi
 
 /** A line taken over from an earlier document of the customer: as it was, as a new line. */
 export function lineFromEarlier(line: EarlierLine): TreeItem {
+  return newLine(line)
+}
+
+/**
+ * A line that bills a row of unbilled work: its values, and the reference that marks the row as
+ * billed once the document is saved (removing the line opens the row again).
+ */
+export function lineFromUnbilled(row: EarlierLine & { id?: number }): TreeItem {
+  return { ...newLine(row), unbilledItemId: row.id ?? null }
+}
+
+function newLine(line: EarlierLine): TreeItem {
   return {
     _key: newItemKey(),
     itemType: line.itemType ?? 'service',
@@ -128,4 +143,12 @@ export function lineFromEarlier(line: EarlierLine): TreeItem {
     taxRate: Number(line.taxRate ?? 19),
     children: []
   }
+}
+
+/** The rows of unbilled work the form's lines bill, sub-items included. */
+export function unbilledIdsOf(items: readonly TreeItem[]): number[] {
+  return items.flatMap(item => [
+    ...(typeof item.unbilledItemId === 'number' ? [item.unbilledItemId] : []),
+    ...unbilledIdsOf(item.children ?? [])
+  ])
 }

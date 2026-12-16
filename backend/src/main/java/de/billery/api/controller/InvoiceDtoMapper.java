@@ -250,7 +250,8 @@ public class InvoiceDtoMapper {
               item.getTotalPrice(),
               item.getParentItemId() > 0 ? item.getParentItemId() : null,
               children,
-              item.getTaxRatePercent()));
+              item.getTaxRatePercent(),
+              item.getUnbilledItemId() > 0 ? item.getUnbilledItemId() : null));
     }
     return result;
   }
