@@ -221,7 +221,8 @@ public class InvoiceItemRepository extends BaseRepository {
   }
 
   /**
-   * Whether a line may bill a row of unbilled work: it exists, belongs to the document's customer,
+   * Whether a line may bill a row of unbilled work: the document is an invoice (types 1, 4, 5; an
+   * offer or cost calculation bills nothing), the row exists, belongs to the document's customer,
    * its timer is stopped, and no other line bills it. The document's own old lines are deleted
    * before its lines are saved again, so they do not count.
    *
@@ -236,7 +237,7 @@ public class InvoiceItemRepository extends BaseRepository {
                 jdbc.sql(
                         "SELECT COUNT(*) FROM unbilled_item u WHERE u.id = :id"
                             + " AND u.customer_id = (SELECT i.customer_id FROM invoice i"
-                            + " WHERE i.id = :invoice)"
+                            + " WHERE i.id = :invoice AND i.document_type_id IN (1, 4, 5))"
                             + " AND u.timer_started_at IS NULL AND NOT EXISTS"
                             + " (SELECT 1 FROM invoice_item li WHERE li.unbilled_item_id = u.id)")
                     .param("id", unbilledItemId)

@@ -18,6 +18,7 @@ import de.billery.data.Service;
 import de.billery.db.TestDatabase;
 import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
+import de.billery.document.DocumentType;
 import de.billery.repository.UnbilledItemRepository;
 import de.billery.repository.UnbilledItemRepository.State;
 import java.math.BigDecimal;
@@ -192,6 +193,25 @@ class UnbilledWorkTest {
         () ->
             invoices.createInvoice(
                 TestFixtures.invoiceDto(otto)
+                    .items(
+                        List.of(
+                            TestFixtures.line("Silikon", BigDecimal.ONE, BigDecimal.TEN)
+                                .unbilledItemId(row.id())
+                                .build()))
+                    .build()));
+    assertEquals(List.of(row.id()), ids(State.OPEN));
+  }
+
+  @Test
+  void anOfferDoesNotBillWork() {
+    UnbilledItemDto row = at(NINE).create(material("3"));
+
+    assertThrows(
+        DocumentStateException.class,
+        () ->
+            invoices.createInvoice(
+                TestFixtures.invoiceDto(anna)
+                    .documentTypeId(DocumentType.OFFER)
                     .items(
                         List.of(
                             TestFixtures.line("Silikon", BigDecimal.ONE, BigDecimal.TEN)
