@@ -32,6 +32,8 @@ document/              documents: DocumentService (create, update), DocumentCopi
                        DocumentPdfService, the type strategies and status rules, their exceptions
 numbering/             document numbers: DocumentNumberService, NumberPattern, NumberSchemeService
 recurring/             recurring invoices (#71)
+catalog/               catalog-wide changes: CatalogPriceAdjustment (raise or lower prices by a percentage)
+work/                  unbilled work and time tracking: UnbilledWork (offene Posten, timers)
 einvoice/              XRechnung / ZUGFeRD XML (pure, no database access) and EInvoiceService
 pdf/                   HTML → PDF (Flying Saucer)
 template/              template exchange as DOCX / ODT (DocumentConversionService), default blocks
@@ -114,6 +116,9 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | Controller | Path | Responsibility |
 |------------|------|----------------|
 | `ArticleController` | `/api/articles` | Article (product) catalog. |
+| `CatalogPriceController` | `/api/catalog/price-adjustment` | Raises or lowers the prices of chosen articles and services by −50 to +100 % with a rounding (`CENT`, `TEN_CENTS`, `HALF_EURO`, `EURO`); `apply=false` answers the preview, `apply=true` stores all in one transaction (`catalog/CatalogPriceAdjustment`). 404 when an id is unknown, 400 for a percentage out of range. |
+| `CatalogCompanionController` | `/api/catalog/companions?items=service:7,…` | The reminder of a forgotten line: for up to 20 catalog items, the items that are on at least half of the issued invoices with it, from three such invoices on (`ItemCompanionRepository`, invoice types 1/4/5, not drafts or cancelled ones), at most 3 per item. |
+| `CustomerItemsController` | `/api/customers/{id}/items`, `/api/customers/{id}/last-prices` | The customer's price history: one page of the lines they were offered or billed (`q`, `page`, `size`; not drafts, cancelled documents or notes; newest first) and the newest price per catalog item (`items=service:7,…`, at most 200). |
 | `CustomerDocumentsController` | `/api/customers/{id}/documents`, `/api/customers/{id}/summary` | The customer card (Prüfbericht F7): one page of a tab (`tab=invoices` issued, not cancelled invoices; `offers` / `calculations` still in play, status key `active`; `InvoiceListQuery.customerId`) and the figures summed on the server (`CustomerSummaryDto`: received, open, counts; the open amounts in batches of 500 documents). 404 for an unknown customer, 400 for an unknown tab or page. |
 | `CustomerController` | `/api/customers` | Customer CRUD; `/page?page&size&q&sort` (`CustomerPageDto`) pages and searches in SQL (first/last name, "first last", street, city, postal code, phone, e-mail; `sort=id` for the list, `name` for the picker; size 1–200, page 0–10 000, else 400). The unpaged `GET` stays for API compatibility; the SPA does not use it. |
 | `DocumentController` | `/api/documents` | Template exchange with word processors: `POST /import` (DOCX/ODT → sections, nothing stored), `POST /export` (sections → DOCX/ODT). |
@@ -129,6 +134,7 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |
 | `SearchController` | `/api/search` | Global search across customers, invoices, articles, services. |
 | `ServiceController` | `/api/services` | Service catalog. |
+| `UnbilledItemController` | `/api/unbilled` | Unbilled work (offene Posten) and time tracking: `GET ?customerId&state=open\|running\|billed&page&size`, `POST`, `PUT /{id}`, `DELETE /{id}` (409 once billed), `POST /timer` (a catalog service or a free name), `POST /{id}/stop` (quarter hours, rounded up). Through `work/UnbilledWork`. |
 
 `InvoiceController` is the largest by far because it owns the document-number
 generation (`/next-number`), the

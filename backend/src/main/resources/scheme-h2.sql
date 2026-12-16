@@ -368,6 +368,32 @@ CREATE TABLE IF NOT EXISTS recurring_plan (
     FOREIGN KEY (source_invoice_id) REFERENCES invoice(id) ON DELETE CASCADE
 );
 
+-- Unbilled work (offene Posten) and time tracking: billed while a line points at it.
+CREATE TABLE IF NOT EXISTS unbilled_item (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    item_type VARCHAR(20) NOT NULL DEFAULT 'SERVICE',
+    item_id INT NOT NULL DEFAULT 0,
+    item_name VARCHAR(255) NOT NULL,
+    item_description TEXT,
+    unit VARCHAR(50),
+    quantity DECIMAL(12,4) NOT NULL DEFAULT 0,
+    unit_price DECIMAL(10,2) NOT NULL DEFAULT 0,
+    tax_rate_percent DECIMAL(5,2) NOT NULL DEFAULT 19.00,
+    work_date DATE NOT NULL,
+    timer_started_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CHECK (item_type IN ('ARTICLE', 'SERVICE')),
+    CHECK (quantity >= 0),
+    CHECK (unit_price >= 0),
+    FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE CASCADE
+);
+ALTER TABLE invoice_item ADD COLUMN IF NOT EXISTS unbilled_item_id INT;
+ALTER TABLE invoice_item ADD CONSTRAINT IF NOT EXISTS fk_invoice_item_unbilled
+    FOREIGN KEY (unbilled_item_id) REFERENCES unbilled_item(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_item_unbilled ON invoice_item (unbilled_item_id);
+
 -- ============================================================================
 -- 10. INDEXES for performance
 -- ============================================================================

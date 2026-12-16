@@ -2,6 +2,7 @@ package de.billery.document;
 
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.InvoiceItem;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.tax.TaxTreatment;
@@ -75,6 +76,15 @@ final class DraftItems {
               "rate", rate.stripTrailingZeros().toPlainString(), "item", item.getItemName()));
     }
     item.setTaxRatePercent(isNote ? defaultRate : rate);
+    Integer unbilled = itemDto.unbilledItemId();
+    if (!isNote && unbilled != null && unbilled > 0) {
+      // the line bills noted work (offene Posten) of this customer: once, not while it is timed
+      if (!invoiceItems.isUnbilledOpen(unbilled, invoiceId)) {
+        throw new DocumentStateException(
+            RequestErrorCode.UNBILLED_NOT_AVAILABLE.with("name", item.getItemName()));
+      }
+      item.setUnbilledItemId(unbilled);
+    }
     return item;
   }
 }

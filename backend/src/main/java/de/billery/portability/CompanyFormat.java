@@ -30,6 +30,7 @@ public final class CompanyFormat {
           new Table("article", "id"),
           new Table("service", "id"),
           new Table("equipment", "id"),
+          new Table("unbilled_item", "id"),
           new Table("invoice_template", "id"),
           new Table("invoice", "id"),
           new Table("invoice_period", "id"),
@@ -83,7 +84,12 @@ public final class CompanyFormat {
           "invoice_period",
               Map.of("parent_invoice_id", "invoice", "previous_period_id", "invoice_period"),
           "invoice_item",
-              Map.of("invoice_id", "invoice", "parent_item_id", "invoice_item", "item_id", ""),
+              Map.of(
+                  "invoice_id", "invoice",
+                  "parent_item_id", "invoice_item",
+                  "item_id", "",
+                  "unbilled_item_id", "unbilled_item"),
+          "unbilled_item", Map.of("customer_id", "customer", "item_id", ""),
           "payment", Map.of("invoice_id", "invoice", "reverses_payment_id", "payment"),
           "document_history", Map.of("invoice_id", "invoice"),
           "recurring_plan", Map.of("source_invoice_id", "invoice"));

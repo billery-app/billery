@@ -93,7 +93,9 @@ class SaasIsolationTest extends SaasApiTestBase {
       int sparePlan,
       int acceptedOffer,
       int billingOffer,
-      String revision) {
+      String revision,
+      int unbilled,
+      int timer) {
 
     /** Ids that exist nowhere: the reference answer of every attack. */
     static Fixture missing() {
@@ -121,7 +123,9 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           MISSING,
           MISSING,
-          "none");
+          "none",
+          MISSING,
+          MISSING);
     }
   }
 
@@ -386,7 +390,21 @@ class SaasIsolationTest extends SaasApiTestBase {
         create("/api/recurring-plans", token, tenant, planBody(draft)),
         acceptedOffer(token, tenant, tag, customer),
         job,
-        revision);
+        revision,
+        create(
+            "/api/unbilled",
+            token,
+            tenant,
+            "{\"customerId\":"
+                + customer
+                + ",\"itemName\":\"Work "
+                + tag
+                + "\",\"quantity\":2,\"unitPrice\":50}"),
+        create(
+            "/api/unbilled/timer",
+            token,
+            tenant,
+            "{\"customerId\":" + customer + ",\"name\":\"Timer " + tag + "\"}"));
   }
 
   /** A recurring plan of an invoice, starting far in the future (the job creates nothing). */
@@ -588,6 +606,51 @@ class SaasIsolationTest extends SaasApiTestBase {
             "POST",
             f -> "/api/invoices/" + f.acceptedOffer() + "/convert",
             f -> "{\"invoiceDate\":\"2026-12-13\"}"));
+    // unbilled work, time tracking, price history and catalog prices
+    a.put(
+        "GET /api/unbilled",
+        Attack.get(Kind.LIST, f -> "/api/unbilled?customerId=" + f.customer()));
+    a.put(
+        "POST /api/unbilled",
+        Attack.send(
+            "POST",
+            f -> "/api/unbilled",
+            f -> "{\"customerId\":" + f.customer() + ",\"itemName\":\"x\",\"quantity\":1}"));
+    a.put(
+        "PUT /api/unbilled/{id}",
+        Attack.send(
+            "PUT",
+            f -> "/api/unbilled/" + f.unbilled(),
+            f -> "{\"itemName\":\"Hacked\",\"quantity\":1}"));
+    a.put(
+        "DELETE /api/unbilled/{id}",
+        Attack.send("DELETE", f -> "/api/unbilled/" + f.unbilled(), f -> null));
+    a.put(
+        "POST /api/unbilled/timer",
+        Attack.send(
+            "POST",
+            f -> "/api/unbilled/timer",
+            f -> "{\"customerId\":" + f.customer() + ",\"serviceId\":" + f.service() + "}"));
+    a.put(
+        "POST /api/unbilled/{id}/stop",
+        Attack.send("POST", f -> "/api/unbilled/" + f.timer() + "/stop", f -> null));
+    a.put(
+        "GET /api/customers/{id}/items",
+        Attack.get(Kind.BY_ID, f -> "/api/customers/" + f.customer() + "/items"));
+    a.put(
+        "GET /api/customers/{id}/last-prices",
+        Attack.get(
+            Kind.BY_ID,
+            f -> "/api/customers/" + f.customer() + "/last-prices?items=service:" + f.service()));
+    a.put(
+        "GET /api/catalog/companions",
+        Attack.get(Kind.LIST, f -> "/api/catalog/companions?items=service:" + f.service()));
+    a.put(
+        "POST /api/catalog/price-adjustment",
+        Attack.send(
+            "POST",
+            f -> "/api/catalog/price-adjustment",
+            f -> "{\"articleIds\":[" + f.article() + "],\"percent\":3,\"apply\":false}"));
     a.put(
         "POST /api/invoices/{id}/revise",
         Attack.send(
@@ -1091,6 +1154,9 @@ class SaasIsolationTest extends SaasApiTestBase {
       {"POST", "/api/templates/preview", "{}"},
       {"POST", "/api/invoices/1/convert", "{\"invoiceDate\":\"2026-12-13\"}"},
       {"POST", "/api/invoices/1/revise", "{}"},
+      {"POST", "/api/unbilled", "{}"},
+      {"POST", "/api/unbilled/timer", "{}"},
+      {"POST", "/api/catalog/price-adjustment", "{}"},
       {"POST", "/api/templates/1/export", "{\"format\":\"docx\"}"},
       {"POST", "/api/tenant/invitations", "{}"},
       {"POST", "/api/tenant/close", null},

@@ -27,6 +27,9 @@ public enum RequestErrorCode implements MessageCode {
   APP_WINDOW_ONLY("request.appWindowOnly", "Das geht nur im Fenster der Desktop-App."),
   CLONE_INPUT_INVALID(
       "request.cloneInputInvalid", "Die Angaben für die Kopie sind ungültig (Datum prüfen)."),
+  PRICE_ADJUSTMENT_INVALID(
+      "request.priceAdjustmentInvalid",
+      "Die Preisanpassung braucht einen Prozentwert von −50 bis +100 und mindestens einen Artikel oder eine Leistung."),
   REVISION_REFUSED(
       "request.revisionRefused",
       "Eine neue Version gibt es nur für ein gesendetes, angenommenes oder abgelehntes Angebot oder einen Kostenvoranschlag."),
@@ -45,6 +48,17 @@ public enum RequestErrorCode implements MessageCode {
   NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
   NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),
   NOT_FOUND_CUSTOMER("notFound.customer", "Diesen Kunden gibt es nicht (mehr)."),
+  NOT_FOUND_UNBILLED("notFound.unbilled", "Diesen offenen Posten gibt es nicht (mehr)."),
+  UNBILLED_INVALID(
+      "request.unbilledInvalid",
+      "Ein offener Posten braucht eine Bezeichnung, eine gültige Menge (höchstens 4 Nachkommastellen), einen Preis ab 0 und, für eine Zeiterfassung, eine Leistung oder Bezeichnung."),
+  UNBILLED_BILLED(
+      "request.unbilledBilled",
+      "Dieser Posten ist schon abgerechnet und lässt sich nicht mehr ändern oder löschen."),
+  UNBILLED_NOT_AVAILABLE(
+      "request.unbilledNotAvailable",
+      "Der Posten „{name}“ ist schon abgerechnet oder seine Zeiterfassung läuft noch."),
+  TIMER_NOT_RUNNING("request.timerNotRunning", "Für diesen Posten läuft keine Zeiterfassung."),
   NOT_FOUND_EQUIPMENT("notFound.equipment", "Diese Ausstattung gibt es nicht (mehr)."),
   NOT_FOUND_FEEDBACK("notFound.feedback", "Rückmeldungen sind hier nicht eingeschaltet."),
   NOT_FOUND_MAIL_ACCOUNT("notFound.mailAccount", "Dieses E-Mail-Konto gibt es nicht (mehr)."),

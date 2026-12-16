@@ -8,6 +8,7 @@ import java.util.List;
  *
  * @param unit the unit, stored on the line (e.g. "Std", "Stk")
  * @param taxRate VAT rate in percent (19 or 7); only applies to STANDARD-taxed documents
+ * @param unbilledItemId the unbilled work (offene Posten) this line bills, or null
  */
 public record InvoiceItemDto(
     Integer id,
@@ -22,4 +23,5 @@ public record InvoiceItemDto(
     BigDecimal totalPrice,
     Integer parentItemId,
     List<InvoiceItemDto> children,
-    BigDecimal taxRate) {}
+    BigDecimal taxRate,
+    Integer unbilledItemId) {}

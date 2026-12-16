@@ -29,6 +29,10 @@
 /** @typedef {Schemas['Customer']} Customer - A customer as the API answers */
 /** @typedef {Schemas['CustomerPageDto']} CustomerPageDto - One page of the customer list */
 /** @typedef {Schemas['CustomerSummaryDto']} CustomerSummaryDto - The figures of the customer card */
+/** @typedef {Schemas['CustomerItemDto']} CustomerItemDto - A line the customer was offered or billed before */
+/** @typedef {Schemas['CompanionDto']} CompanionDto - A catalog item that usually comes along with another */
+/** @typedef {Schemas['UnbilledItemDto']} UnbilledItemDto - Work noted for a customer and not billed yet */
+/** @typedef {Schemas['UnbilledItemPageDto']} UnbilledItemPageDto - A page of unbilled work */
 /** @typedef {Schemas['ArticleDto']} ArticleDto - A catalog article */
 /** @typedef {Schemas['Article']} Article - An article as the API answers a write */
 /** @typedef {Schemas['ServiceDto']} ServiceDto - A catalog service */

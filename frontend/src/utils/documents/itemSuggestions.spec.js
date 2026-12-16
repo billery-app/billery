@@ -110,4 +110,26 @@ describe('itemSuggestions (#79)', () => {
       children: []
     })
   })
+
+  it('reminds of what usually comes along on the invoices, with how often', () => {
+    const line = { itemType: 'service', itemId: 22 }
+    const companions = [
+      { forKey: 'service:22', itemType: 'service', itemId: 20, together: 4, total: 6 },
+      { forKey: 'service:22', itemType: 'article', itemId: 11, together: 3, total: 6 },
+      { forKey: 'service:20', itemType: 'article', itemId: 10, together: 5, total: 5 },
+      { forKey: 'service:22', itemType: 'article', itemId: 99, together: 3, total: 6 }
+    ]
+    const result = suggestionsForItem(line, articles, services, [line, { itemType: 'article', itemId: 11 }], [], companions)
+    expect(result.map(s => s.key)).toEqual([suggestionKey('service', 20)])
+    expect(result[0].usage).toEqual({ together: 4, total: 6 })
+    expect(suggestionsForItem(line, articles, services, [line], ['service:20'], companions).map(s => s.key)).toEqual(['article:11'])
+  })
+
+  it('does not repeat a fixed link as a habit', () => {
+    const line = { itemType: 'service', itemId: 20 }
+    const result = suggestionsForItem(line, articles, services, [line], [], [{ forKey: 'service:20', itemType: 'article', itemId: 10, together: 5, total: 5 }])
+    expect(result).toHaveLength(1)
+    expect(result[0].usage).toBeUndefined()
+  })
 })
+

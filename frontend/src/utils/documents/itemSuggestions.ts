@@ -20,6 +20,17 @@ export interface ItemSuggestion {
   unitPrice: number
   unit: string
   taxRate: number
+  /** For a usual companion: on how many of the invoices with the line it was billed too. */
+  usage?: { together: number, total: number }
+}
+
+/** A catalog item that usually comes along with another (`GET /api/catalog/companions`). */
+export interface Companion {
+  forKey?: string
+  itemType?: string
+  itemId?: number
+  together?: number
+  total?: number
 }
 
 export interface DocumentLineItem {
@@ -118,7 +129,8 @@ export function suggestionsForItem(
   articles: readonly CatalogArticle[],
   services: readonly CatalogService[],
   allItems: readonly DocumentItemLike[],
-  dismissedKeys?: ReadonlySet<string> | readonly string[]
+  dismissedKeys?: ReadonlySet<string> | readonly string[],
+  companions: readonly Companion[] = []
 ): ItemSuggestion[] {
   const type = normalizeItemType(item?.itemType)
   const id = toPositiveId(item?.itemId)
@@ -127,6 +139,29 @@ export function suggestionsForItem(
   const present = collectDocumentItemKeys(allItems)
   const dismissed =
     dismissedKeys instanceof Set ? dismissedKeys : new Set(dismissedKeys || [])
+  const results = [...linkedSuggestions(type, id, articles, services, present, dismissed)]
+  // what usually comes along on the invoices (the reminder of a forgotten line)
+  for (const companion of companions) {
+    if (companion.forKey !== suggestionKey(type, id)) continue
+    const companionId = toPositiveId(companion.itemId)
+    const article = companion.itemType === 'article' ? articles.find(a => toPositiveId(a.id) === companionId) : undefined
+    const service = companion.itemType === 'service' ? services.find(s => toPositiveId(s.id) === companionId) : undefined
+    const suggestion = article ? toArticleSuggestion(article) : service ? toServiceSuggestion(service) : null
+    if (!suggestion || present.has(suggestion.key) || dismissed.has(suggestion.key) || results.some(r => r.key === suggestion.key)) continue
+    results.push({ ...suggestion, usage: { together: Number(companion.together), total: Number(companion.total) } })
+  }
+  return results
+}
+
+/** The suggestions of the fixed links (#79): a service's article, an article's services. */
+function linkedSuggestions(
+  type: SuggestionItemType,
+  id: number,
+  articles: readonly CatalogArticle[],
+  services: readonly CatalogService[],
+  present: ReadonlySet<string>,
+  dismissed: ReadonlySet<string>
+): ItemSuggestion[] {
   const results: ItemSuggestion[] = []
 
   if (type === 'service') {

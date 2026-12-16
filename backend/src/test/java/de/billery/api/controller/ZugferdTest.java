@@ -632,7 +632,8 @@ class ZugferdTest {
         line.totalPrice(),
         line.parentItemId(),
         List.of(note),
-        line.taxRate());
+        line.taxRate(),
+        null);
   }
 
   private static InvoiceDto withType(InvoiceDto d, int type) {

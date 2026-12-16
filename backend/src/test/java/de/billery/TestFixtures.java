@@ -506,6 +506,7 @@ public final class TestFixtures {
 
   /** Builds an {@link InvoiceItemDto}; every field starts as {@code null}. */
   public static final class InvoiceItemDtoBuilder {
+    private Integer unbilledItemId;
     private Integer id;
     private Integer invoiceId;
     private String itemType;
@@ -542,6 +543,19 @@ public final class TestFixtures {
 
     /**
      * @param value the itemType
+     * @return this builder
+     */
+    /**
+     * @param value the unbilled work the line bills
+     * @return this builder
+     */
+    public InvoiceItemDtoBuilder unbilledItemId(Integer value) {
+      this.unbilledItemId = value;
+      return this;
+    }
+
+    /**
+     * @param value the item type
      * @return this builder
      */
     public InvoiceItemDtoBuilder itemType(String value) {
@@ -656,7 +670,8 @@ public final class TestFixtures {
           totalPrice,
           parentItemId,
           children,
-          taxRate);
+          taxRate,
+          unbilledItemId);
     }
   }
 }

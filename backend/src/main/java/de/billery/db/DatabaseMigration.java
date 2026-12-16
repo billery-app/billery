@@ -47,6 +47,7 @@ public final class DatabaseMigration {
     addRecurringServicePeriod();
     widenQuantity();
     copyOfferValidity();
+    addUnbilledItems();
     execute(
         "add invoice.billing_snapshot",
         "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS billing_snapshot TEXT");
@@ -184,6 +185,47 @@ public final class DatabaseMigration {
         "copy offer validity",
         "UPDATE invoice SET offer_valid_until = due_date WHERE document_type_id = 2"
             + " AND offer_valid_until IS NULL AND due_date IS NOT NULL");
+  }
+
+  /**
+   * Unbilled work and time tracking (PostgreSQL: {@code V13__unbilled_items.sql}): the table, and
+   * the reference of a line to the work it bills (unique: billed once).
+   */
+  static void addUnbilledItems() {
+    execute(
+        "create unbilled_item",
+        """
+        CREATE TABLE IF NOT EXISTS unbilled_item (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            customer_id INT NOT NULL,
+            item_type VARCHAR(20) NOT NULL DEFAULT 'SERVICE',
+            item_id INT NOT NULL DEFAULT 0,
+            item_name VARCHAR(255) NOT NULL,
+            item_description TEXT,
+            unit VARCHAR(50),
+            quantity DECIMAL(12,4) NOT NULL DEFAULT 0,
+            unit_price DECIMAL(10,2) NOT NULL DEFAULT 0,
+            tax_rate_percent DECIMAL(5,2) NOT NULL DEFAULT 19.00,
+            work_date DATE NOT NULL,
+            timer_started_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            CHECK (item_type IN ('ARTICLE', 'SERVICE')),
+            CHECK (quantity >= 0),
+            CHECK (unit_price >= 0),
+            FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE CASCADE
+        )""");
+    execute(
+        "add invoice_item.unbilled_item_id",
+        "ALTER TABLE invoice_item ADD COLUMN IF NOT EXISTS unbilled_item_id INT");
+    execute(
+        "add fk_invoice_item_unbilled",
+        "ALTER TABLE invoice_item ADD CONSTRAINT IF NOT EXISTS fk_invoice_item_unbilled"
+            + " FOREIGN KEY (unbilled_item_id) REFERENCES unbilled_item(id) ON DELETE SET NULL");
+    execute(
+        "add uq_invoice_item_unbilled",
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_item_unbilled"
+            + " ON invoice_item (unbilled_item_id)");
   }
 
   /** The scale of a numeric column, read from the metadata (upper-case names on H2). */

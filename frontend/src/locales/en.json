@@ -481,6 +481,28 @@
     "exportFailed": "The template could not be exported."
   },
   "catalog": {
+    "priceAdjust": {
+      "open": "Adjust prices",
+      "title": "Adjust prices",
+      "intro": "Change the sales prices of the selected articles and services by a percentage, e.g. +3 % at the turn of the year. Purchase prices stay, and existing documents keep their prices.",
+      "percent": "Change in %",
+      "rounding": "Round to",
+      "roundings": {
+        "CENT": "cent",
+        "TEN_CENTS": "10 cents",
+        "HALF_EURO": "50 cents",
+        "EURO": "whole euros"
+      },
+      "all": "All",
+      "none": "None",
+      "preview": "Preview",
+      "apply": "Change {count} prices",
+      "before": "Before",
+      "after": "New",
+      "noSelection": "Please choose at least one article or service.",
+      "applied": "{count} prices changed.",
+      "failed": "Price adjustment failed: {reason}"
+    },
     "title": "Articles & services",
     "section": "Catalog section",
     "articles": "Articles",
@@ -981,6 +1003,22 @@
     "TAX_EXEMPT": "Tax-exempt (§ 4 UStG)"
   },
   "items": {
+    "companionUsage": "usually billed too: on {together} of {total} invoices",
+    "earlier": {
+      "open": "From earlier documents",
+      "title": "Items from earlier documents",
+      "none": "There are no items in earlier documents of this customer yet.",
+      "take": "Take over {count} items"
+    },
+    "lastPrice": "Last time for this customer: {price} ({number}, {date})",
+    "lastPriceUse": "Use this price",
+    "amount": {
+      "hint": "You can also calculate, e.g. 3.5 × 4.2 (Enter calculates)",
+      "invalid": "Not a valid number or calculation.",
+      "tooPrecise": "At most {places} decimal places.",
+      "negative": "The result must not be negative.",
+      "divisionByZero": "Cannot divide by zero."
+    },
     "noteTitle": "Note (heading)",
     "name": "Name",
     "noteText": "Note (optional, several lines)",
@@ -1931,7 +1969,12 @@
       "yearlyNeedsYear": "A counter that starts again at 1 every year needs the year in the scheme (jahr or jahr2), or the numbers would repeat every year."
     },
     "request": {
+      "timerNotRunning": "No timer is running for this item.",
+      "unbilledNotAvailable": "The item „{name}“ is billed already or its timer is still running.",
+      "unbilledBilled": "This item is billed already and can no longer be changed or deleted.",
+      "unbilledInvalid": "An unbilled item needs a name, a valid quantity (at most 4 decimal places), a price from 0 and, for a timer, a service or a name.",
       "appWindowOnly": "This only works in the desktop app window.",
+      "priceAdjustmentInvalid": "A price adjustment needs a percentage from −50 to +100 and at least one article or service.",
       "revisionRefused": "Only a sent, accepted or rejected offer or cost calculation gets a new version.",
       "conversionRefused": "This document cannot be converted: only an accepted offer into an invoice or a cost estimate into an offer.",
       "itemTypeUnknown": "Unknown kind of line: {type}.",
@@ -1959,6 +2002,7 @@
       "unexpected": "Unexpected error (reference {reference}). Please tell the operator this reference."
     },
     "notFound": {
+      "unbilled": "This unbilled item no longer exists.",
       "article": "This article does not exist (any more).",
       "customer": "This customer does not exist (any more).",
       "equipment": "This equipment does not exist (any more).",
@@ -2161,5 +2205,25 @@
     "created": "Series set up: the first draft is created on {date}.",
     "banner": "{count} new invoice draft from a series | {count} new invoice drafts from series",
     "bannerShow": "Show drafts"
+  },
+  "unbilled": {
+    "title": "Unbilled work",
+    "hint": "Work and material noted but not on an invoice yet. In an invoice, take it over with “Take over unbilled work”.",
+    "add": "+ Note work",
+    "fromCatalog": "From the catalog…",
+    "workDate": "Date of service",
+    "timerService": "Service for time tracking",
+    "timerFree": "Without catalog service",
+    "timerName": "What is being done?",
+    "timerStart": "Start timer",
+    "timerStop": "Stop",
+    "since": "running since {time}",
+    "none": "No unbilled work.",
+    "deleteQuestion": "Delete “{name}”?",
+    "saveFailed": "Saving failed: {reason}",
+    "deleteFailed": "Deleting failed: {reason}",
+    "takeOpen": "Take over unbilled work",
+    "takeTitle": "The customer's unbilled work",
+    "takeAll": "Select all"
   }
 }

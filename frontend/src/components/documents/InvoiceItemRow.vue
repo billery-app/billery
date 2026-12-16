@@ -24,14 +24,12 @@
         @input="setItemField(item, 'itemDescription', inputValue($event))"
       />
       <template v-if="!isNote">
-        <input
-          :value="item.quantity"
-          type="number"
-          min="0"
-          step="0.0001"
+        <AmountInput
+          :model-value="item.quantity"
+          :scale="4"
           :placeholder="$t('items.quantity')"
-          class="row-input row-input-num"
-          @input="setItemField(item, 'quantity', numberOrText(inputValue($event)))"
+          data-testid="item-quantity"
+          @update:model-value="setItemField(item, 'quantity', $event)"
         />
         <input
           :value="item.unit"
@@ -39,14 +37,12 @@
           class="row-input row-input-unit"
           @input="setItemField(item, 'unit', inputValue($event))"
         />
-        <input
-          :value="item.unitPrice"
-          type="number"
-          min="0"
-          step="0.01"
+        <AmountInput
+          :model-value="item.unitPrice"
+          :scale="2"
           :placeholder="$t('items.price')"
-          class="row-input row-input-num"
-          @input="setItemField(item, 'unitPrice', numberOrText(inputValue($event)))"
+          data-testid="item-price"
+          @update:model-value="setItemField(item, 'unitPrice', $event)"
         />
         <select
           v-if="showTaxRate"
@@ -67,6 +63,8 @@
         @click="onRemoveClick"
       >×</button>
     </div>
+
+    <LastPriceHint v-if="!isNote" :item="item" />
 
     <div class="row-actions">
       <button
@@ -95,7 +93,7 @@
       >
         <span class="suggestion-label">
           <strong class="suggestion-name">{{ suggestion.name }}</strong>
-          <span class="suggestion-price">{{ formatSuggestionPrice(suggestion) }}</span>
+          <span class="suggestion-price">{{ formatSuggestionPrice(suggestion) }}<template v-if="suggestion.usage"> · {{ $t('items.companionUsage', suggestion.usage) }}</template></span>
         </span>
         <div class="suggestion-actions">
           <button
@@ -220,18 +218,16 @@
 </template>
 
 <script setup>
+import AmountInput from './AmountInput.vue'
+import LastPriceHint from './LastPriceHint.vue'
+import { COMPANIONS } from '../../composables/useCompanions.ts'
 import { formatCurrency } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
 import { useI18n } from 'vue-i18n'
-import { ref, computed } from 'vue'
+import { ref, computed, inject } from 'vue'
 import { VAT_RATES } from '../../utils/documents/vat.ts'
-import {
-  buildLineItemFromSuggestion,
-  linkedCatalogIds,
-  partitionCatalogByIds,
-  suggestionsForItem
-} from '../../utils/documents/itemSuggestions.ts'
+import { buildLineItemFromSuggestion, linkedCatalogIds, partitionCatalogByIds, suggestionsForItem } from '../../utils/documents/itemSuggestions.ts'
 
 const { t } = useI18n()
 
@@ -253,8 +249,9 @@ const emit = defineEmits(['dismiss-suggestion'])
 
 const effectiveAllItems = computed(() => (Array.isArray(props.allItems) ? props.allItems : props.parentArray))
 
+const companions = inject(COMPANIONS, null)
 const rowSuggestions = computed(() =>
-  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions)
+  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions, companions?.value)
 )
 
 const childArticleGroups = computed(() =>

@@ -5,6 +5,7 @@ import static de.billery.db.DatabaseUtils.nullToEmpty;
 
 import de.billery.api.dto.SearchResult.SearchService;
 import de.billery.data.Service;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -83,6 +84,25 @@ public class ServiceRepository extends BaseRepository {
     return run(
         "findAll services",
         () -> jdbc.sql("SELECT * FROM service ORDER BY id").query(SERVICE_MAPPER).list());
+  }
+
+  /**
+   * The services with the given ids (a selection of the catalog, e.g. for a price adjustment).
+   *
+   * @param ids the service ids
+   * @return the services found; unknown ids are absent
+   */
+  public List<Service> findByIds(Collection<Integer> ids) {
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return run(
+        "findByIds services",
+        () ->
+            jdbc.sql("SELECT * FROM service WHERE id IN (:ids)")
+                .param("ids", ids)
+                .query(SERVICE_MAPPER)
+                .list());
   }
 
   /**

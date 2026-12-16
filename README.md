@@ -20,10 +20,13 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - Document number series with your own scheme per type (prefix, year, month, counter width), previewed before saving
 - Recurring invoices: a plan repeats an invoice monthly, quarterly or yearly as a draft; nothing is issued or sent by itself
 - Convert an accepted offer into an invoice draft, or a cost calculation into an offer, in one step that keeps items, service period and tax treatment
+- Quick line entry: quantity and price fields calculate (`3,5 × 4,2` on Enter), the last price billed to the customer is shown next to a catalog line, and lines of the customer's earlier documents can be taken over
+- Reminder of forgotten lines: the editor suggests what at least half of your invoices with an item also bill ("usually billed too: on 4 of 6 invoices")
 
 **Contacts and catalog**
 - Customers as a person or a company (company name, contact person), with address fields
-- Article and service catalog with net price, tax rate, and unit
+- Article and service catalog with net price, tax rate, and unit; raise or lower prices of chosen entries by a percentage with a preview and rounding
+- Unbilled work (offene Posten) per customer: note work and material as it happens or time it with a timer (billed in quarter hours), then take it over into an invoice, where it counts as billed until that line or draft is removed
 - Owner (issuing company) profile used in templates and exports
 
 **Templates**
