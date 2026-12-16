@@ -7,6 +7,7 @@ import { apiClient } from '../platform/baseService.js'
  * @typedef {import('@/api/types.js').CustomerPageDto} CustomerPageDto
  * @typedef {import('@/api/types.js').CustomerSummaryDto} CustomerSummaryDto
  * @typedef {import('@/api/types.js').InvoicePageDto} InvoicePageDto
+ * @typedef {import('@/api/types.js').CustomerItemDto} CustomerItem
  */
 /**
  * @template T
@@ -48,6 +49,28 @@ export default {
    */
   getDocuments(id, tab, page, size) {
     return apiClient.get(`/customers/${id}/documents`, { params: { tab, page, size } })
+  },
+
+  /**
+   * One page of the lines the customer was offered or billed before, newest first.
+   * @param {number} id - Customer ID
+   * @param {{q?: string, page?: number, size?: number}} query - search text and page
+   * @returns {Promise<Response<{items: CustomerItem[], page: number, size: number, total: number}>>}
+   */
+  getItems(id, { q = '', page = 0, size = 20 } = {}) {
+    return apiClient.get(`/customers/${id}/items`, { params: { q: q || undefined, page, size } })
+  },
+
+  /**
+   * The newest line of each of the given catalog items the customer was offered or billed.
+   * @param {number} id - Customer ID
+   * @param {string[]} keys - catalog items as `type:id`, e.g. `service:7`
+   * @returns {Promise<Response<CustomerItem[]>>}
+   */
+  getLastPrices(id, keys) {
+    return apiClient.get(`/customers/${id}/last-prices`, {
+      params: { items: keys.join(',') }
+    })
   },
 
   /**

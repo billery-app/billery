@@ -1003,6 +1003,14 @@
     "TAX_EXEMPT": "Steuerfrei (§ 4 UStG)"
   },
   "items": {
+    "earlier": {
+      "open": "Aus früheren Dokumenten",
+      "title": "Positionen aus früheren Dokumenten",
+      "none": "Für diesen Kunden gibt es noch keine Positionen in früheren Dokumenten.",
+      "take": "{count} Positionen übernehmen"
+    },
+    "lastPrice": "Zuletzt bei diesem Kunden: {price} ({number}, {date})",
+    "lastPriceUse": "Preis übernehmen",
     "amount": {
       "hint": "Auch Rechnen geht, z. B. 3,5 × 4,2 (Enter rechnet aus)",
       "invalid": "Keine gültige Zahl oder Rechnung.",

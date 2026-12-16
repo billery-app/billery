@@ -22,6 +22,15 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @org.springframework.stereotype.Service
 public class CatalogPriceAdjustment {
+  /** The largest change. */
+  static final BigDecimal MAX_PERCENT = new BigDecimal("100");
+
+  /** The smallest change: halving all prices is the most a slip may do. */
+  static final BigDecimal MIN_PERCENT = new BigDecimal("-50");
+
+  private final ArticleRepository articles;
+  private final ServiceRepository services;
+  private final TransactionTemplate transactions;
 
   /** The steps a new price is rounded to, half up. */
   public enum Rounding {
@@ -45,12 +54,6 @@ public class CatalogPriceAdjustment {
     }
   }
 
-  /** The smallest change: halving all prices is the most a slip may do. */
-  static final BigDecimal MIN_PERCENT = new BigDecimal("-50");
-
-  /** The largest change. */
-  static final BigDecimal MAX_PERCENT = new BigDecimal("100");
-
   /**
    * One price and what it becomes.
    *
@@ -69,10 +72,6 @@ public class CatalogPriceAdjustment {
    * @param applied whether they were stored
    */
   public record Result(List<Change> articles, List<Change> services, boolean applied) {}
-
-  private final ArticleRepository articles;
-  private final ServiceRepository services;
-  private final TransactionTemplate transactions;
 
   /**
    * @param articles reads and updates the articles
@@ -114,37 +113,35 @@ public class CatalogPriceAdjustment {
     }
     Rounding step = rounding == null ? Rounding.CENT : rounding;
     BigDecimal factor = BigDecimal.ONE.add(percent.movePointLeft(2));
-    Result result =
-        transactions.execute(
-            status -> {
-              List<Article> foundArticles = articles.findByIds(articleSet);
-              List<Service> foundServices = services.findByIds(serviceSet);
-              if (foundArticles.size() != articleSet.size()
-                  || foundServices.size() != serviceSet.size()) {
-                throw ApiException.notFound(RequestErrorCode.NOT_FOUND);
-              }
-              List<Change> articleChanges = new ArrayList<>();
-              for (Article article : foundArticles) {
-                BigDecimal after = step.round(article.getSalesValue().multiply(factor));
-                articleChanges.add(
-                    new Change(article.getId(), article.getName(), article.getSalesValue(), after));
-                if (apply) {
-                  article.setSalesValue(after);
-                  articles.update(article);
-                }
-              }
-              List<Change> serviceChanges = new ArrayList<>();
-              for (Service service : foundServices) {
-                BigDecimal after = step.round(service.getPrice().multiply(factor));
-                serviceChanges.add(
-                    new Change(service.getId(), service.getName(), service.getPrice(), after));
-                if (apply) {
-                  service.setPrice(after);
-                  services.update(service);
-                }
-              }
-              return new Result(List.copyOf(articleChanges), List.copyOf(serviceChanges), apply);
-            });
-    return result;
+    return transactions.execute(
+        status -> {
+          List<Article> foundArticles = articles.findByIds(articleSet);
+          List<Service> foundServices = services.findByIds(serviceSet);
+          if (foundArticles.size() != articleSet.size()
+              || foundServices.size() != serviceSet.size()) {
+            throw ApiException.notFound(RequestErrorCode.NOT_FOUND);
+          }
+          List<Change> articleChanges = new ArrayList<>();
+          for (Article article : foundArticles) {
+            BigDecimal after = step.round(article.getSalesValue().multiply(factor));
+            articleChanges.add(
+                new Change(article.getId(), article.getName(), article.getSalesValue(), after));
+            if (apply) {
+              article.setSalesValue(after);
+              articles.update(article);
+            }
+          }
+          List<Change> serviceChanges = new ArrayList<>();
+          for (Service service : foundServices) {
+            BigDecimal after = step.round(service.getPrice().multiply(factor));
+            serviceChanges.add(
+                new Change(service.getId(), service.getName(), service.getPrice(), after));
+            if (apply) {
+              service.setPrice(after);
+              services.update(service);
+            }
+          }
+          return new Result(List.copyOf(articleChanges), List.copyOf(serviceChanges), apply);
+        });
   }
 }

@@ -64,6 +64,8 @@
       >×</button>
     </div>
 
+    <LastPriceHint v-if="!isNote" :item="item" />
+
     <div class="row-actions">
       <button
         v-if="canHaveChildren && !showChildPicker"
@@ -217,6 +219,7 @@
 
 <script setup>
 import AmountInput from './AmountInput.vue'
+import LastPriceHint from './LastPriceHint.vue'
 import { formatCurrency } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'

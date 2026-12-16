@@ -82,6 +82,7 @@
         <div class="items-section" data-tour="doc-item-selector">
           <div class="items-header">
             <h3>{{ $t('view.items') }}</h3>
+            <button type="button" class="btn btn-small btn-secondary" :disabled="!form.customerId" data-testid="earlier-open" @click="showEarlierItems = true">{{ $t('items.earlier.open') }}</button>
             <div class="item-type-tabs">
               <button type="button" :class="['tab', itemTypeTab === 'articles' ? 'active' : '']" @click="itemTypeTab = 'articles'">{{ $t('catalog.articles') }}</button>
               <button type="button" :class="['tab', itemTypeTab === 'services' ? 'active' : '']" @click="itemTypeTab = 'services'">{{ $t('catalog.services') }}</button>
@@ -133,6 +134,7 @@
           </div>
         </div>
 
+        <EarlierItemsModal v-if="showEarlierItems" :customer-id="Number(form.customerId)" @close="showEarlierItems = false" @take="form.items.push(...$event.map(lineFromEarlier)); showEarlierItems = false" />
         <div v-for="(item, index) in form.items" :key="item._key || index" class="items-tree">
           <InvoiceItemRow
             :item="item"
@@ -191,11 +193,14 @@ import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { formatCurrency } from '../../utils/format.ts'
 import { useI18n } from 'vue-i18n'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, provide } from 'vue'
+import { LAST_PRICES, useLastPrices } from '../../composables/useLastPrices.ts'
 import invoiceAPI from '../../services/api/invoiceService.js'
 import ArticleServiceCreateModal from '../masterdata/ArticleServiceCreateModal.vue'
 import ownerAPI from '../../services/api/ownerService.js'
 import InvoiceItemRow from './InvoiceItemRow.vue'
+import { catalogLine, itemFromApi, itemToApi, lineFromEarlier } from '../../utils/documents/formItems.ts'
+import EarlierItemsModal from './EarlierItemsModal.vue'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
@@ -285,6 +290,7 @@ const selectedServiceId = ref(/** @type {number|''} */ (''))
 const selectedService = ref(null)
 const dismissedSuggestions = ref(/** @type {string[]} */ ([]))
 const showWorkEndDate = ref(false)
+const showEarlierItems = ref(false)
 
 const articleSelectorGroups = computed(() =>
   partitionCatalogByIds(
@@ -364,7 +370,7 @@ watch(() => props.visible, async (newVal) => {
         notes: props.invoice.notes || '',
         documentStatusId: props.invoice.documentStatusId || DRAFT,
         documentTypeId: props.invoice.documentTypeId,
-        items: props.invoice.items ? props.invoice.items.map(mapApiItemToLocal) : [],
+        items: props.invoice.items ? props.invoice.items.map(itemFromApi) : [],
         templateId: props.invoice.templateId ?? null,
         taxTreatment: props.invoice.taxTreatment === SMALL_BUSINESS
           ? 'STANDARD'
@@ -397,6 +403,9 @@ watch(() => props.visible, async (newVal) => {
   }
 })
 
+// what the chosen customer was charged last time for the catalog items on the document
+provide(LAST_PRICES, useLastPrices(computed(() => form.value.customerId), computed(() => form.value.items)))
+
 async function fetchNextInvoiceNumber() {
   try {
     const dt = form.value.documentTypeId || props.documentType
@@ -417,19 +426,7 @@ function onServiceSelect() {
 
 function addSelectedArticle() {
   if (selectedArticle.value) {
-    form.value.items.push({
-      _key: generateItemKey(),
-      itemType: 'article',
-      itemId: selectedArticle.value.id,
-      itemName: selectedArticle.value.name,
-      itemDescription: selectedArticle.value.description,
-      quantity: 1,
-      unitPrice: selectedArticle.value.salesPrice,
-      unit: selectedArticle.value.unit || 'Stk',
-      taxRate: Number(selectedArticle.value.taxRate ?? 19),
-      totalPrice: selectedArticle.value.salesPrice,
-      children: []
-    })
+    form.value.items.push(catalogLine('article', selectedArticle.value))
     selectedArticleId.value = ''
     selectedArticle.value = null
   }
@@ -437,64 +434,9 @@ function addSelectedArticle() {
 
 function addSelectedService() {
   if (selectedService.value) {
-    form.value.items.push({
-      _key: generateItemKey(),
-      itemType: 'service',
-      itemId: selectedService.value.id,
-      itemName: selectedService.value.name,
-      itemDescription: selectedService.value.description,
-      quantity: 1,
-      unitPrice: selectedService.value.hourlyRate,
-      unit: selectedService.value.unit || 'Std',
-      taxRate: Number(selectedService.value.taxRate ?? 19),
-      totalPrice: selectedService.value.hourlyRate,
-      children: []
-    })
+    form.value.items.push(catalogLine('service', selectedService.value))
     selectedServiceId.value = ''
     selectedService.value = null
-  }
-}
-
-function mapApiItemToLocal(item) {
-  const unitPrice = item.unitPrice ? Number(item.unitPrice) : 0
-  const quantity = item.quantity || 0
-  return {
-    _key: generateItemKey(),
-    id: item.id,
-    itemType: item.itemType,
-    itemId: item.itemId,
-    itemName: item.itemName,
-    itemDescription: item.itemDescription,
-    quantity,
-    unitPrice,
-    unit: item.unit,
-    taxRate: item.taxRate !== null && item.taxRate !== undefined ? Number(item.taxRate) : 19,
-    parentItemId: item.parentItemId || null,
-    children: Array.isArray(item.children) ? item.children.map(mapApiItemToLocal) : []
-  }
-}
-
-let _itemKeyCounter = 0
-function generateItemKey() {
-  _itemKeyCounter += 1
-  return `item-${Date.now()}-${_itemKeyCounter}`
-}
-
-function serializeItemForApi(item) {
-  const quantity = item.quantity || 0
-  const unitPrice = item.unitPrice || 0
-  return {
-    id: item.id,
-    itemType: item.itemType,
-    itemId: item.itemId,
-    itemName: item.itemName,
-    itemDescription: item.itemDescription,
-    quantity,
-    unitPrice,
-    unit: item.unit,
-    taxRate: item.taxRate ?? 19,
-    parentItemId: item.parentItemId || null,
-    children: Array.isArray(item.children) ? item.children.map(serializeItemForApi) : []
   }
 }
 
@@ -587,7 +529,7 @@ async function submit() {
     const contentChanged = currentItemCount !== originalItemCount ||
         form.value.customerId !== props.invoice?.customerId
 
-    const serializedItems = form.value.items.map(serializeItemForApi)
+    const serializedItems = form.value.items.map(itemToApi)
 
 
     // Issued invoices are frozen; the list only offers "Bearbeiten" for drafts.

@@ -1003,6 +1003,14 @@
     "TAX_EXEMPT": "Tax-exempt (§ 4 UStG)"
   },
   "items": {
+    "earlier": {
+      "open": "From earlier documents",
+      "title": "Items from earlier documents",
+      "none": "There are no items in earlier documents of this customer yet.",
+      "take": "Take over {count} items"
+    },
+    "lastPrice": "Last time for this customer: {price} ({number}, {date})",
+    "lastPriceUse": "Use this price",
     "amount": {
       "hint": "You can also calculate, e.g. 3.5 × 4.2 (Enter calculates)",
       "invalid": "Not a valid number or calculation.",

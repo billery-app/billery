@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/price-adjustment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/articles": {
         parameters: {
             query?: never;
@@ -1228,6 +1244,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}/last-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lastPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1810,6 +1858,14 @@ export interface components {
         ExportRequest: {
             password?: string;
         };
+        PriceAdjustmentRequest: {
+            articleIds?: number[];
+            serviceIds?: number[];
+            percent?: number;
+            /** @enum {string} */
+            rounding?: "CENT" | "TEN_CENTS" | "HALF_EURO" | "EURO";
+            apply?: boolean;
+        };
         StatusChangeRequest: {
             /** Format: int32 */
             documentStatusId?: number;
@@ -2065,6 +2121,33 @@ export interface components {
             offers?: number;
             /** Format: int64 */
             calculations?: number;
+        };
+        CustomerItemDto: {
+            /** Format: int32 */
+            documentId?: number;
+            documentNumber?: string;
+            /** Format: int32 */
+            documentTypeId?: number;
+            /** Format: date */
+            documentDate?: string;
+            itemType?: string;
+            /** Format: int32 */
+            itemId?: number;
+            itemName?: string;
+            itemDescription?: string;
+            unit?: string;
+            quantity?: number;
+            unitPrice?: number;
+            taxRate?: number;
+        };
+        CustomerItemPageDto: {
+            items?: components["schemas"]["CustomerItemDto"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         CustomerPageDto: {
             items?: components["schemas"]["Customer"][];
@@ -4113,6 +4196,30 @@ export interface operations {
             };
         };
     };
+    adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Result"];
+                };
+            };
+        };
+    };
     getAllArticles: {
         parameters: {
             query?: never;
@@ -4654,6 +4761,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CustomerSummaryDto"];
+                };
+            };
+        };
+    };
+    lastPrices: {
+        parameters: {
+            query?: {
+                items?: string[];
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerItemDto"][];
+                };
+            };
+        };
+    };
+    items: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerItemPageDto"];
                 };
             };
         };
