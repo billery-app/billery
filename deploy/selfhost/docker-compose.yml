@@ -95,6 +95,8 @@ services:
       # Datenschutz and, in a public demo, in its banner. Empty: no links.
       BILLERY_LEGAL_IMPRINT_URL: ${BILLERY_LEGAL_IMPRINT_URL:-}
       BILLERY_LEGAL_PRIVACY_URL: ${BILLERY_LEGAL_PRIVACY_URL:-}
+      # The calendar day of "today" (dates, number years, overdue filters); the image default.
+      TZ: ${TZ:-Europe/Berlin}
       # Public demo only (docs/operations/demo.md): banner, tour every session, no mail.
       BILLERY_DEMO: ${BILLERY_DEMO:-false}
       # Demo data into an EMPTY database on start. Never for a real install.

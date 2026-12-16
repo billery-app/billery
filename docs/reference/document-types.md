@@ -104,6 +104,13 @@ status change.
   possible targets (`InvalidStatusChangeException`, mapped in `ApiExceptionHandler`; code
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
+- **Editing a sent offer is one server step.** When the content of a sent, accepted or rejected
+  offer or cost calculation changes (items or customer), `POST /api/invoices/{id}/revise` with the
+  edited document (`document/DocumentRevision`, called by `DocumentModal`) makes it the next
+  version (`AN-2026-007/2`, a draft) and cancels the edited one, in one transaction with its row
+  locked. A draft is edited in place; invoices are not versioned (409). Before 12.2026 the editor
+  cancelled first and created second, so a failing second request left a cancelled offer without a
+  new version (`DocumentRevisionTest`). A repeated request finds the edited one cancelled (409).
 - **`CONVERTED` is never a plain button.** Converting is one server step, `POST /api/invoices/{id}/convert`
   `{invoiceDate, dueDate}` (`document/OfferConversion`, called by `utils/documents/documentConversion.ts`): an
   accepted offer becomes an invoice draft, a cost calculation an offer. In one transaction with the source row

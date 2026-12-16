@@ -264,7 +264,8 @@ stateDiagram-v2
   [`../reference/document-types.md > Dunning letters`](../reference/document-types.md#dunning-letters).
 - **Correcting** an issued invoice = cancel + copy (`POST /clone`) as a new
   draft. Invoices are not versioned (a `…/` number on create → 409); versioning
-  stays for offers and cost calculations.
+  stays for offers and cost calculations: `POST /api/invoices/{id}/revise` makes the next
+  version and cancels the edited one in one transaction (`DocumentRevision`).
 - **Audit trail:** status changes are logged by name (`Entwurf → Gesendet`, `DocumentStatus.transitionNote`; entries written before that hold `Status <id>` and the document view translates them, rows are never rewritten). A mail to the customer is `MAIL_SENT` (recipients, subject, account, attachment names; not the text). A dunning writes `CREATED` on itself and `DUNNING_CREATED` on its invoice; its mail writes `MAIL_SENT` on itself and `DUNNING_SENT` with the same details on the invoice (`DocumentHistoryRepository.logDispatch`). Every step appends to `document_history`
   (`GET /api/invoices/{id}/history`). Only a draft's entries are deleted, with
   the draft.

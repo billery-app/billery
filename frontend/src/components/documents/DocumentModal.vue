@@ -200,7 +200,7 @@ import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
 import { useDocumentType } from '../../composables/useDocumentType.js'
-import { DRAFT, CANCELLED, CONVERTED, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
+import { DRAFT, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
 import { COST_CALCULATION, INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
@@ -224,14 +224,6 @@ const props = defineProps({
     type: Object,
     default: null
   },
-  convertFromOffer: {
-    type: Boolean,
-    default: false
-  },
-  convertFromCostCalc: {
-    type: Boolean,
-    default: false
-  },
   documentType: {
     type: Number,
     default: 1
@@ -253,17 +245,15 @@ const isEditMode = computed(() => !!props.invoice)
 
 const currentTypeId = computed(() => props.invoice?.documentTypeId || props.documentType)
 
-// The type the saved document will have (an offer being converted becomes an invoice).
-const targetTypeId = computed(() =>
-  props.convertFromOffer ? INVOICE : props.convertFromCostCalc ? OFFER : currentTypeId.value
-)
+// The type of the document being edited or created. Converting an offer or a cost calculation is
+// one server step (documentConversion.ts), never this form.
+const targetTypeId = currentTypeId
 
 const isInvoiceDocument = computed(() => isInvoice(targetTypeId.value))
 
 // Invoice drafts get their number when they are issued (no gaps from deleted drafts).
 const numberPlaceholder = computed(() => {
-  if (isInvoiceDocument.value && (!isEditMode.value || isDraft(props.invoice?.documentStatusId)
-      || props.convertFromOffer)) {
+  if (isInvoiceDocument.value && (!isEditMode.value || isDraft(props.invoice?.documentStatusId))) {
     return t('docForm.numberOnIssue')
   }
   return isEditMode.value ? '' : t('docForm.numberAuto')
@@ -362,22 +352,19 @@ watch(() => props.visible, async (newVal) => {
     dismissedSuggestions.value = []
 
     if (props.invoice) {
-      const isConverting = props.convertFromOffer || props.convertFromCostCalc
       form.value = {
         customerId: props.invoice.customerId,
-        invoiceNumber: isConverting || (isBookkeepingRecord(props.invoice.documentTypeId)
-          && isDraft(props.invoice.documentStatusId)) ? '' : (props.invoice.invoiceNumber || ''),
-        invoiceDate: isConverting ? today : props.invoice.invoiceDate,
+        invoiceNumber: isBookkeepingRecord(props.invoice.documentTypeId)
+          && isDraft(props.invoice.documentStatusId) ? '' : (props.invoice.invoiceNumber || ''),
+        invoiceDate: props.invoice.invoiceDate,
         // one deadline field: an invoice's due date or an offer's validity (Prüfbericht F5)
-        dueDate: isConverting ? '' : (props.invoice.dueDate || props.invoice.offerValidUntil || ''),
+        dueDate: props.invoice.dueDate || props.invoice.offerValidUntil || '',
         workStartDate: props.invoice.workStartDate || '',
         workEndDate: props.invoice.workEndDate || '',
         notes: props.invoice.notes || '',
-        documentStatusId: isConverting ? DRAFT : (props.invoice.documentStatusId || DRAFT),
+        documentStatusId: props.invoice.documentStatusId || DRAFT,
         documentTypeId: props.invoice.documentTypeId,
         items: props.invoice.items ? props.invoice.items.map(mapApiItemToLocal) : [],
-        parentOfferId: props.convertFromOffer ? props.invoice.id : null,
-        parentCostCalcId: props.convertFromCostCalc ? props.invoice.id : null,
         templateId: props.invoice.templateId ?? null,
         taxTreatment: props.invoice.taxTreatment === SMALL_BUSINESS
           ? 'STANDARD'
@@ -579,8 +566,6 @@ async function submit() {
       form.value.templateId == null
       && props.invoice?.templateId != null
       && isEditMode.value
-      && !props.convertFromOffer
-      && !props.convertFromCostCalc
     ) {
       if (!await askConfirm(t('docForm.confirmLoseOwn'))) {
         return
@@ -632,19 +617,12 @@ async function submit() {
       templateId: form.value.templateId
     }
 
-    if (isEditMode.value && props.invoice && !props.convertFromOffer && !props.convertFromCostCalc) {
+    if (isEditMode.value && props.invoice) {
       if (isNonDraftEdit && contentChanged) {
-        const originalNumber = props.invoice?.invoiceNumber || ''
-        const baseNumber = originalNumber.includes('/')
-            ? originalNumber.substring(0, originalNumber.lastIndexOf('/'))
-            : originalNumber
-
-        submitData.invoiceNumber = baseNumber + '/'
-
-        submitData.documentStatusId = DRAFT
-
-        await invoiceAPI.updateInvoice(props.invoice.id, { documentStatusId: CANCELLED })
-        const response = await invoiceAPI.createInvoice(submitData)
+        // A sent offer or cost calculation: the change becomes its next version ("/2") and the
+        // edited one is cancelled, in one server step. Two requests (cancel, then create) left a
+        // cancelled offer without a new version when the second one failed.
+        const response = await invoiceAPI.reviseDocument(props.invoice.id, submitData)
         emit('created', response.data)
       } else {
         const response = await invoiceAPI.updateInvoice(props.invoice.id, submitData)
@@ -652,15 +630,6 @@ async function submit() {
       }
     } else {
       const response = await invoiceAPI.createInvoice(submitData)
-      if ((props.convertFromOffer || props.convertFromCostCalc) && props.invoice) {
-        try {
-          await invoiceAPI.updateInvoiceStatus(props.invoice.id, CONVERTED, {
-            convertedToInvoiceId: response.data.id
-          })
-        } catch (e) {
-          console.warn('Failed to update source document status:', e)
-        }
-      }
       emit('created', response.data)
     }
     cancel()

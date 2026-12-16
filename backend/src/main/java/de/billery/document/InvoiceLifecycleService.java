@@ -224,10 +224,11 @@ public class InvoiceLifecycleService {
       throw new DocumentStateException(ErrorCode.PAYMENT_DATE_MISSING.with());
     }
     BigDecimal open = grossAmount(invoice).subtract(paidAmount(invoice.getId()));
-    if (amount == null || amount.signum() <= 0) {
+    // checked after rounding to cents: 0.004 is positive but would be stored as a 0.00 payment
+    BigDecimal cents = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
+    if (cents == null || cents.signum() <= 0) {
       throw new DocumentStateException(ErrorCode.PAYMENT_AMOUNT_NOT_POSITIVE.with());
     }
-    BigDecimal cents = amount.setScale(2, RoundingMode.HALF_UP);
     if (cents.compareTo(open) > 0) {
       throw new DocumentStateException(ErrorCode.PAYMENT_EXCEEDS_OPEN.with("open", euro(open)));
     }

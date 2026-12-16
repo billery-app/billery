@@ -325,6 +325,11 @@ class DocumentLifecycleTest {
     assertThrows(
         DocumentStateException.class,
         () -> TestWiring.paymentController().recordPayment(id, payment(secondDay, "0")));
+    assertThrows(
+        DocumentStateException.class,
+        () -> TestWiring.paymentController().recordPayment(id, payment(secondDay, "0.004")),
+        "positive, but 0.00 in cents");
+    assertEquals(1, TestWiring.paymentController().getPayments(id).size(), "no 0.00 payment");
 
     TestWiring.paymentController().recordPayment(id, payment(secondDay, "69.00"));
     InvoiceDto paid = controller.getInvoice(id).getBody();
