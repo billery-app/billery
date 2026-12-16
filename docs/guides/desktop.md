@@ -12,7 +12,7 @@ Only for building: these are compilers and development headers, not needed to ru
 | JDK | **25** (Temurin, at least 25.0.5.1); `JAVA_HOME` pointing at it. The build makes a small Java runtime from it with `jlink`. |
 | Node | **24** with npm |
 | Maven | 3.9 or newer |
-| Rust | the stable toolchain via [rustup](https://rustup.rs) |
+| Rust | the stable toolchain via [rustup](https://rustup.rs), 1.94 or newer |
 | Windows | Visual Studio Build Tools with "Desktop development with C++"; WebView2 (part of Windows 10 / 11) |
 | macOS | Xcode command line tools (`xcode-select --install`); the app needs macOS 14 or newer |
 | Linux | the Tauri packages, on Debian / Ubuntu: `libwebkit2gtk-4.1-dev libdbus-1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config` |
