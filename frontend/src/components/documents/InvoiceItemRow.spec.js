@@ -26,21 +26,36 @@ describe('InvoiceItemRow', () => {
   it('writes the edited fields into its line, numbers as numbers', async () => {
     const { wrapper, item } = mountRow()
     await wrapper.get('[data-testid="item-name"]').setValue('Bodenfliesen verlegen')
-    const inputs = wrapper.findAll('input')
-    const quantity = inputs.find(i => i.attributes('step') === '0.0001')
-    await quantity.setValue('3.5')
+    const quantity = wrapper.get('[data-testid="item-quantity"]')
+    await quantity.setValue('3,5')
     // a decimal quantity is valid input (Prüfbericht F4: step 1 made the form invalid); the
-    // database keeps four decimals, a fifth is refused
+    // database keeps four decimals, a fifth is refused instead of rounded
     expect(quantity.element.checkValidity()).toBe(true)
-    await quantity.setValue('0.0001')
-    expect(quantity.element.checkValidity()).toBe(true)
-    await quantity.setValue('0.00001')
+    await quantity.setValue('0,00001')
+    await quantity.trigger('blur')
     expect(quantity.element.checkValidity()).toBe(false)
-    await quantity.setValue('3.5')
-    await inputs.find(i => i.attributes('step') === '0.01').setValue('48')
+    expect(quantity.attributes('aria-invalid')).toBe('true')
+    await quantity.setValue('3,5')
+    await quantity.trigger('blur')
+    expect(quantity.element.checkValidity()).toBe(true)
+    await wrapper.get('[data-testid="item-price"]').setValue('48')
     await wrapper.get('[data-testid="item-tax-rate"]').setValue(7)
     expect(item).toMatchObject({ itemName: 'Bodenfliesen verlegen', quantity: 3.5, unitPrice: 48, taxRate: 7 })
     expect(wrapper.get('.row-total').text()).toContain('168,00')
+  })
+
+  it('calculates in the quantity field: 3,5 × 4,2 becomes 14,7 on Enter', async () => {
+    const { wrapper, item } = mountRow()
+    const quantity = wrapper.get('[data-testid="item-quantity"]')
+    await quantity.setValue('3,5 × 4,2')
+    expect(item.quantity).toBe(2) // a calculation waits for Enter or leaving the field
+    await quantity.trigger('keydown', { key: 'Enter' })
+    expect(item.quantity).toBe(14.7)
+    expect(quantity.element.value).toBe('14,7')
+    await wrapper.get('[data-testid="item-price"]').setValue('2 * 10 + 5')
+    await wrapper.get('[data-testid="item-price"]').trigger('blur')
+    expect(item.unitPrice).toBe(25)
+    expect(wrapper.get('.row-total').text()).toContain('367,50')
   })
 
   it('shows the line total the server stores, not a floating-point one (Prüfbericht F4)', () => {

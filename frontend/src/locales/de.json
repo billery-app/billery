@@ -481,6 +481,28 @@
     "exportFailed": "Die Vorlage konnte nicht exportiert werden."
   },
   "catalog": {
+    "priceAdjust": {
+      "open": "Preise anpassen",
+      "title": "Preise anpassen",
+      "intro": "Verkaufspreise der gewählten Artikel und Leistungen um einen Prozentsatz ändern, z. B. +3 % zum Jahreswechsel. Einkaufspreise bleiben, und bestehende Dokumente behalten ihre Preise.",
+      "percent": "Änderung in %",
+      "rounding": "Runden auf",
+      "roundings": {
+        "CENT": "Cent",
+        "TEN_CENTS": "10 Cent",
+        "HALF_EURO": "50 Cent",
+        "EURO": "ganze Euro"
+      },
+      "all": "Alle",
+      "none": "Keine",
+      "preview": "Vorschau",
+      "apply": "{count} Preise ändern",
+      "before": "Bisher",
+      "after": "Neu",
+      "noSelection": "Bitte mindestens einen Artikel oder eine Leistung wählen.",
+      "applied": "{count} Preise geändert.",
+      "failed": "Preisanpassung fehlgeschlagen: {reason}"
+    },
     "title": "Artikel & Leistungen",
     "section": "Katalogbereich",
     "articles": "Artikel",
@@ -981,6 +1003,13 @@
     "TAX_EXEMPT": "Steuerfrei (§ 4 UStG)"
   },
   "items": {
+    "amount": {
+      "hint": "Auch Rechnen geht, z. B. 3,5 × 4,2 (Enter rechnet aus)",
+      "invalid": "Keine gültige Zahl oder Rechnung.",
+      "tooPrecise": "Höchstens {places} Nachkommastellen.",
+      "negative": "Das Ergebnis darf nicht negativ sein.",
+      "divisionByZero": "Teilen durch null geht nicht."
+    },
     "noteTitle": "Notiz (Überschrift)",
     "name": "Bezeichnung",
     "noteText": "Notiz (optional, mehrzeilig)",
@@ -1932,6 +1961,7 @@
     },
     "request": {
       "appWindowOnly": "Das geht nur im Fenster der Desktop-App.",
+      "priceAdjustmentInvalid": "Die Preisanpassung braucht einen Prozentwert von −50 bis +100 und mindestens einen Artikel oder eine Leistung.",
       "revisionRefused": "Eine neue Version gibt es nur für ein gesendetes, angenommenes oder abgelehntes Angebot oder einen Kostenvoranschlag.",
       "conversionRefused": "Dieses Dokument kann nicht umgewandelt werden: nur ein angenommenes Angebot in eine Rechnung oder ein Kostenvoranschlag in ein Angebot.",
       "itemTypeUnknown": "Unbekannte Positionsart: {type}.",

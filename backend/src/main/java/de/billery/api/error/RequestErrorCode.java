@@ -27,6 +27,9 @@ public enum RequestErrorCode implements MessageCode {
   APP_WINDOW_ONLY("request.appWindowOnly", "Das geht nur im Fenster der Desktop-App."),
   CLONE_INPUT_INVALID(
       "request.cloneInputInvalid", "Die Angaben für die Kopie sind ungültig (Datum prüfen)."),
+  PRICE_ADJUSTMENT_INVALID(
+      "request.priceAdjustmentInvalid",
+      "Die Preisanpassung braucht einen Prozentwert von −50 bis +100 und mindestens einen Artikel oder eine Leistung."),
   REVISION_REFUSED(
       "request.revisionRefused",
       "Eine neue Version gibt es nur für ein gesendetes, angenommenes oder abgelehntes Angebot oder einen Kostenvoranschlag."),

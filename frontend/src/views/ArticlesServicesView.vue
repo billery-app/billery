@@ -22,6 +22,7 @@
     </div>
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
+      <button v-if="activeTab !== 'equipment'" type="button" class="btn btn-secondary" data-testid="price-adjust-open" @click="showPriceAdjust = true">{{ $t('catalog.priceAdjust.open') }}</button>
       <button class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ activeTab === 'articles' ? $t('catalog.newArticle') : activeTab === 'services' ? $t('catalog.newService') : $t('catalog.newEquipment') }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('common.loading') }}</div>
@@ -212,73 +213,28 @@
       </div>
     </div>
 
-    <div v-if="showUsageModal" class="modal-backdrop" @click.self="closeUsage" @keydown.esc="closeUsage">
-      <div ref="usageDialog" class="modal-panel usage-modal" role="dialog" aria-modal="true" aria-labelledby="usage-title" tabindex="-1">
-        <h2 id="usage-title">{{ $t('catalog.usageTitle', { name: usageEquipment?.name }) }}</h2>
-        <div v-if="usageLoading" class="loading">{{ $t('common.loading') }}</div>
-        <div v-else-if="usageError" class="error" role="alert">{{ usageError }}</div>
-        <template v-else-if="usageItems.length">
-        <p class="usage-summary" data-testid="usage-summary">
-          <strong>{{ usageCountLabel(usageItems.length) }}</strong> · <strong>{{ formatAmount(usageTotal) }}</strong>
-          {{ $t('catalog.usageSummary') }}
-        </p>
-        <div class="table-scroll" role="region" :aria-label="$t('catalog.usageTable')" tabindex="0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>{{ $t('dashboard.invoice') }}</th>
-              <th>{{ $t('documents.columns.date') }}</th>
-              <th>{{ $t('catalog.columns.service') }}</th>
-              <th>{{ $t('catalog.columns.quantity') }}</th>
-              <th>{{ $t('catalog.columns.unitPrice') }}</th>
-              <th>{{ $t('catalog.columns.total') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(u, i) in usageItems" :key="i">
-              <td>{{ u.invoiceNumber }}</td>
-              <td>{{ formatDate(u.invoiceDate) }}</td>
-              <td>{{ u.serviceName }}</td>
-              <td>{{ formatQuantity(u.quantity, u.unit) }}</td>
-              <td>{{ formatCurrency(u.unitPrice) }}</td>
-              <td>{{ formatCurrency(u.totalPrice) }}</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr class="usage-total">
-              <th scope="row" colspan="5">{{ $t('catalog.usageSum', { count: usageCountLabel(usageItems.length) }) }}</th>
-              <td>{{ formatAmount(usageTotal) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-        </div>
-        </template>
-        <div v-else class="empty-state">
-          {{ $t('catalog.noUsage') }}
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-secondary" @click="closeUsage">{{ $t('common.close') }}</button>
-        </div>
-      </div>
-    </div>
+    <EquipmentUsageModal v-if="usageEquipment" :equipment="usageEquipment" @close="closeUsage" />
+    <PriceAdjustModal v-if="showPriceAdjust" @close="showPriceAdjust = false" @applied="showPriceAdjust = false; loadItems()" />
   </div>
 </template>
 
 <script>
 import { askConfirm } from '../composables/useConfirm.ts'
-import { formatCurrency, formatDate, formatNumber } from '../utils/format.ts'
+import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.ts'
 import { inputValue } from '../utils/dom.ts'
 import articleAPI from '../services/api/articleService.js'
 import equipmentAPI from '../services/api/equipmentService.js'
 import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'
+import EquipmentUsageModal from '../components/masterdata/EquipmentUsageModal.vue'
+import PriceAdjustModal from '../components/masterdata/PriceAdjustModal.vue'
 import { describeAmortisation } from '../utils/documents/equipmentAmortisation.ts'
 import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/tour/guidedTour.ts'
 
 
 export default {
   name: 'ArticlesServicesView',
-  components: { ArticleServiceCreateModal },
+  components: { ArticleServiceCreateModal, EquipmentUsageModal, PriceAdjustModal },
   data() {
     return {
       activeTab: 'articles',
@@ -293,11 +249,8 @@ export default {
       editingItem: null,
       showEquipmentModal: false,
       equipmentForm: { id: null, name: '', purchaseValue: null, acquisitionDate: '', expectedLifetimeMonths: null, monthlyOperatingCost: null, residualValue: null, status: 'active', notes: '' },
-      showUsageModal: false,
       usageEquipment: null,
-      usageItems: [],
-      usageLoading: false,
-      usageError: null,
+      showPriceAdjust: false,
       usageTrigger: null
     }
   },
@@ -329,15 +282,6 @@ export default {
       const summaries = new Map(this.equipmentSummary.map(summary => [summary.id, summary]))
       return this.equipmentList.map(eq => ({ eq, amortisation: describeAmortisation(summaries.get(eq.id)) }))
     },
-    /**
-     * Net revenue of the lines in the usage dialog. The line totals are cent amounts from the
-     * server; the sum is only displayed, rounded to cents by {@link formatAmount}.
-     *
-     * @returns {number} the sum in euros
-     */
-    usageTotal() {
-      return this.usageItems.reduce((sum, usage) => sum + (Number(usage.totalPrice) || 0), 0)
-    }
   },
   watch: {
     activeTab() {
@@ -539,26 +483,13 @@ export default {
      * @param {object} eq the equipment
      * @param {Event} [event] the click that opened the dialog; its button gets the focus back
      */
-    async showUsage(eq, event) {
+    showUsage(eq, event) {
       this.usageTrigger = event?.currentTarget || null
       this.usageEquipment = eq
-      this.showUsageModal = true
-      this.usageLoading = true
-      this.usageError = null
-      this.usageItems = []
-      this.$nextTick(() => /** @type {HTMLElement | undefined} */ (this.$refs.usageDialog)?.focus())
-      try {
-        const response = await equipmentAPI.getUsage(eq.id)
-        this.usageItems = response.data
-      } catch (err) {
-        this.usageError = this.$t('catalog.usageFailed', { reason: err.message })
-      } finally {
-        this.usageLoading = false
-      }
     },
     /** Closes the usage dialog and puts the focus back on the cell that opened it. */
     closeUsage() {
-      this.showUsageModal = false
+      this.usageEquipment = null
       this.usageTrigger?.focus?.()
       this.usageTrigger = null
     },
@@ -587,17 +518,6 @@ export default {
     usageCountLabel(count) {
       const n = Number(count) || 0
       return this.$t('catalog.usageCount', n)
-    },
-    /**
-     * A quantity with its unit in German notation ("1,5 Std"), without trailing zeros.
-     *
-     * @param {number|string} quantity
-     * @param {string} [unit]
-     * @returns {string}
-     */
-    formatQuantity(quantity, unit) {
-      const text = formatNumber(Number(quantity) || 0, { maximumFractionDigits: 3 })
-      return unit ? `${text} ${unit}` : text
     },
     /**
      * An amount in euros that is always written out; `formatCurrency` shows "-" for zero, which
@@ -643,17 +563,6 @@ export default {
 .amort-done { color: var(--color-success-hover); }
 .amort-sub { font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
 .amort-hint { max-width: 80ch; margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: 1.5; }
-/* The usage dialog is a table of six columns: wide on a desktop, the table scrolls inside it. */
-.modal-panel.usage-modal { display: flex; flex-direction: column; box-sizing: border-box; width: min(1000px, 95vw); min-width: 0; max-width: min(1000px, 95vw); max-height: 90dvh; overflow: hidden; }
-.usage-modal:focus { outline: none; }
-.usage-modal .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
-/* Numbers, dates and amounts stay on one line; only the service name (third column) wraps. */
-.usage-modal tr > :not(:nth-child(3)) { white-space: nowrap; }
-.usage-modal .form-actions { flex: 0 0 auto; justify-content: flex-end; }
-.usage-modal .form-actions button { flex: 0 1 auto; }
-.usage-summary { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--font-size-md); }
-.usage-summary strong { color: var(--color-text-strong); }
-.usage-total th, .usage-total td { font-weight: var(--font-weight-semibold); background: var(--color-surface-subtle); color: var(--color-text-strong); }
 .text-muted { color: var(--color-text-subtle); }
 
 @media (max-width: 600px) {
@@ -664,8 +573,6 @@ export default {
   .filters { flex-wrap: wrap; gap: 10px; }
   .search-input { flex: 1 1 100%; max-width: none; }
   .filters .btn-primary { flex: 1 1 100%; min-height: 42px; }
-  .modal-panel.usage-modal { width: 100%; max-width: none; }
-  .usage-modal .form-actions button { flex: 1 1 auto; }
   .form-actions button { min-height: 42px; }
 }
 </style>

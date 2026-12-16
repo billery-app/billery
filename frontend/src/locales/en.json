@@ -481,6 +481,28 @@
     "exportFailed": "The template could not be exported."
   },
   "catalog": {
+    "priceAdjust": {
+      "open": "Adjust prices",
+      "title": "Adjust prices",
+      "intro": "Change the sales prices of the selected articles and services by a percentage, e.g. +3 % at the turn of the year. Purchase prices stay, and existing documents keep their prices.",
+      "percent": "Change in %",
+      "rounding": "Round to",
+      "roundings": {
+        "CENT": "cent",
+        "TEN_CENTS": "10 cents",
+        "HALF_EURO": "50 cents",
+        "EURO": "whole euros"
+      },
+      "all": "All",
+      "none": "None",
+      "preview": "Preview",
+      "apply": "Change {count} prices",
+      "before": "Before",
+      "after": "New",
+      "noSelection": "Please choose at least one article or service.",
+      "applied": "{count} prices changed.",
+      "failed": "Price adjustment failed: {reason}"
+    },
     "title": "Articles & services",
     "section": "Catalog section",
     "articles": "Articles",
@@ -981,6 +1003,13 @@
     "TAX_EXEMPT": "Tax-exempt (§ 4 UStG)"
   },
   "items": {
+    "amount": {
+      "hint": "You can also calculate, e.g. 3.5 × 4.2 (Enter calculates)",
+      "invalid": "Not a valid number or calculation.",
+      "tooPrecise": "At most {places} decimal places.",
+      "negative": "The result must not be negative.",
+      "divisionByZero": "Cannot divide by zero."
+    },
     "noteTitle": "Note (heading)",
     "name": "Name",
     "noteText": "Note (optional, several lines)",
@@ -1932,6 +1961,7 @@
     },
     "request": {
       "appWindowOnly": "This only works in the desktop app window.",
+      "priceAdjustmentInvalid": "A price adjustment needs a percentage from −50 to +100 and at least one article or service.",
       "revisionRefused": "Only a sent, accepted or rejected offer or cost calculation gets a new version.",
       "conversionRefused": "This document cannot be converted: only an accepted offer into an invoice or a cost estimate into an offer.",
       "itemTypeUnknown": "Unknown kind of line: {type}.",

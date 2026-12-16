@@ -24,14 +24,12 @@
         @input="setItemField(item, 'itemDescription', inputValue($event))"
       />
       <template v-if="!isNote">
-        <input
-          :value="item.quantity"
-          type="number"
-          min="0"
-          step="0.0001"
+        <AmountInput
+          :model-value="item.quantity"
+          :scale="4"
           :placeholder="$t('items.quantity')"
-          class="row-input row-input-num"
-          @input="setItemField(item, 'quantity', numberOrText(inputValue($event)))"
+          data-testid="item-quantity"
+          @update:model-value="setItemField(item, 'quantity', $event)"
         />
         <input
           :value="item.unit"
@@ -39,14 +37,12 @@
           class="row-input row-input-unit"
           @input="setItemField(item, 'unit', inputValue($event))"
         />
-        <input
-          :value="item.unitPrice"
-          type="number"
-          min="0"
-          step="0.01"
+        <AmountInput
+          :model-value="item.unitPrice"
+          :scale="2"
           :placeholder="$t('items.price')"
-          class="row-input row-input-num"
-          @input="setItemField(item, 'unitPrice', numberOrText(inputValue($event)))"
+          data-testid="item-price"
+          @update:model-value="setItemField(item, 'unitPrice', $event)"
         />
         <select
           v-if="showTaxRate"
@@ -220,6 +216,7 @@
 </template>
 
 <script setup>
+import AmountInput from './AmountInput.vue'
 import { formatCurrency } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'

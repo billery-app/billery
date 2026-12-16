@@ -6,6 +6,7 @@ import { apiClient } from '../platform/baseService.js'
  * @typedef {import('@/api/types.js').Article} Article
  * @typedef {import('@/api/types.js').ServiceDto} ServiceDto
  * @typedef {import('@/api/types.js').Service} Service
+ * @typedef {{id: number, name: string, before: number, after: number}} PriceChange
  */
 /**
  * @template T
@@ -34,6 +35,17 @@ export default {
   /** @param {number} id */
   deleteArticle(id) {
     return apiClient.delete(`/articles/${id}`)
+  },
+
+  /**
+   * Raises or lowers the sales prices of selected articles and services by a percentage; with
+   * `apply: false` only the preview.
+   * @param {{articleIds: number[], serviceIds: number[], percent: number,
+   *   rounding: 'CENT' | 'TEN_CENTS' | 'HALF_EURO' | 'EURO', apply: boolean}} request
+   * @returns {Promise<Response<{articles: PriceChange[], services: PriceChange[], applied: boolean}>>}
+   */
+  adjustPrices(request) {
+    return apiClient.post('/catalog/price-adjustment', request)
   },
 
   /** @returns {Promise<Response<ServiceDto[]>>} every service */
