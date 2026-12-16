@@ -48,10 +48,6 @@ weekly run writes the full report (all severities, fixed or not) into the job su
      `js-beautify` (its command-line tool, which the tests never load); `js-beautify` 2.0.3 still
      asks for `glob ^13`. The pin keeps the 14-day minimum age; a newer fix is raised by hand.
      Remove the overrides when `js-beautify` allows the fixed versions.
-   - `app-desktop/Cargo.lock`: `glib` 0.18 (GHSA-wrw7-89jp-8q8g, unsoundness of
-     `VariantStrIter`, which the shell does not use) comes with Tauri's GTK 3 bindings; the fix is
-     in `glib` 0.20, the GTK 4 bindings. It goes away when Tauri moves; until then the Dependabot
-     alert stays open (Trivy only fails on HIGH / CRITICAL).
 3. **Does not apply** (the vulnerable code is not reachable, for example a feature we do not use):
    add the advisory id to `.trivyignore` with **a reason and an expiry date** (format in the file).
    `scripts/check-trivyignore.sh` enforces it in the scan and the release: a `# reason:` line before
