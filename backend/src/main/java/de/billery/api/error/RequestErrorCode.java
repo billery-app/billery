@@ -73,6 +73,13 @@ public enum RequestErrorCode implements MessageCode {
   NOT_FOUND_RECURRING_PLAN(
       "notFound.recurringPlan", "Diese wiederkehrende Rechnung gibt es nicht (mehr)."),
   NOT_FOUND_SERVICE("notFound.service", "Diese Leistung gibt es nicht (mehr)."),
+  NOT_FOUND_PACKAGE("notFound.package", "Dieses Leistungspaket gibt es nicht (mehr)."),
+  PACKAGE_INVALID(
+      "request.packageInvalid",
+      "Ein Leistungspaket braucht einen Namen (maximal 120 Zeichen) und 1 bis 100 Positionen: oben Artikel oder Leistungen, darunter auch Hinweise mit Text, Mengen mit höchstens 4 und Preise mit höchstens 2 Nachkommastellen ab 0."),
+  PACKAGE_CATALOG_MISSING(
+      "request.packageCatalogMissing",
+      "Ein Artikel oder eine Leistung des Pakets ist nicht mehr im Katalog."),
   NOT_FOUND_TEMPLATE("notFound.template", "Diese Vorlage gibt es nicht (mehr)."),
   ORIGIN_UNTRUSTED(
       "request.originUntrusted",

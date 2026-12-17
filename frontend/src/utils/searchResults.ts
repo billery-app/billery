@@ -70,6 +70,15 @@ export function spotlightGroups(result: SearchResult): SpotlightGroup[] {
         target: `/articles-services?service=${service.id}`
       }))
     },
+    {
+      title: 'catalog.packages.title',
+      icon: '🧰',
+      items: (result.packages ?? []).slice(0, limit).map(pkg => ({
+        name: pkg.name,
+        detail: pkg.description ?? '',
+        target: `/articles-services?package=${pkg.id}`
+      }))
+    },
     ...documentGroups(result, limit).map(group => ({
       title: `search.kinds.${group.key}`,
       icon: group.icon,

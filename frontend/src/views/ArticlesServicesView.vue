@@ -13,17 +13,19 @@
         <option value="articles">{{ $t('catalog.articles') }}</option>
         <option value="services">{{ $t('catalog.services') }}</option>
         <option value="equipment">{{ $t('catalog.equipment') }}</option>
+        <option value="packages">{{ $t('catalog.packages.title') }}</option>
       </select>
     </label>
     <div class="catalog-section-tabs" data-tour="catalog-tabs" role="group" :aria-label="$t('catalog.section')">
       <button type="button" :class="['tab-btn', { active: activeTab === 'articles' }]" :aria-pressed="activeTab === 'articles'" data-tour="catalog-tab-articles" @click="activeTab = 'articles'">{{ $t('catalog.articles') }}</button>
       <button type="button" :class="['tab-btn', { active: activeTab === 'services' }]" :aria-pressed="activeTab === 'services'" data-tour="catalog-tab-services" @click="activeTab = 'services'">{{ $t('catalog.services') }}</button>
       <button type="button" :class="['tab-btn', { active: activeTab === 'equipment' }]" :aria-pressed="activeTab === 'equipment'" data-tour="catalog-equipment" @click="activeTab = 'equipment'">{{ $t('catalog.equipment') }}</button>
+      <button type="button" :class="['tab-btn', { active: activeTab === 'packages' }]" :aria-pressed="activeTab === 'packages'" data-testid="catalog-tab-packages" @click="activeTab = 'packages'">{{ $t('catalog.packages.title') }}</button>
     </div>
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
-      <button v-if="activeTab !== 'equipment'" type="button" class="btn btn-secondary" data-testid="price-adjust-open" @click="showPriceAdjust = true">{{ $t('catalog.priceAdjust.open') }}</button>
-      <button class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ activeTab === 'articles' ? $t('catalog.newArticle') : activeTab === 'services' ? $t('catalog.newService') : $t('catalog.newEquipment') }}</button>
+      <button v-if="activeTab === 'articles' || activeTab === 'services'" type="button" class="btn btn-secondary" data-testid="price-adjust-open" @click="showPriceAdjust = true">{{ $t('catalog.priceAdjust.open') }}</button>
+      <button class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ $t(NEW_LABELS[activeTab]) }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('common.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -164,54 +166,8 @@
       @delete="deleteCatalogItem"
     />
 
-    <div v-if="showEquipmentModal" class="modal-backdrop" @click.self="resetEquipmentForm">
-      <div class="modal-panel modal-panel-lg">
-        <h2>{{ equipmentForm.id ? $t('catalog.editEquipmentTitle') : $t('catalog.newEquipment') }}</h2>
-        <form @submit.prevent="saveEquipment">
-          <div class="form-group">
-            <label>{{ $t('catalog.form.name') }}</label>
-            <input v-model="equipmentForm.name" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.price') }}</label>
-            <input v-model="equipmentForm.purchaseValue" type="number" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.purchaseDate') }}</label>
-            <input v-model="equipmentForm.acquisitionDate" type="date" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.lifetime') }}</label>
-            <input v-model="equipmentForm.expectedLifetimeMonths" type="number" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.monthlyCost') }}</label>
-            <input v-model="equipmentForm.monthlyOperatingCost" type="number" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.residualValue') }}</label>
-            <input v-model="equipmentForm.residualValue" type="number" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.status') }}</label>
-            <select v-model="equipmentForm.status">
-              <option value="active">{{ $t('catalog.status.active') }}</option>
-              <option value="sold">{{ $t('catalog.status.sold') }}</option>
-              <option value="retired">{{ $t('catalog.status.retired') }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('catalog.form.notes') }}</label>
-            <textarea v-model="equipmentForm.notes"></textarea>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
-            <button v-if="equipmentForm.id" type="button" class="btn btn-danger" @click="deleteEquipment(equipmentForm.id)">{{ $t('common.delete') }}</button>
-            <button type="button" class="btn btn-secondary" @click="resetEquipmentForm">{{ $t('common.cancel') }}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <EquipmentFormModal v-if="equipmentForm" :equipment="equipmentForm" @close="equipmentForm = null" @saved="equipmentForm = null; loadItems()" @delete="deleteEquipment" />
+    <ServicePackagesPanel v-if="activeTab === 'packages'" ref="packages" :search="searchQuery" />
 
     <EquipmentUsageModal v-if="usageEquipment" :equipment="usageEquipment" @close="closeUsage" />
     <PriceAdjustModal v-if="showPriceAdjust" @close="showPriceAdjust = false" @applied="showPriceAdjust = false; loadItems()" />
@@ -228,13 +184,17 @@ import equipmentAPI from '../services/api/equipmentService.js'
 import ArticleServiceCreateModal from '../components/masterdata/ArticleServiceCreateModal.vue'
 import EquipmentUsageModal from '../components/masterdata/EquipmentUsageModal.vue'
 import PriceAdjustModal from '../components/masterdata/PriceAdjustModal.vue'
+import EquipmentFormModal from '../components/masterdata/EquipmentFormModal.vue'
+import ServicePackagesPanel from '../components/masterdata/ServicePackagesPanel.vue'
 import { describeAmortisation } from '../utils/documents/equipmentAmortisation.ts'
 import { TOUR_CLEANUP_EVENT, notifyArticleCreated, notifyServiceCreated } from '../utils/tour/guidedTour.ts'
 
+/** The sections of the catalog, with the label of their "new" button. */
+const NEW_LABELS = { articles: 'catalog.newArticle', services: 'catalog.newService', equipment: 'catalog.newEquipment', packages: 'catalog.packages.new' }
 
 export default {
   name: 'ArticlesServicesView',
-  components: { ArticleServiceCreateModal, EquipmentUsageModal, PriceAdjustModal },
+  components: { ArticleServiceCreateModal, EquipmentUsageModal, PriceAdjustModal, EquipmentFormModal, ServicePackagesPanel },
   data() {
     return {
       activeTab: 'articles',
@@ -247,8 +207,8 @@ export default {
       error: null,
       showModal: false,
       editingItem: null,
-      showEquipmentModal: false,
-      equipmentForm: { id: null, name: '', purchaseValue: null, acquisitionDate: '', expectedLifetimeMonths: null, monthlyOperatingCost: null, residualValue: null, status: 'active', notes: '' },
+      equipmentForm: null,
+      NEW_LABELS,
       usageEquipment: null,
       showPriceAdjust: false,
       usageTrigger: null
@@ -290,6 +250,9 @@ export default {
     // `?tab=equipment` opens that section, also when the page is already open (the tour does that)
     '$route.query.tab'() {
       this.applyTabQuery()
+    },
+    '$route.query.package'() {
+      this.openPackageQuery()
     }
   },
   mounted() {
@@ -309,6 +272,7 @@ export default {
     if (serviceId) {
       this.loadServiceForEdit(serviceId)
     }
+    this.openPackageQuery()
   },
   beforeUnmount() {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadItems)
@@ -316,16 +280,25 @@ export default {
   methods: {
     inputValue,
     /**
-     * Opens the section named by `?tab=` (articles, services, equipment); anything else is ignored.
+     * Opens the section named by `?tab=` (articles, services, equipment, packages); anything else is ignored.
      * @returns {boolean} whether the section changed
      */
     applyTabQuery() {
       const tab = param(this.$route.query.tab)
-      if (['articles', 'services', 'equipment'].includes(tab) && tab !== this.activeTab) {
+      if (Object.keys(NEW_LABELS).includes(tab) && tab !== this.activeTab) {
         this.activeTab = tab
         return true
       }
       return false
+    },
+    /** `?package=<id>` (a search hit) opens that package in its section. */
+    async openPackageQuery() {
+      const id = numberParam(this.$route.query.package)
+      if (!id) return
+      this.activeTab = 'packages'
+      await this.$nextTick()
+      const panel = /** @type {{ open(id: number): void } | undefined} */ (this.$refs.packages)
+      panel?.open(id)
     },
     async loadItems() {
       this.loading = true
@@ -358,8 +331,9 @@ export default {
     },
     openCreateModal() {
       if (this.activeTab === 'equipment') {
-        this.equipmentForm = { id: null, name: '', purchaseValue: null, acquisitionDate: '', expectedLifetimeMonths: null, monthlyOperatingCost: null, residualValue: null, status: 'active', notes: '' }
-        this.showEquipmentModal = true
+        this.equipmentForm = {}
+      } else if (this.activeTab === 'packages') {
+        /** @type {{ create(): void } | undefined} */ (this.$refs.packages)?.create()
       } else {
         this.editingItem = null
         this.showModal = true
@@ -454,28 +428,9 @@ export default {
     },
     editEquipment(eq) {
       this.equipmentForm = { ...eq }
-      this.showEquipmentModal = true
-    },
-    resetEquipmentForm() {
-      this.showEquipmentModal = false
-      this.equipmentForm = { id: null, name: '', purchaseValue: null, acquisitionDate: '', expectedLifetimeMonths: null, monthlyOperatingCost: null, residualValue: null, status: 'active', notes: '' }
-    },
-    async saveEquipment() {
-      try {
-        const data = { ...this.equipmentForm }
-        if (this.equipmentForm.id) {
-          await equipmentAPI.update(this.equipmentForm.id, data)
-        } else {
-          await equipmentAPI.create(data)
-        }
-        this.resetEquipmentForm()
-        this.loadItems()
-      } catch (err) {
-        this.error = this.$t('common.saveFailed', { reason: err.message })
-      }
     },
     deleteEquipment(id) {
-      return this.removeAfterConfirm(() => equipmentAPI.delete(id), this.resetEquipmentForm)
+      return this.removeAfterConfirm(() => equipmentAPI.delete(id), () => { this.equipmentForm = null })
     },
     /**
      * Opens the usage dialog of one equipment and loads its lines.
@@ -537,7 +492,7 @@ export default {
 
 <style scoped>
 .articles-services { padding: 20px; }
-.catalog-section-tabs { display: flex; justify-content: center; gap: 0; max-width: 500px; margin: 0 auto 24px; padding: 4px; border-radius: 12px; background: var(--color-surface-muted); }
+.catalog-section-tabs { display: flex; justify-content: center; gap: 0; max-width: 680px; margin: 0 auto 24px; padding: 4px; border-radius: 12px; background: var(--color-surface-muted); }
 .catalog-section-tabs .tab-btn { padding: 12px 28px; border: none; border-radius: 10px; background: transparent; color: var(--color-text-muted); cursor: pointer; font-size: 15px; font-weight: 600; transition: all 0.2s; }
 .catalog-section-tabs .tab-btn:hover { color: var(--color-text-strong); background: color-mix(in srgb, var(--color-surface) 50%, transparent); }
 .catalog-section-tabs .tab-btn.active { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-md); }
@@ -547,11 +502,6 @@ export default {
 .loading, .error { padding: 20px; text-align: center; }
 .error { color: var(--color-danger); }
 .empty-state { padding: 20px; text-align: center; color: var(--color-text-muted); }
-.form-group { margin-bottom: 15px; }
-.form-group label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--color-text-muted); }
-.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; }
-.form-actions { display: flex; flex-wrap: wrap; min-width: 0; gap: 8px; margin-top: 20px; }
-.form-actions button { flex: 1 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .amort-cell { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .amort-cell:hover { background: var(--color-primary-soft); }
 .amort-cell:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -573,6 +523,5 @@ export default {
   .filters { flex-wrap: wrap; gap: 10px; }
   .search-input { flex: 1 1 100%; max-width: none; }
   .filters .btn-primary { flex: 1 1 100%; min-height: 42px; }
-  .form-actions button { min-height: 42px; }
 }
 </style>

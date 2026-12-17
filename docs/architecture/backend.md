@@ -132,8 +132,9 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `PaymentController` | `/api/invoices/{id}/payments` | List, record, `/full` (the whole open amount, "Bezahlt", #72), `/{paymentId}/reverse`; all writes through `InvoiceLifecycleService`, which locks the invoice row. |
 | `InvoiceTemplateController` | `/api/templates` | Template CRUD; the block JSON is stored in the `blocks` column. |
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |
-| `SearchController` | `/api/search` | Global search across customers, invoices, articles, services. |
+| `SearchController` | `/api/search` | Global search across customers, invoices, articles, services and service packages. |
 | `ServiceController` | `/api/services` | Service catalog. |
+| `ServicePackageController` | `/api/service-packages` | Service packages (#143): `GET ?q&page&size` lists a page in name order with `hasNext` (search in name and description), every package with its lines and their current catalog values; `GET /{id}`; `POST`, `PUT /{id}` (replaces name, description and all lines) and `DELETE /{id}`. The controller checks the shape by hand (name ≤ 120, 1–100 lines, top-level lines are articles or services, sub-lines may also be notes, one level of sub-lines, quantity ≤ 4 decimals, own price ≤ 2 decimals or empty) and that every catalog entry exists (`request.packageCatalogMissing`). |
 | `TextSnippetController` | `/api/snippets` | `GET ?location&page&size` lists a page with `hasNext`. Omit the location in settings or select `documentNotes`, `lineDescription`, `freeText` or `mail`. `POST` and `PUT /{id}` validate the name, text, usage flags and [variables](../reference/variables.md#text-snippets) before writing. `DELETE /{id}` removes the source. |
 | `UnbilledItemController` | `/api/unbilled` | Unbilled work (offene Posten) and time tracking: `GET ?customerId&state=open\|running\|billed&page&size`, `POST`, `PUT /{id}`, `DELETE /{id}` (409 once billed), `POST /timer` (a catalog service or a free name), `POST /{id}/stop` (quarter hours, rounded up). Through `work/UnbilledWork`. |
 
@@ -266,6 +267,7 @@ Every message a user can see carries a code: `{"message": "...", "code": "...", 
 | `InvoiceTemplateRepository` | CRUD + `findByDocumentTypeId` + `findDefault(...)`. |
 | `OwnerRepository` | CRUD. Owner is logically a singleton but stored as a regular row. |
 | `ServiceRepository` | CRUD + optional `article_id` FK lookup. |
+| `ServicePackageRepository` | Packages and their lines: a page of packages, then all their lines in one query joined with `article` / `service` (current name, unit, price, VAT rate); create and update write the package and its lines in one `TransactionTemplate` (an update deletes and re-inserts the lines). |
 | `EquipmentRepository` | CRUD for equipment whose cost is spread over services; `findUsageTotals()` (revenue and usage count of every piece of equipment in one grouped query, for `GET /api/equipment/summary`) and `findUsage(id)` (the lines behind it, one joined query). Both count only service lines on fully paid invoices (status 6). |
 | `UserSettingsRepository` | `key/value` table for per-user settings (e.g. document number prefixes); `updateSetting` upserts with `INSERT ... ON DUPLICATE KEY UPDATE`. |
 

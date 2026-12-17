@@ -95,6 +95,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       int billingOffer,
       String revision,
       int snippet,
+      int servicePackage,
       int unbilled,
       int timer) {
 
@@ -125,6 +126,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           MISSING,
           "none",
+          MISSING,
           MISSING,
           MISSING,
           MISSING);
@@ -394,6 +396,7 @@ class SaasIsolationTest extends SaasApiTestBase {
         job,
         revision,
         create("/api/snippets", token, tenant, snippetBody(tag)),
+        create("/api/service-packages", token, tenant, packageBody(tag, article)),
         create(
             "/api/unbilled",
             token,
@@ -482,6 +485,14 @@ class SaasIsolationTest extends SaasApiTestBase {
     return "{\"name\":\"" + name + "\",\"text\":\"Hello {{kunde}}\",\"mail\":true}";
   }
 
+  private static String packageBody(String name, int article) {
+    return "{\"name\":\"Pkg"
+        + name
+        + "\",\"lines\":[{\"itemType\":\"article\",\"itemId\":"
+        + article
+        + ",\"quantity\":2,\"children\":[{\"itemType\":\"custom\",\"note\":\"n\"}]}]}";
+  }
+
   private static String customerBody(Fixture f) {
     return "{\"firstName\":\"Hacked\",\"lastName\":\"Hacked\",\"postalCode\":\"1\",\"city\":\"x\","
         + "\"street\":\"x\",\"houseNumber\":1}";
@@ -496,6 +507,20 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "DELETE /api/snippets/{id}",
         Attack.send("DELETE", f -> "/api/snippets/" + f.snippet(), f -> null));
+    a.put(
+        "GET /api/service-packages", Attack.get(Kind.LIST, f -> "/api/service-packages?size=100"));
+    a.put(
+        "GET /api/service-packages/{id}",
+        Attack.get(Kind.BY_ID, f -> "/api/service-packages/" + f.servicePackage()));
+    a.put(
+        "PUT /api/service-packages/{id}",
+        Attack.send(
+            "PUT",
+            f -> "/api/service-packages/" + f.servicePackage(),
+            f -> packageBody("Changed", f.article())));
+    a.put(
+        "DELETE /api/service-packages/{id}",
+        Attack.send("DELETE", f -> "/api/service-packages/" + f.servicePackage(), f -> null));
     // articles, customers, services, equipment, owners
     a.put("GET /api/articles", Attack.get(Kind.LIST, f -> "/api/articles"));
     a.put(
@@ -868,6 +893,7 @@ class SaasIsolationTest extends SaasApiTestBase {
   private static final Set<String> ACTS_ON_ACTIVE_TENANT =
       Set.of(
           "POST /api/snippets",
+          "POST /api/service-packages",
           "POST /api/articles",
           "POST /api/customers",
           "POST /api/services",
@@ -1109,6 +1135,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     int customer = customer(alice, tenantA, tag, "");
     create("/api/snippets", alice, tenantA, snippetBody(tag));
     int article = article(alice, tenantA, tag, "");
+    create("/api/service-packages", alice, tenantA, packageBody(tag, article));
     int invoice = invoice(alice, tenantA, tag, customer, article, false);
     create(
         "/api/equipment",
@@ -1132,6 +1159,7 @@ class SaasIsolationTest extends SaasApiTestBase {
         List.of(
             "/api/customers/page",
             "/api/snippets",
+            "/api/service-packages",
             "/api/articles",
             "/api/services",
             "/api/equipment",
@@ -1162,6 +1190,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     List<String> problems = new ArrayList<>();
     String[][] requests = {
       {"POST", "/api/snippets", "{}"},
+      {"POST", "/api/service-packages", "{}"},
       {"POST", "/api/articles", "{}"},
       {"POST", "/api/customers", "{}"},
       {"POST", "/api/services", "{}"},

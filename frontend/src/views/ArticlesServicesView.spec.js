@@ -30,7 +30,7 @@ async function mountArticlesServicesView() {
     attachTo: document.body,
     global: {
       plugins: [router],
-      stubs: { ArticleServiceCreateModal: true }
+      stubs: { ArticleServiceCreateModal: true, ServicePackagesPanel: true }
     }
   })
   await flushPromises()
@@ -49,7 +49,8 @@ describe('ArticlesServicesView mobile section navigation', () => {
     expect(selector.findAll('option').map(option => option.element.value)).toEqual([
       'articles',
       'services',
-      'equipment'
+      'equipment',
+      'packages'
     ])
 
     const desktopGroup = wrapper.find('.catalog-section-tabs')
@@ -282,6 +283,24 @@ describe('ArticlesServicesView usage dialog', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     expect(document.activeElement).toBe(cell.element)
 
+    wrapper.unmount()
+  })
+})
+
+describe('ArticlesServicesView packages section', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows the packages panel with the search and hides the price adjustment', async () => {
+    const wrapper = await mountArticlesServicesView()
+    expect(wrapper.find('service-packages-panel-stub').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="catalog-tab-packages"]').trigger('click')
+    await wrapper.get('.search-input').setValue('Hahn')
+
+    const panel = wrapper.get('service-packages-panel-stub')
+    expect(panel.attributes('search')).toBe('Hahn')
+    expect(wrapper.find('[data-testid="price-adjust-open"]').exists()).toBe(false)
+    expect(wrapper.get('[data-tour="catalog-new"]').text()).toBe('Neues Paket')
     wrapper.unmount()
   })
 })

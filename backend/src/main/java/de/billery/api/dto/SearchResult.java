@@ -7,6 +7,7 @@ public record SearchResult(
     List<SearchCustomer> customers,
     List<SearchArticle> articles,
     List<SearchService> services,
+    List<SearchPackage> packages,
     List<SearchInvoice> invoices,
     List<SearchInvoice> offers,
     List<SearchInvoice> calculations) {
@@ -36,6 +37,13 @@ public record SearchResult(
 
   public record SearchService(
       int id, String name, String description, BigDecimal price, String unit, int articleId) {}
+
+  /**
+   * A service package (#143) found by name or description.
+   *
+   * @param lineCount its lines, sub-lines included
+   */
+  public record SearchPackage(int id, String name, String description, int lineCount) {}
 
   public record SearchInvoice(
       int id,

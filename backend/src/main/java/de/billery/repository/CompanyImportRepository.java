@@ -33,7 +33,8 @@ public class CompanyImportRepository extends BaseRepository {
           "equipment",
           "invoice",
           "mail_account",
-          "text_snippet");
+          "text_snippet",
+          "service_package");
 
   private final JdbcClient jdbc;
 

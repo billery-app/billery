@@ -310,7 +310,7 @@ before restoring the app's settings, so pinch zoom stays available.
 | `/customers` | `CustomersView` |
 | `/customers/:id` | `CustomerDetailView` |
 | `/invoices` | `InvoicesView` |
-| `/articles-services` | `ArticlesServicesView` (catalog; `PriceAdjustModal` raises or lowers chosen prices by a percentage with a preview, `EquipmentUsageModal` lists where equipment is used) |
+| `/articles-services` | `ArticlesServicesView` (catalog; `PriceAdjustModal` raises or lowers chosen prices by a percentage with a preview, `EquipmentUsageModal` lists where equipment is used, `EquipmentFormModal` edits a piece of equipment; the Pakete section is `ServicePackagesPanel`; `?tab=packages`, `?package=<id>` opens one) |
 | `/owners` | `OwnersView` |
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
@@ -642,7 +642,10 @@ nesting, but the v1 UI does not expose it.
 API shape, including `unbilledItemId`), `catalogLine` (a catalog entry), `lineFromEarlier` (a line
 of the customer's earlier documents, `EarlierItemsModal.vue`, `GET /api/customers/{id}/items`) and
 `lineFromUnbilled` (a row of unbilled work, `UnbilledItemsModal.vue`, shown for invoice types
-only; the line keeps the row's id, and saving the document bills it). Quantity and price are
+only; the line keeps the row's id, and saving the document bills it). The buttons and dialogs of
+these sources, plus "Paket einfügen" (`PackagePickerModal.vue`, a service package, #143, turned
+into lines by `utils/documents/packageLines.ts`), live in `DocumentLineSources.vue`, which hands
+the form finished lines. Quantity and price are
 `AmountInput.vue`: a plain number is taken at once, a calculation (`3,5 × 4,2`, `+ - * / ×`,
 brackets; `utils/documents/amountExpression.ts`, decimal arithmetic on text, rounded half-up to
 4 / 2 places) on Enter or blur; an invalid one marks the field and keeps the old value. The modal
@@ -906,6 +909,23 @@ what is specific to the view (layout). A full-screen modal on phones sets `paddi
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 
+- **Service packages (#143).** A package is a catalog entry for a whole job. The Pakete section
+  of the catalog (`ServicePackagesPanel.vue`) pages and searches on the server
+  (`GET /api/service-packages?q&page`) and shows each package's line count and net at current
+  prices (`packageNet`, exact in cents). `ServicePackageModal.vue` edits a package through
+  `utils/documents/packageForm.ts` (one select over services and articles per line,
+  `article:<id>` / `service:<id>`, or `custom` for a note below a line; an empty price means the
+  catalog price at insertion) with `PackageLineFields.vue` as the row, which changes the line in
+  place through `setLineField` like the document rows. In the editor, `packageLines` turns a
+  package into ordinary lines: the package's quantity, its own price or else the catalog price
+  the API sends with the line, the catalog's name, description, unit and VAT rate, notes as the
+  heading of a `custom` sub-line with their parent's rate. **Nothing on the lines refers to the
+  package**, so changing or deleting it never touches a document. Search shows packages in the
+  quick search and on `/search`, both opening `/articles-services?package=<id>`.
+  **#79 stays as it is:** the fixed service → article link ("Dazu passend") is a one-line
+  suggestion while writing, a package is a deliberate multi-line insert; the two do not replace
+  each other, and inserted package lines get the usual suggestions. The "usually billed too"
+  reminder (#139) does not suggest packages yet.
 - **Text snippets (#144).** `SnippetSettings.vue` and `SnippetPicker.vue` share
   `SnippetList.vue`. The picker loads one page on opening and passes its location
   to `GET /api/snippets`. `DocumentModal` supplies live form values to nested
