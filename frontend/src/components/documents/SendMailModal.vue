@@ -40,7 +40,8 @@
           </div>
           <div class="form-group">
             <span class="field-label" aria-hidden="true">{{ $t('mail.text') }}</span>
-            <VariableTextInput id="send-text" v-model="form.text" :label="$t('mail.text')" multiline data-testid="send-text" />
+            <VariableTextInput id="send-text" ref="body" v-model="form.text" :label="$t('mail.text')" multiline data-testid="send-text" />
+            <SnippetPicker location="mail" @remember="body.saveSelection()" @insert="body.insertSnippet($event)" />
           </div>
           <p class="muted">{{ $t('sendMail.attachment', { name: attachmentLabel }) }}</p>
           <label v-if="draft.xrechnungPossible" class="inline-check">
@@ -75,6 +76,7 @@ import { askConfirm } from '../../composables/useConfirm.ts'
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import mailService, { splitAddresses } from '../../services/api/mailService.js'
+import SnippetPicker from '../snippets/SnippetPicker.vue'
 import VariableTextInput from '../editor/VariableTextInput.vue'
 import { activeRole, isSaas } from '../../services/platform/session.js'
 
@@ -92,6 +94,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:visible', 'sent'])
 
+const body = ref(null)
 const draft = ref(null)
 const loading = ref(false)
 const sending = ref(false)

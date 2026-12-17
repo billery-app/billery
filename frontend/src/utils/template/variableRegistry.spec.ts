@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { VARIABLE_REGISTRY, getVariableLabel } from './variableRegistry.ts'
+import { VARIABLE_REGISTRY, getVariableLabel, isKnownVariable } from './variableRegistry.ts'
 import de from '../../locales/de.json'
 import en from '../../locales/en.json'
 
@@ -22,6 +22,13 @@ describe('variableRegistry', () => {
       name => !resolved.includes(`"{{${name}}}"`) && !resolved.includes(`"${name}"`)
     )
     expect(missing).toEqual([])
+  })
+
+  it('accepts the same placeholders in snippets, including the PDF aliases', () => {
+    const names = [...backend('SnippetVariables.java').matchAll(/"([a-z_]+)"/g)].map(match => match[1])
+    const pdf = [...backend('TemplateVariables.java').matchAll(/"\{\{([a-z_]+)\}\}"/g)].map(match => match[1])
+    expect(new Set(names)).toEqual(new Set([...VARIABLE_REGISTRY.map(v => v.name), ...pdf]))
+    expect(names.filter(name => !isKnownVariable(name))).toEqual([])
   })
 
   it('names every variable in both interface languages', () => {

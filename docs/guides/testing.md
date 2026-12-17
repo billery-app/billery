@@ -296,6 +296,15 @@ the repo no longer holds a generated SVG for it. See
   `TemplatesView.spec.js` and `DocumentViewModal.spec.js`. How a file looks in a word processor
   is not tested automatically: the PR of the export compared LibreOffice renderings of the
   exports with the PDF by eye.
+- **Text snippets** are covered by `TextSnippetControllerTest` (including issued snapshots),
+  `CompanyImportTest`, the SaaS suites and the variable registry parity check.
+  Playwright saves inserted document text in `smoke.spec.js` and checks the delivered
+  message in `flows.spec.js` when Mailpit is configured.
+- **Service packages** (#143) are covered by `ServicePackageControllerTest` (tree, current
+  catalog values, paging and search, replacement on update, cascade when a catalog entry is
+  deleted, refusals), `CompanyImportTest` (references to articles, services and parent lines
+  are remapped), the SaaS suites, and in the SPA by `packageLines.spec.ts`, `packageForm.spec.ts`,
+  `DocumentLineSources.spec.ts` and `ArticlesServicesView.spec.js`.
 - **Mail** has unit tests in `mail/` (`SmtpMailProviderTest` against `FakeSmtpServer`, `MailAccountServiceTest`, `MailHostPolicyTest`, `CredentialCipherTest`, `MailSettingsTest`), `api/controller/DocumentMailTest` and `DunningMailTest` (sending a document, history, limits); the E2E smoke run sends a document through a Mailpit the workflow starts.
 - **Desktop shell** (`app-desktop/src/lib.rs`) has no automated test; CI
   does not even compile it. Run `cargo check` in `app-desktop/` after

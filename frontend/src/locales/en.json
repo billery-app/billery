@@ -101,6 +101,10 @@
       "move": {
         "title": "Move",
         "description": "Transfer data between desktop, server and online"
+      },
+      "snippets": {
+        "title": "Text snippets",
+        "description": "Reusable text for documents and emails"
       }
     },
     "version": "Billery version {version}"
@@ -571,7 +575,29 @@
     "showUsage": "Show where {name} was used",
     "amortisedPercent": "{percent} paid off",
     "usageCount": "{n} use | {n} uses",
-    "usageSum": "Total · {count}"
+    "usageSum": "Total · {count}",
+    "packages": {
+      "title": "Service packages",
+      "new": "New package",
+      "edit": "Edit package",
+      "editNamed": "Edit package {name}",
+      "hint": "A package stands for a whole job (e.g. \"Replace a tap\": labour, travel, material) and inserts all its lines into a document at once. Afterwards they are ordinary lines: changes to the package only affect future insertions.",
+      "table": "Package table",
+      "lines": "Lines",
+      "net": "Net at current prices",
+      "empty": "No service packages yet.",
+      "noMatch": "No package found.",
+      "entry": "Article or service",
+      "chooseEntry": "Choose an article or service…",
+      "note": "Note",
+      "ownPrice": "Own price",
+      "ownPriceHint": "Leave empty to use the catalog price when inserting.",
+      "addLine": "+ Line",
+      "catalogEmpty": "Please create articles or services first.",
+      "confirmDelete": "Delete the package? Documents it was inserted into keep their lines.",
+      "insert": "Insert package",
+      "insertTitle": "Insert a service package"
+    }
   },
   "search": {
     "placeholder": "Enter a search term…",
@@ -592,7 +618,8 @@
     "offer": "Offer",
     "calculation": "Cost estimate",
     "hint": "Enter a search term to find customers, articles, services and documents.",
-    "failed": "The search failed: {reason}"
+    "failed": "The search failed: {reason}",
+    "packages": "Service packages ({count})"
   },
   "customerDetail": {
     "loadMore": "Load more",
@@ -2000,7 +2027,11 @@
       "statusUnsupported": "This status cannot be set for this document.",
       "switchMissing": "Please say whether to switch it on or off.",
       "templateSourceMissing": "The template to copy from does not exist.",
-      "mediaType": "The format of the request is not supported."
+      "mediaType": "The format of the request is not supported.",
+      "snippetInvalid": "Enter a name (up to 120 characters), text and at least one location.",
+      "snippetVariable": "The snippet contains an unknown or incomplete placeholder.",
+      "packageInvalid": "A service package needs a name (up to 120 characters) and 1 to 100 lines: articles or services at the top, notes with text allowed below them, quantities with at most 4 and prices with at most 2 decimals, from 0.",
+      "packageCatalogMissing": "An article or service of the package is no longer in the catalog."
     },
     "server": {
       "databaseUnavailable": "The database cannot be reached right now. Please try again in a moment.",
@@ -2018,7 +2049,9 @@
       "owner": "No company details have been entered yet.",
       "recurringPlan": "This recurring invoice does not exist (any more).",
       "service": "This service does not exist (any more).",
-      "template": "This template does not exist (any more)."
+      "template": "This template does not exist (any more).",
+      "snippet": "This text snippet no longer exists.",
+      "package": "This service package no longer exists."
     }
   },
   "upload": {
@@ -2232,5 +2265,21 @@
     "takeOpen": "Take over unbilled work",
     "takeTitle": "The customer's unbilled work",
     "takeAll": "Select all"
+  },
+  "snippets": {
+    "hint": "In a document, inserting a snippet copies the current values as text. In emails, placeholders are filled in when you send.",
+    "empty": "No snippets yet.",
+    "noneHere": "There are no snippets for this field yet. Create one in Settings → Text snippets.",
+    "add": "New snippet",
+    "text": "Text",
+    "locations": "Available in",
+    "documentNotes": "Document notes",
+    "lineDescription": "Line descriptions",
+    "freeText": "Free-text notes",
+    "mail": "Email body",
+    "insert": "Insert snippet",
+    "unknown": "Unknown placeholders: {names}",
+    "saved": "Snippet saved.",
+    "confirm": "Delete snippet “{name}”?"
   }
 }

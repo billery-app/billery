@@ -117,6 +117,37 @@
         </div>
       </div>
 
+      <div v-if="result.packages?.length" class="result-section">
+        <h2>{{ $t('search.packages', { count: result.packages.length }) }}</h2>
+        <div class="table-scroll" role="region" :aria-label="$t('search.resultsLabel', { kind: $t('catalog.packages.title') })" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ $t('common.columns.name') }}</th>
+                <th>{{ $t('catalog.packages.lines') }}</th>
+                <th>{{ $t('catalog.columns.description') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="p in result.packages"
+                :key="'p-' + p.id"
+                class="clickable-row"
+                tabindex="0"
+                :aria-label="$t('catalog.packages.editNamed', { name: p.name })"
+                @click="goToCatalogItem(p.id, 'package')"
+                @keydown.enter.prevent="goToCatalogItem(p.id, 'package')"
+                @keydown.space.prevent="goToCatalogItem(p.id, 'package')"
+              >
+                <td>{{ p.name }}</td>
+                <td>{{ p.lineCount }}</td>
+                <td>{{ p.description }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div v-for="group in documents" :key="group.key" class="result-section">
         <h2>{{ $t(`search.${group.key}`, { count: group.rows.length }) }}</h2>
         <div
@@ -184,7 +215,7 @@ function goToCustomer(id: number | undefined) {
 }
 
 /** The catalog selects the item by its kind in the query string. */
-function goToCatalogItem(id: number | undefined, type: 'article' | 'service') {
+function goToCatalogItem(id: number | undefined, type: 'article' | 'service' | 'package') {
   if (id != null) router.push({ path: '/articles-services', query: { [type]: id } })
 }
 </script>

@@ -42,7 +42,7 @@
 
 <script>
 import VariablePicker from './VariablePicker.vue'
-import { parseVariableText } from '../../utils/template/variableText.js'
+import { variableFragment, variableText } from '../../utils/template/variableDom.ts'
 import { getChipLabel, isKnownVariable } from '../../utils/template/variableRegistry.ts'
 
 /**
@@ -97,10 +97,7 @@ export default {
     render() {
       const root = /** @type {HTMLElement} */ (this.$refs.editable)
       if (!root) return
-      root.textContent = ''
-      for (const segment of parseVariableText(this.modelValue)) {
-        root.appendChild(segment.type === 'var' ? this.createChip(segment.name) : document.createTextNode(segment.value))
-      }
+      root.replaceChildren(variableFragment(this.modelValue, this.createChip))
       this.lastEmitted = this.modelValue
     },
 
@@ -128,27 +125,8 @@ export default {
      */
     serialize() {
       const root = /** @type {HTMLElement} */ (this.$refs.editable)
-      let out = ''
-      const walk = (node) => {
-        for (const child of node.childNodes) {
-          if (child.nodeType === Node.TEXT_NODE) {
-            out += child.nodeValue.replace(/\u00a0/g, ' ')
-          } else if (child.nodeType === Node.ELEMENT_NODE) {
-            if (child.dataset && child.dataset.var) {
-              out += `{{${child.dataset.var}}}`
-            } else if (child.tagName === 'BR') {
-              out += '\n'
-            } else {
-              const isBlock = child.tagName === 'DIV' || child.tagName === 'P'
-              if (isBlock && out && !out.endsWith('\n')) out += '\n'
-              walk(child)
-            }
-          }
-        }
-      }
-      if (root) walk(root)
-      if (!this.multiline) out = out.replace(/\n/g, ' ')
-      return out
+      const out = root ? variableText(root) : ''
+      return this.multiline ? out : out.replace(/\n/g, ' ')
     },
 
     emitValue() {
@@ -167,6 +145,7 @@ export default {
     },
 
     onBlur() {
+      this.saveSelection()
       this.focused = false
       // Turn typed `{{name}}` into chips once the user leaves the field.
       if (/\{\{[^{}]+\}\}/.test(Array.from(/** @type {HTMLElement} */ (this.$refs.editable).childNodes)
@@ -206,6 +185,16 @@ export default {
     closePicker() {
       this.pickerOpen = false
       this.restoreFocus()
+    },
+
+    /**
+     * Inserts mail text using the same chips as typed placeholders, replacing any selection.
+     * @param {string} text
+     */
+    insertSnippet(text) {
+      this.restoreFocus()
+      const fragment = variableFragment(text, this.createChip)
+      if (fragment.lastChild) this.insertNodeAtCursor(fragment)
     },
 
     /**
@@ -271,10 +260,12 @@ export default {
         range.collapse(false)
       }
       range.deleteContents()
+      // Inserting a fragment moves its children and empties the fragment.
+      const last = node.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? node.lastChild : node
       range.insertNode(node)
       // A trailing text node keeps the cursor placeable behind a chip / line break.
-      if (!node.nextSibling) node.parentNode.appendChild(document.createTextNode(''))
-      range.setStartAfter(node)
+      if (!last.nextSibling) last.parentNode.appendChild(document.createTextNode(''))
+      range.setStartAfter(last)
       range.collapse(true)
       if (selection) {
         selection.removeAllRanges()

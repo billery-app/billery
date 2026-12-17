@@ -23,6 +23,24 @@ Source of truth for the block path:
 
 ---
 
+## Text snippets
+
+Under **Settings → Text snippets** (`/settings/snippets`), give a snippet a name,
+write its text and select at least one place where it should appear. Use the
+variable picker or type a name such as `{{kunde}}`. Saving rejects unknown
+or incomplete placeholders. The aliases listed below also work.
+
+**Insert snippet** replaces the selection or inserts at the cursor.
+Document notes, line descriptions and free-text lines use the values shown
+in the picker, including unsaved edits. A draft invoice has the number
+`ENTWURF`. Unavailable fields are empty. Check the preview before inserting
+because the copied text stays the same when the document gets its number
+or a total changes.
+
+In the mail body the placeholders stay editable as chips. The regular mail
+renderer fills them when sending, including a newly issued invoice number.
+Editing or deleting a snippet leaves all copies and issued snapshots intact.
+
 ## Block-based variables (`variableRegistry.ts`)
 
 These are the variables the editor's picker offers (`getPickerGroups`).

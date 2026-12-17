@@ -21,6 +21,7 @@ import MailSettings from '../components/settings/MailSettings.vue'
 import DunningSettings from '../components/settings/DunningSettings.vue'
 import NumberSchemeSettings from '../components/settings/NumberSchemeSettings.vue'
 import RecurringSettings from '../components/settings/RecurringSettings.vue'
+import SnippetSettings from '../components/settings/SnippetSettings.vue'
 import TeamSettings from '../components/settings/TeamSettings.vue'
 import UpdateSettings from '../components/settings/UpdateSettings.vue'
 
@@ -28,6 +29,7 @@ import UpdateSettings from '../components/settings/UpdateSettings.vue'
 const COMPONENTS = {
   account: AccountSettings,
   team: TeamSettings,
+  snippets: SnippetSettings,
   numbers: NumberSchemeSettings,
   recurring: RecurringSettings,
   export: ExportSettings,

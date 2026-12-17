@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/snippets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSnippet"];
+        post?: never;
+        delete: operations["deleteSnippet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/number-schemes": {
         parameters: {
             query?: never;
@@ -111,6 +127,22 @@ export interface paths {
         put: operations["updateService"];
         post?: never;
         delete: operations["deleteService"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-packages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPackage"];
+        put: operations["updatePackage"];
+        post?: never;
+        delete: operations["deletePackage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -436,6 +468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/snippets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSnippets"];
+        put?: never;
+        post: operations["createSnippet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/services": {
         parameters: {
             query?: never;
@@ -446,6 +494,22 @@ export interface paths {
         get: operations["getAllServices"];
         put?: never;
         post: operations["createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/service-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPackages"];
+        put?: never;
+        post: operations["createPackage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1478,6 +1542,16 @@ export interface components {
             blocks?: string;
             documentSpecific?: boolean;
         };
+        TextSnippetDto: {
+            /** Format: int32 */
+            id?: number;
+            name?: string;
+            text?: string;
+            documentNotes?: boolean;
+            lineDescription?: boolean;
+            freeText?: boolean;
+            mail?: boolean;
+        };
         SchemeChange: {
             /** Format: int32 */
             documentTypeId?: number;
@@ -1533,6 +1607,27 @@ export interface components {
             /** Format: int32 */
             equipmentId?: number;
             taxRatePercent?: number;
+        };
+        ServicePackageDto: {
+            /** Format: int32 */
+            id?: number;
+            name?: string;
+            description?: string;
+            lines?: components["schemas"]["ServicePackageLineDto"][];
+        };
+        ServicePackageLineDto: {
+            itemType?: string;
+            /** Format: int32 */
+            itemId?: number;
+            note?: string;
+            quantity?: number;
+            unitPrice?: number;
+            itemName?: string;
+            itemDescription?: string;
+            unit?: string;
+            catalogPrice?: number;
+            taxRate?: number;
+            children?: components["schemas"]["ServicePackageLineDto"][];
         };
         RecurringPlanRequest: {
             /** Format: int32 */
@@ -1994,6 +2089,14 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        SnippetPage: {
+            items?: components["schemas"]["TextSnippetDto"][];
+            hasNext?: boolean;
+        };
+        PackagePage: {
+            items?: components["schemas"]["ServicePackageDto"][];
+            hasNext?: boolean;
+        };
         SearchArticle: {
             /** Format: int32 */
             id?: number;
@@ -2040,10 +2143,19 @@ export interface components {
             documentStatusId?: number;
             documentStatusName?: string;
         };
+        SearchPackage: {
+            /** Format: int32 */
+            id?: number;
+            name?: string;
+            description?: string;
+            /** Format: int32 */
+            lineCount?: number;
+        };
         SearchResult: {
             customers?: components["schemas"]["SearchCustomer"][];
             articles?: components["schemas"]["SearchArticle"][];
             services?: components["schemas"]["SearchService"][];
+            packages?: components["schemas"]["SearchPackage"][];
             invoices?: components["schemas"]["SearchInvoice"][];
             offers?: components["schemas"]["SearchInvoice"][];
             calculations?: components["schemas"]["SearchInvoice"][];
@@ -2513,6 +2625,52 @@ export interface operations {
             };
         };
     };
+    updateSnippet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSnippetDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextSnippetDto"];
+                };
+            };
+        };
+    };
+    deleteSnippet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     numberSchemes: {
         parameters: {
             query?: never;
@@ -2650,6 +2808,74 @@ export interface operations {
         };
     };
     deleteService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServicePackageDto"];
+                };
+            };
+        };
+    };
+    updatePackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicePackageDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServicePackageDto"];
+                };
+            };
+        };
+    };
+    deletePackage: {
         parameters: {
             query?: never;
             header?: never;
@@ -3457,6 +3683,54 @@ export interface operations {
             };
         };
     };
+    listSnippets: {
+        parameters: {
+            query?: {
+                location?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnippetPage"];
+                };
+            };
+        };
+    };
+    createSnippet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSnippetDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextSnippetDto"];
+                };
+            };
+        };
+    };
     getAllServices: {
         parameters: {
             query?: never;
@@ -3497,6 +3771,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Service"];
+                };
+            };
+        };
+    };
+    listPackages: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PackagePage"];
+                };
+            };
+        };
+    };
+    createPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServicePackageDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ServicePackageDto"];
                 };
             };
         };

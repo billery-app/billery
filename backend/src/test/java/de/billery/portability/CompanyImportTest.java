@@ -79,8 +79,49 @@ class CompanyImportTest {
     TestWiring.invoiceRepository().setConvertedToInvoiceId(offer, converted);
     TestWiring.settingsRepository().updateSetting("prefix_offer", "ANG");
     TestWiring.recurringInvoiceService().create(converted, 3, LocalDate.of(2099, 1, 1), null);
+    TestWiring.snippets()
+        .createSnippet(
+            new de.billery.api.dto.TextSnippetDto(
+                null, "Intro", "Hallo {{kunde}}", false, true, false, true));
+    servicePackage();
     invoiceNumber = TestWiring.invoiceRepository().findById(invoice).getDocumentNumber();
     creditNoteNumber = TestWiring.invoiceRepository().findById(credit.getId()).getDocumentNumber();
+  }
+
+  /** A package whose lines point at an article and a service and hold a note (#143). */
+  private static void servicePackage() {
+    int tap =
+        TestWiring.articleRepository()
+            .save(new de.billery.data.Article("Wasserhahn", bd(40), bd(89.9), "Stk", "", ""))
+            .getId();
+    int labour =
+        TestWiring.serviceRepository()
+            .save(new de.billery.data.Service("Montage", 0, "", bd(65), "Std", ""))
+            .getId();
+    var note =
+        new de.billery.api.dto.ServicePackageLineDto(
+            "custom", null, "inkl. Anfahrt", null, null, null, null, null, null, null, null);
+    TestWiring.packages()
+        .createPackage(
+            new de.billery.api.dto.ServicePackageDto(
+                null,
+                "Wasserhahn tauschen",
+                null,
+                List.of(
+                    new de.billery.api.dto.ServicePackageLineDto(
+                        "service",
+                        labour,
+                        null,
+                        bd(1.5),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(note)),
+                    new de.billery.api.dto.ServicePackageLineDto(
+                        "article", tap, null, bd(1), bd(79), null, null, null, null, null, null))));
   }
 
   private byte[] export(String password) throws IOException {
@@ -148,6 +189,16 @@ class CompanyImportTest {
 
     assertEquals(4, report.rows().get("invoice"), report.toString());
     assertEquals(2, report.rows().get("payment"));
+    var snippet = TestWiring.snippets().listSnippets("mail", 0, 10).items().getFirst();
+    assertEquals("Hallo {{kunde}}", snippet.text());
+    assertTrue(snippet.lineDescription());
+    assertFalse(snippet.documentNotes());
+    var pkg = TestWiring.packages().listPackages("", 0, 10).items().getFirst();
+    assertEquals("Wasserhahn tauschen", pkg.name());
+    assertEquals("Montage", pkg.lines().getFirst().itemName(), "the service reference moved");
+    assertEquals("inkl. Anfahrt", pkg.lines().getFirst().children().getFirst().note());
+    assertEquals("Wasserhahn", pkg.lines().get(1).itemName(), "the article reference moved");
+    de.billery.TestMoney.assertAmount(79, pkg.lines().get(1).unitPrice(), 0);
     var all = TestWiring.invoiceRepository().findAll();
     var invoice =
         all.stream()

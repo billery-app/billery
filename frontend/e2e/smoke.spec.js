@@ -130,6 +130,10 @@ test('the settings cards lead to their pages and back', async ({ page }) => {
   await expect(page.getByTestId('mail-account-form')).toBeVisible()
   await expect(page.getByTestId('mail-template-form')).toBeVisible()
   await page.getByTestId('settings-back').click()
+  await page.getByTestId('settings-card-snippets').click()
+  await expect(page).toHaveURL(/\/settings\/snippets$/)
+  await expect(page.getByTestId('snippet-settings')).toBeVisible()
+  await page.getByTestId('settings-back').click()
   // the dunning defaults (#70): one card per stage
   await page.getByTestId('settings-card-reminders').click()
   await expect(page).toHaveURL(/\/settings\/reminders$/)
@@ -271,4 +275,116 @@ test('a document opens from the list and the customer is searched in the documen
   await option.click()
   await expect(picker).toHaveValue(`${MARKER} Kunde`)
   expect(problems).toEqual([])
+})
+
+test('a snippet copies the current document values into notes and nested lines', async ({ page }) => {
+  const problems = watch(page)
+  const name = `${MARKER} Text`
+  await page.goto('/settings/snippets')
+  await page.getByRole('button', { name: 'Neuer Textbaustein' }).click()
+  const settings = page.getByTestId('snippet-settings')
+  await settings.locator('#snippet-name').fill(name)
+  const body = settings.getByRole('textbox', { name: 'Text', exact: true })
+  await body.fill('Für {{typo}}')
+  for (const label of ['Dokumentnotizen', 'Positionsbeschreibungen', 'Freitextpositionen']) {
+    await settings.getByLabel(label).check()
+  }
+  await settings.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByTestId('toast').first()).toContainText('typo')
+  await body.fill('Für {{kunde}}')
+  const created = page.waitForResponse(r => r.url().endsWith('/api/snippets') && r.request().method() === 'POST')
+  await settings.getByRole('button', { name: 'Speichern' }).click()
+  let snippetId = (await (await created).json()).id
+  try {
+    await page.goto(`/invoices?type=invoice&view=${draftId}`)
+    await page.locator('.modal-footer .action-bar').getByRole('button', { name: 'Bearbeiten' }).click()
+    await expect(page.getByTestId('customer-picker-input')).toHaveValue(`${MARKER} Kunde`)
+    const insert = async field => {
+      await page.getByTestId(`snippet-${field}`).click()
+      await page.getByRole('dialog', { name: 'Textbaustein einfügen' }).getByRole('button', { name: new RegExp(name) }).click()
+    }
+    const notes = page.locator('.document-notes-input')
+    await notes.fill('A -- Z')
+    await notes.evaluate(el => el.setSelectionRange(2, 4))
+    await insert('documentNotes')
+    const text = `Für ${MARKER} Kunde`
+    await expect(notes).toHaveValue(`A ${text} Z`)
+    await expect(notes).toBeFocused()
+    await insert('lineDescription')
+    await expect(page.locator('.row-textarea')).toHaveValue(text)
+    await page.getByRole('button', { name: '+ Unterposition', exact: true }).click()
+    await page.getByRole('button', { name: 'Freitext', exact: true }).click()
+    await page.getByRole('button', { name: '+ Freie Unterposition' }).click()
+    await insert('freeText')
+    const saved = page.waitForResponse(r => r.url().endsWith(`/api/invoices/${draftId}`) && r.request().method() === 'PUT')
+    await page.locator('[data-tour="doc-save"]').click()
+    const result = await (await saved).json()
+    expect(result.notes).toBe(`A ${text} Z`)
+    expect(result.items[0].itemDescription).toBe(text)
+    expect(result.items[0].children[0].itemDescription).toBe(text)
+
+    await page.goto('/settings/snippets')
+    const entry = settings.getByRole('listitem').filter({ hasText: name })
+    await entry.getByRole('button', { name: 'Bearbeiten' }).click()
+    await body.fill('Geändert')
+    await settings.getByRole('button', { name: 'Speichern' }).click()
+    await expect(entry).toContainText('Geändert')
+    await entry.getByRole('button', { name: 'Löschen' }).click()
+    await page.getByTestId('confirm-ok').click()
+    await expect(entry).toHaveCount(0)
+    snippetId = null
+    const unchanged = await page.request.get(`/api/invoices/${draftId}`)
+    expect((await unchanged.json()).notes).toBe(`A ${text} Z`)
+    expect(problems).toEqual([])
+  } finally {
+    if (snippetId) await page.request.delete(`/api/snippets/${snippetId}`, { headers: originHeader() })
+  }
+})
+
+test('a service package is built in the catalog and inserted as ordinary lines (#143)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const articleName = `${MARKER} Wasserhahn`
+  const name = `${MARKER} Hahn tauschen`
+  const article = await page.request.post('/api/articles', {
+    headers,
+    data: { name: articleName, purchasePrice: 40, salesPrice: 89.9, unit: 'Stk', description: '', taxRate: 19 }
+  })
+  expect(article.ok(), 'creating the test article failed').toBeTruthy()
+  const articleId = (await article.json()).id
+  let packageId = null
+  try {
+    await page.goto('/articles-services?tab=packages')
+    await page.locator('[data-tour="catalog-new"]').click()
+    const dialog = page.getByTestId('package-modal')
+    await dialog.getByTestId('package-name').fill(name)
+    await dialog.getByTestId('package-line-entry').selectOption({ label: articleName })
+    await dialog.getByTestId('package-line-quantity').fill('2')
+    await dialog.getByTestId('package-add-sub').click()
+    await dialog.getByRole('textbox', { name: 'Hinweis' }).fill('inkl. Dichtung')
+    const created = page.waitForResponse(r => r.url().endsWith('/api/service-packages') && r.request().method() === 'POST')
+    await dialog.getByTestId('package-save').click()
+    packageId = (await (await created).json()).id
+    await expect(page.getByTestId('package-row').filter({ hasText: name })).toContainText('179,80')
+
+    await page.goto(`/invoices?type=invoice&view=${draftId}`)
+    await page.locator('.modal-footer .action-bar').getByRole('button', { name: 'Bearbeiten' }).click()
+    await page.getByTestId('package-open').click()
+    await page.getByRole('dialog', { name: 'Leistungspaket einfügen' }).getByTestId('package-take').filter({ hasText: name }).click()
+    const saved = page.waitForResponse(r => r.url().endsWith(`/api/invoices/${draftId}`) && r.request().method() === 'PUT')
+    await page.locator('[data-tour="doc-save"]').click()
+    const line = (await (await saved).json()).items.find(item => item.itemName === articleName)
+    expect(line).toMatchObject({ itemType: 'article', itemId: articleId, quantity: 2, unitPrice: 89.9 })
+    expect(line.children.map(child => child.itemName)).toEqual(['inkl. Dichtung'])
+
+    await page.request.delete(`/api/service-packages/${packageId}`, { headers })
+    packageId = null
+    const kept = await (await page.request.get(`/api/invoices/${draftId}`)).json()
+    expect(kept.items.some(item => item.itemName === articleName), 'the document keeps the lines').toBeTruthy()
+    expect(problems).toEqual([])
+  } finally {
+    if (packageId) await page.request.delete(`/api/service-packages/${packageId}`, { headers })
+    // the draft's lines are copies without a foreign key, so the article can go
+    await page.request.delete(`/api/articles/${articleId}`, { headers })
+  }
 })

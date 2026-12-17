@@ -30,6 +30,9 @@ public final class CompanyFormat {
           new Table("article", "id"),
           new Table("service", "id"),
           new Table("equipment", "id"),
+          new Table("text_snippet", "id"),
+          new Table("service_package", "id"),
+          new Table("service_package_line", "id"),
           new Table("unbilled_item", "id"),
           new Table("invoice_template", "id"),
           new Table("invoice", "id"),
@@ -71,6 +74,12 @@ public final class CompanyFormat {
   public static final Map<String, Map<String, String>> REFERENCES =
       Map.of(
           "service", Map.of("article_id", "article", "equipment_id", "equipment"),
+          "service_package_line",
+              Map.of(
+                  "package_id", "service_package",
+                  "parent_line_id", "service_package_line",
+                  "article_id", "article",
+                  "service_id", "service"),
           "invoice",
               Map.of(
                   "customer_id", "customer",
