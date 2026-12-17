@@ -108,7 +108,7 @@ export function ownerVariables(owner: Owner | null | undefined): Record<string, 
   const value = (v: unknown): string => (v == null ? '' : String(v))
   return {
     firma: value(owner.companyName),
-    adresse: `${value(owner.street)} ${value(owner.houseNumber)}, ${value(owner.postalCode)} ${value(owner.city)}`,
+    adresse: `${value(owner.street)}${Number(owner.houseNumber) > 0 ? ` ${owner.houseNumber}` : ''}, ${value(owner.postalCode)} ${value(owner.city)}`,
     telefon: value(owner.phone),
     email: value(owner.email),
     website: value(owner.url),

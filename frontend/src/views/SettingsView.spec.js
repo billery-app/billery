@@ -60,7 +60,7 @@ describe('SettingsView', () => {
     ])
     expect(cardIds(wrapper)).toEqual([
       'owners',
-      'templates', 'numbers', 'mail', 'reminders', 'recurring', 'documentLanguage', 'incoming',
+      'templates', 'snippets', 'numbers', 'mail', 'reminders', 'recurring', 'documentLanguage', 'incoming',
       'export', 'taxAdvisor', 'move',
       'language', 'updates', 'help'
     ])

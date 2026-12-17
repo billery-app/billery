@@ -65,6 +65,7 @@ table and moves the uniqueness rules to include it:
 | `mail_account` (core `V3__mail_accounts.sql`) | created with `tenant_id` and `UNIQUE (tenant_id, id)`; at most one default account per tenant (partial unique index). SaaS `V9__mail.sql` adds the foreign key to `tenant`, the session default and forced RLS, and `tenant.mail_daily_limit` (operator only: the application role may update only `status` and `closed_at` of its tenant row). |
 | `invoice` | unique `document_number` becomes unique `(tenant_id, document_number)`. |
 | `owner` | one row per tenant (unique `tenant_id`), replacing the global "primary" owner. |
+| `text_snippet` (core `V14__text_snippets.sql`) | Independent company rows with `tenant_id` and `UNIQUE (tenant_id, id)`. SaaS `V15__text_snippets.sql` adds the tenant foreign key, session default, RLS and deletion in `purge_tenant`. All roles can read snippets. Readers cannot change them. |
 | `unbilled_item` (core `V13__unbilled_items.sql`) | created with `tenant_id`, `UNIQUE (tenant_id, id)` and composite foreign keys to `customer` and from `invoice_item.unbilled_item_id`; SaaS `V14__unbilled_items.sql` adds the foreign key to `tenant`, the session default, RLS (not forced) and the row in `purge_tenant`. |
 | `document_type`, `document_status` | **global lookup tables**, no `tenant_id`, no RLS. |
 

@@ -101,6 +101,10 @@
       "move": {
         "title": "Move",
         "description": "Transfer data between desktop, server and online"
+      },
+      "snippets": {
+        "title": "Text snippets",
+        "description": "Reusable text for documents and emails"
       }
     },
     "version": "Billery version {version}"
@@ -1993,7 +1997,9 @@
       "statusUnsupported": "This status cannot be set for this document.",
       "switchMissing": "Please say whether to switch it on or off.",
       "templateSourceMissing": "The template to copy from does not exist.",
-      "mediaType": "The format of the request is not supported."
+      "mediaType": "The format of the request is not supported.",
+      "snippetInvalid": "Enter a name (up to 120 characters), text and at least one location.",
+      "snippetVariable": "The snippet contains an unknown or incomplete placeholder."
     },
     "server": {
       "databaseUnavailable": "The database cannot be reached right now. Please try again in a moment.",
@@ -2011,7 +2017,8 @@
       "owner": "No company details have been entered yet.",
       "recurringPlan": "This recurring invoice does not exist (any more).",
       "service": "This service does not exist (any more).",
-      "template": "This template does not exist (any more)."
+      "template": "This template does not exist (any more).",
+      "snippet": "This text snippet no longer exists."
     }
   },
   "upload": {
@@ -2225,5 +2232,21 @@
     "takeOpen": "Take over unbilled work",
     "takeTitle": "The customer's unbilled work",
     "takeAll": "Select all"
+  },
+  "snippets": {
+    "hint": "In a document, inserting a snippet copies the current values as text. In emails, placeholders are filled in when you send.",
+    "empty": "No snippets yet.",
+    "noneHere": "There are no snippets for this field yet. Create one in Settings → Text snippets.",
+    "add": "New snippet",
+    "text": "Text",
+    "locations": "Available in",
+    "documentNotes": "Document notes",
+    "lineDescription": "Line descriptions",
+    "freeText": "Free-text notes",
+    "mail": "Email body",
+    "insert": "Insert snippet",
+    "unknown": "Unknown placeholders: {names}",
+    "saved": "Snippet saved.",
+    "confirm": "Delete snippet “{name}”?"
   }
 }

@@ -94,6 +94,7 @@ class SaasIsolationTest extends SaasApiTestBase {
       int acceptedOffer,
       int billingOffer,
       String revision,
+      int snippet,
       int unbilled,
       int timer) {
 
@@ -124,6 +125,7 @@ class SaasIsolationTest extends SaasApiTestBase {
           MISSING,
           MISSING,
           "none",
+          MISSING,
           MISSING,
           MISSING);
     }
@@ -391,6 +393,7 @@ class SaasIsolationTest extends SaasApiTestBase {
         acceptedOffer(token, tenant, tag, customer),
         job,
         revision,
+        create("/api/snippets", token, tenant, snippetBody(tag)),
         create(
             "/api/unbilled",
             token,
@@ -475,6 +478,10 @@ class SaasIsolationTest extends SaasApiTestBase {
     }
   }
 
+  private static String snippetBody(String name) {
+    return "{\"name\":\"" + name + "\",\"text\":\"Hello {{kunde}}\",\"mail\":true}";
+  }
+
   private static String customerBody(Fixture f) {
     return "{\"firstName\":\"Hacked\",\"lastName\":\"Hacked\",\"postalCode\":\"1\",\"city\":\"x\","
         + "\"street\":\"x\",\"houseNumber\":1}";
@@ -482,6 +489,13 @@ class SaasIsolationTest extends SaasApiTestBase {
 
   private static Map<String, Attack> attacks() {
     Map<String, Attack> a = new LinkedHashMap<>();
+    a.put("GET /api/snippets", Attack.get(Kind.LIST, f -> "/api/snippets?size=100"));
+    a.put(
+        "PUT /api/snippets/{id}",
+        Attack.send("PUT", f -> "/api/snippets/" + f.snippet(), f -> snippetBody("Changed")));
+    a.put(
+        "DELETE /api/snippets/{id}",
+        Attack.send("DELETE", f -> "/api/snippets/" + f.snippet(), f -> null));
     // articles, customers, services, equipment, owners
     a.put("GET /api/articles", Attack.get(Kind.LIST, f -> "/api/articles"));
     a.put(
@@ -853,6 +867,7 @@ class SaasIsolationTest extends SaasApiTestBase {
   /** Endpoints that create data in, or act on, the active tenant only (checked separately). */
   private static final Set<String> ACTS_ON_ACTIVE_TENANT =
       Set.of(
+          "POST /api/snippets",
           "POST /api/articles",
           "POST /api/customers",
           "POST /api/services",
@@ -1092,6 +1107,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     ensureUsers();
     String tag = "ALICE" + COUNTER.incrementAndGet() + "X" + Long.toString(System.nanoTime(), 36);
     int customer = customer(alice, tenantA, tag, "");
+    create("/api/snippets", alice, tenantA, snippetBody(tag));
     int article = article(alice, tenantA, tag, "");
     int invoice = invoice(alice, tenantA, tag, customer, article, false);
     create(
@@ -1115,6 +1131,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     for (String list :
         List.of(
             "/api/customers/page",
+            "/api/snippets",
             "/api/articles",
             "/api/services",
             "/api/equipment",
@@ -1144,6 +1161,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     ensureUsers();
     List<String> problems = new ArrayList<>();
     String[][] requests = {
+      {"POST", "/api/snippets", "{}"},
       {"POST", "/api/articles", "{}"},
       {"POST", "/api/customers", "{}"},
       {"POST", "/api/services", "{}"},

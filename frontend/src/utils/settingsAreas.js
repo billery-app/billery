@@ -82,6 +82,17 @@ export const SETTINGS_GROUPS = [
         }
       },
       {
+        id: 'snippets',
+        to: '/settings/snippets',
+        icon: '📝',
+        get title() {
+          return t('settings.areas.snippets.title')
+        },
+        get description() {
+          return t('settings.areas.snippets.description')
+        }
+      },
+      {
         id: 'numbers',
         to: '/settings/numbers',
         icon: '#',

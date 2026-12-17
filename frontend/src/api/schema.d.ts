@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/snippets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateSnippet"];
+        post?: never;
+        delete: operations["deleteSnippet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings/number-schemes": {
         parameters: {
             query?: never;
@@ -430,6 +446,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["cloneForDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/snippets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSnippets"];
+        put?: never;
+        post: operations["createSnippet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1478,6 +1510,16 @@ export interface components {
             blocks?: string;
             documentSpecific?: boolean;
         };
+        TextSnippetDto: {
+            /** Format: int32 */
+            id?: number;
+            name?: string;
+            text?: string;
+            documentNotes?: boolean;
+            lineDescription?: boolean;
+            freeText?: boolean;
+            mail?: boolean;
+        };
         SchemeChange: {
             /** Format: int32 */
             documentTypeId?: number;
@@ -1994,6 +2036,10 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        SnippetPage: {
+            items?: components["schemas"]["TextSnippetDto"][];
+            hasNext?: boolean;
+        };
         SearchArticle: {
             /** Format: int32 */
             id?: number;
@@ -2494,6 +2540,52 @@ export interface operations {
         };
     };
     deleteTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSnippet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSnippetDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextSnippetDto"];
+                };
+            };
+        };
+    };
+    deleteSnippet: {
         parameters: {
             query?: never;
             header?: never;
@@ -3453,6 +3545,54 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    listSnippets: {
+        parameters: {
+            query?: {
+                location?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnippetPage"];
+                };
+            };
+        };
+    };
+    createSnippet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TextSnippetDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TextSnippetDto"];
                 };
             };
         };

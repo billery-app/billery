@@ -30,6 +30,7 @@ public final class CompanyFormat {
           new Table("article", "id"),
           new Table("service", "id"),
           new Table("equipment", "id"),
+          new Table("text_snippet", "id"),
           new Table("unbilled_item", "id"),
           new Table("invoice_template", "id"),
           new Table("invoice", "id"),

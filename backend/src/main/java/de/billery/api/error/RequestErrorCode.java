@@ -48,6 +48,13 @@ public enum RequestErrorCode implements MessageCode {
   NOT_FOUND("request.notFound", "Das Angeforderte gibt es nicht."),
   NOT_FOUND_ARTICLE("notFound.article", "Diesen Artikel gibt es nicht (mehr)."),
   NOT_FOUND_CUSTOMER("notFound.customer", "Diesen Kunden gibt es nicht (mehr)."),
+  NOT_FOUND_SNIPPET("notFound.snippet", "Diesen Textbaustein gibt es nicht (mehr)."),
+  SNIPPET_INVALID(
+      "request.snippetInvalid",
+      "Bitte einen Namen (maximal 120 Zeichen), Text und mindestens einen Einsatzort angeben."),
+  SNIPPET_VARIABLE(
+      "request.snippetVariable",
+      "Der Textbaustein enthält einen unbekannten oder unvollständigen Platzhalter."),
   NOT_FOUND_UNBILLED("notFound.unbilled", "Diesen offenen Posten gibt es nicht (mehr)."),
   UNBILLED_INVALID(
       "request.unbilledInvalid",

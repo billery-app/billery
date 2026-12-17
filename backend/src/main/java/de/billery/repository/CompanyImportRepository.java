@@ -25,7 +25,15 @@ public class CompanyImportRepository extends BaseRepository {
 
   /** Tables whose rows make a company "not empty" (templates and settings come with every one). */
   private static final List<String> BUSINESS_TABLES =
-      List.of("owner", "customer", "article", "service", "equipment", "invoice", "mail_account");
+      List.of(
+          "owner",
+          "customer",
+          "article",
+          "service",
+          "equipment",
+          "invoice",
+          "mail_account",
+          "text_snippet");
 
   private final JdbcClient jdbc;
 

@@ -44,7 +44,8 @@ documents stay complete, because issued documents print from their frozen HTML.
 The tables are listed parents before children, the order an import inserts them in
 (`CompanyFormat.TABLES`):
 
-1. `owner`, `customer`, `article`, `service`, `equipment`, `unbilled_item` (unbilled work and
+1. `owner`, `customer`, `article`, `service`, `equipment`, `text_snippet` (including usage flags),
+   `unbilled_item` (unbilled work and
    running timers; billed rows too, `invoice_item.unbilled_item_id` is rewritten like the other
    references);
 2. `invoice_template`, `invoice`, `invoice_period`, `invoice_item`, `payment`, `document_history`;
@@ -121,7 +122,7 @@ when the export is complete. Neither direction holds more than one chunk in memo
   `X-Billery-Password`.
 - **Who and what is logged:** in SaaS the owner only; recorded as `COMPANY_IMPORTED` with the rows
   per table.
-- **Into what:** an empty company only, that is no company data, customers, catalog, equipment,
+- **Into what:** an empty company only, that is no company data, customers, catalog, equipment, text snippets,
   documents or mail accounts. The starter templates and number series of a new company are
   replaced. Otherwise the answer is 409 `companyImport.notEmpty`. Merging into a company with data
   is out of scope (#76).

@@ -52,9 +52,11 @@
         <div class="form-group">
           <label>{{ $t('docForm.notes') }}</label>
           <textarea
+            ref="notesField"
             v-model="form.notes"
             class="document-notes-input"
           ></textarea>
+          <SnippetPicker location="documentNotes" :field="notesField" />
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -190,6 +192,9 @@
 </template>
 
 <script setup>
+import SnippetPicker from '../snippets/SnippetPicker.vue'
+import { resolveVariableText } from '../../utils/template/variableText.js'
+import { documentSnippetValues, SNIPPET_TEXT } from '../../utils/documents/snippetText.ts'
 import { localToday } from '../../utils/dates.ts'
 import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
@@ -323,7 +328,9 @@ const showCreateCustomer = ref(false)
 const showCreateItem = ref(false)
 const createItemType = ref('article')
 
-const isKleinunternehmer = ref(false)
+const notesField = ref(null)
+const owner = ref(null)
+const isKleinunternehmer = computed(() => owner.value?.smallBusiness === true)
 
 // A Kleinunternehmer always invoices under § 19 UStG; the server enforces the same rule.
 const effectiveTreatment = computed(() =>
@@ -342,9 +349,9 @@ function formatAmount(amount) {
 async function loadOwnerSettings() {
   try {
     const response = await ownerAPI.getPrimaryOwner()
-    isKleinunternehmer.value = response.data?.smallBusiness === true
+    owner.value = response.data
   } catch {
-    isKleinunternehmer.value = false
+    owner.value = null
   }
 }
 
@@ -353,6 +360,7 @@ async function loadOwnerSettings() {
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
     const today = localToday()
+    selectedCustomer.value = null
     await loadOwnerSettings()
 
     itemTypeTab.value = 'articles'
@@ -411,6 +419,10 @@ watch(() => props.visible, async (newVal) => {
 // what the chosen customer was charged last time for the catalog items on the document
 provide(LAST_PRICES, useLastPrices(computed(() => form.value.customerId), computed(() => form.value.items)))
 provide(COMPANIONS, useCompanions(computed(() => form.value.items)))
+
+// Resolve against the live form, including unsaved edits and nested items.
+const snippetValues = computed(() => documentSnippetValues(form.value, selectedCustomer.value, owner.value, vat.value))
+provide(SNIPPET_TEXT, text => resolveVariableText(text, snippetValues.value))
 
 async function fetchNextInvoiceNumber() {
   try {
@@ -863,27 +875,6 @@ async function submit() {
 .selected-item-preview span {
   color: var(--color-text-muted);
   font-size: 0.9em;
-}
-
-.item-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-  align-items: center;
-  background: var(--color-surface);
-  padding: 8px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border-strong);
-  flex-wrap: nowrap;
-}
-
-.item-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  font-size: 13px;
 }
 
 @media (max-width: 800px) {

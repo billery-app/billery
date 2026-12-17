@@ -94,6 +94,7 @@ describe('CustomerPicker', () => {
     const wrapper = await mountPicker({ modelValue: 2 })
 
     expect(customerAPI.getCustomer).toHaveBeenCalledWith(2)
+    expect(wrapper.emitted('update:customer')).toEqual([[ERIKA]])
     expect(wrapper.find('input').element.value).toBe('Erika Muster')
     expect(customerAPI.getCustomerPage).not.toHaveBeenCalled()
   })

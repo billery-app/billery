@@ -9,18 +9,11 @@
         @input="setItemField(item, 'itemName', inputValue($event))"
       />
       <textarea
-        v-if="isNote"
+        ref="description"
         :value="item.itemDescription"
-        :placeholder="$t('items.noteText')"
+        :placeholder="isNote ? $t('items.noteText') : $t('items.description')"
         class="row-textarea"
-        rows="2"
-        @input="setItemField(item, 'itemDescription', inputValue($event))"
-      />
-      <input
-        v-else
-        :value="item.itemDescription"
-        :placeholder="$t('items.description')"
-        class="row-input row-input-wide"
+        :rows="isNote ? 2 : 1"
         @input="setItemField(item, 'itemDescription', inputValue($event))"
       />
       <template v-if="!isNote">
@@ -67,6 +60,7 @@
     <LastPriceHint v-if="!isNote" :item="item" />
 
     <div class="row-actions">
+      <SnippetPicker :location="isNote ? 'freeText' : 'lineDescription'" :field="description" />
       <button
         v-if="canHaveChildren && !showChildPicker"
         type="button"
@@ -218,6 +212,7 @@
 </template>
 
 <script setup>
+import SnippetPicker from '../snippets/SnippetPicker.vue'
 import AmountInput from './AmountInput.vue'
 import LastPriceHint from './LastPriceHint.vue'
 import { COMPANIONS } from '../../composables/useCompanions.ts'
@@ -230,6 +225,7 @@ import { VAT_RATES } from '../../utils/documents/vat.ts'
 import { buildLineItemFromSuggestion, linkedCatalogIds, partitionCatalogByIds, suggestionsForItem } from '../../utils/documents/itemSuggestions.ts'
 
 const { t } = useI18n()
+const description = ref(null)
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -420,10 +416,6 @@ function generateKey() {
   font-size: 13px;
 }
 
-.row-input-wide {
-  flex: 2;
-}
-
 .row-input-num {
   flex: 0 0 70px;
   text-align: right;
@@ -466,6 +458,7 @@ function generateKey() {
 }
 
 .row-actions {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -642,7 +635,6 @@ function generateKey() {
   .row-textarea,
   .child-selector select { font-size: 16px; }
   .row-fields > .row-input:first-child,
-  .row-input-wide,
   .row-textarea { grid-column: 1 / -1; width: 100%; }
   .row-input-num, .row-input-unit, .row-input-rate { grid-column: auto; width: 100%; flex: auto; }
   .row-total { grid-column: 1; flex: auto; text-align: left; overflow-wrap: anywhere; }

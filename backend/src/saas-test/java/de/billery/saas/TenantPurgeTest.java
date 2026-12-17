@@ -205,6 +205,7 @@ class TenantPurgeTest {
             + ", '2026-02-01', 0, 0.19, 7, "
             + (t * 100 + 1)
             + ", 0, 0, 1)",
+        "INSERT INTO text_snippet (tenant_id, name, body, mail) VALUES (" + t + ", 'N', 'T', 1)",
         // unbilled work, billed by the first line (reference into the invoice items)
         "INSERT INTO unbilled_item (id, tenant_id, customer_id, item_name, quantity, work_date)"
             + " VALUES ("

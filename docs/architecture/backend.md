@@ -134,6 +134,7 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `OwnerController` | `/api/owners` | Company / owner data (single record). |
 | `SearchController` | `/api/search` | Global search across customers, invoices, articles, services. |
 | `ServiceController` | `/api/services` | Service catalog. |
+| `TextSnippetController` | `/api/snippets` | `GET ?location&page&size` lists a page with `hasNext`. Omit the location in settings or select `documentNotes`, `lineDescription`, `freeText` or `mail`. `POST` and `PUT /{id}` validate the name, text, usage flags and [variables](../reference/variables.md#text-snippets) before writing. `DELETE /{id}` removes the source. |
 | `UnbilledItemController` | `/api/unbilled` | Unbilled work (offene Posten) and time tracking: `GET ?customerId&state=open\|running\|billed&page&size`, `POST`, `PUT /{id}`, `DELETE /{id}` (409 once billed), `POST /timer` (a catalog service or a free name), `POST /{id}/stop` (quarter hours, rounded up). Through `work/UnbilledWork`. |
 
 `InvoiceController` is the largest by far because it owns the document-number
@@ -252,6 +253,7 @@ Every message a user can see carries a code: `{"message": "...", "code": "...", 
 
 | Repository | Notable methods |
 |------------|-----------------|
+| `TextSnippetRepository` | Company snippets in name and id order. Filters by usage before paging, with one extra row to detect the next page. |
 | `ArticleRepository` | CRUD + search; stores the internal `note` (never printed). |
 | `CustomerRepository` | CRUD + search result mapping (`SearchCustomer`). |
 | `DocumentNumberSeriesRepository` | `getNextNumber(typeId, year)` reserves a number with an atomic `UPDATE ... last_number + 1` and reads it back in one transaction (joining the caller's, so a failed save releases it); `getLastNumber` backs the preview at `/api/invoices/next-number`. |

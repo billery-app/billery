@@ -43,6 +43,26 @@ describe('VariableTextInput', () => {
     expect(lastValue(wrapper)).toBe('A B')
   })
 
+  it('replaces a saved selection with multiline mail text and chips, treating markup literally', () => {
+    const wrapper = mountInput({ modelValue: 'A -- Z', multiline: true })
+    const editable = wrapper.get('.editable').element
+    editable.focus()
+    const range = document.createRange()
+    range.setStart(editable.firstChild, 2)
+    range.setEnd(editable.firstChild, 4)
+    window.getSelection().removeAllRanges()
+    window.getSelection().addRange(range)
+    wrapper.vm.saveSelection()
+    editable.blur()
+    wrapper.vm.insertSnippet('<b>{{kunde}}</b>\n{{rechnungsnummer}}')
+    expect(wrapper.findAll('.var-chip')).toHaveLength(2)
+    expect(wrapper.find('b').exists()).toBe(false)
+    expect(lastValue(wrapper)).toBe('A <b>{{kunde}}</b>\n{{rechnungsnummer}} Z')
+    wrapper.vm.insertSnippet('!')
+    expect(lastValue(wrapper)).toBe('A <b>{{kunde}}</b>\n{{rechnungsnummer}}! Z')
+    wrapper.unmount()
+  })
+
   it('inserts a picked variable as a chip', async () => {
     const wrapper = mountInput({ modelValue: 'Danke ' })
     await wrapper.find('.btn-insert').trigger('mousedown')
