@@ -33,6 +33,8 @@ class SaasFeedbackSenderTest {
   @Test
   void connectionFailureIsDistinctFromRefusal() throws IOException {
     int port;
+    // Bind loopback only, then release the port to make the client observe a connection refusal.
+    // nosemgrep: java.lang.security.audit.crypto.unencrypted-socket.unencrypted-socket
     try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
       port = socket.getLocalPort();
     }
