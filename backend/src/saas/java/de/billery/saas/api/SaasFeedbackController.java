@@ -83,7 +83,8 @@ public class SaasFeedbackController {
     } catch (IOException ignored) {
       throw ApiException.badRequest(RequestErrorCode.REQUEST_INVALID);
     }
-    if (!input.isObject()
+    if (input == null
+        || !input.isObject()
         || input.properties().stream().anyMatch(field -> !FIELDS.contains(field.getKey()))
         || input.has("reply") && !input.get("reply").isBoolean()) {
       throw ApiException.badRequest(RequestErrorCode.REQUEST_INVALID);

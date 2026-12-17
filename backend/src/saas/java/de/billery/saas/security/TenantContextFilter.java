@@ -140,6 +140,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.TENANT_READ_ONLY.with());
       return;
     }
+    // Restore the checked tenant scope for dispatch; proceed() clears it after the request chain.
     TenantContext.set(tenant.get(), userId, email, role);
     proceed(request, response, chain);
   }
