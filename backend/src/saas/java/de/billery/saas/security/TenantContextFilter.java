@@ -123,6 +123,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
     if (isLeaving(request, userId)) {
       // Anyone may leave a tenant, whatever the role and whether or not it is still open; the
       // member service keeps the last owner in.
+      // Restore the checked context so the member service can perform its tenant-scoped delete.
       TenantContext.set(tenant.get(), userId, email, role);
       proceed(request, response, chain);
       return;
