@@ -205,6 +205,31 @@ class TenantPurgeTest {
             + ", '2026-02-01', 0, 0.19, 7, "
             + (t * 100 + 1)
             + ", 0, 0, 1)",
+        "INSERT INTO text_snippet (tenant_id, name, body, mail) VALUES (" + t + ", 'N', 'T', 1)",
+        // a service package with a line on the article and a note below it (self reference)
+        "INSERT INTO service_package (id, tenant_id, name) VALUES ("
+            + (t * 100)
+            + ", "
+            + t
+            + ", 'P')",
+        "INSERT INTO service_package_line (id, tenant_id, package_id, item_type, article_id)"
+            + " VALUES ("
+            + (t * 100)
+            + ", "
+            + t
+            + ", "
+            + (t * 100)
+            + ", 'ARTICLE', "
+            + (t * 100)
+            + ")",
+        "INSERT INTO service_package_line (tenant_id, package_id, parent_line_id, item_type, note)"
+            + " VALUES ("
+            + t
+            + ", "
+            + (t * 100)
+            + ", "
+            + (t * 100)
+            + ", 'CUSTOM', 'N')",
         // unbilled work, billed by the first line (reference into the invoice items)
         "INSERT INTO unbilled_item (id, tenant_id, customer_id, item_name, quantity, work_date)"
             + " VALUES ("

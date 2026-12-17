@@ -52,9 +52,11 @@
         <div class="form-group">
           <label>{{ $t('docForm.notes') }}</label>
           <textarea
+            ref="notesField"
             v-model="form.notes"
             class="document-notes-input"
           ></textarea>
+          <SnippetPicker location="documentNotes" :field="notesField" />
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -82,8 +84,7 @@
         <div class="items-section" data-tour="doc-item-selector">
           <div class="items-header">
             <h3>{{ $t('view.items') }}</h3>
-            <button type="button" class="btn btn-small btn-secondary" :disabled="!form.customerId" data-testid="earlier-open" @click="showEarlierItems = true">{{ $t('items.earlier.open') }}</button>
-            <button v-if="isInvoiceDocument" type="button" class="btn btn-small btn-secondary" :disabled="!form.customerId" data-testid="unbilled-open" @click="showUnbilled = true">{{ $t('unbilled.takeOpen') }}</button>
+            <DocumentLineSources :customer-id="form.customerId" :invoice="isInvoiceDocument" :taken="unbilledIdsOf(form.items)" @add="form.items.push(...$event)" />
             <div class="item-type-tabs">
               <button type="button" :class="['tab', itemTypeTab === 'articles' ? 'active' : '']" @click="itemTypeTab = 'articles'">{{ $t('catalog.articles') }}</button>
               <button type="button" :class="['tab', itemTypeTab === 'services' ? 'active' : '']" @click="itemTypeTab = 'services'">{{ $t('catalog.services') }}</button>
@@ -135,8 +136,6 @@
           </div>
         </div>
 
-        <UnbilledItemsModal v-if="showUnbilled" :customer-id="Number(form.customerId)" :taken="unbilledIdsOf(form.items)" @close="showUnbilled = false" @take="form.items.push(...$event.map(lineFromUnbilled)); showUnbilled = false" />
-        <EarlierItemsModal v-if="showEarlierItems" :customer-id="Number(form.customerId)" @close="showEarlierItems = false" @take="form.items.push(...$event.map(lineFromEarlier)); showEarlierItems = false" />
         <div v-for="(item, index) in form.items" :key="item._key || index" class="items-tree">
           <InvoiceItemRow
             :item="item"
@@ -190,6 +189,9 @@
 </template>
 
 <script setup>
+import SnippetPicker from '../snippets/SnippetPicker.vue'
+import { resolveVariableText } from '../../utils/template/variableText.js'
+import { documentSnippetValues, SNIPPET_TEXT } from '../../utils/documents/snippetText.ts'
 import { localToday } from '../../utils/dates.ts'
 import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
@@ -201,9 +203,8 @@ import invoiceAPI from '../../services/api/invoiceService.js'
 import ArticleServiceCreateModal from '../masterdata/ArticleServiceCreateModal.vue'
 import ownerAPI from '../../services/api/ownerService.js'
 import InvoiceItemRow from './InvoiceItemRow.vue'
-import { catalogLine, itemFromApi, itemToApi, lineFromEarlier, lineFromUnbilled, unbilledIdsOf } from '../../utils/documents/formItems.ts'
-import EarlierItemsModal from './EarlierItemsModal.vue'
-import UnbilledItemsModal from './UnbilledItemsModal.vue'
+import { catalogLine, itemFromApi, itemToApi, unbilledIdsOf } from '../../utils/documents/formItems.ts'
+import DocumentLineSources from './DocumentLineSources.vue'
 import { COMPANIONS, useCompanions } from '../../composables/useCompanions.ts'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
@@ -296,8 +297,6 @@ const selectedServiceId = ref(/** @type {number|''} */ (''))
 const selectedService = ref(null)
 const dismissedSuggestions = ref(/** @type {string[]} */ ([]))
 const showWorkEndDate = ref(false)
-const showEarlierItems = ref(false)
-const showUnbilled = ref(false)
 
 const localDraft = useDocumentDraft({
   getForm: () => form.value,
@@ -341,7 +340,9 @@ const showCreateCustomer = ref(false)
 const showCreateItem = ref(false)
 const createItemType = ref('article')
 
-const isKleinunternehmer = ref(false)
+const notesField = ref(null)
+const owner = ref(null)
+const isKleinunternehmer = computed(() => owner.value?.smallBusiness === true)
 
 // A Kleinunternehmer always invoices under § 19 UStG; the server enforces the same rule.
 const effectiveTreatment = computed(() =>
@@ -356,9 +357,9 @@ const taxNote = computed(() => legalNote(effectiveTreatment.value, form.value.ta
 async function loadOwnerSettings() {
   try {
     const response = await ownerAPI.getPrimaryOwner()
-    isKleinunternehmer.value = response.data?.smallBusiness === true
+    owner.value = response.data
   } catch {
-    isKleinunternehmer.value = false
+    owner.value = null
   }
 }
 
@@ -370,6 +371,7 @@ watch(() => props.visible, async (newVal) => {
   if (newVal) {
     localDraft.pause()
     const today = localToday()
+    selectedCustomer.value = null
     await loadOwnerSettings()
     if (generation !== openGeneration || !props.visible) return
 
@@ -430,6 +432,10 @@ watch(() => props.visible, async (newVal) => {
 // what the chosen customer was charged last time for the catalog items on the document
 provide(LAST_PRICES, useLastPrices(computed(() => form.value.customerId), computed(() => form.value.items)))
 provide(COMPANIONS, useCompanions(computed(() => form.value.items)))
+
+// Resolve against the live form, including unsaved edits and nested items.
+const snippetValues = computed(() => documentSnippetValues(form.value, selectedCustomer.value, owner.value, vat.value))
+provide(SNIPPET_TEXT, text => resolveVariableText(text, snippetValues.value))
 
 async function fetchNextInvoiceNumber() {
   try {
@@ -859,27 +865,6 @@ async function submit() {
 .selected-item-preview span {
   color: var(--color-text-muted);
   font-size: 0.9em;
-}
-
-.item-row {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-  align-items: center;
-  background: var(--color-surface);
-  padding: 8px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border-strong);
-  flex-wrap: nowrap;
-}
-
-.item-row input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  font-size: 13px;
 }
 
 @media (max-width: 800px) {

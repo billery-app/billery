@@ -101,6 +101,10 @@
       "move": {
         "title": "Umzug",
         "description": "Daten zwischen Desktop, Server und Online übertragen"
+      },
+      "snippets": {
+        "title": "Textbausteine",
+        "description": "Wiederverwendbare Texte für Dokumente und E-Mails"
       }
     },
     "version": "Billery-Version {version}"
@@ -565,7 +569,29 @@
     "showUsage": "Einsätze für {name} anzeigen",
     "amortisedPercent": "{percent} amortisiert",
     "usageCount": "{n} Einsatz | {n} Einsätze",
-    "usageSum": "Summe · {count}"
+    "usageSum": "Summe · {count}",
+    "packages": {
+      "title": "Leistungspakete",
+      "new": "Neues Paket",
+      "edit": "Paket bearbeiten",
+      "editNamed": "Paket {name} bearbeiten",
+      "hint": "Ein Paket steht für einen ganzen Auftrag (z. B. „Wasserhahn tauschen“: Arbeit, Anfahrt, Material) und fügt alle seine Positionen auf einmal in ein Dokument ein. Danach sind es normale Positionen: Änderungen am Paket wirken nur auf künftiges Einfügen.",
+      "table": "Pakettabelle",
+      "lines": "Positionen",
+      "net": "Netto zu aktuellen Preisen",
+      "empty": "Noch keine Leistungspakete angelegt.",
+      "noMatch": "Kein Paket gefunden.",
+      "entry": "Artikel oder Leistung",
+      "chooseEntry": "Artikel oder Leistung wählen…",
+      "note": "Hinweis",
+      "ownPrice": "Eigener Preis",
+      "ownPriceHint": "Leer lassen, dann gilt beim Einfügen der Katalogpreis.",
+      "addLine": "+ Position",
+      "catalogEmpty": "Bitte zuerst Artikel oder Leistungen anlegen.",
+      "confirmDelete": "Paket löschen? Dokumente, in die es eingefügt wurde, behalten ihre Positionen.",
+      "insert": "Paket einfügen",
+      "insertTitle": "Leistungspaket einfügen"
+    }
   },
   "search": {
     "placeholder": "Suchbegriff eingeben...",
@@ -586,7 +612,8 @@
     "offer": "Angebot",
     "calculation": "Kostenvoranschlag",
     "hint": "Geben Sie einen Suchbegriff ein, um Kunden, Artikel, Dienstleistungen und Dokumente zu finden.",
-    "failed": "Suche fehlgeschlagen: {reason}"
+    "failed": "Suche fehlgeschlagen: {reason}",
+    "packages": "Leistungspakete ({count})"
   },
   "customerDetail": {
     "loadMore": "Weitere laden",
@@ -1996,7 +2023,11 @@
       "statusUnsupported": "Dieser Status kann für dieses Dokument nicht gesetzt werden.",
       "switchMissing": "Bitte angeben, ob es an- oder ausgeschaltet werden soll.",
       "templateSourceMissing": "Die Vorlage, von der kopiert werden soll, gibt es nicht.",
-      "mediaType": "Das Format der Anfrage wird nicht unterstützt."
+      "mediaType": "Das Format der Anfrage wird nicht unterstützt.",
+      "snippetInvalid": "Bitte einen Namen (maximal 120 Zeichen), Text und mindestens einen Einsatzort angeben.",
+      "snippetVariable": "Der Textbaustein enthält einen unbekannten oder unvollständigen Platzhalter.",
+      "packageInvalid": "Ein Leistungspaket braucht einen Namen (maximal 120 Zeichen) und 1 bis 100 Positionen: oben Artikel oder Leistungen, darunter auch Hinweise mit Text, Mengen mit höchstens 4 und Preise mit höchstens 2 Nachkommastellen ab 0.",
+      "packageCatalogMissing": "Ein Artikel oder eine Leistung des Pakets ist nicht mehr im Katalog."
     },
     "server": {
       "databaseUnavailable": "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.",
@@ -2014,7 +2045,9 @@
       "owner": "Es sind noch keine Firmendaten angelegt.",
       "recurringPlan": "Diese wiederkehrende Rechnung gibt es nicht (mehr).",
       "service": "Diese Leistung gibt es nicht (mehr).",
-      "template": "Diese Vorlage gibt es nicht (mehr)."
+      "template": "Diese Vorlage gibt es nicht (mehr).",
+      "snippet": "Diesen Textbaustein gibt es nicht (mehr).",
+      "package": "Dieses Leistungspaket gibt es nicht (mehr)."
     }
   },
   "upload": {
@@ -2228,5 +2261,21 @@
     "takeOpen": "Offene Posten übernehmen",
     "takeTitle": "Offene Posten des Kunden",
     "takeAll": "Alle auswählen"
+  },
+  "snippets": {
+    "hint": "Beim Einfügen in ein Dokument werden die aktuellen Werte als Text übernommen. In E-Mails werden Platzhalter beim Versand ausgefüllt.",
+    "empty": "Noch keine Textbausteine vorhanden.",
+    "noneHere": "Für dieses Feld gibt es noch keine Textbausteine. Sie können sie unter Einstellungen → Textbausteine anlegen.",
+    "add": "Neuer Textbaustein",
+    "text": "Text",
+    "locations": "Einsetzbar in",
+    "documentNotes": "Dokumentnotizen",
+    "lineDescription": "Positionsbeschreibungen",
+    "freeText": "Freitextpositionen",
+    "mail": "E-Mail-Text",
+    "insert": "Textbaustein einfügen",
+    "unknown": "Unbekannte Platzhalter: {names}",
+    "saved": "Textbaustein gespeichert.",
+    "confirm": "Textbaustein „{name}“ löschen?"
   }
 }
