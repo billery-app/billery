@@ -1,10 +1,12 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HelpSettings from './HelpSettings.vue'
+import feedback from '../../services/api/saasFeedbackService.ts'
 import tourService from '../../services/tour/tourService.js'
 import { runGuidedTour, runTemplateTour, runTour } from '../../utils/tour/tour.js'
 import { session } from '../../services/platform/session.js'
 
+vi.mock('../../services/api/saasFeedbackService.ts', () => ({ default: { state: vi.fn() } }))
 vi.mock('../../services/tour/tourService.js', () => ({ default: { state: vi.fn(), save: vi.fn() } }))
 vi.mock('../../utils/tour/tour.js', () => ({ runTour: vi.fn(), runTemplateTour: vi.fn(), runGuidedTour: vi.fn() }))
 
@@ -13,6 +15,7 @@ const mountHelp = () => mount(HelpSettings, { global: { mocks: { $router: router
 
 beforeEach(() => {
   vi.clearAllMocks()
+  feedback.state.mockResolvedValue({ enabled: true, maxLength: 2000 })
   tourService.state.mockResolvedValue({ seen: true, everySession: false, hasDocuments: true })
 })
 
@@ -78,6 +81,7 @@ describe('HelpSettings', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="help-every-session"]').exists()).toBe(false)
     expect(tourService.state).not.toHaveBeenCalled()
+    expect(feedback.state).not.toHaveBeenCalled()
 
     session.demo = false
     session.mode = 'saas'
@@ -124,11 +128,12 @@ describe('HelpSettings', () => {
     expect(openUrl).toHaveBeenCalledWith('mailto:support@billery.de')
   })
 
-  it('SaaS: no support address (the operator of the service answers)', async () => {
+  it('SaaS offers the configured feedback form without a support address', async () => {
     session.mode = 'saas'
     session.supportEmail = 'it@firma.example'
     const wrapper = mountHelp()
     await flushPromises()
     expect(wrapper.find('[data-testid="help-support"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="saas-feedback"]').exists()).toBe(true)
   })
 })

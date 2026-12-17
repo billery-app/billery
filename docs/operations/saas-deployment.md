@@ -116,6 +116,14 @@ company is created and again after a new version
 ([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#terms-and-av-vertrag)). The pages themselves live on your website. Since the app is
 reached only after signing in, the website and the provider's sign-in page need these links as well.
 
+**Optional feedback in Einstellungen → Hilfe.** Set `BILLERY_SAAS_FEEDBACK_NTFY` to a private
+HTTPS topic URL and `BILLERY_SAAS_FEEDBACK_NTFY_TOKEN` to a dedicated publish-only token; both
+are required to enable feedback. Restrict subscribers to support staff. Keep both values separate
+from the demo and leave them empty to disable feedback. Before enabling it, name the actual ntfy
+recipient and explain retention in the deployed notice linked by `BILLERY_LEGAL_PRIVACY_URL`.
+Keep the topic and token secret.
+See [feedback data and deletion](./saas-data-lifecycle.md#feedback-to-the-operator).
+
 The generator refuses to overwrite an existing `.env`. **The database passwords are fixed when the database
 is first initialised** (the init script reads them once); changing them in `.env` afterwards does not change
 the roles, see [Operating](#operating).

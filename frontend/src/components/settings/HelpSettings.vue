@@ -25,6 +25,7 @@
         <button type="button" class="btn btn-primary" data-testid="help-start-guided" @click="startGuided">{{ $t('help.startGuided') }}</button>
       </div>
     </div>
+    <SaasFeedback v-if="saas" />
     <div v-if="showSupport" class="card help-card" data-testid="help-support">
       <h3 class="help-heading">{{ $t('help.supportHeading') }}</h3>
       <p class="muted">{{ desktop ? $t('help.supportTextDesktop', { version: supportVersion }) : $t('help.supportText') }}</p>
@@ -52,6 +53,7 @@ import { runGuidedTour, runTemplateTour, runTour } from '../../utils/tour/tour.j
 import { isDesktopApp, openMail } from '../../services/platform/desktopApp.ts'
 import AboutVersion from './help/AboutVersion.vue'
 import HelpFaq from './help/HelpFaq.vue'
+import SaasFeedback from './help/SaasFeedback.vue'
 
 /** Where users of the desktop app write with questions and bugs (the only address it may open). */
 export const SUPPORT_ADDRESS = 'support@billery.de'
@@ -66,12 +68,12 @@ export const SUPPORT_ADDRESS = 'support@billery.de'
  *
  * Feedback & Support: in the desktop app a mail to {@link SUPPORT_ADDRESS}; in a self-hosted
  * installation to the address its operator set (`BILLERY_SUPPORT_EMAIL`, with version and mode in
- * the subject), none without one. Not in the demo (its feedback form) and not in SaaS (the operator
- * of the service answers, its imprint).
+ * the subject), none without one. SaaS has a separate form for the operator.
+ * The demo keeps its own floating form.
  */
 export default {
   name: 'HelpSettings',
-  components: { AboutVersion, HelpFaq },
+  components: { AboutVersion, HelpFaq, SaasFeedback },
   data() {
     return {
       everySession: false,
@@ -81,6 +83,7 @@ export default {
     }
   },
   computed: {
+    saas: isSaas,
     /** Only self-host and desktop store the setting (the installation's `user_settings`). */
     canRepeat() {
       return !isSaas() && !session.demo

@@ -93,9 +93,17 @@ noted above.
 | `BILLERY_FILES_SECRET` | new value in `.env`, restart | every stored logo URL stops working; logos have to be uploaded again. Until then a leaked value lets anyone who knows a tenant id and a file name fetch that file |
 | Private backup key | new key pair, new `BACKUP_AGE_RECIPIENT`, run a backup, then delete the backups made for the old key, on the server and at the storage | the old backups are readable with the leaked key for as long as they exist; deleting them shortens the time you can go back |
 | Storage key | new key at the provider, `.env` | check the bucket's access log for the old key |
+| SaaS feedback topic or token | clear `BILLERY_SAAS_FEEDBACK_NTFY`, recreate the backend, revoke the token and restrict the old topic immediately | review subscriptions and provider access logs. Rotate the topic and `BILLERY_SAAS_FEEDBACK_NTFY_TOKEN` before restarting delivery |
 | SMTP password | at the mail provider, then `.env`, restart | |
 | `BILLERY_ZITADEL_TOKEN` | delete the personal access token of the service user in the ZITADEL console, create a new one, `.env`, restart | until then invitations report `saas.inviteAccountFailed`. Check the organization's users and ZITADEL's event log for users or changes the token made |
 | Access to the host or to a provider account | new keys or passwords, second factor, end other sessions | check what the access was used for |
+
+For a misdirected notification or an exposed topic, check the affected period with the ntfy
+operator and subscribers. Include messages, categories, account and company IDs, company names,
+Help page, language, version and any opted-in reply addresses in the assessment. Billery holds
+only quota timestamps and IDs for feedback. They cannot establish delivery or consent. Preserve
+available evidence, arrange deletion of exposed copies on the server and devices, and verify
+the actual recipient against the deployed privacy notice before enabling feedback again.
 
 The single-page app has no client secret; nothing is to rotate for it.
 

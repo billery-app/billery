@@ -170,6 +170,12 @@
     "bannerDetails": "Details",
     "bannerDismiss": "Dismiss"
   },
+  "saasFeedback": {
+    "title": "Feedback for the operator",
+    "note": "The operator receives your message, selected category, account ID, company ID and name, the Help page, interface language and Billery version via ntfy. Please leave out customer and document data.",
+    "reply": "I would like a reply and agree to share my verified account email address.",
+    "none": "No category"
+  },
   "feedback": {
     "label": "Feedback",
     "open": "Give feedback",
@@ -1875,6 +1881,7 @@
       "languageUnknown": "Unknown language. Possible are: de, en."
     },
     "saas": {
+      "feedbackTooLarge": "The message is too large. Please shorten the text.",
       "emailNotVerified": "A verified email address is required for the first sign-in.",
       "heavyRequestsRunning": "Documents are already being produced. Please wait until they are done.",
       "invitationNotFound": "There is no such invitation.",

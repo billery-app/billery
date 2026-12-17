@@ -31,6 +31,7 @@
 | Sign-ins | per user, company and session at the identity provider: time, the company, the source IP address and a SHA-256 of issuer, subject and the session's `auth_time` / `sid` (never a token) (`sign_in_log`). **Only the operator reads them**; the application can only insert, and the companies' owners and administrators do not see them | the database, 90 days |
 | Accounts | e-mail address, display name, creation time, interface language and whether the introductory tour was seen (`app_user`); the provider's issuer and subject per sign-in identity (`user_identity`) | the database, not tenant-specific: one person can belong to several companies |
 | Credentials | passwords, second factors, social logins, sign-in times | **only at the identity provider.** The application stores no password and keeps the access token in the browser's memory only |
+| Optional feedback | message and optional category, account ID, tenant ID and name, fixed Help page, language, version and only on explicit request the verified account email for a reply | forwarded directly to the operator via a dedicated ntfy topic. Billery stores no feedback content |
 | Invitation mails | recipient address, company name, role, name of the inviting person | sent through the SMTP provider (`MAIL_*`); the application keeps only hashed counters per recipient and source IP for the limits (`daily_quota`), deleted after their window |
 | Optional account provisioning for invited addresses | The beta adapter sends the invited address to ZITADEL, checks the account state and available sign-in methods, and uses the local part as a name for new users. Billery stores no methods or setup codes | at the identity provider; **not removed** when the invitation is withdrawn, expires or the company is purged: the operator deletes such a user in the ZITADEL console (an active account can still lack a sign-in method) |
 | Recurring invoices | per plan: the source invoice, interval, dates and a counter of unseen drafts (`recurring_plan`); no personal data beyond the reference to the invoice. The hourly job creates drafts in the company's own context and learns only which companies have a due plan (`recurring_due_tenants`) | the database, tenant data; deleted with the plan, its source draft or the company (`purge_tenant`) |
@@ -39,7 +40,7 @@
 | A company's mail accounts | name, mail server, port, login, sender address and name, the password **encrypted** (AES-256-GCM, key `BILLERY_SECRETS_KEY` outside the database and its backups) (`mail_account`) | the database, tenant data; deleted with the account or the company |
 | Mails to customers | recipients, subject, the document's PDF (and XRechnung) | sent through the **company's own** SMTP account; the application stores only the dispatch in the document's history (`document_history` `MAIL_SENT`: recipients, subject, account, attachment names, not the text; for a dunning letter also `DUNNING_SENT` on the invoice) and a counter per company for the daily limit (`daily_quota`) |
 | Payment reminders and dunning letters (#70) | that a customer is in arrears with an invoice: the stage, open amount, fee, deadline and the letter text as sent (an `invoice` row of type 7), the customer's address frozen in it | the database, tenant data; immutable like an issued invoice, deleted with the company (`purge_tenant`) |
-| Abuse limits | how often a user, a source IP (SHA-256 hash) and the whole system signed up or sent invitation mails, and how many mails each company sent to customers, in the last 24 hours | `daily_quota` in the database; rows go when their 24-hour window has passed |
+| Abuse limits | how often an account and company submitted feedback, how often a user, a source IP (SHA-256 hash) and the whole system signed up or sent invitation mails, and how many mails each company sent to customers, in the last 24 hours | `daily_quota` in the database; rows go when their 24-hour window has passed |
 | Backups | a dump of the whole database (all tenants) and an archive of all uploaded files | the backup directory on the server and, if configured, an S3-compatible storage, encrypted with the operator's key ([`backup-restore.md`](./backup-restore.md)) |
 | Logs | request failures, stack traces, warnings; by rule no passwords, tokens, document contents or e-mail addresses, but an error message can still name a customer | the `logs` volume (30 days, at most 1 GB) and Docker's console log (5 × 10 MB per container) |
 | Metrics | counters and timings without business data | the monitoring system, if `BILLERY_METRICS_PORT` is used |
@@ -62,12 +63,27 @@ What the application reads from a token is listed in
 | Backup storage provider | encrypted backups only (`backup.sh` refuses to upload unencrypted ones) | their infrastructure | their logs |
 | File storage provider (only with `BILLERY_FILES_STORE=s3`) | the uploaded files (logos) of every tenant, not encrypted by the application | their infrastructure | their logs |
 | Identity provider | accounts, credentials, sign-in times; **no** business data | its own system | its sign-in log |
+| Configured ntfy provider and authorised support subscribers | [feedback to the operator](#feedback-to-the-operator) | private topic and subscribed devices | provider and device settings |
 | Mail provider | the invitation mails | SMTP | its log |
 | Each company's own mail provider | the mails that company sends to its customers, with the documents attached; the company's own contract | SMTP, from the operator's server | its log |
 
 Tenants cannot reach each other's data: [`../architecture/multi-tenancy.md`](../architecture/multi-tenancy.md)
 and [`../architecture/threat-model.md`](../architecture/threat-model.md) describe how that is
 enforced and tested.
+
+### Feedback to the operator
+
+Every member of an active company can send feedback from Einstellungen → Hilfe. Billery adds no
+document or customer data. The form asks users to leave those details out of the free text.
+Only checking the reply box shares the verified address. Billery keeps no message in the database,
+logs or company export. Each delivery attempt reserves a timestamped slot for the account ID and
+one for the company ID in `daily_quota`. Each expires after 24 hours and the next feedback claim
+deletes expired rows. Database backups can retain those rows longer.
+
+Before enabling feedback, **name the actual ntfy recipient in the deployed privacy notice** and
+state the retention period for messages on the server and subscribed devices. Record the provider,
+support subscribers and deletion procedure in the deployment record. Company purge cannot remove
+those copies. Include them in access and deletion requests and delete them on that schedule.
 
 ### Support and operator access
 

@@ -53,6 +53,8 @@ reference <ref>`, so a user's report can be matched to the stack trace. Spring's
 | 500 | `send.notRecorded` | a mail went out, but its record in the document's history could not be stored | `Mail zu Dokument <id> wurde versendet, aber nicht in der Historie vermerkt` | do not send again; check the database |
 | 502 | `mail.*`, `send.*` (`MailDeliveryException`) | the company's own mail server refused or failed (login, TLS, timeout, rejected recipient) | the mail failure, without addresses | nothing on the server; the company fixes its mail settings |
 | 502 | `feedback.failed` | the feedback form could not reach its target | `Demo feedback not delivered: <reason>` | check the feedback settings of the demo |
+| 502 | `feedback.failed` | the SaaS ntfy endpoint refused the notification or redirected the request | `SaaS feedback refused (HTTP <status>)` | check the dedicated topic, publish permission and token |
+| 503 | `feedback.failed` | SaaS feedback delivery timed out or the connection failed | `SaaS feedback unavailable` | check ntfy and connectivity. The response includes `Retry-After` |
 | 503 | — | the desktop app is about to restore a backup and was interrupted while waiting (`RestorePendingFilter`) | — | none; the app restarts |
 
 ## Implementation notes
