@@ -91,6 +91,16 @@ public final class TestWiring {
         new de.billery.repository.TextSnippetRepository(jdbcClient()));
   }
 
+  /** The company's service packages (#143). */
+  public static de.billery.repository.ServicePackageRepository servicePackageRepository() {
+    return new de.billery.repository.ServicePackageRepository(jdbcClient(), transactions());
+  }
+
+  /** The service package endpoints (#143). */
+  public static de.billery.api.controller.ServicePackageController packages() {
+    return new de.billery.api.controller.ServicePackageController(servicePackageRepository());
+  }
+
   /** Returns a new {@link ArticleRepository}. */
   public static ArticleRepository articleRepository() {
     return new ArticleRepository(jdbcClient());
@@ -432,7 +442,11 @@ public final class TestWiring {
   /** Returns a new {@link SearchController}. */
   public static SearchController searchController() {
     return new SearchController(
-        customerRepository(), articleRepository(), serviceRepository(), invoiceListRepository());
+        customerRepository(),
+        articleRepository(),
+        serviceRepository(),
+        invoiceListRepository(),
+        servicePackageRepository());
   }
 
   /** Returns a new {@link ExportController}. */

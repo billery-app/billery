@@ -104,6 +104,8 @@ class TenantSchemaTest {
             "payment",
             "recurring_plan",
             "service",
+            "service_package",
+            "service_package_line",
             "text_snippet",
             "unbilled_item",
             "user_settings"),

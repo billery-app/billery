@@ -340,3 +340,51 @@ test('a snippet copies the current document values into notes and nested lines',
     if (snippetId) await page.request.delete(`/api/snippets/${snippetId}`, { headers: originHeader() })
   }
 })
+
+test('a service package is built in the catalog and inserted as ordinary lines (#143)', async ({ page }) => {
+  const problems = watch(page)
+  const headers = originHeader()
+  const articleName = `${MARKER} Wasserhahn`
+  const name = `${MARKER} Hahn tauschen`
+  const article = await page.request.post('/api/articles', {
+    headers,
+    data: { name: articleName, purchasePrice: 40, salesPrice: 89.9, unit: 'Stk', description: '', taxRate: 19 }
+  })
+  expect(article.ok(), 'creating the test article failed').toBeTruthy()
+  const articleId = (await article.json()).id
+  let packageId = null
+  try {
+    await page.goto('/articles-services?tab=packages')
+    await page.locator('[data-tour="catalog-new"]').click()
+    const dialog = page.getByTestId('package-modal')
+    await dialog.getByTestId('package-name').fill(name)
+    await dialog.getByTestId('package-line-entry').selectOption({ label: articleName })
+    await dialog.getByTestId('package-line-quantity').fill('2')
+    await dialog.getByTestId('package-add-sub').click()
+    await dialog.getByRole('textbox', { name: 'Hinweis' }).fill('inkl. Dichtung')
+    const created = page.waitForResponse(r => r.url().endsWith('/api/service-packages') && r.request().method() === 'POST')
+    await dialog.getByTestId('package-save').click()
+    packageId = (await (await created).json()).id
+    await expect(page.getByTestId('package-row').filter({ hasText: name })).toContainText('179,80')
+
+    await page.goto(`/invoices?type=invoice&view=${draftId}`)
+    await page.locator('.modal-footer .action-bar').getByRole('button', { name: 'Bearbeiten' }).click()
+    await page.getByTestId('package-open').click()
+    await page.getByRole('dialog', { name: 'Leistungspaket einfügen' }).getByTestId('package-take').filter({ hasText: name }).click()
+    const saved = page.waitForResponse(r => r.url().endsWith(`/api/invoices/${draftId}`) && r.request().method() === 'PUT')
+    await page.locator('[data-tour="doc-save"]').click()
+    const line = (await (await saved).json()).items.find(item => item.itemName === articleName)
+    expect(line).toMatchObject({ itemType: 'article', itemId: articleId, quantity: 2, unitPrice: 89.9 })
+    expect(line.children.map(child => child.itemName)).toEqual(['inkl. Dichtung'])
+
+    await page.request.delete(`/api/service-packages/${packageId}`, { headers })
+    packageId = null
+    const kept = await (await page.request.get(`/api/invoices/${draftId}`)).json()
+    expect(kept.items.some(item => item.itemName === articleName), 'the document keeps the lines').toBeTruthy()
+    expect(problems).toEqual([])
+  } finally {
+    if (packageId) await page.request.delete(`/api/service-packages/${packageId}`, { headers })
+    // the draft's lines are copies without a foreign key, so the article can go
+    await page.request.delete(`/api/articles/${articleId}`, { headers })
+  }
+})

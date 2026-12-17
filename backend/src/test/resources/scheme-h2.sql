@@ -427,3 +427,31 @@ CREATE TABLE IF NOT EXISTS text_snippet (
     mail SMALLINT NOT NULL DEFAULT 0 CHECK (mail IN (0, 1)),
     CHECK (document_notes + line_description + free_text + mail > 0)
 );
+
+-- Service packages (#143, PostgreSQL V15): a named set of catalog lines the editor inserts at once.
+CREATE TABLE IF NOT EXISTS service_package (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS service_package_line (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    package_id INT NOT NULL,
+    parent_line_id INT,
+    sort_order INT NOT NULL DEFAULT 0,
+    item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('ARTICLE', 'SERVICE', 'CUSTOM')),
+    article_id INT,
+    service_id INT,
+    note TEXT,
+    quantity DECIMAL(12,4) NOT NULL DEFAULT 1 CHECK (quantity >= 0),
+    unit_price DECIMAL(10,2) CHECK (unit_price >= 0),
+    FOREIGN KEY (package_id) REFERENCES service_package(id) ON DELETE CASCADE,
+    FOREIGN KEY (parent_line_id) REFERENCES service_package_line(id) ON DELETE CASCADE,
+    FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE,
+    FOREIGN KEY (service_id) REFERENCES service(id) ON DELETE CASCADE,
+    CHECK ((item_type = 'ARTICLE' AND article_id IS NOT NULL AND service_id IS NULL)
+        OR (item_type = 'SERVICE' AND service_id IS NOT NULL AND article_id IS NULL)
+        OR (item_type = 'CUSTOM' AND article_id IS NULL AND service_id IS NULL
+            AND parent_line_id IS NOT NULL))
+);
