@@ -13,12 +13,19 @@ export interface ConfirmRequest {
   message: string
   /** Text of the button that agrees; "OK" when not set. */
   confirmLabel?: string
+  /** Text of the explicit declining button; "Abbrechen" when not set. */
+  cancelLabel?: string
   /** Shows the agreeing button as dangerous (deleting, cancelling). */
   danger?: boolean
+  /** Shows the explicit declining button as dangerous (discarding saved work). */
+  cancelDanger?: boolean
 }
 
+/** Whether the user agreed, explicitly declined, or dismissed the question without choosing. */
+export type ConfirmChoice = 'confirm' | 'cancel' | 'dismiss'
+
 interface OpenQuestion extends ConfirmRequest {
-  resolve: (answer: boolean) => void
+  resolve: (answer: ConfirmChoice) => void
 }
 
 /** The question on screen, at most one at a time. */
@@ -28,21 +35,33 @@ export const confirmState = reactive<{ open: OpenQuestion | null; hosted: boolea
 })
 
 /**
- * Asks the user.
- * @returns `true` when they agree, `false` when they cancel (button, Escape, backdrop)
+ * Asks the user and distinguishes an explicit declining-button click from dismissing the dialog.
+ * @returns the button choice, or `dismiss` for Escape, backdrop or a replaced question
  */
-export function askConfirm(request: ConfirmRequest | string): Promise<boolean> {
+export function askConfirmChoice(request: ConfirmRequest | string): Promise<ConfirmChoice> {
   const question = typeof request === 'string' ? { message: request } : request
-  if (!confirmState.hosted) return Promise.resolve(window.confirm(question.message))
-  confirmState.open?.resolve(false) // a new question replaces an unanswered one
+  if (!confirmState.hosted) {
+    // Native confirm cannot distinguish an explicit decline from Escape or backdrop dismissal.
+    // Treat its negative answer as dismissal so a destructive action still needs an explicit button.
+    return Promise.resolve(window.confirm(question.message) ? 'confirm' : 'dismiss')
+  }
+  confirmState.open?.resolve('dismiss') // a new question replaces an unanswered one
   return new Promise(resolve => {
     confirmState.open = { ...question, resolve }
   })
 }
 
+/** Asks a yes/no question; existing callers need not care how it was dismissed. */
+export function askConfirm(request: ConfirmRequest | string): Promise<boolean> {
+  return askConfirmChoice(request).then(answer => answer === 'confirm')
+}
+
 /** Answers the open question (called by the host). */
-export function answerConfirm(answer: boolean): void {
+export function answerConfirm(answer: boolean | ConfirmChoice): void {
   const question = confirmState.open
   confirmState.open = null
-  question?.resolve(answer)
+  const choice = typeof answer === 'boolean'
+    ? answer ? 'confirm' : 'dismiss'
+    : answer
+  question?.resolve(choice)
 }

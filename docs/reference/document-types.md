@@ -71,8 +71,8 @@ and looked up by `documentTypeId`.
 
 `DocumentStrategyRegistry.getStrategy(id)` returns the strategy for
 the type or falls back to `InvoiceStrategy` (id 1) for unknown
-ids. `DocumentService` consults the strategy before persisting a
-status change.
+ids. `InvoiceController.updateInvoiceStatus` checks the strategy before
+applying a requested status change.
 
 ## Offer and cost calculation lifecycle
 
@@ -104,8 +104,11 @@ status change.
   possible targets (`InvalidStatusChangeException`, mapped in `ApiExceptionHandler`; code
   `status.changeRefused` / `status.changeFinal`, the status names as nested messages, #15). Invoice types
   keep their plain `400`.
-- **Editing a sent offer is one server step.** When the content of a sent, accepted or rejected
-  offer or cost calculation changes (items or customer), `POST /api/invoices/{id}/revise` with the
+- **Only drafts can be edited in place.** `PUT /api/invoices/{id}` checks the stored status under
+  the row lock. Once an offer or cost calculation leaves draft, PUT returns 409 and preserves
+  its lines, rendered snapshot and history. Use `PATCH /api/invoices/{id}/status` for status changes.
+- **Revising an offer is one server step.** For any content change to a sent, accepted or rejected
+  offer or cost calculation, even a price change on one line, `POST /api/invoices/{id}/revise` with the
   edited document (`document/DocumentRevision`, called by `DocumentModal`) makes it the next
   version (`AN-2026-007/2`, a draft) and cancels the edited one, in one transaction with its row
   locked. A draft is edited in place; invoices are not versioned (409). Before 12.2026 the editor

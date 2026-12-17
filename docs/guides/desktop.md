@@ -139,6 +139,11 @@ The app updates itself with `tauri-plugin-updater` (#54); the user's side is in
   `cleanup_before_exit` and ends the process before the installer runs; the shell's
   `BackendStopper` (a resource that table frees) stops the JVM first, so the installer can replace
   `app.jar` and the runtime.
+- **Browser profile:** the frontend's local document-form recovery uses `localStorage` at
+  `http://127.0.0.1:8080`. The configured Tauri identifier remains `de.billery.desktop`, and the
+  backend origin stays fixed, so an app update does not intentionally move drafts to another
+  origin/profile. This is a static configuration check; exercising persistence across two installed
+  versions requires a real updater installer and is not part of the automated test suite.
 - **Signing:** the updater's key pair is not the code signing of the installers. The private key
   and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. `release.yml` passes them to `desktop-release.yml`, where

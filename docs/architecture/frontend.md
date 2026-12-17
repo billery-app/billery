@@ -656,6 +656,20 @@ usually comes along on the invoices; `suggestionsForItem` adds those after the f
 catalog, with "meist dabei: auf 4 von 6 Rechnungen"). Both ask again only when the set of
 catalog items or the customer changes and drop a late answer.
 
+**Local recovery of document forms (#145).** `composables/useDocumentDraft.ts` writes an allowlisted
+snapshot to browser `localStorage` after 700 ms without form changes. The key is one document id, or
+one new-document type; in SaaS it also includes the signed-in user and active tenant. The snapshot
+keeps editable dates, customer, notes, tax/layout choices and line trees, never a document number,
+status, payment date or sign-in token. Storage reads, writes and removals are best-effort: blocked or
+full browser storage does not prevent editing or saving. On reopening, a localized prompt shows the
+saved time; **Wiederherstellen** applies the snapshot, **Verwerfen** removes it, while Escape or
+clicking outside leaves it available. A successful API save removes the slot; closing the form
+flushes a pending debounce so recovery still works after an accidental close. There is no server-side
+copy. The desktop window uses the same-origin backend (`http://127.0.0.1:8080`) and the stable Tauri
+identifier `de.billery.desktop`; the profile is therefore expected to remain associated with the
+installed app across updates. An actual installer-to-installer update is not covered by the frontend
+test suite and needs a release smoke test.
+
 The customer card shows `components/masterdata/UnbilledWorkPanel.vue` (offene Posten): running
 timers with their stop button, the open rows a page at a time, and `UnbilledItemForm.vue` to
 note or change a row (free, or from the catalog). Service: `services/api/unbilledService.ts`.

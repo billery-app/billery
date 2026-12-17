@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import DocumentModal from './DocumentModal.vue'
+import ConfirmHost from '../ui/ConfirmHost.vue'
+import { session } from '../../services/platform/session.js'
+import { formatDateTime } from '../../utils/format.ts'
+import { DOCUMENT_DRAFT_DEBOUNCE_MS } from '../../composables/useDocumentDraft.ts'
+import { documentDraftKey, readDocumentDraft, writeDocumentDraft } from '../../utils/documents/browserDocumentDraft.ts'
 
 // The modal's watch on props.visible calls several services on open. The
 // guards under test (onLayoutModeDefault, submit) only need a few of
@@ -549,7 +554,7 @@ describe('DocumentModal — a new article or service from the form', () => {
 })
 
 describe('DocumentModal — the deadline by document type (Prüfbericht F5)', () => {
-  const offer = { ...invoiceWithoutOverride, id: 8, documentTypeId: 2, documentStatusId: 1, invoiceNumber: 'AN-2026-008', dueDate: null, offerValidUntil: '2026-12-31' }
+  const offer = { ...invoiceWithoutOverride, id: 8, documentTypeId: 2, documentStatusId: 1, invoiceNumber: 'AN-2026-008', dueDate: '2026-12-15', offerValidUntil: '2026-12-31' }
 
   it('edits an offer\'s validity under "Gültig bis" and sends it', async () => {
     const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
@@ -602,5 +607,164 @@ describe('DocumentModal — editing a sent offer', () => {
     expect(vi.mocked(invoiceAPI.reviseDocument).mock.calls[0][0]).toBe(21)
     expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
     expect(invoiceAPI.createInvoice).not.toHaveBeenCalled()
+  })
+
+  it('makes a new version when only a line price changes', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    vi.mocked(invoiceAPI.reviseDocument).mockClear()
+    vi.mocked(invoiceAPI.updateInvoice).mockClear()
+    const wrapper = mountModal({ invoice: sentOffer })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    wrapper.vm.form.items[0].unitPrice = 125
+
+    await wrapper.vm.submit()
+
+    expect(invoiceAPI.reviseDocument).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.reviseDocument.mock.calls[0][1].items[0].unitPrice).toBe(125)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('does not call PUT or create a revision when the offer content is unchanged', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    vi.mocked(invoiceAPI.reviseDocument).mockClear()
+    vi.mocked(invoiceAPI.updateInvoice).mockClear()
+    const wrapper = mountModal({ invoice: sentOffer })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    await wrapper.vm.submit()
+
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    expect(invoiceAPI.reviseDocument).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
+describe('DocumentModal — browser-local draft recovery', () => {
+  const scope = { mode: 'selfhost', documentId: null, documentTypeId: 2 }
+  const key = documentDraftKey(scope)
+  const savedAt = new Date('2026-12-17T10:15:00.000Z')
+  const savedForm = {
+    customerId: 17,
+    invoiceDate: '2026-12-16',
+    dueDate: '2027-01-16',
+    workStartDate: '2026-12-17',
+    workEndDate: '',
+    notes: 'Vor dem Schließen notiert',
+    items: [{
+      itemType: 'service', itemId: 3, itemName: 'Beratung', itemDescription: '',
+      quantity: 2, unitPrice: 100, unit: 'Std', taxRate: 19, children: []
+    }],
+    templateId: 12,
+    taxTreatment: 'STANDARD',
+    taxExemptionReason: '',
+    showWorkEndDate: false
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useRealTimers()
+    window.localStorage.clear()
+    session.mode = 'selfhost'
+    session.user = null
+    session.activeTenantId = null
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('debounces a new form draft and removes it after a successful save', async () => {
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+    wrapper.vm.form.customerId = 17
+    wrapper.vm.form.notes = 'Noch offen'
+    await wrapper.vm.$nextTick()
+
+    expect(readDocumentDraft(key)).toBeNull()
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS - 1)
+    expect(readDocumentDraft(key)).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(readDocumentDraft(key).data.notes).toBe('Noch offen')
+
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    await wrapper.vm.submit()
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+    expect(readDocumentDraft(key)).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('flushes a pending draft when the editor closes before the debounce settles', async () => {
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+    wrapper.vm.form.notes = 'Direkt vor dem Schließen'
+    await wrapper.vm.$nextTick()
+
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+
+    expect(readDocumentDraft(key)?.data.notes).toBe('Direkt vor dem Schließen')
+    wrapper.unmount()
+  })
+
+  it('offers recovery with its saved time and applies the selected draft', async () => {
+    writeDocumentDraft(key, savedForm, savedAt)
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const dialog = host.find('[data-testid="confirm-dialog"]')
+    expect(dialog.text()).toContain(formatDateTime(savedAt.toISOString()))
+    expect(host.find('[data-testid="confirm-ok"]').text()).toBe('Wiederherstellen')
+    await host.find('[data-testid="confirm-ok"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.form.customerId).toBe(17)
+    expect(wrapper.vm.form.notes).toBe('Vor dem Schließen notiert')
+    expect(wrapper.vm.form.items[0].unitPrice).toBe(100)
+    expect(readDocumentDraft(key)).not.toBeNull()
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it('deletes a stored draft only when the user explicitly chooses discard', async () => {
+    writeDocumentDraft(key, savedForm, savedAt)
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    expect(host.find('[data-testid="confirm-cancel"]').text()).toBe('Verwerfen')
+    await host.find('[data-testid="confirm-cancel"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.form.notes).toBe('')
+    expect(readDocumentDraft(key)).toBeNull()
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it('keeps the stored draft when the recovery prompt is dismissed', async () => {
+    writeDocumentDraft(key, savedForm, savedAt)
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    await host.find('[data-testid="confirm-dialog"]').trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+
+    expect(wrapper.vm.form.notes).toBe('')
+    expect(readDocumentDraft(key)).not.toBeNull()
+    wrapper.unmount()
+    host.unmount()
   })
 })
