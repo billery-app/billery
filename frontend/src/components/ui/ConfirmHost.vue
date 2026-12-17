@@ -3,21 +3,26 @@
     v-if="question"
     class="modal-backdrop confirm-backdrop"
     data-testid="confirm-dialog"
-    @click.self="answerConfirm(false)"
-    @keydown.esc.prevent.stop="answerConfirm(false)"
+    @click.self="answerConfirm('dismiss')"
+    @keydown.esc.prevent.stop="answerConfirm('dismiss')"
   >
     <div class="modal-panel modal-panel-sm" role="alertdialog" aria-modal="true" :aria-describedby="messageId">
       <p :id="messageId" class="confirm-message">{{ question.message }}</p>
       <div class="confirm-buttons">
-        <button type="button" class="btn btn-secondary" data-testid="confirm-cancel" @click="answerConfirm(false)">
-          {{ $t('common.cancel') }}
+        <button
+          type="button"
+          :class="['btn', question.cancelDanger ? 'btn-danger' : 'btn-secondary']"
+          data-testid="confirm-cancel"
+          @click="answerConfirm('cancel')"
+        >
+          {{ question.cancelLabel || $t('common.cancel') }}
         </button>
         <button
           ref="agree"
           type="button"
           :class="['btn', question.danger ? 'btn-danger' : 'btn-primary']"
           data-testid="confirm-ok"
-          @click="answerConfirm(true)"
+          @click="answerConfirm('confirm')"
         >{{ question.confirmLabel || $t('common.ok') }}</button>
       </div>
     </div>
@@ -40,10 +45,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   confirmState.hosted = false
-  answerConfirm(false)
+  answerConfirm('dismiss')
 })
 
-// The agreeing button takes the focus (Enter answers, Escape cancels); afterwards the focus goes back.
+// The agreeing button takes the focus (Enter answers, Escape dismisses); afterwards focus returns.
 watch(question, async (open, before) => {
   if (open && !before) {
     previousFocus = /** @type {HTMLElement | null} */ (document.activeElement)

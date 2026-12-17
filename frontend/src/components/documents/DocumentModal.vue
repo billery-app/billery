@@ -155,14 +155,14 @@
 
         <div v-if="form.items.length" class="totals-summary" data-testid="totals-summary">
           <div class="total-line">
-            <span>{{ $t('documents.columns.net') }}</span><span>{{ formatAmount(vat.net) }}</span>
+            <span>{{ $t('documents.columns.net') }}</span><span>{{ formatCurrency(vat.net ?? 0) }}</span>
           </div>
           <div v-for="group in vatLines" :key="group.rate" class="total-line">
-            <span>{{ vatLines.length > 1 ? $t('docForm.vatOn', { rate: formatRate(group.rate), net: formatAmount(group.net) }) : $t('docForm.vat', { rate: formatRate(group.rate) }) }}</span>
-            <span>{{ formatAmount(group.tax) }}</span>
+            <span>{{ vatLines.length > 1 ? $t('docForm.vatOn', { rate: formatRate(group.rate), net: formatCurrency(group.net ?? 0) }) : $t('docForm.vat', { rate: formatRate(group.rate) }) }}</span>
+            <span>{{ formatCurrency(group.tax ?? 0) }}</span>
           </div>
           <div class="total-line gross">
-            <span>{{ $t('catalog.columns.total') }}</span><span>{{ formatAmount(vat.gross) }}</span>
+            <span>{{ $t('catalog.columns.total') }}</span><span>{{ formatCurrency(vat.gross ?? 0) }}</span>
           </div>
           <p v-if="taxNote" class="tax-note">{{ taxNote }}</p>
         </div>
@@ -209,11 +209,14 @@ import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
 import { useDocumentType } from '../../composables/useDocumentType.js'
-import { DRAFT, isCancelled, isDraft } from '../../utils/documents/documentStatus.ts'
+import { isDraft } from '../../utils/documents/documentStatus.ts'
 import { COST_CALCULATION, INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
 import { useMobileKeyboardZoom } from '../../composables/useMobileKeyboardZoom.ts'
+import { session } from '../../services/platform/session.js'
+import { useDocumentDraft } from '../../composables/useDocumentDraft.ts'
+import { documentContentChanged } from '../../utils/documents/documentContent.ts'
 
 const { t } = useI18n()
 
@@ -279,7 +282,6 @@ const form = ref(/** @type {Record<string, any>} */ ({
   workStartDate: '',
   workEndDate: '',
   notes: '',
-  documentStatusId: DRAFT,
   documentTypeId: INVOICE,
   items: [],
   templateId: null,
@@ -296,6 +298,22 @@ const dismissedSuggestions = ref(/** @type {string[]} */ ([]))
 const showWorkEndDate = ref(false)
 const showEarlierItems = ref(false)
 const showUnbilled = ref(false)
+
+const localDraft = useDocumentDraft({
+  getForm: () => form.value,
+  setForm: value => { form.value = value },
+  getShowWorkEndDate: () => showWorkEndDate.value,
+  setShowWorkEndDate: value => { showWorkEndDate.value = value },
+  getInvoice: () => props.invoice,
+  getScope: () => ({
+    mode: session.mode,
+    userId: session.user?.id,
+    tenantId: session.activeTenantId,
+    documentId: props.invoice?.id ?? null,
+    documentTypeId: currentTypeId.value
+  }),
+  translate: (key, values) => t(key, values)
+})
 
 const articleSelectorGroups = computed(() =>
   partitionCatalogByIds(
@@ -335,10 +353,6 @@ const vat = computed(() => calculateVat(form.value.items, effectiveTreatment.val
 const vatLines = computed(() => (showTaxRates.value ? vat.value.groups : []))
 const taxNote = computed(() => legalNote(effectiveTreatment.value, form.value.taxExemptionReason))
 
-function formatAmount(amount) {
-  return formatCurrency(amount ?? 0)
-}
-
 async function loadOwnerSettings() {
   try {
     const response = await ownerAPI.getPrimaryOwner()
@@ -350,10 +364,14 @@ async function loadOwnerSettings() {
 
 
 
+let openGeneration = 0
 watch(() => props.visible, async (newVal) => {
+  const generation = ++openGeneration
   if (newVal) {
+    localDraft.pause()
     const today = localToday()
     await loadOwnerSettings()
+    if (generation !== openGeneration || !props.visible) return
 
     itemTypeTab.value = 'articles'
     selectedArticleId.value = ''
@@ -368,12 +386,11 @@ watch(() => props.visible, async (newVal) => {
         invoiceNumber: isBookkeepingRecord(props.invoice.documentTypeId)
           && isDraft(props.invoice.documentStatusId) ? '' : (props.invoice.invoiceNumber || ''),
         invoiceDate: props.invoice.invoiceDate,
-        // one deadline field: an invoice's due date or an offer's validity (Prüfbericht F5)
-        dueDate: props.invoice.dueDate || props.invoice.offerValidUntil || '',
+        // one deadline field: read the column used for this type, not a legacy/stale other column
+        dueDate: currentTypeId.value === OFFER ? props.invoice.offerValidUntil || '' : isInvoice(currentTypeId.value) ? props.invoice.dueDate || '' : '',
         workStartDate: props.invoice.workStartDate || '',
         workEndDate: props.invoice.workEndDate || '',
         notes: props.invoice.notes || '',
-        documentStatusId: props.invoice.documentStatusId || DRAFT,
         documentTypeId: props.invoice.documentTypeId,
         items: props.invoice.items ? props.invoice.items.map(itemFromApi) : [],
         templateId: props.invoice.templateId ?? null,
@@ -392,7 +409,6 @@ watch(() => props.visible, async (newVal) => {
         workStartDate: '',
         workEndDate: '',
         notes: '',
-        documentStatusId: DRAFT,
         documentTypeId: props.documentType,
         items: [],
         templateId: null,
@@ -403,7 +419,10 @@ watch(() => props.visible, async (newVal) => {
       if (!isInvoice(props.documentType)) fetchNextInvoiceNumber()
     }
 
+    await localDraft.offerRecovery(() => generation === openGeneration && props.visible)
+
   } else {
+    localDraft.pause()
     keyboardZoom.reset()
   }
 })
@@ -444,18 +463,6 @@ function addSelectedService() {
     selectedServiceId.value = ''
     selectedService.value = null
   }
-}
-
-function countItemsDeep(items) {
-  if (!Array.isArray(items) || items.length === 0) return 0
-  let count = 0
-  for (const item of items) {
-    count += 1
-    if (Array.isArray(item.children) && item.children.length) {
-      count += countItemsDeep(item.children)
-    }
-  }
-  return count
 }
 
 function onCustomerCreated(newCustomer) {
@@ -520,23 +527,8 @@ async function submit() {
       }
     }
 
-    if (!isCancelled(form.value.documentStatusId) && !isCancelled(props.invoice?.documentStatusId)
-        && isCancelled(form.value.documentStatusId)) {
-      if (!await askConfirm(t('docForm.confirmCancel'))) {
-        form.value.documentStatusId = props.invoice?.documentStatusId || DRAFT
-        return
-      }
-    }
-
     const isNonDraftEdit = isEditMode.value && props.invoice && !isDraft(props.invoice.documentStatusId)
-
-    const originalItemCount = countItemsDeep(props.invoice?.items)
-    const currentItemCount = countItemsDeep(form.value.items)
-    const contentChanged = currentItemCount !== originalItemCount ||
-        form.value.customerId !== props.invoice?.customerId
-
     const serializedItems = form.value.items.map(itemToApi)
-
 
     // Issued invoices are frozen; the list only offers "Bearbeiten" for drafts.
     if (isNonDraftEdit && isBookkeepingRecord(props.invoice.documentTypeId)) {
@@ -546,7 +538,6 @@ async function submit() {
 
     const submitData = {
       customerId: parseInt(form.value.customerId) || null,
-      invoiceNumber: props.invoice?.invoiceNumber || '',
       invoiceDate: form.value.invoiceDate || null,
       // the server keeps the one that fits the type (DocumentDeadline)
       dueDate: form.value.dueDate || null,
@@ -554,30 +545,35 @@ async function submit() {
       workStartDate: form.value.workStartDate || null,
       workEndDate: form.value.workEndDate || null,
       notes: form.value.notes || '',
-      documentStatusId: parseInt(form.value.documentStatusId) || DRAFT,
       items: serializedItems,
       taxRate: isKleinunternehmer.value ? 0.0 : 19.0,
       taxTreatment: effectiveTreatment.value,
       taxExemptionReason: form.value.taxTreatment === 'TAX_EXEMPT' ? form.value.taxExemptionReason : '',
-      // Paid dates follow from recorded payments (DocumentViewModal), never from the editor.
-      paidDate: null,
       documentTypeId: targetTypeId.value || form.value.documentTypeId || props.documentType,
       templateId: form.value.templateId
     }
 
     if (isEditMode.value && props.invoice) {
-      if (isNonDraftEdit && contentChanged) {
-        // A sent offer or cost calculation: the change becomes its next version ("/2") and the
+      if (isNonDraftEdit && documentContentChanged(props.invoice, submitData)) {
+        // An eligible offer or cost calculation: the change becomes its next version ("/2") and the
         // edited one is cancelled, in one server step. Two requests (cancel, then create) left a
         // cancelled offer without a new version when the second one failed.
         const response = await invoiceAPI.reviseDocument(props.invoice.id, submitData)
+        localDraft.forget()
         emit('created', response.data)
+      } else if (isNonDraftEdit) {
+        // This isn't a save: leave any local recovery snapshot available until the user restores,
+        // explicitly discards it, or successfully saves a revision.
+        cancel()
+        return
       } else {
         const response = await invoiceAPI.updateInvoice(props.invoice.id, submitData)
+        localDraft.forget()
         emit('updated', response.data)
       }
     } else {
       const response = await invoiceAPI.createInvoice(submitData)
+      localDraft.forget()
       emit('created', response.data)
     }
     cancel()

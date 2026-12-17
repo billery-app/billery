@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import ConfirmHost from './ConfirmHost.vue'
-import { askConfirm } from '../../composables/useConfirm.ts'
+import { askConfirm, askConfirmChoice } from '../../composables/useConfirm.ts'
 
 const mounted = []
 function host() {
@@ -41,6 +41,36 @@ describe('ConfirmHost', () => {
     await flushPromises()
     await wrapper.find('[data-testid="confirm-dialog"]').trigger('keydown', { key: 'Escape' })
     expect(await second).toBe(false)
+  })
+
+  it('distinguishes an explicit discard button from dismissing the prompt', async () => {
+    const wrapper = host()
+    const choice = askConfirmChoice({
+      message: 'Entwurf wiederherstellen?',
+      confirmLabel: 'Wiederherstellen',
+      cancelLabel: 'Verwerfen',
+      cancelDanger: true
+    })
+    await flushPromises()
+    const discard = wrapper.find('[data-testid="confirm-cancel"]')
+    expect(discard.text()).toBe('Verwerfen')
+    expect(discard.classes()).toContain('btn-danger')
+    await discard.trigger('click')
+    expect(await choice).toBe('cancel')
+
+    const dismissed = askConfirmChoice('Entwurf wiederherstellen?')
+    await flushPromises()
+    await wrapper.find('[data-testid="confirm-dialog"]').trigger('keydown', { key: 'Escape' })
+    expect(await dismissed).toBe('dismiss')
+  })
+
+  it('treats a native confirm negative answer as dismissal, not explicit discard', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    try {
+      expect(await askConfirmChoice('Entwurf verwerfen?')).toBe('dismiss')
+    } finally {
+      confirm.mockRestore()
+    }
   })
 
   it('falls back to window.confirm when no host is mounted', async () => {

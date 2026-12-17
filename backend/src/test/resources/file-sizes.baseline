@@ -3,7 +3,6 @@
 381 src/main/java/de/billery/desktop/BackupArchive.java
 500 src/main/java/de/billery/desktop/DesktopBackupService.java
 364 src/main/java/de/billery/desktop/PendingRestore.java
-313 src/main/java/de/billery/document/DocumentService.java
 386 src/main/java/de/billery/export/GobdExportService.java
 338 src/main/java/de/billery/mail/DocumentMailService.java
 358 src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java

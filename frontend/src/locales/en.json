@@ -1164,7 +1164,10 @@
     "chooseCustomer": "Please choose a customer",
     "confirmLoseOwn": "You are about to remove the template of its own for this document. Are you sure?",
     "confirmCancel": "Do you really want to cancel this document?",
-    "issuedFrozen": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice."
+    "issuedFrozen": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice.",
+    "localDraftAvailable": "A form draft for this document was saved locally at {when}. Would you like to restore it?",
+    "restoreLocalDraft": "Restore",
+    "discardLocalDraft": "Discard"
   },
   "blocks": {
     "header": {

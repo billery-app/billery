@@ -2,6 +2,7 @@ package de.billery.document;
 
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.error.ErrorCode;
+import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Invoice;
 import de.billery.data.Owner;
 import de.billery.numbering.DocumentNumberService;
@@ -35,8 +36,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class DocumentService {
-
-  private static final int STATUS_DRAFT = DocumentStatus.DRAFT;
 
   private final InvoiceRepository invoiceRepository;
   private final InvoiceItemRepository invoiceItems;
@@ -223,17 +222,17 @@ public class DocumentService {
   }
 
   /**
-   * Updates a document. Fields missing from the DTO keep their stored value, except {@code
+   * Updates a draft. Fields missing from the DTO keep their stored value, except {@code
    * templateId}, where {@code null} means "use the type default". Items, when sent, replace all
-   * stored items. The document number is never taken from the DTO.
+   * stored items. The number, status and paid date stay as stored.
    *
-   * <p>Invoice types and credit notes can only be updated while they are drafts, and their status
-   * and paid date are not changed here (see {@link InvoiceLifecycleService}).
+   * <p>Once an offer or cost calculation leaves draft, edits go through {@link DocumentRevision} so
+   * the customer's version keeps its lines and rendered snapshot.
    *
    * @param id the document id
    * @param dto the new data
    * @return the updated document, or {@code null} if it does not exist
-   * @throws DocumentStateException if the document is an issued invoice or a credit note
+   * @throws DocumentStateException if the document is no longer a draft or is locked for billing
    */
   public Invoice updateDocument(int id, InvoiceDto dto) {
     return transactions.execute(status -> doUpdateDocument(id, dto));
@@ -247,20 +246,11 @@ public class DocumentService {
     DerivedDocuments.requireEditable(existing);
     BillingLifecycle.requireIndependent(invoiceRepository, existing);
 
-    DocumentTypeStrategy strategy = registry.getStrategy(existing.getDocumentTypeId());
-    boolean bookkeepingRecord = DocumentType.isBookkeepingRecord(existing.getDocumentTypeId());
-    if (bookkeepingRecord && existing.getDocumentStatusId() != STATUS_DRAFT) {
-      throw new DocumentStateException(ErrorCode.INVOICE_ISSUED_LOCKED.with());
-    }
-
-    int newStatus =
-        dto.documentStatusId() != null ? dto.documentStatusId() : existing.getDocumentStatusId();
-
-    if (bookkeepingRecord
-        || dto.documentStatusId() != null
-            && dto.documentStatusId() != existing.getDocumentStatusId()
-            && !strategy.isValidTransition(existing.getDocumentStatusId(), newStatus)) {
-      newStatus = existing.getDocumentStatusId();
+    if (existing.getDocumentStatusId() != DocumentStatus.DRAFT) {
+      if (DocumentType.isBookkeepingRecord(existing.getDocumentTypeId())) {
+        throw new DocumentStateException(ErrorCode.INVOICE_ISSUED_LOCKED.with());
+      }
+      throw new DocumentStateException(RequestErrorCode.REVISION_REFUSED.with());
     }
 
     String invoiceDate =
@@ -268,23 +258,11 @@ public class DocumentService {
     String dueDate = iso(dto.dueDate(), existing.getDueDate());
     BigDecimal totalPrice =
         dto.items() != null ? ItemTotals.net(dto.items()) : existing.getTotalPrice();
-    TaxTreatment treatment =
-        dto.taxTreatment() != null
-            ? TaxTreatment.parse(dto.taxTreatment())
-            : TaxTreatment.parse(existing.getTaxTreatment());
-    // Invoice drafts have no paid date; a paid date is derived from payments after issue.
-    String paidDate =
-        !bookkeepingRecord && dto.paidDate() != null
-            ? dto.paidDate().toString()
-            : existing.getPaidDate();
+    String taxTreatment =
+        dto.taxTreatment() != null ? dto.taxTreatment() : existing.getTaxTreatment();
+    TaxTreatment treatment = draftTreatment(TaxTreatment.parse(taxTreatment));
     String notes = dto.notes() != null ? dto.notes() : existing.getNotes();
 
-    // The small-business rule applies to documents still being drafted. A document that was
-    // already issued keeps the treatment it was issued with, even if the owner later becomes a
-    // Kleinunternehmer (issued invoices cannot be updated at all; offers keep theirs here).
-    if (existing.getDocumentStatusId() == STATUS_DRAFT) {
-      treatment = draftTreatment(treatment);
-    }
     BigDecimal taxRate =
         defaultRate(treatment, dto.taxRate() != null ? dto.taxRate() : existing.getTaxRate());
     String exemptionReason =
@@ -307,9 +285,7 @@ public class DocumentService {
         updated, dueDate, iso(dto.offerValidUntil(), existing.getOfferValidUntil()));
     updated.setTotalPrice(totalPrice);
     updated.setTaxRate(taxRate);
-    updated.setPaidDate(paidDate);
     updated.setNotes(notes);
-    updated.setDocumentStatusId(newStatus);
     updated.setWorkStartDate(workStartDate);
     updated.setWorkEndDate(workEndDate);
     // The snapshot is taken anew below; until then (or if rendering fails) the draft has none.
@@ -327,14 +303,7 @@ public class DocumentService {
     }
 
     generateAndStoreRenderedHtml(updated);
-    if (newStatus == existing.getDocumentStatusId()) {
-      historyRepository.log(id, DocumentHistoryRepository.ACTION_UPDATED, "");
-    } else {
-      historyRepository.log(
-          id,
-          DocumentHistoryRepository.ACTION_STATUS_CHANGED,
-          DocumentStatus.transitionNote(existing.getDocumentStatusId(), newStatus));
-    }
+    historyRepository.log(id, DocumentHistoryRepository.ACTION_UPDATED, "");
 
     return updated;
   }
@@ -428,8 +397,7 @@ public class DocumentService {
           }
           BillingLifecycle.requireIndependent(invoiceRepository, quote);
           if (quote.getDocumentStatusId() != previous) {
-            throw new DocumentStateException(
-                de.billery.api.error.RequestErrorCode.BILLING_STALE.with());
+            throw new DocumentStateException(RequestErrorCode.BILLING_STALE.with());
           }
           invoiceRepository.updateStatus(id, next, null);
           if (next == DocumentStatus.CONVERTED && target != null) {

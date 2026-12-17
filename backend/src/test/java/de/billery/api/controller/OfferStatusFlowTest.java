@@ -1,6 +1,8 @@
 package de.billery.api.controller;
 
+import static de.billery.TestMoney.assertAmount;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +16,7 @@ import de.billery.api.dto.StatusChangeRequest;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.DocumentHistoryEntry;
 import de.billery.db.TestDatabase;
+import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
 import de.billery.document.InvalidStatusChangeException;
@@ -23,10 +26,12 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-/** {@code PATCH /api/invoices/{id}/status} for offers and cost calculations. */
+/** Draft edits via PUT and status changes via PATCH for offers and cost calculations. */
 @TestDatabase
 class OfferStatusFlowTest {
 
@@ -93,12 +98,51 @@ class OfferStatusFlowTest {
   }
 
   @Test
-  void aStatusChangeThroughTheFormIsLoggedWithBothStatusNames() {
-    int id = draft(DocumentType.OFFER);
+  void putEditsADraftInPlaceAndOnlyPatchChangesItsStatus() {
+    for (int type : QUOTE_TYPES) {
+      int id = draft(type);
 
-    controller.updateInvoice(id, dto(DocumentType.OFFER, DocumentStatus.SENT));
+      controller.updateInvoice(id, dto(type, DocumentStatus.SENT, 150));
 
-    assertEquals(List.of("Entwurf → Gesendet"), statusChangeNotes(id));
+      InvoiceDto saved = controller.getInvoice(id).getBody();
+      assertAmount(150, saved.items().getFirst().unitPrice(), 0);
+      assertEquals(DocumentStatus.DRAFT, saved.documentStatusId());
+      assertTrue(statusChangeNotes(id).isEmpty());
+      change(id, DocumentStatus.SENT);
+      assertEquals(List.of("Entwurf → Gesendet"), statusChangeNotes(id));
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {DocumentStatus.SENT, DocumentStatus.ACCEPTED, DocumentStatus.REJECTED})
+  void putCannotOverwriteAQuoteEvenWhenOnlyThePriceChanges(int status) {
+    TestFixtures.saveDefaultTemplates(
+        "[{\"id\":\"t\",\"type\":\"totals\",\"order\":0,\"data\":{},\"config\":{}}]");
+    TestWiring.ownerRepository().save(TestFixtures.owner(false));
+    for (int type : QUOTE_TYPES) {
+      int id = draft(type);
+      change(id, DocumentStatus.SENT);
+      if (status != DocumentStatus.SENT) {
+        change(id, status);
+      }
+      String snapshot = TestWiring.invoiceRepository().findById(id).getRenderedHtml();
+      assertFalse(snapshot.isBlank());
+      int historyBefore = TestWiring.historyRepository().findByInvoiceId(id).size();
+
+      DocumentStateException refusal =
+          assertThrows(
+              DocumentStateException.class,
+              () -> controller.updateInvoice(id, dto(type, status, 150)));
+      var response = new ApiExceptionHandler().handleDocumentState(refusal);
+
+      assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+      assertEquals("request.revisionRefused", response.getBody().get("code"));
+      InvoiceDto saved = controller.getInvoice(id).getBody();
+      assertEquals(status, saved.documentStatusId());
+      assertAmount(100, saved.items().getFirst().unitPrice(), 0);
+      assertEquals(snapshot, TestWiring.invoiceRepository().findById(id).getRenderedHtml());
+      assertEquals(historyBefore, TestWiring.historyRepository().findByInvoiceId(id).size());
+    }
   }
 
   private static List<String> statusChangeNotes(int id) {
@@ -168,12 +212,12 @@ class OfferStatusFlowTest {
   }
 
   private int draft(int documentTypeId) {
-    return controller.createInvoice(dto(documentTypeId, null)).id();
+    return controller.createInvoice(dto(documentTypeId, null, 100)).id();
   }
 
-  private static InvoiceDto dto(int documentTypeId, Integer statusId) {
+  private static InvoiceDto dto(int documentTypeId, Integer statusId, int price) {
     InvoiceItemDto item =
-        TestFixtures.line("Beratung", BigDecimal.ONE, BigDecimal.valueOf(100))
+        TestFixtures.line("Beratung", BigDecimal.ONE, BigDecimal.valueOf(price))
             .unit("Std")
             .taxRate(new BigDecimal("19"))
             .build();

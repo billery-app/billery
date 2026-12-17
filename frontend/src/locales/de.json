@@ -1164,7 +1164,10 @@
     "chooseCustomer": "Bitte wählen Sie einen Kunden aus",
     "confirmLoseOwn": "Sie sind dabei, die individuelle Vorlage für dieses Dokument zu entfernen. Sind Sie sicher?",
     "confirmCancel": "Möchten Sie dieses Dokument wirklich stornieren?",
-    "issuedFrozen": "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen."
+    "issuedFrozen": "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen.",
+    "localDraftAvailable": "Für dieses Dokument gibt es einen lokal gespeicherten Entwurf vom {when}. Möchten Sie ihn wiederherstellen?",
+    "restoreLocalDraft": "Wiederherstellen",
+    "discardLocalDraft": "Verwerfen"
   },
   "blocks": {
     "header": {
