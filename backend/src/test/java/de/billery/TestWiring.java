@@ -85,6 +85,12 @@ public final class TestWiring {
     return new OwnerRepository(jdbcClient());
   }
 
+  /** The company's text snippet catalog. */
+  public static de.billery.api.controller.TextSnippetController snippets() {
+    return new de.billery.api.controller.TextSnippetController(
+        new de.billery.repository.TextSnippetRepository(jdbcClient()));
+  }
+
   /** Returns a new {@link ArticleRepository}. */
   public static ArticleRepository articleRepository() {
     return new ArticleRepository(jdbcClient());

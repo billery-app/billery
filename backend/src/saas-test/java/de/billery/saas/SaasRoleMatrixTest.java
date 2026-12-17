@@ -79,6 +79,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
       Set.of(
           "GET /api/recurring-plans",
           "GET /api/tenant/legal",
+          "GET /api/snippets",
           "GET /api/articles",
           "GET /api/articles/{id}",
           "GET /api/customers/page",
@@ -133,6 +134,9 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "PUT /api/recurring-plans/{id}",
           "DELETE /api/recurring-plans/{id}",
           "POST /api/recurring-plans/seen",
+          "POST /api/snippets",
+          "PUT /api/snippets/{id}",
+          "DELETE /api/snippets/{id}",
           "DELETE /api/articles/{id}",
           "DELETE /api/customers/{id}",
           "DELETE /api/equipment/{id}",

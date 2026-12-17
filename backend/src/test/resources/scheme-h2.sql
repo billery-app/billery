@@ -416,3 +416,14 @@ CREATE INDEX IF NOT EXISTS idx_payment_invoice ON payment(invoice_id);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_document_number ON invoice(document_number);
 -- One dunning per stage and invoice (#70).
 CREATE UNIQUE INDEX IF NOT EXISTS uq_invoice_dunning_stage ON invoice(dunned_invoice_id, dunning_stage);
+
+CREATE TABLE IF NOT EXISTS text_snippet (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    body TEXT NOT NULL,
+    document_notes SMALLINT NOT NULL DEFAULT 0 CHECK (document_notes IN (0, 1)),
+    line_description SMALLINT NOT NULL DEFAULT 0 CHECK (line_description IN (0, 1)),
+    free_text SMALLINT NOT NULL DEFAULT 0 CHECK (free_text IN (0, 1)),
+    mail SMALLINT NOT NULL DEFAULT 0 CHECK (mail IN (0, 1)),
+    CHECK (document_notes + line_description + free_text + mail > 0)
+);

@@ -48,9 +48,27 @@ public final class DatabaseMigration {
     widenQuantity();
     copyOfferValidity();
     addUnbilledItems();
+    addTextSnippets();
     execute(
         "add invoice.billing_snapshot",
         "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS billing_snapshot TEXT");
+  }
+
+  /** Company text snippets (#144, PostgreSQL V14). */
+  static void addTextSnippets() {
+    execute(
+        "create text_snippet",
+        """
+        CREATE TABLE IF NOT EXISTS text_snippet (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(120) NOT NULL,
+            body TEXT NOT NULL,
+            document_notes SMALLINT NOT NULL DEFAULT 0 CHECK (document_notes IN (0, 1)),
+            line_description SMALLINT NOT NULL DEFAULT 0 CHECK (line_description IN (0, 1)),
+            free_text SMALLINT NOT NULL DEFAULT 0 CHECK (free_text IN (0, 1)),
+            mail SMALLINT NOT NULL DEFAULT 0 CHECK (mail IN (0, 1)),
+            CHECK (document_notes + line_description + free_text + mail > 0)
+        )""");
   }
 
   /** The company logo with the company data (#94; PostgreSQL: {@code V4__owner_logo.sql}). */

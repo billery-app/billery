@@ -26,6 +26,7 @@ const SMTP_PORT = Number(process.env.E2E_SMTP_PORT || 1025)
 let createdOwnerId
 let serviceId
 let mailAccountId
+let snippetId
 /** The number the invoice got when it was issued, e.g. RE-2026-001. */
 let invoiceNumber
 
@@ -89,6 +90,7 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(async ({ request }) => {
   const headers = originHeader()
+  if (snippetId) await request.delete(`/api/snippets/${snippetId}`, { headers })
   if (mailAccountId) await request.delete(`/api/mail/accounts/${mailAccountId}`, { headers })
   if (serviceId) await request.delete(`/api/services/${serviceId}`, { headers })
   // Never leave made-up company data (tax id, IBAN) behind: they would appear on real invoices.
@@ -180,11 +182,24 @@ test('a customer and an invoice go through the whole lifecycle in the browser', 
     const dialog = page.getByTestId('send-mail')
     await expect(dialog.locator('#send-subject')).toContainText(invoiceNumber)
     await dialog.locator('#send-account').selectOption({ label: `${MARKER} Konto – rechnung@example.invalid` })
+    const snippet = await page.request.post('/api/snippets', {
+      headers: originHeader(), data: { name: MARKER, text: 'Beleg {{rechnungsnummer}} für {{kunde}}', mail: true }
+    })
+    expect(snippet.ok()).toBeTruthy()
+    snippetId = (await snippet.json()).id
+    const body = dialog.locator('#send-text')
+    await body.fill('Hallo !')
+    await body.press('ArrowLeft')
+    await dialog.getByTestId('snippet-mail').click()
+    await page.getByRole('dialog', { name: 'Textbaustein einfügen' }).getByRole('button', { name: new RegExp(MARKER) }).click()
+    await expect(body.locator('.var-chip')).toHaveCount(2)
     await dialog.getByTestId('send-button').click()
     await expect(page.getByTestId('mail-notice')).toHaveText(`An kundin-${STAMP}@example.invalid gesendet.`)
     const search = await page.request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(invoiceNumber)}`)
     const found = await search.json()
     expect(found.messages.length, 'the mail reached Mailpit').toBe(1)
+    const message = await page.request.get(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)
+    expect((await message.json()).Text).toContain(`Hallo Beleg ${invoiceNumber} für ${MARKER} Kundin!`)
     expect(found.messages[0].Attachments, 'with the PDF attached').toBe(1)
   }
 

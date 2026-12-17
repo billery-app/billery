@@ -101,6 +101,10 @@
       "move": {
         "title": "Umzug",
         "description": "Daten zwischen Desktop, Server und Online übertragen"
+      },
+      "snippets": {
+        "title": "Textbausteine",
+        "description": "Wiederverwendbare Texte für Dokumente und E-Mails"
       }
     },
     "version": "Billery-Version {version}"
@@ -1993,7 +1997,9 @@
       "statusUnsupported": "Dieser Status kann für dieses Dokument nicht gesetzt werden.",
       "switchMissing": "Bitte angeben, ob es an- oder ausgeschaltet werden soll.",
       "templateSourceMissing": "Die Vorlage, von der kopiert werden soll, gibt es nicht.",
-      "mediaType": "Das Format der Anfrage wird nicht unterstützt."
+      "mediaType": "Das Format der Anfrage wird nicht unterstützt.",
+      "snippetInvalid": "Bitte einen Namen (maximal 120 Zeichen), Text und mindestens einen Einsatzort angeben.",
+      "snippetVariable": "Der Textbaustein enthält einen unbekannten oder unvollständigen Platzhalter."
     },
     "server": {
       "databaseUnavailable": "Die Datenbank ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.",
@@ -2011,7 +2017,8 @@
       "owner": "Es sind noch keine Firmendaten angelegt.",
       "recurringPlan": "Diese wiederkehrende Rechnung gibt es nicht (mehr).",
       "service": "Diese Leistung gibt es nicht (mehr).",
-      "template": "Diese Vorlage gibt es nicht (mehr)."
+      "template": "Diese Vorlage gibt es nicht (mehr).",
+      "snippet": "Diesen Textbaustein gibt es nicht (mehr)."
     }
   },
   "upload": {
@@ -2225,5 +2232,21 @@
     "takeOpen": "Offene Posten übernehmen",
     "takeTitle": "Offene Posten des Kunden",
     "takeAll": "Alle auswählen"
+  },
+  "snippets": {
+    "hint": "Beim Einfügen in ein Dokument werden die aktuellen Werte als Text übernommen. In E-Mails werden Platzhalter beim Versand ausgefüllt.",
+    "empty": "Noch keine Textbausteine vorhanden.",
+    "noneHere": "Für dieses Feld gibt es noch keine Textbausteine. Sie können sie unter Einstellungen → Textbausteine anlegen.",
+    "add": "Neuer Textbaustein",
+    "text": "Text",
+    "locations": "Einsetzbar in",
+    "documentNotes": "Dokumentnotizen",
+    "lineDescription": "Positionsbeschreibungen",
+    "freeText": "Freitextpositionen",
+    "mail": "E-Mail-Text",
+    "insert": "Textbaustein einfügen",
+    "unknown": "Unbekannte Platzhalter: {names}",
+    "saved": "Textbaustein gespeichert.",
+    "confirm": "Textbaustein „{name}“ löschen?"
   }
 }

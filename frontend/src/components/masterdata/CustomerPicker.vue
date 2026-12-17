@@ -108,8 +108,13 @@ async function syncSelection() {
     selected.value = props.customer
   } else if (!selected.value || Number(selected.value.id) !== Number(id)) {
     try {
-      selected.value = (await customerAPI.getCustomer(Number(id))).data
+      const customer = (await customerAPI.getCustomer(Number(id))).data
+      if (id !== props.modelValue) return
+      selected.value = customer
+      // An existing draft needs the same live values as a manual selection.
+      if (Number(customer?.id) === Number(id)) emit('update:customer', customer)
     } catch {
+      if (id !== props.modelValue) return
       selected.value = { id, firstName: t('picker.unknown', { id }), lastName: '' }
     }
   }

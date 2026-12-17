@@ -79,6 +79,10 @@ class CompanyImportTest {
     TestWiring.invoiceRepository().setConvertedToInvoiceId(offer, converted);
     TestWiring.settingsRepository().updateSetting("prefix_offer", "ANG");
     TestWiring.recurringInvoiceService().create(converted, 3, LocalDate.of(2099, 1, 1), null);
+    TestWiring.snippets()
+        .createSnippet(
+            new de.billery.api.dto.TextSnippetDto(
+                null, "Intro", "Hallo {{kunde}}", false, true, false, true));
     invoiceNumber = TestWiring.invoiceRepository().findById(invoice).getDocumentNumber();
     creditNoteNumber = TestWiring.invoiceRepository().findById(credit.getId()).getDocumentNumber();
   }
@@ -148,6 +152,10 @@ class CompanyImportTest {
 
     assertEquals(4, report.rows().get("invoice"), report.toString());
     assertEquals(2, report.rows().get("payment"));
+    var snippet = TestWiring.snippets().listSnippets("mail", 0, 10).items().getFirst();
+    assertEquals("Hallo {{kunde}}", snippet.text());
+    assertTrue(snippet.lineDescription());
+    assertFalse(snippet.documentNotes());
     var all = TestWiring.invoiceRepository().findAll();
     var invoice =
         all.stream()

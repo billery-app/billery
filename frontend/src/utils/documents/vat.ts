@@ -52,6 +52,9 @@ export const TAX_TREATMENTS: readonly { value: TaxTreatment, readonly label: str
 /** Treatment of every document of a Kleinunternehmer; never chosen by hand. */
 export const SMALL_BUSINESS: TaxTreatment = 'SMALL_BUSINESS'
 
+/** German document text of the template variable, matching TemplateVariables. */
+export const SMALL_BUSINESS_NOTICE = 'Hinweis: Als Kleinunternehmer im Sinne von § 19 Abs. 1 UStG wird Umsatzsteuer nicht berechnet'
+
 const LEGAL_NOTES: Readonly<Record<Exclude<TaxTreatment, 'STANDARD'>, string>> = {
   SMALL_BUSINESS: 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmer).',
   REVERSE_CHARGE: 'Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG).',

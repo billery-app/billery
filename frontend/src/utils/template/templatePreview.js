@@ -1,4 +1,6 @@
 
+import { SMALL_BUSINESS_NOTICE } from '../documents/vat.ts'
+
 export const SAMPLE_DATA = {
   firma: 'Musterfirma GmbH',
   adresse: 'Musterstraße 1\n12345 Musterstadt',
@@ -21,7 +23,7 @@ export const SAMPLE_DATA = {
   leistungsdatum: '10.01.2025',
   leistungszeitraum: '10.01.2025 – 12.01.2025',
   notizen: 'Hier können zusätzliche Hinweise oder Notizen stehen.',
-  kleinunternehmer_hinweis: 'Hinweis: Als Kleinunternehmer im Sinne von § 19 Abs. 1 UStG wird Umsatzsteuer nicht berechnet',
+  kleinunternehmer_hinweis: SMALL_BUSINESS_NOTICE,
   
   netto: 1000,
   steuersatz: 19,

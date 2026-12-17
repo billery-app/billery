@@ -131,7 +131,7 @@ public class TestDatabaseConfig {
 
       if (usesPostgres()) {
         stmt.execute(
-            "TRUNCATE TABLE recurring_plan, payment, document_history, invoice_item, unbilled_item,"
+            "TRUNCATE TABLE text_snippet, recurring_plan, payment, document_history, invoice_item, unbilled_item,"
                 + " invoice_period, invoice,"
                 + " invoice_template, document_number_series, user_settings, service, article,"
                 + " customer, owner, equipment, mail_account, document_type, document_status"
@@ -154,6 +154,7 @@ public class TestDatabaseConfig {
       "TRUNCATE TABLE payment",
       "TRUNCATE TABLE document_history",
       "TRUNCATE TABLE invoice_item",
+      "TRUNCATE TABLE text_snippet",
       "TRUNCATE TABLE unbilled_item",
       "TRUNCATE TABLE invoice_period",
       "TRUNCATE TABLE invoice",

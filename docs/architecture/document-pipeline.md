@@ -458,6 +458,9 @@ Without a company account nothing is sent to customers: there is no fallback to 
   after issuing; the subject and text the user sends are resolved once more. The settings
   (Einstellungen → Mail-Einstellungen) and the send dialog edit subject and text with the
   editor's `VariableTextInput`: placeholders are labelled chips, the stored text keeps `{{name}}`.
+- [Text snippets](../reference/variables.md#text-snippets) enabled for mail insert a copy at the
+  cursor in the body. Variables in that copy use the same chips and send-time resolution.
+  The request contains the edited text and needs no access to the snippet catalog.
 - The attachment is `DocumentPdfService.pdf` (the download's PDF, ZUGFeRD for issued invoices with
   complete data); optionally the XRechnung as XML (refused with the missing fields when
   incomplete). File names come from `DocumentFileNames` (`<Typ>_<Nummer>.pdf`,
