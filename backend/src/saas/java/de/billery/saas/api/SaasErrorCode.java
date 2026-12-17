@@ -9,6 +9,8 @@ import de.billery.api.error.MessageCode;
 public enum SaasErrorCode implements MessageCode {
   EMAIL_NOT_VERIFIED(
       "saas.emailNotVerified", "Für die erste Anmeldung ist eine bestätigte E-Mail-Adresse nötig."),
+  FEEDBACK_TOO_LARGE(
+      "saas.feedbackTooLarge", "Die Nachricht ist zu groß. Bitte kürzen Sie den Text."),
   HEAVY_REQUESTS_RUNNING(
       "saas.heavyRequestsRunning",
       "Es werden gerade schon Dokumente erzeugt. Bitte warten, bis sie fertig sind."),

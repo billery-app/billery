@@ -114,7 +114,12 @@ public class TenantContextFilter extends OncePerRequestFilter {
     Role role = access.get().role();
     // Authenticated and a member: this is an access to the company, whatever the request does.
     TenantContext.set(tenant.get(), userId, email, role);
-    signIns.record(token, user, tenant.get(), request.getRemoteAddr());
+    try {
+      signIns.record(token, user, tenant.get(), request.getRemoteAddr());
+    } finally {
+      // A refused write returns before proceed() can clear this thread's identity.
+      TenantContext.clear();
+    }
     if (isLeaving(request, userId)) {
       // Anyone may leave a tenant, whatever the role and whether or not it is still open; the
       // member service keeps the last owner in.
@@ -122,7 +127,10 @@ public class TenantContextFilter extends OncePerRequestFilter {
       proceed(request, response, chain);
       return;
     }
-    if (!role.allows(request.getMethod())) {
+    // Feedback changes no company data. It still needs an active tenant, checked below.
+    boolean feedback =
+        "POST".equals(request.getMethod()) && "/api/feedback".equals(request.getRequestURI());
+    if (!role.allows(request.getMethod()) && !feedback) {
       ErrorBody.write(
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.ROLE_READ_ONLY.with());
       return;

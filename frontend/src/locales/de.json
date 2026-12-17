@@ -166,6 +166,12 @@
     "bannerDetails": "Details",
     "bannerDismiss": "Ausblenden"
   },
+  "saasFeedback": {
+    "title": "Feedback an den Betreiber",
+    "note": "Der Betreiber erhält über ntfy Ihre Nachricht, die gewählte Kategorie, Ihre Konto-ID, Firmen-ID und den Firmennamen sowie die Seite „Hilfe“, die Sprache und die Billery-Version. Bitte geben Sie keine Kunden- oder Belegdaten ein.",
+    "reply": "Ich möchte eine Antwort und erlaube, meine bestätigte Konto-E-Mail-Adresse mitzusenden.",
+    "none": "Keine Kategorie"
+  },
   "feedback": {
     "label": "Feedback",
     "open": "Feedback geben",
@@ -1848,6 +1854,7 @@
       "languageUnknown": "Unbekannte Sprache. Möglich sind: de, en."
     },
     "saas": {
+      "feedbackTooLarge": "Die Nachricht ist zu groß. Bitte kürzen Sie den Text.",
       "emailNotVerified": "Für die erste Anmeldung ist eine bestätigte E-Mail-Adresse nötig.",
       "heavyRequestsRunning": "Es werden gerade schon Dokumente erzeugt. Bitte warten, bis sie fertig sind.",
       "invitationNotFound": "Diese Einladung gibt es nicht.",

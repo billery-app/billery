@@ -482,6 +482,7 @@ class SaasIsolationTest extends SaasApiTestBase {
 
   private static Map<String, Attack> attacks() {
     Map<String, Attack> a = new LinkedHashMap<>();
+    a.put("GET /api/feedback", Attack.get(Kind.LIST, f -> "/api/feedback"));
     // articles, customers, services, equipment, owners
     a.put("GET /api/articles", Attack.get(Kind.LIST, f -> "/api/articles"));
     a.put(
@@ -853,6 +854,7 @@ class SaasIsolationTest extends SaasApiTestBase {
   /** Endpoints that create data in, or act on, the active tenant only (checked separately). */
   private static final Set<String> ACTS_ON_ACTIVE_TENANT =
       Set.of(
+          "POST /api/feedback",
           "POST /api/articles",
           "POST /api/customers",
           "POST /api/services",
@@ -1144,6 +1146,7 @@ class SaasIsolationTest extends SaasApiTestBase {
     ensureUsers();
     List<String> problems = new ArrayList<>();
     String[][] requests = {
+      {"POST", "/api/feedback", "{\"message\":\"Test\"}"},
       {"POST", "/api/articles", "{}"},
       {"POST", "/api/customers", "{}"},
       {"POST", "/api/services", "{}"},

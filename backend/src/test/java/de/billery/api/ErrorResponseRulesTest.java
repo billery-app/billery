@@ -57,6 +57,7 @@ class ErrorResponseRulesTest {
           "api/controller/DemoFeedbackController.java", // feedback.failed 502
           "api/controller/HealthController.java", // readiness probe, not an API answer
           "desktop/RestorePendingFilter.java",
+          "saas/api/SaasFeedbackController.java", // feedback.failed 502/503
           "saas/api/UploadController.java");
 
   /** The codes of the 5xx answers, each with a row on the page. */

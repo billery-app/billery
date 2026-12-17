@@ -15,6 +15,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -41,6 +42,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  *
  * <pre>
  *                             owner  admin  accountant  reader
+ * FEEDBACK     (contact)        yes    yes     yes         yes
  * READ         (read data)      yes    yes     yes         yes
  * WRITE        (change data)    yes    yes     yes         no   (the filter: a reader only reads)
  * TEAM         (members,        yes    yes     no          no   (MemberService, InvitationService,
@@ -54,6 +56,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * Removing oneself ({@code DELETE /api/tenant/members/<own id>}) is open to every role and is
  * covered by {@code SaasApiTest#membersAreManagedByRoleAndTheLastOwnerStays}.
  */
+@TestPropertySource(properties = "billery.saas-feedback.ntfy=")
 class SaasRoleMatrixTest extends SaasApiTestBase {
 
   /** The tenant of this test (created by the base class). */
@@ -74,11 +77,15 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
   private static final Set<Who> MANAGERS = Set.of(Who.OWNER, Who.ADMIN);
   private static final Set<Who> OWNER = Set.of(Who.OWNER);
 
+  /** Personal feedback is the only POST here that every member may send. */
+  private static final String FEEDBACK = "POST /api/feedback";
+
   /** Endpoints that read tenant data: every role. */
   private static final Set<String> READ =
       Set.of(
           "GET /api/recurring-plans",
           "GET /api/tenant/legal",
+          "GET /api/feedback",
           "GET /api/articles",
           "GET /api/articles/{id}",
           "GET /api/customers/page",
@@ -246,6 +253,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
   /** The table: for every endpoint the roles that may call it. */
   private static Map<String, Set<Who>> table() {
     Map<String, Set<Who>> table = new LinkedHashMap<>();
+    table.put(FEEDBACK, ALL);
     READ.forEach(endpoint -> table.put(endpoint, ALL));
     WRITE.forEach(endpoint -> table.put(endpoint, WRITERS));
     TEAM.forEach(endpoint -> table.put(endpoint, MANAGERS));
@@ -284,7 +292,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
             + String.join("\n", missing));
     assertTrue(
         stale.isEmpty(), "listed here but not in the application:\n" + String.join("\n", stale));
-    int listed = READ.size() + WRITE.size() + TEAM.size() + OWNER_ONLY.size();
+    int listed = 1 + READ.size() + WRITE.size() + TEAM.size() + OWNER_ONLY.size();
     assertEquals(listed, table().size(), "an endpoint is listed in two groups");
   }
 
@@ -326,12 +334,22 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
   }
 
   @Test
-  void aReaderOnlyReadsAndAnAccountantNeverManagesTheTeam() {
+  void disabledFeedbackDoesNotAcceptMessagesEvenFromAnOwner() throws Exception {
+    ensureUsers();
+    String owner = tokens.get(Who.OWNER);
+    assertFalse(get("/api/feedback", owner, TENANT).json().get("enabled").asBoolean());
+    Reply reply = post("/api/feedback", owner, TENANT, "{\"message\":\"Test\"}");
+    assertEquals(404, reply.status());
+    assertEquals("notFound.feedback", reply.json().get("code").asText());
+  }
+
+  @Test
+  void aReaderNeverChangesCompanyDataAndAnAccountantNeverManagesTheTeam() {
     // The table, restated as the two rules people rely on, so changing the table cannot loosen them
     // without this test saying so.
     for (Map.Entry<String, Set<Who>> row : table().entrySet()) {
       boolean read = row.getKey().startsWith("GET ");
-      if (!read) {
+      if (!read && !FEEDBACK.equals(row.getKey())) {
         assertFalse(row.getValue().contains(Who.READER), "a reader writes on " + row.getKey());
       }
       if (TEAM.contains(row.getKey()) || OWNER_ONLY.contains(row.getKey())) {
@@ -340,6 +358,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
         assertFalse(row.getValue().contains(Who.READER), "a reader manages " + row.getKey());
       }
     }
+    assertEquals(ALL, table().get(FEEDBACK));
     assertEquals(MANAGERS, table().get("GET /api/tenant/members"));
     assertEquals(OWNER, table().get("POST /api/tenant/close"));
   }

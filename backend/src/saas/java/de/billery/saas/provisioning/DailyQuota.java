@@ -5,18 +5,20 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Rolling 24-hour limits against abuse, kept in {@code daily_quota} so that they hold across
- * restarts and backend instances: invitation mails ({@link InvitationMailQuota}) and sign-ups
- * ({@link TenantProvisioningService}).
+ * 24-hour limits against abuse, kept in {@code daily_quota} so that they hold across restarts and
+ * backend instances: invitation mails ({@link InvitationMailQuota}), sign-ups ({@link
+ * TenantProvisioningService}) and feedback ({@link SaasFeedback}).
  *
  * <p>A claim names several limits (per user, per source IP, for the whole system ...). It succeeds
  * only if none is reached, and then counts all of them; a refused claim counts nothing, so one
@@ -92,6 +94,52 @@ public class DailyQuota {
           }
           return Optional.<String>empty();
         });
+  }
+
+  /**
+   * Claims a use in a sliding window. Unlike the aggregate counter in {@link #claim}, each use
+   * expires independently. For small limits we can reserve one row per use in the same table,
+   * reusing a numbered slot only after its timestamp expires. The quota lock covers both scopes and
+   * the selection of free slots across all instances.
+   *
+   * @param quota a separate name from any aggregate counter
+   * @param limits small limits with keys short enough for a colon and slot number (64 total)
+   * @return the first full scope, or empty when all reservations succeeded
+   */
+  public Optional<String> claimRolling(String quota, List<Limit> limits) {
+    return transactions.execute(
+        status -> {
+          lockAndForgetExpired(quota);
+          List<Limit> reservations = new ArrayList<>();
+          for (Limit limit : limits) {
+            if (limit.max() > 0) {
+              Optional<String> slot = freeSlot(quota, limit);
+              if (slot.isEmpty()) {
+                refused(quota, limit.scope()).increment();
+                return Optional.of(limit.scope());
+              }
+              reservations.add(new Limit(limit.scope(), slot.get(), 1));
+            }
+          }
+          reservations.forEach(slot -> count(quota, slot));
+          return Optional.<String>empty();
+        });
+  }
+
+  /** Only the caller's own slots are looked up, using the table's primary key. */
+  private Optional<String> freeSlot(String quota, Limit limit) {
+    List<String> keys =
+        IntStream.range(0, limit.max()).mapToObj(index -> limit.key() + ":" + index).toList();
+    List<String> taken =
+        jdbc.sql(
+                "SELECT quota_key FROM daily_quota"
+                    + " WHERE quota = :quota AND scope = :scope AND quota_key IN (:keys)")
+            .param("quota", quota)
+            .param("scope", limit.scope())
+            .param("keys", keys)
+            .query(String.class)
+            .list();
+    return keys.stream().filter(key -> !taken.contains(key)).findFirst();
   }
 
   /**

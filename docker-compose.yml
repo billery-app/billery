@@ -94,6 +94,7 @@ services:
       # docs/operations/demo.md); the token only for a topic with access control.
       BILLERY_DEMO_FEEDBACK_NTFY: ${BILLERY_DEMO_FEEDBACK_NTFY:-}
       BILLERY_DEMO_FEEDBACK_NTFY_TOKEN: ${BILLERY_DEMO_FEEDBACK_NTFY_TOKEN:-}
+      # Only deploy/saas passes BILLERY_SAAS_FEEDBACK_NTFY and BILLERY_SAAS_FEEDBACK_NTFY_TOKEN.
       # Limits of one GoBD export (docs/reference/env-vars.md); above them 413 / 429.
       EXPORT_MAX_PERIOD_DAYS: ${EXPORT_MAX_PERIOD_DAYS:-3660}
       EXPORT_MAX_DOCUMENTS: ${EXPORT_MAX_DOCUMENTS:-10000}
