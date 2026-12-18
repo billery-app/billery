@@ -102,7 +102,7 @@ class OfferStatusFlowTest {
     for (int type : QUOTE_TYPES) {
       int id = draft(type);
 
-      controller.updateInvoice(id, dto(type, DocumentStatus.SENT, 150));
+      controller.updateInvoice(id, TestFixtures.update(dto(type, DocumentStatus.SENT, 150)));
 
       InvoiceDto saved = controller.getInvoice(id).getBody();
       assertAmount(150, saved.items().getFirst().unitPrice(), 0);
@@ -132,7 +132,7 @@ class OfferStatusFlowTest {
       DocumentStateException refusal =
           assertThrows(
               DocumentStateException.class,
-              () -> controller.updateInvoice(id, dto(type, status, 150)));
+              () -> controller.updateInvoice(id, TestFixtures.update(dto(type, status, 150))));
       var response = new ApiExceptionHandler().handleDocumentState(refusal);
 
       assertEquals(HttpStatus.CONFLICT, response.getStatusCode());

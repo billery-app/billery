@@ -69,6 +69,11 @@ describe('documentContentChanged', () => {
     expect(documentContentChanged(original, { ...original, ...change })).toBe(true)
   })
 
+  it.each(['REVERSE_CHARGE', 'TAX_EXEMPT'])('ignores the unused document tax rate for %s', taxTreatment => {
+    const withoutVat = { ...original, taxTreatment, taxRate: 0 }
+    expect(documentContentChanged(withoutVat, { ...withoutVat, taxRate: 19 })).toBe(false)
+  })
+
   it('compares the effective deadline for a quote and ignores deadlines on cost calculations', () => {
     const inconsistentOffer = {
       ...original,

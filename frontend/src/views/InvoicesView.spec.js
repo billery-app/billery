@@ -116,6 +116,23 @@ describe('InvoicesView document-type navigation', () => {
   })
 })
 
+describe('InvoicesView document saves', () => {
+  it('keeps a newer editor open when an earlier save response arrives late', async () => {
+    const wrapper = await mountInvoicesView()
+    const currentInvoice = { id: 52, documentTypeId: 2 }
+    await wrapper.setData({ showModal: true, editingInvoice: currentInvoice })
+
+    wrapper.vm.onInvoiceCreated({ id: 99 }, false)
+    expect(wrapper.vm.showModal).toBe(true)
+
+    wrapper.vm.onInvoiceUpdated({ id: 41 }, false)
+    expect(wrapper.vm.showModal).toBe(true)
+    expect(wrapper.vm.editingInvoice).toEqual(currentInvoice)
+    await flushPromises()
+    wrapper.unmount()
+  })
+})
+
 describe('InvoicesView server-side paging', () => {
   const lastQuery = () => invoiceAPI.getInvoicePage.mock.calls.at(-1)[0]
 

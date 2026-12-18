@@ -1,5 +1,6 @@
 package de.billery.document;
 
+import de.billery.api.dto.DocumentUpdate;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.error.ErrorCode;
 import de.billery.api.error.RequestErrorCode;
@@ -223,22 +224,24 @@ public class DocumentService {
 
   /**
    * Updates a draft. Fields missing from the DTO keep their stored value, except {@code
-   * templateId}, where {@code null} means "use the type default". Items, when sent, replace all
-   * stored items. The number, status and paid date stay as stored.
+   * templateId}, where {@code null} means "use the type default". An optional date sent as {@code
+   * null} is cleared ({@link DocumentUpdate}). Items, when sent, replace all stored items. The
+   * number, status and paid date stay as stored.
    *
    * <p>Once an offer or cost calculation leaves draft, edits go through {@link DocumentRevision} so
    * the customer's version keeps its lines and rendered snapshot.
    *
    * @param id the document id
-   * @param dto the new data
+   * @param update the new data
    * @return the updated document, or {@code null} if it does not exist
    * @throws DocumentStateException if the document is no longer a draft or is locked for billing
    */
-  public Invoice updateDocument(int id, InvoiceDto dto) {
-    return transactions.execute(status -> doUpdateDocument(id, dto));
+  public Invoice updateDocument(int id, DocumentUpdate update) {
+    return transactions.execute(status -> doUpdateDocument(id, update));
   }
 
-  private Invoice doUpdateDocument(int id, InvoiceDto dto) {
+  private Invoice doUpdateDocument(int id, DocumentUpdate update) {
+    InvoiceDto dto = update.document();
     Invoice existing = invoiceRepository.forUpdate(id);
     if (existing == null) {
       return null;
@@ -255,7 +258,6 @@ public class DocumentService {
 
     String invoiceDate =
         dto.invoiceDate() != null ? dto.invoiceDate().toString() : existing.getInvoiceDate();
-    String dueDate = iso(dto.dueDate(), existing.getDueDate());
     BigDecimal totalPrice =
         dto.items() != null ? ItemTotals.net(dto.items()) : existing.getTotalPrice();
     String taxTreatment =
@@ -271,23 +273,20 @@ public class DocumentService {
             : existing.getTaxExemptionReason();
     int customerId = dto.customerId() != null ? dto.customerId() : existing.getCustomerId();
 
-    String workStartDate =
-        dto.workStartDate() != null ? dto.workStartDate().toString() : existing.getWorkStartDate();
-    String workEndDate =
-        dto.workEndDate() != null ? dto.workEndDate().toString() : existing.getWorkEndDate();
-
     // The copy keeps number, version and links: numbers come from the series only, a client
     // cannot rename a document.
     Invoice updated = existing.copy();
     updated.setCustomerId(customerId);
     updated.setInvoiceDate(invoiceDate);
     DocumentDeadline.apply(
-        updated, dueDate, iso(dto.offerValidUntil(), existing.getOfferValidUntil()));
+        updated,
+        update.dueDate(existing.getDueDate()),
+        update.offerValidUntil(existing.getOfferValidUntil()));
     updated.setTotalPrice(totalPrice);
     updated.setTaxRate(taxRate);
     updated.setNotes(notes);
-    updated.setWorkStartDate(workStartDate);
-    updated.setWorkEndDate(workEndDate);
+    updated.setWorkStartDate(update.workStartDate(existing.getWorkStartDate()));
+    updated.setWorkEndDate(update.workEndDate(existing.getWorkEndDate()));
     // The snapshot is taken anew below; until then (or if rendering fails) the draft has none.
     updated.setRenderedHtml("");
     // Template id: pass through whatever the client sent. The DTO is the source of truth for

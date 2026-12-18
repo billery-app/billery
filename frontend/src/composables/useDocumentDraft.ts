@@ -18,6 +18,12 @@ import {
 /** Persist a changed form after typing settles for this many milliseconds. */
 export const DOCUMENT_DRAFT_DEBOUNCE_MS = 700
 
+/**
+ * What a finished save means for the form: `saved` as submitted, `edited` since then and still open,
+ * or `left` because the form was closed or shows another document.
+ */
+export type SaveOutcome = 'saved' | 'edited' | 'left'
+
 /** Debounced, best-effort persistence for one currently open document form. */
 export interface DocumentDraftController {
   /** Offer any saved snapshot for the current form and then start watching its storage slot. */
@@ -26,8 +32,10 @@ export interface DocumentDraftController {
   schedule: () => void
   /** Persist a pending change before a form is hidden or unmounted. */
   flush: () => void
-  /** Remove a draft after a successful save or an explicit discard. */
-  forget: (key?: string | null) => void
+  /** Capture cleanup for a save so a late response cannot clear a newer editor's slot. */
+  captureSave: (generation: number, getGeneration: () => number, isVisible: () => boolean) => () => SaveOutcome
+  /** Move the open form's unsaved edits to the slot of the document it now edits. */
+  moveToCurrentSlot: () => void
   /** Flush pending work and stop using the current slot. */
   pause: () => void
 }
@@ -87,6 +95,19 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     }
   }
 
+  function matchesStoredSnapshot(key: string, expectedJson: string): boolean {
+    const stored = readDocumentDraft(key)
+    if (!stored) return false
+
+    try {
+      const expected = normalizeDocumentFormDraft(JSON.parse(expectedJson) as unknown)
+      const current = normalizeDocumentFormDraft(stored.data)
+      return expected !== null && current !== null && JSON.stringify(current) === JSON.stringify(expected)
+    } catch {
+      return false
+    }
+  }
+
   function clearTimer(): void {
     if (timer !== null) clearTimeout(timer)
     timer = null
@@ -117,6 +138,11 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     return documentDraftKey(options.getScope())
   }
 
+  /** Return the slot for the active form or one whose recovery prompt is still pending. */
+  function getKey(): string | null {
+    return activeKey ?? currentKey()
+  }
+
   function apply(saved: DocumentFormDraft): void {
     const { showWorkEndDate, items, ...formFields } = saved
     options.setForm({
@@ -141,6 +167,12 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
         cancelDanger: true
       })
       if (disposed || !isCurrent()) return
+      if (choice !== 'dismiss' && !sameStoredDraft(stored, readDocumentDraft(key))) {
+        // A save or another editor replaced this snapshot while the prompt was open. The answer
+        // was about the old one: never apply or discard it, but ask again about a newer draft, so
+        // that typing into the still empty form cannot silently overwrite it.
+        return offerRecovery(isCurrent)
+      }
       if (choice === 'confirm') apply(saved)
       else if (choice === 'cancel') removeDocumentDraft(key)
     }
@@ -169,13 +201,45 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     if (key !== null && currentJson !== null && currentJson !== baselineJson) save(key, currentJson)
   }
 
-  function forget(key = activeKey): void {
-    clearTimer()
-    if (key !== null) removeDocumentDraft(key)
-    if (key === activeKey) {
-      activeKey = null
-      baselineJson = null
+  /** Removes the active slot's draft if this form wrote it; another window's draft stays. */
+  function removeOwnSnapshot(): void {
+    if (activeKey !== null && baselineJson !== null && matchesStoredSnapshot(activeKey, baselineJson)) {
+      removeDocumentDraft(activeKey)
     }
+  }
+
+  function captureSave(generation: number, getGeneration: () => number, isVisible: () => boolean): () => SaveOutcome {
+    const key = getKey()
+    flush()
+    const savedJson = jsonSnapshot()
+    return () => {
+      const sameSlotIsOpen = !disposed && isVisible() && getKey() === key
+      const sameFormIsOpen = savedJson === null || jsonSnapshot() === savedJson
+      const outcome = generation !== getGeneration() || !sameSlotIsOpen ? 'left' : sameFormIsOpen ? 'saved' : 'edited'
+
+      // The response belongs to this submitted snapshot, not merely to the slot. A later editor
+      // may have written a newer draft under the same key while this request was in flight.
+      if (key !== null && savedJson !== null && matchesStoredSnapshot(key, savedJson)) {
+        removeDocumentDraft(key)
+      }
+      if (outcome === 'saved' && key !== null && key === activeKey) {
+        clearTimer()
+        // an edit typed during the save, written to the slot and then taken back
+        removeOwnSnapshot()
+        activeKey = null
+        baselineJson = null
+      }
+      return outcome
+    }
+  }
+
+  function moveToCurrentSlot(): void {
+    clearTimer()
+    const key = currentKey()
+    if (activeKey !== key) removeOwnSnapshot()
+    activeKey = key
+    baselineJson = null
+    flush()
   }
 
   function pause(): void {
@@ -193,7 +257,19 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     disposed = true
     pause()
   })
-  return { offerRecovery, schedule, flush, forget, pause }
+  return { offerRecovery, schedule, flush, captureSave, moveToCurrentSlot, pause }
+}
+
+function sameStoredDraft(
+  original: { savedAt: string; data: unknown },
+  current: { savedAt: string; data: unknown } | null
+): boolean {
+  if (!current || current.savedAt !== original.savedAt) return false
+  try {
+    return JSON.stringify(current.data) === JSON.stringify(original.data)
+  } catch {
+    return false
+  }
 }
 
 function text(value: unknown): string {

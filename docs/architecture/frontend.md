@@ -663,9 +663,16 @@ keeps editable dates, customer, notes, tax/layout choices and line trees, never 
 status, payment date or sign-in token. Storage reads, writes and removals are best-effort: blocked or
 full browser storage does not prevent editing or saving. On reopening, a localized prompt shows the
 saved time; **Wiederherstellen** applies the snapshot, **Verwerfen** removes it, while Escape or
-clicking outside leaves it available. A successful API save removes the slot; closing the form
-flushes a pending debounce so recovery still works after an accidental close. There is no server-side
-copy. The desktop window uses the same-origin backend (`http://127.0.0.1:8080`) and the stable Tauri
+clicking outside leaves it available. If another editor replaced the snapshot while the prompt was
+open, the answer is not applied and the prompt asks again about the newer one. A successful API save
+clears its slot only while the slot still holds the submitted values; a late response updates the list
+without clearing a newer draft or closing a form with newer edits. Such a form moves on to the saved
+draft (`composables/useSaveTarget.ts`): the next save updates the document the create or revise call
+returned, and the newer edits move to that document's slot. A save during a running save waits for it,
+so it never creates a second document. New data for the same document id does not reset an open form.
+Closing the form flushes a pending debounce so recovery still works after
+an accidental close. There is no server-side copy.
+The desktop window uses the same-origin backend (`http://127.0.0.1:8080`) and the stable Tauri
 identifier `de.billery.desktop`; the profile is therefore expected to remain associated with the
 installed app across updates. An actual installer-to-installer update is not covered by the frontend
 test suite and needs a release smoke test.

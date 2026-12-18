@@ -107,6 +107,9 @@ applying a requested status change.
 - **Only drafts can be edited in place.** `PUT /api/invoices/{id}` checks the stored status under
   the row lock. Once an offer or cost calculation leaves draft, PUT returns 409 and preserves
   its lines, rendered snapshot and history. Use `PATCH /api/invoices/{id}/status` for status changes.
+  A field missing from the PUT body keeps its stored value. `null` clears an optional date
+  (`dueDate`, `offerValidUntil`, `workStartDate`, `workEndDate`; `api/dto/DocumentUpdate`), in the
+  column that fits the type; the required `invoiceDate` is kept.
 - **Revising an offer is one server step.** For any content change to a sent, accepted or rejected
   offer or cost calculation, even a price change on one line, `POST /api/invoices/{id}/revise` with the
   edited document (`document/DocumentRevision`, called by `DocumentModal`) makes it the next

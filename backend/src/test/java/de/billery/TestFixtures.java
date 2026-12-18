@@ -1,5 +1,6 @@
 package de.billery;
 
+import de.billery.api.dto.DocumentUpdate;
 import de.billery.api.dto.InvoiceDto;
 import de.billery.api.dto.InvoiceItemDto;
 import de.billery.data.Customer;
@@ -9,6 +10,7 @@ import de.billery.tax.VatBreakdown;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Test data with sensible defaults (#84): a test names only what it is about. {@link
@@ -49,6 +51,16 @@ public final class TestFixtures {
    */
   public static InvoiceDtoBuilder blankInvoiceDto() {
     return new InvoiceDtoBuilder();
+  }
+
+  /**
+   * The body of a {@code PUT} that leaves out the fields {@code sent} does not set.
+   *
+   * @param sent the fields to send
+   * @return the update, without any explicit {@code null}
+   */
+  public static DocumentUpdate update(InvoiceDto sent) {
+    return new DocumentUpdate(sent, Set.of());
   }
 
   /**

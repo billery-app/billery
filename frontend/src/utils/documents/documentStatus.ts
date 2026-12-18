@@ -1,5 +1,5 @@
 import { localToday } from '../dates.ts'
-import { isInvoice } from '../../data/documentTypes.ts'
+import { isBookkeepingRecord, isInvoice } from '../../data/documentTypes.ts'
 
 /**
  * Document statuses (ids of `document_status`) and the rules the SPA derives from them
@@ -50,6 +50,16 @@ export function isPartiallyPaid(statusId: StatusId): boolean { return statusId =
 
 /** Issued and not yet fully paid: payments can be recorded. */
 export function isOpenInvoice(statusId: StatusId): boolean { return statusId === SENT || statusId === PARTIALLY_PAID }
+
+/** The number a document shows; an invoice draft has none yet, it gets one when it is issued. */
+export function shownNumber(document: {
+  documentTypeId?: number | null
+  documentStatusId?: StatusId
+  invoiceNumber?: string | null
+}): string {
+  const isUnnumbered = isBookkeepingRecord(document.documentTypeId) && isDraft(document.documentStatusId)
+  return isUnnumbered ? '' : document.invoiceNumber || ''
+}
 
 const TERMINAL_STATUSES: ReadonlySet<number> = new Set([PAID, CANCELLED, CONVERTED, DRAFT])
 

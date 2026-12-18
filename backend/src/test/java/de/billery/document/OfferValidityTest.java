@@ -107,10 +107,11 @@ class OfferValidityTest {
 
     invoices.updateInvoice(
         offer.id(),
-        TestFixtures.invoiceDto(customer)
-            .documentTypeId(DocumentType.OFFER)
-            .offerValidUntil(later)
-            .build());
+        TestFixtures.update(
+            TestFixtures.invoiceDto(customer)
+                .documentTypeId(DocumentType.OFFER)
+                .offerValidUntil(later)
+                .build()));
 
     assertEquals(later, invoices.getInvoice(offer.id()).getBody().offerValidUntil());
   }

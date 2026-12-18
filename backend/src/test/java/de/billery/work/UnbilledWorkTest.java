@@ -172,9 +172,11 @@ class UnbilledWorkTest {
 
     invoices.updateInvoice(
         draft.id(),
-        TestFixtures.invoiceDto(draft)
-            .items(List.of(TestFixtures.line("Anderes", BigDecimal.ONE, BigDecimal.TEN).build()))
-            .build());
+        TestFixtures.update(
+            TestFixtures.invoiceDto(draft)
+                .items(
+                    List.of(TestFixtures.line("Anderes", BigDecimal.ONE, BigDecimal.TEN).build()))
+                .build()));
 
     assertEquals(List.of(row.id()), ids(State.OPEN));
   }
@@ -227,7 +229,9 @@ class UnbilledWorkTest {
     InvoiceDto draft = draftBilling(row);
 
     InvoiceDto again =
-        invoices.updateInvoice(draft.id(), TestFixtures.invoiceDto(draft).build()).getBody();
+        invoices
+            .updateInvoice(draft.id(), TestFixtures.update(TestFixtures.invoiceDto(draft).build()))
+            .getBody();
 
     assertEquals(row.id(), again.items().get(0).unbilledItemId());
     assertEquals(List.of(row.id()), ids(State.BILLED));
