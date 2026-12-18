@@ -401,8 +401,8 @@ export default {
         this.error = this.$t('common.loadFailed', { reason: err.message })
       }
     },
-    onInvoiceCreated(created) {
-      this.showModal = false
+    onInvoiceCreated(created, closeEditor = true) {
+      if (closeEditor) this.showModal = false
       this.loadInvoices()
       notifyDocumentCreated(created)
     },
@@ -412,9 +412,9 @@ export default {
       this.showConvertModal = false
       this.loadData()
     },
-    onInvoiceUpdated() {
-      this.showModal = false
-      this.editingInvoice = null
+    onInvoiceUpdated(_updated, closeEditor = true) {
+      if (closeEditor) this.showModal = false
+      if (closeEditor) this.editingInvoice = null
       this.loadInvoices()
     },
     async deleteInvoice(id) {

@@ -1,4 +1,5 @@
 import { deadlineKind } from '../../data/documentTypes.ts'
+import { chargesVat } from './vat.ts'
 
 /** The fields of an editable document that make up its customer-visible content. */
 export interface DocumentContentSource {
@@ -50,7 +51,9 @@ function contentOf(document: DocumentContentSource): unknown {
     workEndDate: textOrNull(document.workEndDate),
     notes: text(document.notes),
     taxTreatment,
-    taxRate: numberValue(document.taxRate, taxTreatment === 'SMALL_BUSINESS' ? 0 : 19),
+    // The stored document rate is zero whenever the treatment does not charge VAT; the field sent
+    // by an editor is only meaningful under STANDARD taxation.
+    taxRate: chargesVat(taxTreatment) ? numberValue(document.taxRate, 19) : 0,
     taxExemptionReason: text(document.taxExemptionReason),
     templateId: numberOrNull(document.templateId),
     items: Array.isArray(document.items) ? document.items.map(contentOfItem) : []

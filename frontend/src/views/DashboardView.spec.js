@@ -235,3 +235,19 @@ describe('Dashboard loads figures from the server, not the full document list', 
     wrapper.unmount()
   })
 })
+
+describe('Dashboard document form', () => {
+  it.each(['created', 'updated'])('reloads the figures and leaves the form open on a "%s" that keeps it open', async event => {
+    const wrapper = await mountDashboard()
+    const form = wrapper.findComponent({ name: 'DocumentModal' })
+    await form.vm.$emit('update:visible', true)
+    invoiceAPI.getStatistics.mockClear()
+
+    form.vm.$emit(event, { id: 99 }, false)
+    await flushPromises()
+
+    expect(invoiceAPI.getStatistics).toHaveBeenCalledTimes(1)
+    expect(form.props('visible')).toBe(true)
+    wrapper.unmount()
+  })
+})

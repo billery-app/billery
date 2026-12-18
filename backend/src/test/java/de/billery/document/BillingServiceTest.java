@@ -168,10 +168,14 @@ class BillingServiceTest {
     var docs = TestWiring.documentService();
     assertThrows(
         DocumentStateException.class,
-        () -> docs.updateDocument(offer, TestFixtures.blankInvoiceDto().build()));
+        () ->
+            docs.updateDocument(
+                offer, TestFixtures.update(TestFixtures.blankInvoiceDto().build())));
     assertThrows(
         DocumentStateException.class,
-        () -> docs.updateDocument(draft.getId(), TestFixtures.blankInvoiceDto().build()));
+        () ->
+            docs.updateDocument(
+                draft.getId(), TestFixtures.update(TestFixtures.blankInvoiceDto().build())));
     assertThrows(
         DocumentStateException.class,
         () ->

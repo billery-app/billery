@@ -77,7 +77,7 @@
         <DocumentLayoutSection
           v-model="form.templateId"
           :document-type-id="currentTypeId"
-          :document="invoice"
+          :document="editedDocument"
           :customer="selectedCustomer"
         />
 
@@ -210,14 +210,14 @@ import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
 import { useDocumentType } from '../../composables/useDocumentType.js'
-import { isDraft } from '../../utils/documents/documentStatus.ts'
+import { isDraft, shownNumber } from '../../utils/documents/documentStatus.ts'
 import { COST_CALCULATION, INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
 import { TAX_TREATMENTS, SMALL_BUSINESS, calculateVat, chargesVat, legalNote, formatRate } from '../../utils/documents/vat.ts'
 import { linkedCatalogIds, partitionCatalogByIds } from '../../utils/documents/itemSuggestions.ts'
 import { useMobileKeyboardZoom } from '../../composables/useMobileKeyboardZoom.ts'
 import { session } from '../../services/platform/session.js'
 import { useDocumentDraft } from '../../composables/useDocumentDraft.ts'
-import { documentContentChanged } from '../../utils/documents/documentContent.ts'
+import { useSaveTarget } from '../../composables/useSaveTarget.ts'
 
 const { t } = useI18n()
 
@@ -254,9 +254,13 @@ const selectedCustomer = ref(null)
 
 const keyboardZoom = useMobileKeyboardZoom(() => props.visible)
 
-const isEditMode = computed(() => !!props.invoice)
+// The opened document, or the draft a save returned while the user typed on.
+const saveTarget = useSaveTarget(() => props.invoice)
+const editedDocument = saveTarget.target
 
-const currentTypeId = computed(() => props.invoice?.documentTypeId || props.documentType)
+const isEditMode = computed(() => !!editedDocument.value)
+
+const currentTypeId = computed(() => editedDocument.value?.documentTypeId || props.documentType)
 
 // The type of the document being edited or created. Converting an offer or a cost calculation is
 // one server step (documentConversion.ts), never this form.
@@ -266,7 +270,7 @@ const isInvoiceDocument = computed(() => isInvoice(targetTypeId.value))
 
 // Invoice drafts get their number when they are issued (no gaps from deleted drafts).
 const numberPlaceholder = computed(() => {
-  if (isInvoiceDocument.value && (!isEditMode.value || isDraft(props.invoice?.documentStatusId))) {
+  if (isInvoiceDocument.value && (!isEditMode.value || isDraft(editedDocument.value?.documentStatusId))) {
     return t('docForm.numberOnIssue')
   }
   return isEditMode.value ? '' : t('docForm.numberAuto')
@@ -303,12 +307,12 @@ const localDraft = useDocumentDraft({
   setForm: value => { form.value = value },
   getShowWorkEndDate: () => showWorkEndDate.value,
   setShowWorkEndDate: value => { showWorkEndDate.value = value },
-  getInvoice: () => props.invoice,
+  getInvoice: () => editedDocument.value,
   getScope: () => ({
     mode: session.mode,
     userId: session.user?.id,
     tenantId: session.activeTenantId,
-    documentId: props.invoice?.id ?? null,
+    documentId: editedDocument.value?.id ?? null,
     documentTypeId: currentTypeId.value
   }),
   translate: (key, values) => t(key, values)
@@ -366,14 +370,18 @@ async function loadOwnerSettings() {
 
 
 let openGeneration = 0
-watch(() => props.visible, async (newVal) => {
+// Watches what the parent opens, not the adopted document: adopting keeps the form as it is.
+watch([() => props.visible, () => props.invoice?.id, () => props.invoice?.documentTypeId || props.documentType], async ([newVal]) => {
   const generation = ++openGeneration
+  const isOpening = () => generation === openGeneration && props.visible && !saveTarget.hasAdopted()
+  // writes pending edits to the slot of the document they belong to, before the target changes
+  localDraft.pause()
+  saveTarget.reset()
   if (newVal) {
-    localDraft.pause()
     const today = localToday()
     selectedCustomer.value = null
     await loadOwnerSettings()
-    if (generation !== openGeneration || !props.visible) return
+    if (!isOpening()) return
 
     itemTypeTab.value = 'articles'
     selectedArticleId.value = ''
@@ -385,8 +393,7 @@ watch(() => props.visible, async (newVal) => {
     if (props.invoice) {
       form.value = {
         customerId: props.invoice.customerId,
-        invoiceNumber: isBookkeepingRecord(props.invoice.documentTypeId)
-          && isDraft(props.invoice.documentStatusId) ? '' : (props.invoice.invoiceNumber || ''),
+        invoiceNumber: shownNumber(props.invoice),
         invoiceDate: props.invoice.invoiceDate,
         // one deadline field: read the column used for this type, not a legacy/stale other column
         dueDate: currentTypeId.value === OFFER ? props.invoice.offerValidUntil || '' : isInvoice(currentTypeId.value) ? props.invoice.dueDate || '' : '',
@@ -421,10 +428,9 @@ watch(() => props.visible, async (newVal) => {
       if (!isInvoice(props.documentType)) fetchNextInvoiceNumber()
     }
 
-    await localDraft.offerRecovery(() => generation === openGeneration && props.visible)
+    await localDraft.offerRecovery(isOpening)
 
   } else {
-    localDraft.pause()
     keyboardZoom.reset()
   }
 })
@@ -441,7 +447,7 @@ async function fetchNextInvoiceNumber() {
   try {
     const dt = form.value.documentTypeId || props.documentType
     const response = await invoiceAPI.getNextInvoiceNumber(dt)
-    form.value.invoiceNumber = response.data
+    if (!isEditMode.value) form.value.invoiceNumber = response.data
   } catch (err) {
     console.warn('Failed to fetch next invoice number:', err)
   }
@@ -511,11 +517,16 @@ function cancel() {
   emit('update:visible', false)
 }
 
-async function submit() {
+function submit() {
+  return saveTarget.inTurn(() => openGeneration, save)
+}
+
+/** Saves the form once; answers whether that closed it. */
+async function save(saveGeneration) {
   try {
     if (!form.value.customerId) {
       showToast(t('docForm.chooseCustomer'), { kind: 'error' })
-      return
+      return false
     }
 
     // Guard D: safety net for every other path that could silently clear
@@ -525,21 +536,16 @@ async function submit() {
     // the server does, the next save would wipe the customisation.
     if (
       form.value.templateId == null
-      && props.invoice?.templateId != null
-      && isEditMode.value
+      && editedDocument.value?.templateId != null
     ) {
-      if (!await askConfirm(t('docForm.confirmLoseOwn'))) {
-        return
-      }
+      if (!await askConfirm(t('docForm.confirmLoseOwn')) || saveGeneration !== openGeneration) return false
     }
 
-    const isNonDraftEdit = isEditMode.value && props.invoice && !isDraft(props.invoice.documentStatusId)
-    const serializedItems = form.value.items.map(itemToApi)
-
     // Issued invoices are frozen; the list only offers "Bearbeiten" for drafts.
-    if (isNonDraftEdit && isBookkeepingRecord(props.invoice.documentTypeId)) {
+    const edited = editedDocument.value
+    if (edited && !isDraft(edited.documentStatusId) && isBookkeepingRecord(edited.documentTypeId)) {
       showToast(t('docForm.issuedFrozen'), { kind: 'error' })
-      return
+      return false
     }
 
     const submitData = {
@@ -551,41 +557,36 @@ async function submit() {
       workStartDate: form.value.workStartDate || null,
       workEndDate: form.value.workEndDate || null,
       notes: form.value.notes || '',
-      items: serializedItems,
-      taxRate: isKleinunternehmer.value ? 0.0 : 19.0,
+      items: form.value.items.map(itemToApi),
+      taxRate: chargesVat(effectiveTreatment.value) ? 19.0 : 0.0,
       taxTreatment: effectiveTreatment.value,
       taxExemptionReason: form.value.taxTreatment === 'TAX_EXEMPT' ? form.value.taxExemptionReason : '',
       documentTypeId: targetTypeId.value || form.value.documentTypeId || props.documentType,
       templateId: form.value.templateId
     }
 
-    if (isEditMode.value && props.invoice) {
-      if (isNonDraftEdit && documentContentChanged(props.invoice, submitData)) {
-        // An eligible offer or cost calculation: the change becomes its next version ("/2") and the
-        // edited one is cancelled, in one server step. Two requests (cancel, then create) left a
-        // cancelled offer without a new version when the second one failed.
-        const response = await invoiceAPI.reviseDocument(props.invoice.id, submitData)
-        localDraft.forget()
-        emit('created', response.data)
-      } else if (isNonDraftEdit) {
-        // This isn't a save: leave any local recovery snapshot available until the user restores,
-        // explicitly discards it, or successfully saves a revision.
-        cancel()
-        return
-      } else {
-        const response = await invoiceAPI.updateInvoice(props.invoice.id, submitData)
-        localDraft.forget()
-        emit('updated', response.data)
-      }
-    } else {
-      const response = await invoiceAPI.createInvoice(submitData)
-      localDraft.forget()
-      emit('created', response.data)
+    // after the questions above, so that it covers exactly the submitted values
+    const finishSave = localDraft.captureSave(saveGeneration, () => openGeneration, () => props.visible)
+    const stored = await saveTarget.store(submitData)
+    if (!stored) {
+      // Nothing changed, so this isn't a save: leave any local recovery snapshot available until the
+      // user restores, explicitly discards it, or successfully saves a revision.
+      cancel()
+      return true
     }
-    cancel()
+    const outcome = finishSave()
+    if (outcome === 'edited') {
+      saveTarget.adopt(stored.document)
+      localDraft.moveToCurrentSlot()
+      form.value.invoiceNumber = shownNumber(stored.document)
+    }
+    emit(stored.event, stored.document, outcome === 'saved')
+    if (outcome === 'saved') cancel()
+    return outcome === 'saved'
   } catch (error) {
     console.error('Failed to save document:', error)
     showToast(t('common.saveFailed', { reason: error.message }), { kind: 'error' })
+    return false
   }
 }
 

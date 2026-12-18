@@ -222,7 +222,9 @@ class DocumentLifecycleTest {
     saveOwner(false);
     int id = issue(create(INVOICE, item(1, 10)).id()).id();
 
-    assertThrows(DocumentStateException.class, () -> controller.updateInvoice(id, notes("x")));
+    assertThrows(
+        DocumentStateException.class,
+        () -> controller.updateInvoice(id, TestFixtures.update(notes("x"))));
     assertThrows(DocumentStateException.class, () -> controller.deleteInvoice(id));
     assertThrows(
         DocumentStateException.class,
@@ -395,7 +397,8 @@ class DocumentLifecycleTest {
 
     assertThrows(DocumentStateException.class, () -> controller.cancelInvoice(invoice.id()));
     assertThrows(
-        DocumentStateException.class, () -> controller.updateInvoice(creditNote.id(), notes("x")));
+        DocumentStateException.class,
+        () -> controller.updateInvoice(creditNote.id(), TestFixtures.update(notes("x"))));
     assertThrows(DocumentStateException.class, () -> controller.deleteInvoice(creditNote.id()));
     assertThrows(
         DocumentStateException.class,
@@ -527,7 +530,8 @@ class DocumentLifecycleTest {
     saveOwner(true); // owner becomes a Kleinunternehmer afterwards
 
     InvoiceDto issuedLater = controller.getInvoice(issued.id()).getBody();
-    InvoiceDto draftAfterEdit = controller.updateInvoice(draft.id(), notes("x")).getBody();
+    InvoiceDto draftAfterEdit =
+        controller.updateInvoice(draft.id(), TestFixtures.update(notes("x"))).getBody();
     InvoiceDto clone =
         controller.cloneInvoice(issued.id(), Map.of("invoiceDate", "2026-01-01")).getBody();
 
@@ -662,7 +666,7 @@ class DocumentLifecycleTest {
   @Test
   void searchFindsADocumentByItsNotes() {
     InvoiceDto created = create(INVOICE, item(1, 10));
-    controller.updateInvoice(created.id(), notes("Dachsanierung Müller"));
+    controller.updateInvoice(created.id(), TestFixtures.update(notes("Dachsanierung Müller")));
 
     SearchResult result = TestWiring.searchController().search("sanierung").getBody();
 

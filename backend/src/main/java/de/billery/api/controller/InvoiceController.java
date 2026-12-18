@@ -244,10 +244,18 @@ public class InvoiceController {
     return dtos.one(invoice);
   }
 
+  /**
+   * Edits a draft. A missing field keeps its stored value; an optional date sent as {@code null} is
+   * cleared ({@link de.billery.api.dto.DocumentUpdate}).
+   *
+   * @param id the document
+   * @param update an {@link InvoiceDto} on the wire
+   * @return the updated document
+   */
   @PutMapping("/{id}")
   public ResponseEntity<InvoiceDto> updateInvoice(
-      @PathVariable Integer id, @RequestBody InvoiceDto dto) {
-    Invoice updated = documentService.updateDocument(id, dto);
+      @PathVariable Integer id, @RequestBody de.billery.api.dto.DocumentUpdate update) {
+    Invoice updated = documentService.updateDocument(id, update);
     if (updated == null) {
       throw new DocumentNotFoundException(id);
     }

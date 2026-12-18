@@ -212,7 +212,8 @@
       :articles="articles"
       :services="services"
       :document-type="createDocumentType"
-      @created="onInvoiceCreated"
+      @created="loadData"
+      @updated="loadData"
       @reload-articles="loadArticles"
       @reload-services="loadServices"
     />
@@ -287,10 +288,6 @@ const articles = ref([])
 const services = ref([])
 
 // Component event handlers
-function onInvoiceCreated() {
-  loadData()
-}
-
 function onCustomerCreated() {
   // Nothing to reload: the dashboard holds no customer list (the document form searches).
 }

@@ -125,18 +125,20 @@ class PostCalculationTest {
     InvoiceDto offer = convert(estimate);
     invoices.updateInvoice(
         offer.id(),
-        TestFixtures.invoiceDto(offer)
-            .items(List.of(work("Montage", 2), work("Lieferung", 1)))
-            .build());
+        TestFixtures.update(
+            TestFixtures.invoiceDto(offer)
+                .items(List.of(work("Montage", 2), work("Lieferung", 1)))
+                .build()));
     accept(offer.id());
     InvoiceDto draft = convert(offer.id());
     assertEquals(204, reports.detail(estimate).getStatusCode().value());
     assertTrue(reports.page(today, today, 0, 5).items().isEmpty());
     invoices.updateInvoice(
         draft.id(),
-        TestFixtures.invoiceDto(draft)
-            .items(List.of(work("Reinigung", 1), work("Montage", 3)))
-            .build());
+        TestFixtures.update(
+            TestFixtures.invoiceDto(draft)
+                .items(List.of(work("Reinigung", 1), work("Montage", 3)))
+                .build()));
     TestWiring.lifecycleService().issue(draft.id());
     invoices.archiveInvoice(draft.id());
     var report = detail(offer.id());
@@ -218,9 +220,10 @@ class PostCalculationTest {
     var changed = TestFixtures.line("Holz neu", bd(2.5), bd(4)).itemId(article).unit("m").build();
     invoices.updateInvoice(
         draft.id(),
-        TestFixtures.invoiceDto(draft)
-            .items(List.of(root.children(List.of(changed, note)).build()))
-            .build());
+        TestFixtures.update(
+            TestFixtures.invoiceDto(draft)
+                .items(List.of(root.children(List.of(changed, note)).build()))
+                .build()));
     TestWiring.lifecycleService().issue(draft.id());
     PostCalculation result = detail(id);
     assertEquals(2, result.lines().size());

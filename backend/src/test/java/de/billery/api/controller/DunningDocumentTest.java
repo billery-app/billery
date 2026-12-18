@@ -51,7 +51,7 @@ class DunningDocumentTest {
     assertNull(dunning.invoiceNumber(), "no number of its own");
     String frozen = TestWiring.invoiceRepository().findById(id).getRenderedHtml();
 
-    assertCode("dunning.immutable", () -> invoices.updateInvoice(id, dunning));
+    assertCode("dunning.immutable", () -> invoices.updateInvoice(id, TestFixtures.update(dunning)));
     assertCode("dunning.notClonable", () -> invoices.cloneInvoice(id, Map.of()));
     assertCode(
         "dunning.onlyFromInvoice",

@@ -571,6 +571,26 @@ describe('DocumentModal — the deadline by document type (Prüfbericht F5)', ()
     expect(invoiceAPI.updateInvoice.mock.calls.at(-1)[1]).toMatchObject({ offerValidUntil: '2027-01-15' })
   })
 
+  // The server clears a date only for an explicit null; a field left out keeps the stored one.
+  it.each([
+    ['an offer', { ...offer, workStartDate: '2026-12-01', workEndDate: '2026-12-05' }],
+    ['an invoice', { ...invoiceWithoutOverride, dueDate: '2026-11-01', workStartDate: '2026-12-01', workEndDate: '2026-12-05' }]
+  ])('sends the cleared dates of %s as null', async (_kind, invoice) => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const wrapper = mountModal({ invoice })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const [invoiceDate, ...optional] = wrapper.findAll('input[type="date"]')
+    expect(optional).toHaveLength(3)
+    for (const field of optional) await field.setValue('')
+    await wrapper.vm.submit()
+
+    expect(invoiceDate.attributes('required')).toBeDefined()
+    const sent = JSON.parse(JSON.stringify(invoiceAPI.updateInvoice.mock.calls.at(-1)[1]))
+    expect(sent).toMatchObject({ dueDate: null, offerValidUntil: null, workStartDate: null, workEndDate: null })
+  })
+
   it('shows no deadline for a cost calculation and "Fälligkeitsdatum" for an invoice', async () => {
     const calculation = mountModal({ invoice: { ...offer, documentTypeId: 3, offerValidUntil: null } })
     await calculation.setProps({ visible: true })
@@ -638,6 +658,30 @@ describe('DocumentModal — editing a sent offer', () => {
 
     expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
     expect(invoiceAPI.reviseDocument).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['reverse-charge', 'REVERSE_CHARGE', ''],
+    ['tax-exempt', 'TAX_EXEMPT', '§ 4 UStG']
+  ])('does not revise unchanged %s offers because their document rate is unused', async (_label, taxTreatment, taxExemptionReason) => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    vi.mocked(invoiceAPI.reviseDocument).mockClear()
+    vi.mocked(invoiceAPI.updateInvoice).mockClear()
+    const offer = { ...sentOffer, taxTreatment, taxRate: 0, taxExemptionReason }
+    const wrapper = mountModal({ invoice: offer })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    await wrapper.vm.submit()
+
+    expect(invoiceAPI.reviseDocument).not.toHaveBeenCalled()
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+
+    wrapper.vm.form.notes = 'Ergänzung'
+    await wrapper.vm.submit()
+    expect(invoiceAPI.reviseDocument).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.reviseDocument.mock.calls[0][1].taxRate).toBe(0)
     wrapper.unmount()
   })
 })
@@ -714,6 +758,295 @@ describe('DocumentModal — browser-local draft recovery', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['another new-document type', 1],
+    ['the same new-document slot', 2]
+  ])('keeps a newly opened form and its pending draft when an earlier save resolves late for %s', async (_label, newDocumentType) => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    let resolveCreate
+    invoiceAPI.createInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    wrapper.vm.form.customerId = 17
+    wrapper.vm.form.notes = 'Entwurf Angebot A'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+    expect(readDocumentDraft(key)?.data.notes).toBe('Entwurf Angebot A')
+
+    await wrapper.setProps({ visible: true, documentType: newDocumentType })
+    await flushPromises()
+    if (host.find('[data-testid="confirm-dialog"]').exists()) {
+      await host.find('[data-testid="confirm-cancel"]').trigger('click')
+      await flushPromises()
+    }
+    const newKey = documentDraftKey({ mode: 'selfhost', documentId: null, documentTypeId: newDocumentType })
+    wrapper.vm.form.customerId = 18
+    wrapper.vm.form.notes = 'Entwurf B'
+    await wrapper.vm.$nextTick()
+
+    resolveCreate({ data: { id: 99 } })
+    await pendingSave
+    await flushPromises()
+
+    if (newKey !== key) expect(readDocumentDraft(key)).toBeNull()
+    expect(wrapper.emitted('created')).toEqual([[{ id: 99 }, false]])
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    expect(readDocumentDraft(newKey)?.data.notes).toBe('Entwurf B')
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it('preserves a newer same-slot draft after that editor closes before an earlier save resolves', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    let resolveCreate
+    invoiceAPI.createInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    wrapper.vm.form.customerId = 17
+    wrapper.vm.form.notes = 'Entwurf A'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    await host.find('[data-testid="confirm-cancel"]').trigger('click')
+    await flushPromises()
+    wrapper.vm.form.customerId = 18
+    wrapper.vm.form.notes = 'Entwurf B'
+    await wrapper.vm.$nextTick()
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+    expect(readDocumentDraft(key)?.data.notes).toBe('Entwurf B')
+
+    resolveCreate({ data: { id: 99 } })
+    await pendingSave
+    expect(readDocumentDraft(key)?.data.notes).toBe('Entwurf B')
+    expect(wrapper.emitted('created')).toEqual([[{ id: 99 }, false]])
+
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it('does not restore a draft after its save succeeds while the recovery prompt is open', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    let resolveCreate
+    invoiceAPI.createInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    wrapper.vm.form.customerId = 17
+    wrapper.vm.form.notes = 'Entwurf A'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    expect(host.find('[data-testid="confirm-dialog"]').exists()).toBe(true)
+
+    resolveCreate({ data: { id: 99 } })
+    await pendingSave
+    expect(readDocumentDraft(key)).toBeNull()
+    await host.find('[data-testid="confirm-ok"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.form.notes).not.toBe('Entwurf A')
+    expect(wrapper.vm.form.customerId).not.toBe(17)
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it('preserves a newer draft written by another modal after the saving modal unmounts', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    let resolveCreate
+    invoiceAPI.createInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+    const savingModal = mountModal({ documentType: 2 })
+    await savingModal.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    savingModal.vm.form.customerId = 17
+    savingModal.vm.form.notes = 'Entwurf A'
+    await savingModal.vm.$nextTick()
+    const pendingSave = savingModal.vm.submit()
+    savingModal.unmount()
+
+    const currentModal = mountModal({ documentType: 2 })
+    await currentModal.setProps({ visible: true })
+    await flushPromises()
+    await host.find('[data-testid="confirm-cancel"]').trigger('click')
+    await flushPromises()
+    currentModal.vm.form.customerId = 18
+    currentModal.vm.form.notes = 'Entwurf B'
+    await currentModal.vm.$nextTick()
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    expect(readDocumentDraft(key)?.data.notes).toBe('Entwurf B')
+
+    resolveCreate({ data: { id: 99 } })
+    await pendingSave
+    expect(readDocumentDraft(key)?.data.notes).toBe('Entwurf B')
+    expect(currentModal.props('visible')).toBe(true)
+
+    currentModal.unmount()
+    host.unmount()
+  })
+
+  it('keeps unsaved edits made in the same editor while a save is pending', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    let resolveCreate
+    invoiceAPI.createInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    wrapper.vm.form.customerId = 17
+    wrapper.vm.form.notes = 'Gespeicherte Version'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Neue Änderung während des Speicherns'
+    await wrapper.vm.$nextTick()
+
+    const created = { id: 99, documentStatusId: 1, documentTypeId: 2 }
+    resolveCreate({ data: created })
+    await pendingSave
+    expect(wrapper.emitted('created')).toEqual([[created, false]])
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    expect(readDocumentDraft(key)).toBeNull()
+    expect(readDocumentDraft(documentDraftKey({ ...scope, documentId: 99 }))?.data.notes)
+      .toBe('Neue Änderung während des Speicherns')
+    wrapper.unmount()
+  })
+
+  it('keeps unsaved edits when invoice data is replaced with the same document ID', async () => {
+    const invoice = {
+      id: 7,
+      customerId: 1,
+      documentStatusId: 1,
+      documentTypeId: 2,
+      invoiceDate: '2026-12-16',
+      notes: 'Server-Version',
+      items: []
+    }
+    const wrapper = mountModal({ invoice })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    wrapper.vm.form.notes = 'Meine noch nicht gespeicherte Änderung'
+    await wrapper.vm.$nextTick()
+
+    await wrapper.setProps({ invoice: { ...invoice, notes: 'Aktualisierte Server-Version' } })
+    await flushPromises()
+
+    expect(wrapper.vm.form.notes).toBe('Meine noch nicht gespeicherte Änderung')
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['restoring', 'confirm-ok'],
+    ['discarding', 'confirm-cancel']
+  ])('asks again instead of %s a snapshot that another editor replaced while the prompt was open', async (_label, button) => {
+    writeDocumentDraft(key, savedForm, savedAt)
+    const host = mount(ConfirmHost, { attachTo: document.body })
+    const wrapper = mountModal({ documentType: 2 })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+
+    const newerSavedAt = new Date('2026-12-17T11:45:00.000Z')
+    writeDocumentDraft(key, { ...savedForm, notes: 'Neuerer Entwurf' }, newerSavedAt)
+    await host.find(`[data-testid="${button}"]`).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.form.notes).toBe('')
+    expect(readDocumentDraft(key)?.data.notes).toBe('Neuerer Entwurf')
+    expect(host.find('[data-testid="confirm-dialog"]').text()).toContain(formatDateTime(newerSavedAt.toISOString()))
+
+    await host.find('[data-testid="confirm-ok"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.vm.form.notes).toBe('Neuerer Entwurf')
+    expect(host.find('[data-testid="confirm-dialog"]').exists()).toBe(false)
+    wrapper.unmount()
+    host.unmount()
+  })
+
+  it.each([
+    ['draft update', 1, 'updateInvoice', 'updated', 7],
+    ['offer revision', 2, 'reviseDocument', 'created', 8]
+  ])('keeps edits made while a %s is pending, also after a same-ID refresh', async (_label, documentStatusId, method, event, savedId) => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    let resolveSave
+    invoiceAPI[method].mockImplementationOnce(() => new Promise(resolve => { resolveSave = resolve }))
+    const invoice = {
+      id: 7, customerId: 1, documentStatusId, documentTypeId: 2, invoiceDate: '2026-12-16', notes: '', items: []
+    }
+    const saved = { ...invoice, id: savedId, documentStatusId: 1, notes: 'Gespeicherte Version' }
+    const wrapper = mountModal({ invoice })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+
+    wrapper.vm.form.notes = 'Gespeicherte Version'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    expect(invoiceAPI[method]).toHaveBeenCalledTimes(1)
+    wrapper.vm.form.notes = 'Neue Änderung'
+    await wrapper.setProps({ invoice: { ...invoice, notes: 'Gespeicherte Version' } })
+
+    resolveSave({ data: saved })
+    await pendingSave
+    await flushPromises()
+
+    expect(wrapper.emitted(event)).toEqual([[saved, false]])
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+    expect(wrapper.vm.form.notes).toBe('Neue Änderung')
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    expect(readDocumentDraft(documentDraftKey({ ...scope, documentId: savedId }))?.data.notes).toBe('Neue Änderung')
+    wrapper.unmount()
+  })
+
+  it('still closes after an unchanged form was saved across a same-ID refresh', async () => {
+    const { default: invoiceAPI } = await import('../../services/api/invoiceService.js')
+    let resolveSave
+    invoiceAPI.updateInvoice.mockImplementationOnce(() => new Promise(resolve => { resolveSave = resolve }))
+    const invoice = {
+      id: 7, customerId: 1, documentStatusId: 1, documentTypeId: 2, invoiceDate: '2026-12-16', notes: '', items: []
+    }
+    const wrapper = mountModal({ invoice })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    wrapper.vm.form.notes = 'Gespeicherte Version'
+    await wrapper.vm.$nextTick()
+    const pendingSave = wrapper.vm.submit()
+    await wrapper.setProps({ invoice: { ...invoice } })
+
+    resolveSave({ data: { id: 7 } })
+    await pendingSave
+
+    expect(wrapper.emitted('updated')).toEqual([[{ id: 7 }, true]])
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    expect(readDocumentDraft(documentDraftKey({ ...scope, documentId: 7 }))).toBeNull()
+    wrapper.unmount()
+  })
+
   it('offers recovery with its saved time and applies the selected draft', async () => {
     writeDocumentDraft(key, savedForm, savedAt)
     const host = mount(ConfirmHost, { attachTo: document.body })
@@ -766,5 +1099,303 @@ describe('DocumentModal — browser-local draft recovery', () => {
     expect(readDocumentDraft(key)).not.toBeNull()
     wrapper.unmount()
     host.unmount()
+  })
+})
+
+describe('DocumentModal — saving again after typing on during a save', () => {
+  const slot = (documentId, documentTypeId) => documentDraftKey({ mode: 'selfhost', documentId, documentTypeId })
+  const deferred = () => {
+    let resolve
+    let reject
+    const promise = new Promise((onResolve, onReject) => { resolve = onResolve; reject = onReject })
+    return { promise, resolve, reject }
+  }
+  let invoiceAPI
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    window.localStorage.clear()
+    session.mode = 'selfhost'
+    invoiceAPI = (await import('../../services/api/invoiceService.js')).default
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  async function openForm(props) {
+    const wrapper = mountModal(props)
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    vi.useFakeTimers()
+    return wrapper
+  }
+
+  /** Saves `first` and types `second` while the request is still running. */
+  async function typeOnDuringSave(wrapper, answer, method) {
+    const request = deferred()
+    invoiceAPI[method].mockImplementationOnce(() => request.promise)
+    wrapper.vm.form.notes = 'Erste Fassung'
+    await wrapper.vm.$nextTick()
+    const save = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Zweite Fassung'
+    await wrapper.vm.$nextTick()
+    // long enough for the edit to reach the slot of the document the form opened with
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    request.resolve({ data: answer })
+    await save
+  }
+
+  async function saveAgain(wrapper, answer) {
+    invoiceAPI.updateInvoice.mockResolvedValueOnce({ data: answer })
+    await wrapper.vm.submit()
+  }
+
+  it.each([
+    ['offer', 2, 'AN-2026-031', 'AN-2026-031', 'Angebot bearbeiten'],
+    ['invoice draft', 1, '', '', 'Rechnung bearbeiten']
+  ])('updates the created %s instead of creating a second one', async (_label, documentTypeId, invoiceNumber, shown, title) => {
+    const created = { id: 99, customerId: 17, documentStatusId: 1, documentTypeId, invoiceNumber, notes: 'Erste Fassung', items: [] }
+    const wrapper = await openForm({ documentType: documentTypeId })
+    wrapper.vm.form.customerId = 17
+
+    await typeOnDuringSave(wrapper, created, 'createInvoice')
+
+    expect(wrapper.emitted('created')).toEqual([[created, false]])
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+    expect(wrapper.vm.form.notes).toBe('Zweite Fassung')
+    expect(wrapper.vm.form.invoiceNumber).toBe(shown)
+    expect(wrapper.find('h2').text()).toBe(title)
+    expect(wrapper.findComponent({ name: 'DocumentLayoutSection' }).props('document')).toEqual(created)
+    expect(readDocumentDraft(slot(null, documentTypeId))).toBeNull()
+    expect(readDocumentDraft(slot(99, documentTypeId))?.data.notes).toBe('Zweite Fassung')
+
+    const updated = { ...created, notes: 'Zweite Fassung' }
+    await saveAgain(wrapper, updated)
+
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice.mock.calls[0][0]).toBe(99)
+    expect(invoiceAPI.updateInvoice.mock.calls[0][1]).toMatchObject({ customerId: 17, documentTypeId, notes: 'Zweite Fassung' })
+    expect(wrapper.emitted('updated')).toEqual([[updated, true]])
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    expect(window.localStorage).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['sent offer', 2, 2],
+    ['accepted offer', 2, 3],
+    ['rejected offer', 2, 4],
+    ['sent cost calculation', 3, 2]
+  ])('updates the new version of a %s instead of revising the cancelled one again', async (_label, documentTypeId, documentStatusId) => {
+    const source = { id: 21, customerId: 1, documentStatusId, documentTypeId, invoiceNumber: 'X-2026-021', invoiceDate: '2026-12-16', notes: '', items: [] }
+    const revision = { ...source, id: 22, documentStatusId: 1, invoiceNumber: 'X-2026-021/2', notes: 'Erste Fassung' }
+    const wrapper = await openForm({ invoice: source })
+
+    await typeOnDuringSave(wrapper, revision, 'reviseDocument')
+
+    expect(wrapper.emitted('created')).toEqual([[revision, false]])
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+    expect(wrapper.vm.form.notes).toBe('Zweite Fassung')
+    expect(wrapper.vm.form.invoiceNumber).toBe('X-2026-021/2')
+    expect(readDocumentDraft(slot(21, documentTypeId))).toBeNull()
+    expect(readDocumentDraft(slot(22, documentTypeId))?.data.notes).toBe('Zweite Fassung')
+
+    // the list reloads and hands over the cancelled source again: same id, still the same form
+    await wrapper.setProps({ invoice: { ...source, documentStatusId: 8 } })
+    await saveAgain(wrapper, { ...revision, notes: 'Zweite Fassung' })
+
+    expect(invoiceAPI.reviseDocument).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.reviseDocument.mock.calls[0][0]).toBe(21)
+    expect(invoiceAPI.updateInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice.mock.calls[0][0]).toBe(22)
+    expect(invoiceAPI.updateInvoice.mock.calls[0][1].notes).toBe('Zweite Fassung')
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    expect(window.localStorage).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('holds a second save back until the first has answered, then updates its document', async () => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const first = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Zweite Fassung'
+    const second = wrapper.vm.submit()
+    await flushPromises()
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+
+    request.resolve({ data: { id: 99, documentStatusId: 1, documentTypeId: 2 } })
+    await Promise.all([first, second])
+
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice.mock.calls.map(([id, data]) => [id, data.notes])).toEqual([[99, 'Zweite Fassung']])
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    wrapper.unmount()
+  })
+
+  it('saves an unchanged form once when "Speichern" is clicked twice', async () => {
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    await Promise.all([wrapper.vm.submit(), wrapper.vm.submit()])
+
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('retries with the waiting save when the first one failed and the form is still open', async () => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const saves = [wrapper.vm.submit(), wrapper.vm.submit()]
+    request.reject(new Error('offline'))
+    await Promise.all(saves)
+
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(2)
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    wrapper.unmount()
+  })
+
+  const otherDraft = { id: 55, customerId: 18, documentStatusId: 1, documentTypeId: 2, items: [] }
+  it.each([
+    ['closed', wrapper => wrapper.setProps({ visible: false })],
+    ['closed and opened for another document', async wrapper => {
+      await wrapper.setProps({ visible: false })
+      await wrapper.setProps({ visible: true, documentType: 1 })
+      await flushPromises()
+      wrapper.vm.form.customerId = 18
+    }],
+    ['switched to another document', wrapper => wrapper.setProps({ invoice: otherDraft })],
+    ['unmounted', wrapper => wrapper.unmount()]
+  ].flatMap(([label, leave]) => [
+    [label, 'succeeded', leave, request => request.resolve({ data: { id: 99, documentStatusId: 1, documentTypeId: 2 } })],
+    [label, 'failed', leave, request => request.reject(new Error('offline'))]
+  ]))('drops the waiting save of a form that was %s before the first one %s', async (_label, _result, leave, settle) => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const saves = [wrapper.vm.submit(), wrapper.vm.submit()]
+
+    await leave(wrapper)
+    await flushPromises()
+    settle(request)
+    await Promise.all(saves)
+
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(1)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('keeps the saves of a reopened form in turn when the waiting save of the closed one is dropped', async () => {
+    const [closedForm, openedForm] = [deferred(), deferred()]
+    invoiceAPI.createInvoice
+      .mockImplementationOnce(() => closedForm.promise)
+      .mockImplementationOnce(() => openedForm.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const saves = [wrapper.vm.submit(), wrapper.vm.submit()]
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ visible: true, documentType: 1 })
+    await flushPromises()
+    wrapper.vm.form.customerId = 18
+    saves.push(wrapper.vm.submit())
+
+    closedForm.resolve({ data: { id: 99, documentStatusId: 1, documentTypeId: 2 } })
+    await flushPromises()
+    saves.push(wrapper.vm.submit())
+    await flushPromises()
+    expect(invoiceAPI.createInvoice.mock.calls.map(([data]) => data.customerId)).toEqual([17, 18])
+
+    openedForm.resolve({ data: { id: 100, documentStatusId: 1, documentTypeId: 1 } })
+    await Promise.all(saves)
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(2)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('creates again after a failed save, whose target stays the new document', async () => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const save = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Zweite Fassung'
+    request.reject(new Error('offline'))
+    await save
+    expect(wrapper.emitted('created')).toBeUndefined()
+
+    await wrapper.vm.submit()
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(2)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('starts a new document when the form is opened again after it adopted one', async () => {
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    await typeOnDuringSave(wrapper, { id: 99, documentStatusId: 1, documentTypeId: 2 }, 'createInvoice')
+    wrapper.vm.form.notes = 'Dritte Fassung'
+    await wrapper.vm.$nextTick()
+
+    await wrapper.setProps({ visible: false })
+    await flushPromises()
+    expect(readDocumentDraft(slot(99, 2))?.data.notes).toBe('Dritte Fassung')
+    expect(readDocumentDraft(slot(null, 2))).toBeNull()
+
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    expect(wrapper.find('h2').text()).toBe('Neues Angebot')
+    expect(wrapper.vm.form.notes).toBe('')
+    wrapper.vm.form.customerId = 18
+    await wrapper.vm.submit()
+    expect(invoiceAPI.createInvoice).toHaveBeenCalledTimes(2)
+    expect(invoiceAPI.updateInvoice).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('leaves a draft in the old slot that another window wrote', async () => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const save = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Zweite Fassung'
+    await wrapper.vm.$nextTick()
+    const stored = readDocumentDraft(slot(null, 2)).data
+    writeDocumentDraft(slot(null, 2), { ...stored, notes: 'Anderes Fenster' })
+
+    request.resolve({ data: { id: 99, documentStatusId: 1, documentTypeId: 2 } })
+    await save
+
+    expect(readDocumentDraft(slot(null, 2))?.data.notes).toBe('Anderes Fenster')
+    expect(readDocumentDraft(slot(99, 2))?.data.notes).toBe('Zweite Fassung')
+    wrapper.unmount()
+  })
+
+  it('closes without a leftover draft when the edit typed during the save was taken back', async () => {
+    const request = deferred()
+    invoiceAPI.createInvoice.mockImplementationOnce(() => request.promise)
+    const wrapper = await openForm({ documentType: 2 })
+    wrapper.vm.form.customerId = 17
+    const save = wrapper.vm.submit()
+    wrapper.vm.form.notes = 'Doch nicht'
+    await wrapper.vm.$nextTick()
+    await vi.advanceTimersByTimeAsync(DOCUMENT_DRAFT_DEBOUNCE_MS)
+    expect(readDocumentDraft(slot(null, 2))?.data.notes).toBe('Doch nicht')
+    wrapper.vm.form.notes = ''
+    await wrapper.vm.$nextTick()
+
+    request.resolve({ data: { id: 99, documentStatusId: 1, documentTypeId: 2 } })
+    await save
+
+    expect(wrapper.emitted('update:visible')).toEqual([[false]])
+    expect(window.localStorage).toHaveLength(0)
+    wrapper.unmount()
   })
 })
