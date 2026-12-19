@@ -118,13 +118,14 @@ export const SETTINGS_GROUPS = [
   }
 ]
 
-/** Tab labels can be more specific than the group title. */
+/** Tab labels and descriptions can be more specific than the group card copy. */
 function tabItem(area) {
-  const separate = ['templates', 'mail', 'export'].includes(area.id)
+  const separateTitle = ['templates', 'mail', 'export'].includes(area.id)
+  const separateDescription = ['mail', 'export'].includes(area.id)
   return {
     id: area.id, to: area.to,
-    title: separate ? t(`settings.menu.${area.id}.title`) : area.title,
-    description: separate ? t(`settings.menu.${area.id}.description`) : area.description
+    title: separateTitle ? t(`settings.menu.${area.id}.title`) : area.title,
+    description: separateDescription ? t(`settings.menu.${area.id}.description`) : area.description
   }
 }
 
@@ -150,15 +151,6 @@ export function visibleGroups() {
  */
 export function groupForArea(areaId) {
   return visibleGroups().find(group => group.areas.some(area => area.id === areaId)) || null
-}
-
-/**
- * First permitted route for a group id (used to redirect `/settings/group/<id>`).
- * @param {string} groupId
- * @returns {string}
- */
-export function groupHome(groupId) {
-  return visibleGroups().find(group => group.id === groupId)?.to || '/settings'
 }
 
 /** @param {string} id The identifier from the route's meta.area. */

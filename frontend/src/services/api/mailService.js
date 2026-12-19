@@ -1,7 +1,7 @@
 import { apiClient } from '../platform/baseService.js'
 
 /**
- * The company's own mail accounts and mail templates (Settings → Mail-Einstellungen) and sending a
+ * The company's own mail accounts and mail templates (Einstellungen → E-Mail-Versand) and sending a
  * document to the customer. Passwords go to the server only; it never sends them back (an account
  * carries `hasPassword` instead).
  * @typedef {import('@/api/types.js').AccountView} AccountView

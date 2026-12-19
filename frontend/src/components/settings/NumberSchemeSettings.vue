@@ -93,7 +93,7 @@ import { localToday } from '../../utils/dates.ts'
 import { formatNumber, isValidPattern, parsePattern } from '../../utils/documents/numberPattern.ts'
 
 /**
- * Einstellungen → Nummernkreise (#82): per document type the prefix ("RE" in RE-2026-007), the
+ * Einstellungen → Dokumentvorlagen → Nummernkreise (#82): per document type the prefix ("RE" in RE-2026-007), the
  * structure of its numbers with placeholders, whether the counter starts again every year, and the
  * next counter, with a live preview of the next number (`utils/documents/numberPattern.ts`, like the
  * server). Numbers already given stay. The form checks what it can see (prefix format, a valid

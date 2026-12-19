@@ -37,9 +37,14 @@
     </label>
 
     <div class="header-top">
-      <div class="title-row">
-        <img v-if="group" :src="group.icon" alt="" class="group-icon" />
-        <h1>{{ heading }}</h1>
+      <div class="header-copy">
+        <div class="title-row">
+          <img v-if="group" :src="group.icon" alt="" class="group-icon" />
+          <h1>{{ heading }}</h1>
+        </div>
+        <p v-if="activeDescription" class="area-description" data-testid="settings-area-description">
+          {{ activeDescription }}
+        </p>
       </div>
       <div v-if="$slots.actions" class="header-actions">
         <slot name="actions" />
@@ -68,6 +73,9 @@ const router = useRouter()
 const group = computed(() => groupForArea(props.areaId))
 const tabs = computed(() => group.value?.areas ?? [])
 const heading = computed(() => group.value?.title ?? findArea(props.areaId)?.title ?? props.fallbackTitle ?? t('settings.title'))
+const activeDescription = computed(() =>
+  tabs.value.find(tab => tab.id === props.areaId)?.description ?? findArea(props.areaId)?.description ?? ''
+)
 
 function selectTab(id: string) {
   const target = tabs.value.find(tab => tab.id === id)
@@ -143,11 +151,24 @@ function selectTab(id: string) {
   flex-wrap: wrap;
 }
 
+.header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .title-row {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+
+.area-description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
 }
 
 .group-icon {

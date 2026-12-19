@@ -25,10 +25,10 @@
     "section": "Section",
     "groups": {
       "company": "Company & account",
-      "team": "Company details, personal account and team",
-      "account": "Company details and personal account",
-      "documents": "Layouts, text snippets, number ranges and reminders",
-      "layouts": "Layouts and text snippets",
+      "team": "Company details, your account role, and team role management",
+      "account": "Company details, your account and your role",
+      "documents": "Document layouts, text snippets, number ranges and reminders",
+      "layouts": "Document layouts and text snippets",
       "mail": "Email delivery",
       "backups": "Company import, company export, GoBD export and backups",
       "app": "App & help"
@@ -59,8 +59,8 @@
         "description": "Schedules for automatic invoice drafts"
       },
       "mail": {
-        "title": "Mail settings",
-        "description": "Sender accounts, subject lines and messages"
+        "title": "Email delivery",
+        "description": "Sender accounts and customer email templates"
       },
       "reminders": {
         "title": "Reminders",
@@ -111,8 +111,7 @@
     "updateAvailable": "Update {version} available",
     "menu": {
       "templates": {
-        "title": "Templates & layouts",
-        "description": "Set the design and content of documents"
+        "title": "Templates & layouts"
       },
       "mail": {
         "title": "Sender accounts",

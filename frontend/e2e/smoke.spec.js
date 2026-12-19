@@ -162,7 +162,7 @@ test('settings groups use a pill tab bar on desktop and a native select on mobil
   expect(problems).toEqual([])
 })
 
-test('settings tabs and legacy links open the requested sections', async ({ page }) => {
+test('settings tabs open the requested sections', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/settings/mail')
   await expect(page.getByTestId('mail-account-form')).toBeVisible()
@@ -176,9 +176,6 @@ test('settings tabs and legacy links open the requested sections', async ({ page
   await expect(page.getByTestId('company-export-button')).toBeVisible()
   await page.getByTestId('settings-tab-companyImport').click()
   await expect(page.getByTestId('company-import-file')).toBeVisible()
-
-  await page.goto('/settings/recurring?create=1')
-  await expect(page.getByTestId('recurring-plan')).toBeVisible()
   expect(problems).toEqual([])
 })
 

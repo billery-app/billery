@@ -25,10 +25,10 @@
     "section": "Bereich",
     "groups": {
       "company": "Unternehmen & Konto",
-      "team": "Firmendaten, persönliches Konto und Team",
-      "account": "Firmendaten und persönliches Konto",
-      "documents": "Layouts, Textbausteine, Nummernkreise und Mahnungen",
-      "layouts": "Layouts und Textbausteine",
+      "team": "Firmendaten, Ihre Rolle im Konto sowie Team und Rollen verwalten",
+      "account": "Firmendaten sowie Ihr Konto und Ihre Rolle",
+      "documents": "Dokumentlayouts, Textbausteine, Nummernkreise und Mahnungen",
+      "layouts": "Dokumentlayouts und Textbausteine",
       "mail": "E-Mail-Versand",
       "backups": "Firmenimport, Firmenexport, GoBD-Export und Datensicherung",
       "app": "App & Hilfe"
@@ -59,8 +59,8 @@
         "description": "Zeitpläne für automatische Rechnungsentwürfe"
       },
       "mail": {
-        "title": "Mail-Einstellungen",
-        "description": "Absenderkonten, Betreff und Nachrichtentexte"
+        "title": "E-Mail-Versand",
+        "description": "Absenderkonten und Kunden-E-Mail-Vorlagen"
       },
       "reminders": {
         "title": "Mahnungen",
@@ -111,8 +111,7 @@
     "updateAvailable": "Update {version} verfügbar",
     "menu": {
       "templates": {
-        "title": "Vorlagen & Layouts",
-        "description": "Aussehen und Inhalt der Dokumente festlegen"
+        "title": "Vorlagen & Layouts"
       },
       "mail": {
         "title": "Absenderkonten",

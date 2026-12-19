@@ -318,7 +318,6 @@ The routes in `router/index.js` use `createWebHistory`.
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
 | `/settings` | `SettingsView` (overview) |
-| `/settings/group/<id>` | Redirects to the group's first permitted tab (or `/settings`) |
 | `/settings/<id>` (see [settings overview](#settings-overview)) | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
 
 The settings sub-pages are the only nested routes: `/settings` has no component of its own, so
@@ -331,9 +330,9 @@ top-level page is a one-line change plus a new view file.
 The overview (#150) uses equal-sized cards in three columns, two on tablets and one on phones.
 Each card opens its group's sub-page directly at the first permitted tab. Groups with more than
 one available area render Billery's pill tab bar (`SettingsGroupHeader.vue`) on screens wider
-than 760 px and a labelled native select on phones. Single-area groups (such as *Firmendaten* in
-self-host or *Wiederkehrende Rechnungen*) open without a tab bar. `/settings/group/<id>` redirects
-to the group's first permitted tab, or back to `/settings` when empty or unknown. The six Noto
+than 760 px and a labelled native select on phones; the header also renders the active tab's
+description directly below the group heading. Single-area groups (such as *Firmendaten* in
+self-host or *Wiederkehrende Rechnungen*) open without a tab bar. The six Noto
 Emoji icons in `src/assets/settings/` ship with the licence and attribution in
 `public/licenses/noto-emoji/`.
 
@@ -347,12 +346,10 @@ Emoji icons in `src/assets/settings/` ship with the licence and attribution in
 | `app` | App & Hilfe | Sprache, Updates, Hilfe, Impressum & Datenschutz |
 
 Existing bookmarks to `/owners`, `/templates` and `/settings/<id>` still open their screens
-directly with the matching group header and active tab. `/settings/mail?tab=templates` (and
-legacy `#mail-templates`) selects the email templates tab; `/settings/export?tab=company-export`
-and `?tab=company-import` (and legacy `#company-export` / `#company-import`) select the transfer
-tabs for permitted roles. `/settings/recurring?create=1` opens the plan editor for users who can
-write. All settings screens share the "‹ Einstellungen" link to the overview
-(`.back-link`, `styles/components.css`, `data-testid="settings-back"`).
+directly with the matching group header and active tab. `/settings/mail?tab=templates` selects
+the email templates tab; `/settings/export?tab=company-export` and `?tab=company-import` select
+the transfer tabs for permitted roles. All settings screens share the "‹ Einstellungen" link to
+the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back"`).
 
 - `SnippetSettings` and `RecurringSettings` are read-only for readers (#144, #71). A recurring plan
   can also be created from an invoice via "Mehr" → "Als Serie einrichten" (`RecurringPlanModal`).

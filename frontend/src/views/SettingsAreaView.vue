@@ -49,19 +49,12 @@ export default {
   components: { SettingsGroupHeader },
   computed: {
     mailSection() {
-      const tab = this.$route.query.tab
-      if (tab === 'templates' || this.$route.hash === '#mail-templates') return 'templates'
-      return 'accounts'
+      return this.$route.query.tab === 'templates' ? 'templates' : 'accounts'
     },
     exportSection() {
       const tab = this.$route.query.tab
-      const hash = this.$route.hash
-      if ((tab === 'company-export' || hash === '#company-export') && findArea('companyExport')?.available()) {
-        return 'company-export'
-      }
-      if ((tab === 'company-import' || hash === '#company-import') && findArea('companyImport')?.available()) {
-        return 'company-import'
-      }
+      if (tab === 'company-export' && findArea('companyExport')?.available()) return 'company-export'
+      if (tab === 'company-import' && findArea('companyImport')?.available()) return 'company-import'
       return 'gobd'
     },
     /** Which tab id is highlighted in {@link SettingsGroupHeader}. */
@@ -75,7 +68,6 @@ export default {
     /** Props forwarded to the active settings component. */
     areaProps() {
       const area = this.$route.meta.area
-      if (area === 'recurring') return { create: this.$route.query.create === '1' }
       if (area === 'mail') return { section: this.mailSection }
       if (area === 'export') return { section: this.exportSection }
       return {}

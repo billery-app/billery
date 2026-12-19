@@ -125,7 +125,7 @@ import { formatDate } from '../../utils/format.ts'
  * reader only sees the list.
  */
 const props = withDefaults(
-  defineProps<{ create?: boolean; api?: typeof recurringPlans; invoicesApi?: typeof invoiceService }>(),
+  defineProps<{ api?: typeof recurringPlans; invoicesApi?: typeof invoiceService }>(),
   { api: () => recurringPlans, invoicesApi: () => invoiceService }
 )
 
@@ -134,7 +134,7 @@ const plans = ref<RecurringPlan[]>([])
 const loaded = ref(false)
 const loadError = ref('')
 const busy = ref<number | null>(null)
-const showCreate = ref(props.create)
+const showCreate = ref(false)
 const canWrite = computed(() => !isSaas() || activeRole() !== 'READER')
 
 async function loadPlans(): Promise<void> {

@@ -86,21 +86,6 @@ describe('createAppRouter', () => {
       expect(router.currentRoute.value.path).toBe('/settings/language')
     })
 
-    it('redirects group links to their first permitted tab and falls back on restricted or unknown groups', async () => {
-      session.mode = 'saas'
-      session.activeTenantId = 1
-      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'READER' }]
-      const router = createAppRouter()
-      for (const id of ['mail', 'unknown']) {
-        await router.push('/settings/group/' + id)
-        expect(router.currentRoute.value.path).toBe('/settings')
-      }
-      await router.push('/settings/group/documents')
-      expect(router.currentRoute.value.path).toBe('/templates')
-      await router.push('/settings/group/app')
-      expect(router.currentRoute.value.path).toBe('/settings/language')
-    })
-
     it('opens the backup in the desktop app', async () => {
       session.desktop = true
       const router = createAppRouter()

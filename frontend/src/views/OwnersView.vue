@@ -54,7 +54,6 @@
 </template>
 
 <script>
-import { isSaas } from '../services/platform/session.js'
 import { askConfirm } from '../composables/useConfirm.ts'
 import ownerAPI from '../services/api/ownerService.js'
 import OwnerModal from '../components/masterdata/OwnerModal.vue'
@@ -90,23 +89,13 @@ export default {
     }
   },
   mounted() {
-    this.openDetails()
+    this.loadOwners()
     window.addEventListener(TOUR_CLEANUP_EVENT, this.loadOwners)
   },
   beforeUnmount() {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadOwners)
   },
   methods: {
-    /** The tax and bank shortcuts go to the requested field in the single company form. */
-    async openDetails() {
-      await this.loadOwners()
-      const hash = this.$route?.hash
-      if (isSaas() || this.error || !['#owner-taxId', '#owner-iban'].includes(hash)) return
-      if (this.owners.length) this.editOwner(this.owners[0])
-      else this.openCreateModal()
-      await this.$nextTick()
-      this.$el.querySelector(hash)?.focus()
-    },
     async loadOwners() {
       this.loading = true
       try {

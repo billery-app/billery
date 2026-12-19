@@ -23,9 +23,9 @@ const plan = (id, extra = {}) => ({
   ...extra
 })
 
-async function render(api, invoicesApi, extraProps = {}) {
+async function render(api, invoicesApi) {
   const wrapper = mount(RecurringSettings, {
-    props: { api, ...(invoicesApi ? { invoicesApi } : {}), ...extraProps },
+    props: { api, ...(invoicesApi ? { invoicesApi } : {}) },
     global: { stubs: { RouterLink: RouterLinkStub } }
   })
   await flushPromises()
@@ -139,18 +139,5 @@ describe('RecurringSettings (#71)', () => {
     expect(wrapper.find('[data-testid="recurring-toggle"]').exists()).toBe(false)
     expect(wrapper.find('select').exists()).toBe(false)
     expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('monatlich')
-  })
-
-  it('opens the setup modal immediately when create is true, unless the user is a SaaS reader', async () => {
-    const invoicesApi = { getInvoicePage: vi.fn().mockResolvedValue({ data: { items: [] } }) }
-    const writer = await render({ list: vi.fn().mockResolvedValue([]) }, invoicesApi, { create: true })
-    expect(writer.find('[data-testid="recurring-plan"]').exists()).toBe(true)
-
-    session.mode = 'saas'
-    session.memberships = [{ tenantId: 5, role: 'READER' }]
-    session.activeTenantId = 5
-    const reader = await render({ list: vi.fn().mockResolvedValue([]) }, invoicesApi, { create: true })
-    expect(reader.find('[data-testid="recurring-plan"]').exists()).toBe(false)
-    expect(reader.find('[data-testid="recurring-new"]').exists()).toBe(false)
   })
 })
