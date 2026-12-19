@@ -22,6 +22,7 @@
   "settings": {
     "title": "Settings",
     "back": "‹ Settings",
+    "section": "Section",
     "groups": {
       "company": "Company & account",
       "team": "Company details, personal account and team",
@@ -324,7 +325,7 @@
     "skipStep": "Skip step",
     "navHints": {
       "openSettings": "Next click: open “Settings” in the navigation.",
-      "openOwnersCard": "Open “Company details” and select “Company details & logo”. In the cloud, choose “Company & account” and then “Company details”.",
+      "openOwnersCard": "Next click: open the “Company details” card (in the cloud: “Company & account”).",
       "openCustomers": "Next click: open “Customers” in the navigation.",
       "openCatalog": "Next click: open “Catalog” in the navigation.",
       "switchToArticlesTab": "Next click: switch to the “Articles” tab above.",

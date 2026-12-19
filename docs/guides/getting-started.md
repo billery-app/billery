@@ -96,7 +96,7 @@ This starts PostgreSQL and the backend; the backend migrates the empty
 database with Flyway, so the customer table is empty. It never loads demo
 data unless `LOAD_DEMO_DATA=true` is set. Use this for
 behaviour tests where you want a clean DB. Before you can render a PDF,
-enter your company details under Einstellungen → Firmendaten → Stammdaten & Logo. Otherwise the download
+enter your company details under Einstellungen → Firmendaten. Otherwise the download
 returns a message instead of a document.
 
 ## 5. Start the backend

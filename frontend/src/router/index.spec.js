@@ -82,7 +82,7 @@ describe('createAppRouter', () => {
       expect(router.currentRoute.value.path).toBe('/settings/language')
     })
 
-    it('redirects unknown or empty group links without exposing restricted destinations', async () => {
+    it('redirects group links to their first permitted tab and falls back on restricted or unknown groups', async () => {
       session.mode = 'saas'
       session.activeTenantId = 1
       session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'READER' }]
@@ -92,7 +92,9 @@ describe('createAppRouter', () => {
         expect(router.currentRoute.value.path).toBe('/settings')
       }
       await router.push('/settings/group/documents')
-      expect(router.currentRoute.value.meta.group).toBe('documents')
+      expect(router.currentRoute.value.path).toBe('/templates')
+      await router.push('/settings/group/app')
+      expect(router.currentRoute.value.path).toBe('/settings/language')
     })
 
     it('opens the backup in the desktop app', async () => {

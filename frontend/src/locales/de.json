@@ -22,6 +22,7 @@
   "settings": {
     "title": "Einstellungen",
     "back": "‹ Einstellungen",
+    "section": "Bereich",
     "groups": {
       "company": "Unternehmen & Konto",
       "team": "Firmendaten, persönliches Konto und Team",
@@ -324,7 +325,7 @@
     "skipStep": "Schritt überspringen",
     "navHints": {
       "openSettings": "Nächster Klick: in der Navigation „Einstellungen“ öffnen.",
-      "openOwnersCard": "Öffnen Sie „Firmendaten“ und wählen Sie „Stammdaten & Logo“. In der Cloud finden Sie die Firmendaten unter „Unternehmen & Konto“.",
+      "openOwnersCard": "Nächster Klick: die Karte „Firmendaten“ (in der Cloud: „Unternehmen & Konto“) öffnen.",
       "openCustomers": "Nächster Klick: in der Navigation „Kunden“ öffnen.",
       "openCatalog": "Nächster Klick: in der Navigation „Katalog“ öffnen.",
       "switchToArticlesTab": "Nächster Klick: oben auf den Tab „Artikel“ wechseln.",

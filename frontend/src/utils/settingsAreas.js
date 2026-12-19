@@ -13,8 +13,26 @@ const canTransfer = () => !isSaas() || activeRole() === 'OWNER'
 const hasLegal = () => !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
 
 /**
- * A menu entry may point at a section of an existing screen. Keep the screen title
- * independent of the shorter label in the menu and resolve both on language changes.
+ * @typedef {object} SettingsTab
+ * @property {string} id
+ * @property {string} to
+ * @property {string} title
+ * @property {string} description
+ */
+
+/**
+ * @typedef {object} VisibleSettingsGroup
+ * @property {string} id
+ * @property {string} title
+ * @property {string} icon
+ * @property {string} description
+ * @property {string} to
+ * @property {SettingsTab[]} areas
+ */
+
+/**
+ * A tab entry may point at a dedicated route or a tab query on an existing screen. Keep the
+ * screen title independent of the shorter tab label and resolve both on language changes.
  * @param {string} id
  * @param {string} [to]
  * @param {() => boolean} [available]
@@ -27,7 +45,7 @@ function entry(id, to = '/settings/' + id, available = () => true) {
   }
 }
 
-/** Each group is one card. The same destinations drive the dialog and mobile page. */
+/** Each group is one card on the overview and a tabbed sub-page when it has multiple areas. */
 export const SETTINGS_GROUPS = [
   {
     id: 'company', icon: company,
@@ -38,8 +56,6 @@ export const SETTINGS_GROUPS = [
     },
     areas: [
       entry('owners', '/owners'),
-      entry('tax', '/owners#owner-taxId', () => !isSaas()),
-      entry('bank', '/owners#owner-iban', () => !isSaas()),
       entry('account', '/settings/account', isSaas),
       entry('team', '/settings/team', () => isSaas() && canManageDefaults())
     ]
@@ -60,8 +76,7 @@ export const SETTINGS_GROUPS = [
     get title() { return t('settings.areas.recurring.title') },
     get description() { return t('settings.areas.recurring.description') },
     areas: [
-      entry('recurring'),
-      entry('newPlan', '/settings/recurring?create=1', () => !isSaas() || activeRole() !== 'READER')
+      entry('recurring')
     ]
   },
   {
@@ -70,7 +85,7 @@ export const SETTINGS_GROUPS = [
     get description() { return t('settings.areas.mail.description') },
     areas: [
       entry('mail', '/settings/mail', canManageDefaults),
-      entry('mailTemplates', '/settings/mail#mail-templates', canManageDefaults)
+      entry('mailTemplates', '/settings/mail?tab=templates', canManageDefaults)
     ]
   },
   {
@@ -81,9 +96,9 @@ export const SETTINGS_GROUPS = [
       return canTransfer() ? t('settings.areas.export.description') : t('settings.areas.export.auditOnly')
     },
     areas: [
-      entry('companyImport', '/settings/export#company-import', canTransfer),
-      entry('companyExport', '/settings/export#company-export', canTransfer),
       entry('export'),
+      entry('companyExport', '/settings/export?tab=company-export', canTransfer),
+      entry('companyImport', '/settings/export?tab=company-import', canTransfer),
       entry('backup', '/settings/backup', () => session.desktop)
     ]
   },
@@ -103,26 +118,47 @@ export const SETTINGS_GROUPS = [
   }
 ]
 
-/** Menu labels can be more specific than the bookmarked screen's heading. */
-function menuItem(area) {
-  let key = area.id
-  if (key === 'owners' && !isSaas()) key = 'details'
-  if (key === 'recurring' && isSaas() && activeRole() === 'READER') key = 'viewPlans'
-  const separate = ['details', 'templates', 'recurring', 'viewPlans', 'mail', 'export'].includes(key)
+/** Tab labels can be more specific than the group title. */
+function tabItem(area) {
+  const separate = ['templates', 'mail', 'export'].includes(area.id)
   return {
     id: area.id, to: area.to,
-    title: separate ? t(`settings.menu.${key}.title`) : area.title,
-    description: separate ? t(`settings.menu.${key}.description`) : area.description
+    title: separate ? t(`settings.menu.${area.id}.title`) : area.title,
+    description: separate ? t(`settings.menu.${area.id}.description`) : area.description
   }
 }
 
-/** Planned transfers are informational rows only, never routes or overview cards. */
+/**
+ * Visible overview cards with their first available destination and permitted tabs.
+ * @returns {VisibleSettingsGroup[]}
+ */
 export function visibleGroups() {
-  return SETTINGS_GROUPS.map(group => ({
-    id: group.id, title: group.title, icon: group.icon, description: group.description,
-    areas: group.areas.filter(area => area.available()).map(menuItem),
-    planned: group.id === 'data' && canTransfer() ? [t('settings.move'), t('settings.datev')] : []
-  })).filter(group => group.areas.length)
+  return SETTINGS_GROUPS.map(group => {
+    const areas = group.areas.filter(area => area.available()).map(tabItem)
+    return {
+      id: group.id, title: group.title, icon: group.icon, description: group.description,
+      to: areas[0]?.to || '/settings',
+      areas
+    }
+  }).filter(group => group.areas.length > 0)
+}
+
+/**
+ * Returns the visible settings group that contains the given area id.
+ * @param {string} areaId
+ * @returns {VisibleSettingsGroup | null}
+ */
+export function groupForArea(areaId) {
+  return visibleGroups().find(group => group.areas.some(area => area.id === areaId)) || null
+}
+
+/**
+ * First permitted route for a group id (used to redirect `/settings/group/<id>`).
+ * @param {string} groupId
+ * @returns {string}
+ */
+export function groupHome(groupId) {
+  return visibleGroups().find(group => group.id === groupId)?.to || '/settings'
 }
 
 /** @param {string} id The identifier from the route's meta.area. */

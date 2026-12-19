@@ -318,7 +318,7 @@ The routes in `router/index.js` use `createWebHistory`.
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
 | `/settings` | `SettingsView` (overview) |
-| `/settings/group/<id>` | `SettingsView` (dialog or mobile sub-page, `meta.group`) |
+| `/settings/group/<id>` | Redirects to the group's first permitted tab (or `/settings`) |
 | `/settings/<id>` (see [settings overview](#settings-overview)) | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
 
 The settings sub-pages are the only nested routes: `/settings` has no component of its own, so
@@ -329,28 +329,29 @@ top-level page is a one-line change plus a new view file.
 ### Settings overview
 
 The overview (#150) uses equal-sized cards in three columns, two on tablets and one on phones.
-Each card opens a menu at `/settings/group/<id>`. At widths up to 760 px the menu is a page
-with a back link. On larger screens it opens in a native dialog. Browser Back works in both
-layouts. Changing the viewport keeps the same menu open. Empty and unknown groups redirect
-to the overview. The six Noto Emoji icons in `src/assets/settings/` ship with the licence
-and attribution in `public/licenses/noto-emoji/`.
+Each card opens its group's sub-page directly at the first permitted tab. Groups with more than
+one available area render Billery's pill tab bar (`SettingsGroupHeader.vue`) on screens wider
+than 760 px and a labelled native select on phones. Single-area groups (such as *Firmendaten* in
+self-host or *Wiederkehrende Rechnungen*) open without a tab bar. `/settings/group/<id>` redirects
+to the group's first permitted tab, or back to `/settings` when empty or unknown. The six Noto
+Emoji icons in `src/assets/settings/` ship with the licence and attribution in
+`public/licenses/noto-emoji/`.
 
-| Group id | Card | Menu entries in order (subject to mode and role) |
-|----------|------|-------------------------------------------------|
-| `company` | Firmendaten (local) | Stammdaten & Logo, Steuerdaten, Bankverbindung |
-| `company` | Unternehmen & Konto (SaaS) | Firmendaten, Konto, Team & Zugriff |
+| Group id | Card | Tabs in order (subject to mode and role) |
+|----------|------|------------------------------------------|
+| `company` | Firmendaten (local) / Unternehmen & Konto (SaaS) | Firmendaten *(SaaS: + Konto, Team & Zugriff)* |
 | `documents` | Dokumentvorlagen | Vorlagen & Layouts, Textbausteine, Nummernkreise, Mahnungen |
-| `recurring` | Wiederkehrende Rechnungen | Zeitpläne verwalten (readers see Zeitpläne ansehen), Zeitplan anlegen |
+| `recurring` | Wiederkehrende Rechnungen | *(single screen, no tabs)* |
 | `mail` | E-Mail-Versand | Absenderkonten, E-Mail-Vorlagen |
-| `data` | Daten & Export | Firma importieren, Firma exportieren, GoBD-Export, Datensicherung |
+| `data` | Daten & Export | GoBD-Export, Firma exportieren, Firma importieren *(Desktop: + Datensicherung)* |
 | `app` | App & Hilfe | Sprache, Updates, Hilfe, Impressum & Datenschutz |
 
-Existing bookmarks to `/owners`, `/templates` and `/settings/<id>` still open their screens directly.
-The local tax and bank shortcuts focus fields in the company form. Import, export and email
-templates link to sections of the existing screens. `/settings/recurring?create=1` opens the
-plan editor for users who can write. The data menu shows Firmenumzug and DATEV-Zugriffe
-as planned, without links, only to users who can transfer companies.
-All settings screens share the "‹ Einstellungen" link to the overview
+Existing bookmarks to `/owners`, `/templates` and `/settings/<id>` still open their screens
+directly with the matching group header and active tab. `/settings/mail?tab=templates` (and
+legacy `#mail-templates`) selects the email templates tab; `/settings/export?tab=company-export`
+and `?tab=company-import` (and legacy `#company-export` / `#company-import`) select the transfer
+tabs for permitted roles. `/settings/recurring?create=1` opens the plan editor for users who can
+write. All settings screens share the "‹ Einstellungen" link to the overview
 (`.back-link`, `styles/components.css`, `data-testid="settings-back"`).
 
 - `SnippetSettings` and `RecurringSettings` are read-only for readers (#144, #71). A recurring plan

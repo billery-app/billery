@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { applyLanguage } from '../i18n/index.js'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { SETTINGS_GROUPS, visibleGroups } from '../utils/settingsAreas.js'
+import { visibleGroups } from '../utils/settingsAreas.js'
 import SettingsView from './SettingsView.vue'
 import { session } from '../services/platform/session.js'
 
@@ -12,9 +12,6 @@ function mountWithRouter() {
     routes: [
       { path: '/', component: { template: '<div />' } },
       { path: '/settings', component: SettingsView },
-      ...SETTINGS_GROUPS.map(({ id }) => ({
-        path: '/settings/group/' + id, component: SettingsView, meta: { group: id }
-      })),
       { path: '/:pathMatch(.*)*', component: { template: '<div />' } }
     ]
   })
@@ -33,7 +30,6 @@ function saasAs(role) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   applyLanguage('de')
   session.demo = false
   session.version = ''
@@ -52,27 +48,31 @@ describe('SettingsView', () => {
     expect(wrapper.find('.view-header p').exists()).toBe(false)
   })
 
-  it('offers six action groups without embedding forms or planned actions on the overview', () => {
+  it('offers six action cards linking directly to their first settings tab without popups or placeholders', () => {
     const wrapper = mountWithRouter()
     const cards = wrapper.findAll('.settings-card')
-    expect(cards.map(card => card.attributes('href'))).toEqual(
-      ['company', 'documents', 'recurring', 'mail', 'data', 'app'].map(id => '/settings/group/' + id)
-    )
+    expect(cards.map(card => card.attributes('href'))).toEqual([
+      '/owners',
+      '/templates',
+      '/settings/recurring',
+      '/settings/mail',
+      '/settings/export',
+      '/settings/language'
+    ])
     for (const card of cards) {
       expect(card.get('img').attributes('src')).toBeTruthy()
       expect(card.get('strong').text()).toBeTruthy()
       expect(card.get('.description').text()).toBeTruthy()
       expect(card.find('.chevron').exists()).toBe(true)
     }
-    expect(wrapper.find('dialog, form, .planned').exists()).toBe(false)
+    expect(wrapper.find('dialog, form').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Demnächst verfügbar')
-    expect(items('company')).toEqual(['owners', 'tax', 'bank'])
+    expect(items('company')).toEqual(['owners'])
     expect(items('documents')).toEqual(['templates', 'snippets', 'numbers', 'reminders'])
-    expect(items('recurring')).toEqual(['recurring', 'newPlan'])
+    expect(items('recurring')).toEqual(['recurring'])
     expect(items('mail')).toEqual(['mail', 'mailTemplates'])
+    expect(items('data')).toEqual(['export', 'companyExport', 'companyImport'])
     expect(items('app')).toEqual(['language', 'updates', 'help'])
-    expect(items('data')).toEqual(['companyImport', 'companyExport', 'export'])
-    expect(group('data').planned).toEqual(['Firmenumzug', 'DATEV-Zugriffe'])
   })
 
   it('distinguishes document layout, customer emails and update checks in both languages', async () => {
@@ -97,22 +97,21 @@ describe('SettingsView', () => {
     expect(items('app')).toEqual(['language', 'help'])
     expect(group('app').description).not.toContain('Updates')
     session.desktop = true
-    expect(items('data')).toEqual(['companyImport', 'companyExport', 'export', 'backup'])
+    expect(items('data')).toEqual(['export', 'companyExport', 'companyImport', 'backup'])
     expect(group('data').areas.at(-1).to).toBe('/settings/backup')
   })
 })
 
 describe('SettingsView in SaaS mode', () => {
-  it.each(['ACCOUNTANT', 'READER'])('limits the %s menus and summaries to available actions', role => {
+  it.each(['ACCOUNTANT', 'READER'])('limits the %s tabs and summaries to available actions', role => {
     saasAs(role)
     expect(items('company')).toEqual(['owners', 'account'])
     expect(group('company').description).not.toContain('Team')
     expect(items('documents')).toEqual(['templates', 'snippets'])
     expect(group('documents').description).not.toContain('Mahnungen')
-    expect(items('recurring')).toEqual(role === 'READER' ? ['recurring'] : ['recurring', 'newPlan'])
+    expect(items('recurring')).toEqual(['recurring'])
     expect(group('mail')).toBeUndefined()
     expect(items('data')).toEqual(['export'])
-    expect(group('data').planned).toEqual([])
     expect(group('data').description).toBe('GoBD-Export für die Betriebsprüfung')
     expect(items('app')).toEqual(['language', 'help'])
   })
@@ -122,29 +121,12 @@ describe('SettingsView in SaaS mode', () => {
     expect(items('company')).toEqual(['owners', 'account', 'team'])
     expect(items('documents')).toEqual(['templates', 'snippets', 'numbers', 'reminders'])
     expect(items('mail')).toEqual(['mail', 'mailTemplates'])
-    expect(items('data')).toEqual(role === 'OWNER' ? ['companyImport', 'companyExport', 'export'] : ['export'])
+    expect(items('data')).toEqual(role === 'OWNER' ? ['export', 'companyExport', 'companyImport'] : ['export'])
     expect(group('company').areas[1].description).toContain('Rolle einsehen')
     expect(group('company').areas[2].description).toContain('Rollen verwalten')
     applyLanguage('en')
     expect(group('company').title).toBe('Company & account')
     expect(group('company').areas[1].description).toContain('your email address and role')
-  })
-
-  it('opens the SaaS company menu as a mobile page with only permitted links', async () => {
-    saasAs('OWNER')
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-    vi.stubGlobal('scrollTo', vi.fn())
-    const wrapper = mountWithRouter()
-    await wrapper.vm.$router.push('/settings/group/company')
-    expect(wrapper.find('dialog, .settings-grid').exists()).toBe(false)
-    expect(wrapper.get('h1').text()).toBe('Unternehmen & Konto')
-    expect(wrapper.get('.back-link').attributes('href')).toBe('/settings')
-    const links = () => wrapper.findAll('.menu-item').map(link => link.attributes('href'))
-    expect(links()).toEqual(['/owners', '/settings/account', '/settings/team'])
-    saasAs('READER')
-    await wrapper.vm.$nextTick()
-    expect(links()).toEqual(['/owners', '/settings/account'])
-    wrapper.unmount()
   })
 
   it('includes legal notices only when configured in either mode', () => {

@@ -1,16 +1,13 @@
 <template>
   <div class="settings-view settings-area-view">
-    <header class="view-header">
-      <router-link to="/settings" class="back-link" data-testid="settings-back">{{ $t('settings.back') }}</router-link>
-      <!-- visible: a sub-page is not a navigation destination of its own (unlike the overview) -->
-      <h1>{{ area ? area.title : $t('settings.title') }}</h1>
-    </header>
+    <SettingsGroupHeader :area-id="activeAreaId" />
     <component :is="areaComponent" v-if="areaComponent" v-bind="areaProps" />
   </div>
 </template>
 
 <script>
 import { findArea } from '../utils/settingsAreas.js'
+import SettingsGroupHeader from '../components/settings/SettingsGroupHeader.vue'
 import AccountSettings from '../components/settings/AccountSettings.vue'
 import BackupSettings from '../components/settings/BackupSettings.vue'
 import ExportSettings from '../components/settings/ExportSettings.vue'
@@ -43,31 +40,49 @@ const COMPONENTS = {
 }
 
 /**
- * A sub-page of the settings: the area named by the route's `meta.area`, under its title, with a
- * way back to the overview. Whether the area may be opened at all is decided before, by the
- * router guard (`guardSettingsArea`).
+ * A sub-page of the settings: the group header with tabs (when the group has several areas) and
+ * the component for the route's `meta.area`. Whether the area may be opened at all is decided
+ * before, by the router guard (`guardSettingsArea`).
  */
 export default {
   name: 'SettingsAreaView',
+  components: { SettingsGroupHeader },
   computed: {
-    /** Open the same plan editor as the create button, respecting its role check. */
-    areaProps() {
-      return this.$route.meta.area === 'recurring' ? { create: this.$route.query.create === '1' } : {}
+    mailSection() {
+      const tab = this.$route.query.tab
+      if (tab === 'templates' || this.$route.hash === '#mail-templates') return 'templates'
+      return 'accounts'
     },
-    /** The area of the current route (title, description). */
-    area() {
-      return findArea(/** @type {string} */ (this.$route.meta.area))
+    exportSection() {
+      const tab = this.$route.query.tab
+      const hash = this.$route.hash
+      if ((tab === 'company-export' || hash === '#company-export') && findArea('companyExport')?.available()) {
+        return 'company-export'
+      }
+      if ((tab === 'company-import' || hash === '#company-import') && findArea('companyImport')?.available()) {
+        return 'company-import'
+      }
+      return 'gobd'
+    },
+    /** Which tab id is highlighted in {@link SettingsGroupHeader}. */
+    activeAreaId() {
+      const area = /** @type {string} */ (this.$route.meta.area)
+      if (area === 'mail' && this.mailSection === 'templates') return 'mailTemplates'
+      if (area === 'export' && this.exportSection === 'company-export') return 'companyExport'
+      if (area === 'export' && this.exportSection === 'company-import') return 'companyImport'
+      return area
+    },
+    /** Props forwarded to the active settings component. */
+    areaProps() {
+      const area = this.$route.meta.area
+      if (area === 'recurring') return { create: this.$route.query.create === '1' }
+      if (area === 'mail') return { section: this.mailSection }
+      if (area === 'export') return { section: this.exportSection }
+      return {}
     },
     /** The component that shows the area's settings. */
     areaComponent() {
       return COMPONENTS[this.$route.meta.area] || null
-    }
-  },
-  mounted() {
-    // Target only named sections of this view, never an arbitrary fragment in the shell.
-    const hash = this.$route.hash
-    if (['#company-import', '#company-export', '#mail-templates'].includes(hash)) {
-      this.$el.querySelector(hash)?.focus()
     }
   }
 }
@@ -80,17 +95,7 @@ export default {
   margin: 0 auto;
 }
 
-.view-header {
-  margin-bottom: 24px;
-}
-
-.view-header h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  color: var(--color-text);
-}
-
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .settings-view { padding: 12px; }
 }
 </style>

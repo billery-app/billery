@@ -143,7 +143,6 @@ describe('guidedTour (#78)', () => {
   it('highlights navigation links and tabs until the user switches there themselves', () => {
     expect(resolveGuidedTargetSelectors('setup-owner', '/', null)).toContain('[data-tour="nav-settings"]')
     expect(resolveGuidedTargetSelectors('setup-owner', '/settings', null)).toEqual(['[data-testid="settings-group-company"]'])
-    expect(resolveGuidedTargetSelectors('setup-owner', '/settings/group/company', null)).toEqual(['[data-testid="settings-card-owners"]'])
     expect(resolveGuidedTargetSelectors('setup-owner', '/owners', null)).toContain('[data-tour="owner-new"]')
 
     expect(resolveGuidedTargetSelectors('create-customer', '/owners', null)).toContain('[data-tour="nav-customers"]')

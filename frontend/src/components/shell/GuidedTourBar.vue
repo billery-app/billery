@@ -263,7 +263,7 @@ const navigationHint = computed(() => {
   switch (step.value.id) {
     case 'setup-owner':
       if (path === '/owners') return ''
-      if (path === '/settings' || path === '/settings/group/company') return t('guidedTour.navHints.openOwnersCard')
+      if (path === '/settings') return t('guidedTour.navHints.openOwnersCard')
       return t('guidedTour.navHints.openSettings')
     case 'create-customer':
       return path === '/customers' ? '' : t('guidedTour.navHints.openCustomers')

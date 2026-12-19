@@ -7,6 +7,8 @@
   "include": [
     "src/**/*.ts",
     "src/views/SearchView.vue",
+    "src/components/settings/MailTemplateSettings.vue",
+    "src/components/settings/SettingsGroupHeader.vue",
     "src/components/settings/help/SaasFeedback.vue",
     "src/components/shell/SpotlightSearch.vue"
   ],
