@@ -10,7 +10,7 @@
 
 <script>
 import updateService from '../../services/platform/updateService.js'
-import { isSaas, session } from '../../services/platform/session.js'
+import { isSaas, session, setAvailableUpdate } from '../../services/platform/session.js'
 
 /** `localStorage`: the version whose notice was dismissed, so it does not come back for it. */
 export const DISMISSED = 'billery.update.dismissed'
@@ -40,6 +40,7 @@ export default {
     if (isSaas() || session.demo || session.status !== 'ready') return
     try {
       const state = await this.api.get()
+      setAvailableUpdate(state)
       if (state.available && state.latest && readDismissed(this.storage) !== state.latest) {
         this.version = state.latest
       }

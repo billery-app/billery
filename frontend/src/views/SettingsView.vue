@@ -18,19 +18,42 @@
         <span class="chevron" aria-hidden="true">›</span>
       </router-link>
     </div>
-    <p v-if="session.version" class="app-version" data-testid="app-version">
-      {{ $t('settings.version', { version: session.version }) }}
-    </p>
+    <div v-if="versionLabel" class="app-version" data-testid="app-version">
+      <router-link
+        v-if="updateLabel"
+        to="/settings/updates"
+        class="version-link"
+        :title="updateLabel"
+        :aria-label="`${versionLabel} – ${updateLabel}`"
+        data-testid="app-version-update"
+      >
+        <span>{{ versionLabel }}</span>
+        <span class="update-dot" aria-hidden="true">!</span>
+      </router-link>
+      <span v-else>{{ versionLabel }}</span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '../i18n/index.js'
 import { visibleGroups } from '../utils/settingsAreas.js'
-import { session } from '../services/platform/session.js'
+import { isSaas, session } from '../services/platform/session.js'
+
+/** Prefixes numeric release numbers with `v` while keeping `dev` or already-prefixed values as-is. */
+function formatVersion(version: string) {
+  return /^\d/.test(version) ? `v${version}` : version
+}
 
 /** Each overview card opens its group's sub-page directly (tabbed when it has multiple areas). */
 const groups = computed(visibleGroups)
+const versionLabel = computed(() => (session.version ? formatVersion(session.version) : ''))
+const updateLabel = computed(() =>
+  !isSaas() && !session.demo && session.availableUpdate
+    ? t('settings.updateAvailable', { version: formatVersion(session.availableUpdate) })
+    : ''
+)
 </script>
 
 <style scoped>
@@ -79,7 +102,35 @@ h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
 .copy { display: grid; flex: 1; min-width: 0; gap: 4px; line-height: 22px; }
 .description { font-size: 15px; line-height: 20px; color: var(--color-secondary-text); }
 .chevron { color: var(--color-chevron); font-size: 26px; font-weight: bold; line-height: 28px; }
-.app-version { text-align: right; margin-top: auto; padding-top: 32px; font-size: var(--font-size-xs); color: var(--color-secondary-text); }
+.app-version {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 32px;
+  font-size: var(--font-size-xs);
+  color: var(--color-secondary-text);
+}
+.version-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+}
+.version-link:hover { color: var(--color-primary); text-decoration: underline; }
+.update-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-round);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
 
 @media (max-width: 1020px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

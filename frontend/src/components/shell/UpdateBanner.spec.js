@@ -22,11 +22,13 @@ beforeEach(() => {
   session.mode = 'selfhost'
   session.demo = false
   session.status = 'ready'
+  session.availableUpdate = ''
 })
 
 afterEach(() => {
   session.mode = 'selfhost'
   session.demo = false
+  session.availableUpdate = ''
 })
 
 describe('UpdateBanner (#54)', () => {
@@ -34,6 +36,7 @@ describe('UpdateBanner (#54)', () => {
     const wrapper = await render({ api: api({ available: true, latest: '0.4.0' }), storage: memoryStore() })
     expect(wrapper.get('[data-testid="update-banner"]').text()).toContain('Billery 0.4.0 ist verfügbar.')
     expect(wrapper.getComponent(RouterLinkStub).props('to')).toBe('/settings/updates')
+    expect(session.availableUpdate).toBe('0.4.0')
   })
 
   it('stays away for a dismissed version, and comes back for the next one', async () => {
@@ -44,6 +47,7 @@ describe('UpdateBanner (#54)', () => {
     expect(wrapper.find('[data-testid="update-banner"]').exists()).toBe(false)
     wrapper = await render({ api: api({ available: true, latest: '0.4.0' }), storage })
     expect(wrapper.find('[data-testid="update-banner"]').exists()).toBe(false)
+    expect(session.availableUpdate).toBe('0.4.0')
     wrapper = await render({ api: api({ available: true, latest: '0.5.0' }), storage })
     expect(wrapper.find('[data-testid="update-banner"]').exists()).toBe(true)
   })

@@ -121,6 +121,7 @@
       }
     },
     "version": "Billery version {version}",
+    "updateAvailable": "Update {version} available",
     "menu": {
       "details": {
         "title": "Company details & logo",

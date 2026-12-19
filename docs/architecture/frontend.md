@@ -365,7 +365,10 @@ write. All settings screens share the "‹ Einstellungen" link to the overview
   files in the [company export format](../reference/company-export.md), optionally encrypted,
   to a browser download or a chosen desktop folder. `CompanyImportSettings` imports into an empty
   company, asking for a password when encrypted, then reloads. `BackupSettings` is desktop-only.
-- The footer shows the running version from `GET /api/config`. Updates (`UpdateSettings`, #54)
+- The bottom-right corner of the overview shows the compact running version from `GET /api/config`
+  (e.g. `v0.2.0` or `dev`), with a clickable `!` badge to `/settings/updates` in self-host and
+  desktop whenever `UpdateBanner` / `UpdateSettings` report a newer release (`session.availableUpdate`).
+  Updates (`UpdateSettings`, #54)
   controls update checks and compares installed and latest releases on self-host and desktop,
   with "Jetzt aktualisieren" on supported desktop builds. The demo has no update checks.
 - `HelpSettings` includes tours, support and FAQs with documentation links and the

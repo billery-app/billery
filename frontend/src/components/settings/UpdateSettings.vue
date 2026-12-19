@@ -64,7 +64,7 @@ import { formatDateTime } from '../../utils/format.ts'
 import updateService from '../../services/platform/updateService.js'
 import backupService from '../../services/api/backupService.js'
 import { canInstallUpdates, installUpdate, isDesktopApp, openProjectPage } from '../../services/platform/desktopApp.ts'
-import { session } from '../../services/platform/session.js'
+import { session, setAvailableUpdate } from '../../services/platform/session.js'
 
 /** The update procedure for Docker installations (backup, pull, start, check). */
 const SELFHOST_GUIDE = 'https://github.com/billery-app/billery/blob/main/docs/operations/updating.md'
@@ -110,6 +110,7 @@ export default {
   async mounted() {
     try {
       this.state = await this.api.get()
+      setAvailableUpdate(this.state)
     } catch {
       this.loadFailed = true
     }
@@ -134,6 +135,7 @@ export default {
       this.busy = true
       try {
         this.state = await this.api.get(true)
+        setAvailableUpdate(this.state)
       } catch {
         this.loadFailed = true
       } finally {
@@ -145,6 +147,7 @@ export default {
       this.busy = true
       try {
         this.state = await this.api.setEnabled(enabled)
+        setAvailableUpdate(this.state)
       } catch {
         this.loadFailed = true
       } finally {

@@ -121,6 +121,7 @@
       }
     },
     "version": "Billery-Version {version}",
+    "updateAvailable": "Update {version} verfügbar",
     "menu": {
       "details": {
         "title": "Stammdaten & Logo",

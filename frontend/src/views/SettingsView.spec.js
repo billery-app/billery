@@ -33,6 +33,7 @@ afterEach(() => {
   applyLanguage('de')
   session.demo = false
   session.version = ''
+  session.availableUpdate = ''
   session.mode = 'selfhost'
   session.user = null
   session.memberships = []
@@ -140,11 +141,34 @@ describe('SettingsView in SaaS mode', () => {
     expect(items('app')).not.toContain('legal')
   })
 
-  it('shows the version of the backend, the reference for support and updates', async () => {
-    saasAs('READER')
+  it('shows the compact version and links to updates with a badge only in self-host/desktop', async () => {
+    session.mode = 'selfhost'
     session.version = '0.2.0'
     const wrapper = mountWithRouter()
-    expect(wrapper.get('[data-testid="app-version"]').text()).toBe('Billery-Version 0.2.0')
+    expect(wrapper.get('[data-testid="app-version"]').text()).toBe('v0.2.0')
+    expect(wrapper.find('[data-testid="app-version-update"]').exists()).toBe(false)
+
+    session.availableUpdate = '0.3.0'
+    await wrapper.vm.$nextTick()
+    const link = wrapper.get('[data-testid="app-version-update"]')
+    expect(link.attributes('href')).toBe('/settings/updates')
+    expect(link.attributes('title')).toBe('Update v0.3.0 verfügbar')
+    expect(link.text()).toContain('v0.2.0')
+    expect(link.find('.update-dot').text()).toBe('!')
+
+    session.demo = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="app-version-update"]').exists()).toBe(false)
+    session.demo = false
+
+    saasAs('READER')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="app-version-update"]').exists()).toBe(false)
+
+    session.version = 'dev'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="app-version"]').text()).toBe('dev')
+
     session.version = ''
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-testid="app-version"]').exists()).toBe(false)
