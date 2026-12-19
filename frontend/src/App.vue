@@ -161,7 +161,7 @@ export default {
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-.app { min-height: 100vh; min-height: 100dvh; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .navbar { background: var(--color-nav); color: var(--color-on-nav); padding: 15px clamp(16px, 2vw, 30px); display: flex; align-items: center; gap: clamp(12px, 1.5vw, 24px); }
 .nav-title { flex: 1 1 auto; min-width: 0; color: var(--color-on-nav); text-decoration: none; font-size: 1.5em; font-weight: 700; white-space: nowrap; transition: opacity 0.2s; }
 .nav-title:hover { opacity: 0.8; }
@@ -221,7 +221,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .demo-legal { display: inline-flex; gap: var(--space-3); }
 .demo-legal a { color: inherit; }
 
-.app > main { width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; }
+.app > main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; }
+.app > main > * { width: 100%; }
 .app > main .nav-destination-page-title {
   position: absolute;
   width: 1px;

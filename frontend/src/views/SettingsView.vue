@@ -35,6 +35,9 @@ const groups = computed(visibleGroups)
 
 <style scoped>
 .settings-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   max-width: 1400px;
   margin: 0 auto;
   padding: 32px 20px;
@@ -76,7 +79,7 @@ h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
 .copy { display: grid; flex: 1; min-width: 0; gap: 4px; line-height: 22px; }
 .description { font-size: 15px; line-height: 20px; color: var(--color-secondary-text); }
 .chevron { color: var(--color-chevron); font-size: 26px; font-weight: bold; line-height: 28px; }
-.app-version { text-align: center; margin-top: 24px; font-size: 12px; color: var(--color-secondary-text); }
+.app-version { text-align: center; margin-top: auto; padding-top: 32px; font-size: 12px; color: var(--color-secondary-text); }
 
 @media (max-width: 1020px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -92,6 +95,6 @@ h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
   .copy { gap: 3px; line-height: 20px; }
   .description { font-size: 13.6px; line-height: 18px; }
   .chevron { font-size: 24px; }
-  .app-version { margin-top: 16px; }
+  .app-version { padding-top: 20px; }
 }
 </style>
