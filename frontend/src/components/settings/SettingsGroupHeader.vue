@@ -1,17 +1,5 @@
 <template>
   <header class="settings-group-header">
-    <label v-if="tabs.length > 1" class="mobile-settings-picker" for="mobile-settings-tab">
-      <span>{{ $t('settings.section') }}</span>
-      <select
-        id="mobile-settings-tab"
-        data-testid="mobile-settings-tab"
-        :value="areaId"
-        @change="selectTab(inputValue($event))"
-      >
-        <option v-for="tab in tabs" :key="tab.id" :value="tab.id">{{ tab.title }}</option>
-      </select>
-    </label>
-
     <div :class="['top-bar', { 'has-tabs': tabs.length > 1 }]">
       <router-link to="/settings" class="back-link" data-testid="settings-back">
         {{ $t('settings.back') }}
@@ -35,6 +23,18 @@
         </router-link>
       </nav>
     </div>
+
+    <label v-if="tabs.length > 1" class="mobile-settings-picker" for="mobile-settings-tab">
+      <span>{{ $t('settings.section') }}</span>
+      <select
+        id="mobile-settings-tab"
+        data-testid="mobile-settings-tab"
+        :value="areaId"
+        @change="selectTab(inputValue($event))"
+      >
+        <option v-for="tab in tabs" :key="tab.id" :value="tab.id">{{ tab.title }}</option>
+      </select>
+    </label>
 
     <div class="header-top">
       <div class="title-row">
@@ -197,7 +197,7 @@ h1 {
   }
 
   .top-bar.has-tabs {
-    margin-bottom: 6px;
+    margin-bottom: 10px;
     gap: 0;
   }
 
