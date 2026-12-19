@@ -37,9 +37,9 @@ const ACCOUNT = {
   isDefault: true
 }
 
-async function mounted(settings = {}) {
+async function mounted(settings = {}, props = {}) {
   mailService.settings.mockResolvedValue({ passwordsStorable: true, restricted: false, templates: TEMPLATES, ...settings })
-  const wrapper = mount(MailSettings)
+  const wrapper = mount(MailSettings, { props })
   await flushPromises()
   return wrapper
 }
@@ -155,5 +155,28 @@ describe('MailSettings', () => {
     expect(subject.findAll('.var-chip').map(chip => chip.text())).toEqual(['Rechnungsnummer'])
     expect(subject.text()).not.toContain('{{')
     expect(wrapper.get('[data-testid="mail-template-form"]').text()).toContain('+ Platzhalter')
+  })
+
+  it('renders only accounts or only templates according to the section prop and hides account notices on templates', async () => {
+    session.demo = true
+    try {
+      const accountsOnly = await mounted({ passwordsStorable: false }, { section: 'accounts' })
+      expect(accountsOnly.find('[data-testid="mail-demo"]').exists()).toBe(true)
+      expect(accountsOnly.find('[data-testid="no-secrets-key"]').exists()).toBe(true)
+      expect(accountsOnly.find('[data-testid="mail-template-form"]').exists()).toBe(false)
+
+      const templatesOnly = await mounted({ passwordsStorable: false }, { section: 'templates' })
+      expect(templatesOnly.find('[data-testid="mail-template-form"]').exists()).toBe(true)
+      expect(templatesOnly.find('[data-testid="mail-account-form"]').exists()).toBe(false)
+      expect(templatesOnly.find('[data-testid="mail-account-3"]').exists()).toBe(false)
+      expect(templatesOnly.find('[data-testid="mail-demo"]').exists()).toBe(false)
+      expect(templatesOnly.find('[data-testid="no-secrets-key"]').exists()).toBe(false)
+    } finally {
+      session.demo = false
+    }
+
+    const normalAccounts = await mounted({}, { section: 'accounts' })
+    expect(normalAccounts.find('[data-testid="mail-account-form"]').exists()).toBe(true)
+    expect(normalAccounts.find('[data-testid="mail-template-form"]').exists()).toBe(false)
   })
 })

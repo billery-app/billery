@@ -86,39 +86,97 @@ describe('SettingsView', () => {
     applyLanguage('en')
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[data-testid="settings-group-company"] strong').text()).toBe('Company details')
+    expect(wrapper.get('[data-testid="settings-group-documents"] .description').text()).toBe(
+      'Layouts, text snippets, number ranges and reminders'
+    )
+    expect(wrapper.get('[data-testid="settings-group-mail"] strong').text()).toBe('Email delivery')
+    expect(wrapper.get('[data-testid="settings-group-mail"] .description').text()).toContain('subject lines')
     expect(group('documents').areas[0].title).toBe('Templates & layouts')
-    expect(group('mail').description).toContain('subject lines')
     expect(group('app').areas[1].description).toContain('Check for updates')
     expect(group('app').areas[2].description).not.toMatch(/version/i)
     expect(group('data').title).toBe('Data & export')
   })
 
-  it('keeps demo links and descriptions in sync and includes backup only on desktop', () => {
+  it('keeps demo links and descriptions in sync and includes backup only on desktop', async () => {
     session.demo = true
     expect(items('app')).toEqual(['language', 'help'])
     expect(group('app').description).not.toContain('Updates')
     session.desktop = true
+    const wrapper = mountWithRouter()
     expect(items('data')).toEqual(['export', 'companyExport', 'companyImport', 'backup'])
     expect(group('data').areas.at(-1).to).toBe('/settings/backup')
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      'Firmenimport, Firmenexport, GoBD-Export und Datensicherung'
+    )
+    applyLanguage('en')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      'Company import, company export, GoBD export and backups'
+    )
   })
 })
 
 describe('SettingsView in SaaS mode', () => {
-  it.each(['ACCOUNTANT', 'READER'])('limits the %s tabs and summaries to available actions', role => {
+  it.each(['ACCOUNTANT', 'READER'])('renders 5 cards without mail and limits %s tabs and summaries', async role => {
     saasAs(role)
+    const wrapper = mountWithRouter()
+    expect(wrapper.findAll('.settings-card').map(card => card.attributes('data-group'))).toEqual([
+      'company',
+      'documents',
+      'recurring',
+      'data',
+      'app'
+    ])
+    expect(wrapper.find('[data-testid="settings-group-mail"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="settings-group-company"] strong').text()).toBe('Unternehmen & Konto')
+    expect(wrapper.get('[data-testid="settings-group-company"] .description').text()).toBe(
+      'Firmendaten und persönliches Konto'
+    )
+    expect(wrapper.get('[data-testid="settings-group-documents"] .description').text()).toBe(
+      'Layouts und Textbausteine'
+    )
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      'GoBD-Export für die Betriebsprüfung'
+    )
     expect(items('company')).toEqual(['owners', 'account'])
-    expect(group('company').description).not.toContain('Team')
     expect(items('documents')).toEqual(['templates', 'snippets'])
-    expect(group('documents').description).not.toContain('Mahnungen')
     expect(items('recurring')).toEqual(['recurring'])
     expect(group('mail')).toBeUndefined()
     expect(items('data')).toEqual(['export'])
-    expect(group('data').description).toBe('GoBD-Export für die Betriebsprüfung')
     expect(items('app')).toEqual(['language', 'help'])
+
+    applyLanguage('en')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="settings-group-company"] .description').text()).toBe(
+      'Company details and personal account'
+    )
+    expect(wrapper.get('[data-testid="settings-group-documents"] .description').text()).toBe(
+      'Layouts and text snippets'
+    )
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      'GoBD export for tax audits'
+    )
   })
 
-  it.each(['OWNER', 'ADMIN'])('combines company, account and team for %s but restricts transfers', role => {
+  it.each(['OWNER', 'ADMIN'])('renders 6 cards for %s and distinguishes team management from transfer access', async role => {
     saasAs(role)
+    const wrapper = mountWithRouter()
+    expect(wrapper.findAll('.settings-card').map(card => card.attributes('data-group'))).toEqual([
+      'company',
+      'documents',
+      'recurring',
+      'mail',
+      'data',
+      'app'
+    ])
+    expect(wrapper.get('[data-testid="settings-group-company"] .description').text()).toBe(
+      'Firmendaten, persönliches Konto und Team'
+    )
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      role === 'OWNER'
+        ? 'Firmenimport, Firmenexport und GoBD-Export'
+        : 'GoBD-Export für die Betriebsprüfung'
+    )
     expect(items('company')).toEqual(['owners', 'account', 'team'])
     expect(items('documents')).toEqual(['templates', 'snippets', 'numbers', 'reminders'])
     expect(items('mail')).toEqual(['mail', 'mailTemplates'])
@@ -126,8 +184,18 @@ describe('SettingsView in SaaS mode', () => {
     expect(group('company').areas[1].description).toContain('Rolle einsehen')
     expect(group('company').areas[2].description).toContain('Rollen verwalten')
     applyLanguage('en')
-    expect(group('company').title).toBe('Company & account')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="settings-group-company"] strong').text()).toBe('Company & account')
+    expect(wrapper.get('[data-testid="settings-group-company"] .description').text()).toBe(
+      'Company details, personal account and team'
+    )
+    expect(wrapper.get('[data-testid="settings-group-data"] .description').text()).toBe(
+      role === 'OWNER'
+        ? 'Company import, company export and GoBD export'
+        : 'GoBD export for tax audits'
+    )
     expect(group('company').areas[1].description).toContain('your email address and role')
+    expect(group('company').areas[2].description).toContain('manage their roles')
   })
 
   it('includes legal notices only when configured in either mode', () => {
