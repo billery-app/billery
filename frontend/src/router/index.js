@@ -9,7 +9,7 @@ import TemplatesView from '../views/TemplatesView.vue'
 import SearchView from '../views/SearchView.vue'
 import SettingsView from '../views/SettingsView.vue'
 import SettingsAreaView from '../views/SettingsAreaView.vue'
-import { guardSettingsArea } from '../utils/settingsAreas.js'
+import { guardSettingsArea, SETTINGS_GROUPS } from '../utils/settingsAreas.js'
 
 /** @type {import('vue-router').RouteRecordRaw[]} */
 const routes = [
@@ -28,6 +28,13 @@ const routes = [
     path: '/settings',
     children: [
       { path: '', component: SettingsView },
+      ...SETTINGS_GROUPS.map(group => ({
+        path: 'group/' + group.id,
+        component: SettingsView,
+        meta: { group: group.id },
+        beforeEnter: () => group.areas.some(area => area.available()) || '/settings'
+      })),
+      { path: 'group/:unknown', redirect: '/settings' },
       ...['account', 'team', 'numbers', 'snippets', 'recurring', 'export', 'backup', 'mail', 'reminders', 'language', 'updates', 'legal', 'help'].map(area => ({
         path: area,
         component: SettingsAreaView,

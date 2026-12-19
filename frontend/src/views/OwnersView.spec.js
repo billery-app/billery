@@ -8,10 +8,10 @@ vi.mock('../services/api/ownerService.js', () => ({
 
 import OwnersView from './OwnersView.vue'
 
-const newButton = wrapper => wrapper.findAll('button').filter(b => b.text() === 'Neuer Inhaber')
+const newButton = wrapper => wrapper.findAll('button').filter(b => b.text() === 'Firmendaten anlegen')
 
 describe('OwnersView', () => {
-  it('offers "Neuer Inhaber" only while there is no owner (one per company)', async () => {
+  it('offers "Firmendaten anlegen" only while there is no owner (one per company)', async () => {
     owners.list = []
     const empty = mount(OwnersView, { global: { stubs: { OwnerModal: true } } })
     await flushPromises()

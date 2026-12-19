@@ -26,6 +26,8 @@ describe('createAppRouter', () => {
       session.memberships = []
       session.activeTenantId = null
       session.desktop = false
+      session.demo = false
+      session.legal.privacyUrl = ''
     })
 
     it('opens an area that applies and keeps the navigation on Einstellungen', async () => {
@@ -43,44 +45,54 @@ describe('createAppRouter', () => {
       expect(router.currentRoute.value.path).toBe('/settings')
     })
 
-    it('lets SaaS owners and admins open the team, not readers', async () => {
+    it.each(['OWNER', 'ADMIN', 'ACCOUNTANT', 'READER'])('preserves direct links for SaaS %s', async role => {
       session.mode = 'saas'
-      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'READER' }]
       session.activeTenantId = 1
+      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role }]
       const router = createAppRouter()
-      await router.push('/settings/team')
-      expect(router.currentRoute.value.path).toBe('/settings')
-      await router.push('/settings/account')
-      expect(router.currentRoute.value.path).toBe('/settings/account')
-
-      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'ADMIN' }]
-      await router.push('/settings/team')
-      expect(router.currentRoute.value.path).toBe('/settings/team')
+      for (const id of ['account', 'language', 'help', 'recurring', 'snippets', 'export']) {
+        await router.push(`/settings/${id}`)
+        expect(router.currentRoute.value.path).toBe(`/settings/${id}`)
+      }
+      for (const id of ['team', 'mail', 'numbers', 'reminders']) {
+        await router.push(`/settings/${id}`)
+        expect(router.currentRoute.value.path).toBe(['OWNER', 'ADMIN'].includes(role) ? `/settings/${id}` : '/settings')
+      }
+      for (const id of ['backup', 'updates']) {
+        await router.push(`/settings/${id}`)
+        expect(router.currentRoute.value.path).toBe('/settings')
+      }
     })
 
-    it('opens the mail settings self-hosted, in SaaS only for owners and admins', async () => {
+    it('keeps the app links available according to mode and operator configuration', async () => {
       const router = createAppRouter()
-      await router.push('/settings/mail')
-      expect(router.currentRoute.value.path).toBe('/settings/mail')
-
-      session.mode = 'saas'
-      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'ACCOUNTANT' }]
-      session.activeTenantId = 1
-      await router.push('/settings')
-      await router.push('/settings/mail')
+      for (const id of ['language', 'updates', 'help', 'mail']) {
+        await router.push(`/settings/${id}`)
+        expect(router.currentRoute.value.path).toBe(`/settings/${id}`)
+      }
+      await router.push('/settings/legal')
       expect(router.currentRoute.value.path).toBe('/settings')
+      session.legal.privacyUrl = 'https://example.com/privacy'
+      await router.push('/settings/legal')
+      expect(router.currentRoute.value.path).toBe('/settings/legal')
+      session.demo = true
+      await router.push('/settings/updates')
+      expect(router.currentRoute.value.path).toBe('/settings')
+      await router.push('/settings/language')
+      expect(router.currentRoute.value.path).toBe('/settings/language')
     })
 
-    it('opens the help (the tour) in every mode', async () => {
-      const router = createAppRouter()
-      await router.push('/settings/help')
-      expect(router.currentRoute.value.path).toBe('/settings/help')
+    it('redirects unknown or empty group links without exposing restricted destinations', async () => {
       session.mode = 'saas'
-      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'READER' }]
       session.activeTenantId = 1
-      await router.push('/settings')
-      await router.push('/settings/help')
-      expect(router.currentRoute.value.path).toBe('/settings/help')
+      session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'READER' }]
+      const router = createAppRouter()
+      for (const id of ['mail', 'unknown']) {
+        await router.push('/settings/group/' + id)
+        expect(router.currentRoute.value.path).toBe('/settings')
+      }
+      await router.push('/settings/group/documents')
+      expect(router.currentRoute.value.meta.group).toBe('documents')
     })
 
     it('opens the backup in the desktop app', async () => {

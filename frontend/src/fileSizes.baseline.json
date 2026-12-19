@@ -7,7 +7,7 @@
   "components/settings/MailSettings.vue": 333,
   "components/shell/GuidedTourBar.vue": 586,
   "utils/template/blockRegistry.ts": 641,
-  "utils/tour/guidedTour.ts": 348,
+  "utils/tour/guidedTour.ts": 347,
   "views/ArticlesServicesView.vue": 477,
   "views/CustomerDetailView.vue": 366,
   "views/DashboardView.vue": 718,

@@ -96,8 +96,8 @@ This starts PostgreSQL and the backend; the backend migrates the empty
 database with Flyway, so the customer table is empty. It never loads demo
 data unless `LOAD_DEMO_DATA=true` is set. Use this for
 behaviour tests where you want a clean DB. Before you can render a PDF,
-enter the company data (Inhaber); without it the download answers with
-a message instead of a document.
+enter your company details under Einstellungen → Firmendaten → Stammdaten & Logo. Otherwise the download
+returns a message instead of a document.
 
 ## 5. Start the backend
 
@@ -130,7 +130,7 @@ proxies nothing — the API base URL is configured by
 ## 7. Issue a test invoice
 
 1. Open `http://localhost:5173`.
-2. **Owners** → fill in your company details (the "Inhaber" form).
+2. Enter your company details under **Settings → Company details → Company details & logo**.
 3. **Customers** → add a test customer.
 4. **Articles & Services** → add a test article or service.
 5. **Templates** → review the default templates (the seed

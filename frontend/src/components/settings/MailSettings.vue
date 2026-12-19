@@ -97,7 +97,7 @@
         </div>
       </form>
 
-      <h3 class="mail-heading">{{ $t('mail.templates') }}</h3>
+      <h3 id="mail-templates" tabindex="-1" class="mail-heading">{{ $t('mail.templates') }}</h3>
       <p class="muted">
         {{ $t('mail.templatesHint') }}
       </p>

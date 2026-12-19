@@ -35,7 +35,7 @@ Je Belegart gibt es einen eigenen, lückenlos fortlaufenden Nummernkreis, der je
 neu beginnt oder über die Jahre fortläuft (Tabelle `document_number_series`). Eine Nummer
 ist im ganzen System eindeutig: Billery vergibt keine Nummer, die ein Beleg schon trägt.
 
-Unter Einstellungen → Nummernkreise lassen sich je Belegart ändern:
+Unter Einstellungen → Dokumentvorlagen → Nummernkreise lassen sich je Belegart ändern:
 
 - das Präfix (1 bis 10 Buchstaben, Ziffern, `-`, `_`);
 - der Aufbau der Nummer, zum Beispiel `{präfix}-{jahr}-{nr:3}` (`RE-2026-007`) oder
@@ -116,7 +116,7 @@ oder seine E-Mail-Adresse. Verwaltungsschritte eines Unternehmens (Einladen,
 Annehmen und Zurückziehen von Einladungen, Rollenwechsel, Entfernen und
 Verlassen von Mitgliedern, Anlegen und Schließen des Unternehmens) stehen mit
 Zeitpunkt, ausführendem Benutzer und Betroffenem in einem eigenen Protokoll
-(Einstellungen → Team & Zugriff, für Inhaber und Administratoren).
+(Einstellungen → Unternehmen & Konto → Team & Zugriff, für Inhaber und Administratoren).
 
 **Übernommene Belege.** Ein Unternehmen kann mit dem Firmen-Export von einer
 Billery-Installation in eine andere umziehen (Desktop, eigener Server, SaaS;
@@ -156,7 +156,7 @@ enthält das PDF kein XML; das Programm nennt die fehlenden Angaben.
 
 ### 6. Datenzugriff (§ 147 Abs. 6 AO)
 
-Unter *Einstellungen → Daten & Export* wird für einen frei wählbaren
+Unter *Einstellungen → Daten & Export → GoBD-Export* wird für einen frei wählbaren
 Zeitraum ein ZIP-Archiv erzeugt mit:
 
 - `belege.csv`, `positionen.csv`, `zahlungen.csv`, `historie.csv`, `kunden.csv`
@@ -198,7 +198,7 @@ können nicht gelöscht werden; die Datenbank verhindert das zusätzlich.
 ### 8. Datensicherung und Wiederherstellung (Desktop-Version)
 
 Die Desktop-Version sichert Datenbank und hochgeladene Dateien selbst
-(*Einstellungen → Datensicherung*): beim Beenden des Programms (abschaltbar) und
+(*Einstellungen → Daten & Export → Datensicherung*): beim Beenden des Programms (abschaltbar) und
 auf Knopfdruck, in einen wählbaren Ordner, auf Wunsch mit Passwort verschlüsselt
 (AES-256-GCM; das Passwort selbst speichert das Programm nicht, es wird nur zum
 Wiederherstellen gebraucht). Aufbewahrt werden die neuesten Sicherungen bis zur eingestellten
@@ -259,8 +259,8 @@ vorgegeben werden. Bitte als Anhang zu dieser Dokumentation führen:
 - Aufbewahrung: Rechnungen 8 Jahre (§ 147 Abs. 3 AO), Aufbewahrungsort der
   regelmäßigen GoBD-Exporte.
 - Versand: Auf welchem Weg Rechnungen und E-Rechnungen an Kunden gehen (per
-  E-Mail aus Billery über das eigene Mailkonto, Einstellungen →
-  Mail-Einstellungen, oder auf anderem Weg) und wo gesendete E-Rechnungen
+  E-Mail aus Billery über das eigene Mailkonto, Einstellungen → E-Mail-Versand →
+  Absenderkonten, oder auf anderem Weg) und wo gesendete E-Rechnungen
   abgelegt werden. Billery bewahrt den Beleg selbst auf und protokolliert den
   Versand; eine Kopie der E-Mail gibt es nur im Postfach des Absenders (Option
   „Kopie an mich“).

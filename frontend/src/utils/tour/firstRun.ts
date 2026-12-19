@@ -11,8 +11,8 @@ import { LANGUAGES } from '../../i18n/index.js'
  * 2. **Introductory tour:** as before (`utils/tour/tour.js`, its own rules).
  * 3. **Company data:** after the tour that started by itself (finished, skipped, or after the
  *    templates tour it led to), when no owner exists yet, the owner form opens with a short
- *    explanation and "Später". It is offered only in that chain, never on every start: Einstellungen
- *    → Inhaber is the way afterwards.
+ *    explanation and "Später". It is offered only in that chain, never on every start. Afterwards, use the
+ *    company menu under Settings.
  *
  * The public demo does neither (it has its data, and its language is shared by every visitor);
  * in SaaS a reader, who may not write the company data, is not offered the form.

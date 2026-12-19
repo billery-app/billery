@@ -56,7 +56,7 @@ Self-hosted invoicing application for German freelancers and small businesses. M
 - Web stack: Spring Boot 4.2 (Java 25) backend, Vue 3 (Vite) frontend
 - PostgreSQL 17 in production, H2 for the self-contained desktop mode
 - Docker Compose stack (root) and a database-only Compose file
-- Short introductory tour (five stations, skippable, again under Einstellungen → Hilfe) and a public demo mode (`BILLERY_DEMO=true`, see `docs/operations/demo.md`)
+- Short introductory tour (five stations, skippable, again under Einstellungen → App & Hilfe → Hilfe) and a public demo mode (`BILLERY_DEMO=true`, see `docs/operations/demo.md`)
 - Optional Tauri 2 desktop shell (`app-desktop/`) that talks to the backend
 - Desktop installers built with Tauri (`scripts/build-desktop.sh`), bundling the backend JAR, a jlink'd JRE and H2
 - REST API with Swagger UI at `/swagger-ui.html` and OpenAPI JSON at `/v3/api-docs`
@@ -85,11 +85,11 @@ docker compose up -d
 ```
 
 - App (SPA + API on one origin): `http://localhost:8080`. On the first start a short tour shows
-  the main steps; Einstellungen → Hilfe starts it again.
+  the main steps; Einstellungen → App & Hilfe → Hilfe starts it again.
 - Pin a version for a real install: `BILLERY_VERSION=0.3.0` in `.env`.
 - **Update:** change `BILLERY_VERSION`, then `docker compose pull && docker compose up -d`. The
   backend migrates the database on start; back up first ([`backup-restore.md`](./docs/operations/backup-restore.md)).
-  Einstellungen → Updates tells you when a new version exists (it asks GitHub at most every 12 hours;
+  Einstellungen → App & Hilfe → Updates tells you when a new version exists (it asks GitHub at most every 12 hours;
   `BILLERY_UPDATE_CHECK=false` switches that off). The whole procedure: [`updating.md`](./docs/operations/updating.md).
 - Only the image, without Compose: `docker pull ghcr.io/billery-app/billery:latest` (it needs a
   PostgreSQL 17 database, see [`deployment.md`](./docs/operations/deployment.md)).

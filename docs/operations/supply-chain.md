@@ -87,7 +87,7 @@ The application carries its own component list as well: every Maven build (onlin
 skips itself offline) writes the CycloneDX SBOM of the backend into the JAR
 (`META-INF/sbom/application.cdx.json`, `cyclonedx-maven-plugin` as configured by the Spring Boot
 parent), and the SPA build writes `third-party-licenses.json` (`vite-plugins/thirdPartyLicenses.js`,
-the production dependencies with their licences). Einstellungen → Hilfe → "Über diese Version"
+the production dependencies with their licences). Einstellungen → App & Hilfe → Hilfe → "Über diese Version"
 lists both (#18, `GET /api/about/licenses`).
 
 The job `build` (everything that runs third-party code: Maven plugins, the Docker build, Trivy) has a

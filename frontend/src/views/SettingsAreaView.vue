@@ -5,7 +5,7 @@
       <!-- visible: a sub-page is not a navigation destination of its own (unlike the overview) -->
       <h1>{{ area ? area.title : $t('settings.title') }}</h1>
     </header>
-    <component :is="areaComponent" v-if="areaComponent" />
+    <component :is="areaComponent" v-if="areaComponent" v-bind="areaProps" />
   </div>
 </template>
 
@@ -50,6 +50,10 @@ const COMPONENTS = {
 export default {
   name: 'SettingsAreaView',
   computed: {
+    /** Open the same plan editor as the create button, respecting its role check. */
+    areaProps() {
+      return this.$route.meta.area === 'recurring' ? { create: this.$route.query.create === '1' } : {}
+    },
     /** The area of the current route (title, description). */
     area() {
       return findArea(/** @type {string} */ (this.$route.meta.area))
@@ -57,6 +61,13 @@ export default {
     /** The component that shows the area's settings. */
     areaComponent() {
       return COMPONENTS[this.$route.meta.area] || null
+    }
+  },
+  mounted() {
+    // Target only named sections of this view, never an arbitrary fragment in the shell.
+    const hash = this.$route.hash
+    if (['#company-import', '#company-export', '#mail-templates'].includes(hash)) {
+      this.$el.querySelector(hash)?.focus()
     }
   }
 }

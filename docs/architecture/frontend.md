@@ -82,7 +82,7 @@ also sets `<html lang>`. The messages live in `src/locales/de.json` and `en.json
 (`locales.spec.js` compares them, finds keys the code uses but the files lack, empty messages and
 messages that do not compile; `@`, `{`, `}` and `|` are message syntax and are written `{'@'}`).
 `main.js` applies the stored language before mounting (`loadLanguage` →
-`GET /api/preferences`; German if none or unreadable). Einstellungen → Sprache
+`GET /api/preferences`; German if none or unreadable). Einstellungen → App & Hilfe → Sprache
 (`LanguageSettings.vue`) stores a new choice (`PUT /api/preferences`) and switches at once: per
 installation in self-host and desktop, per user in SaaS. Texts read outside a template at run
 time (the settings area titles in `settingsAreas.js`, the tour stations in `utils/tour/tour.js`) are
@@ -151,7 +151,7 @@ created at import time navigated back to the callback URL, which has no route (a
 after every sign-in). Unknown paths redirect to the dashboard. No global component registration, no Pinia /
 Vuex — state is local to views and modals, and shared state is held by the parent
 view that's open; the only global state is `services/platform/session.js`. `session.desktop` (from
-`GET /api/config`, `desktop: true` in the Tauri app) shows the "Datensicherung" card of the settings
+`GET /api/config`, `desktop: true` in the Tauri app) shows "Datensicherung" under "Daten & Export"
 (`/settings/backup`, `BackupSettings.vue`, `services/api/backupService.js` → `/api/desktop/backups`): last backup with a
 warning after 7 days, "Jetzt sichern", folder / number kept / backup on exit / encryption, and a
 restore of a listed backup at the next start. Its calls carry the window's per-launch token (`services/platform/desktopToken.js`:
@@ -175,7 +175,7 @@ way out ("Überspringen", ×, Escape, the overlay, "Fertig", a follow-up tour) e
 `startTour`'s own `stop()`, because driver.js reports `onDestroyed` only once a station's highlight
 animation has finished: a quick skip would otherwise go unrecorded and the company form after the
 first tour would not appear. `e2e/first-start.spec.js` walks the first start (language, tour, company
-data) with the reads answered as a fresh installation. Einstellungen → Hilfe (`HelpSettings.vue`) starts it by hand and holds the switch
+data) with the reads answered as a fresh installation. Einstellungen → App & Hilfe → Hilfe (`HelpSettings.vue`) starts it by hand and holds the switch
 (self-host / desktop only); the demo banner has "Tour erneut starten". A second tour
 (`TEMPLATE_TOUR_STEPS`, `runTemplateTour`) explains templates and editor in six stations; it
 never starts by itself (Hilfe, "Kurz erklärt" on `/templates`, and "Vorlagen-Tour starten" in the
@@ -197,7 +197,7 @@ services linked via `service.articleId` to articles in both directions while edi
 sub-item, or dismisses for the session; never auto-added), and `DocumentModal.vue` floats matching
 unadded entries to the top of the article/service pickers. Building on that, `utils/tour/guidedTour.ts`
 and `components/shell/GuidedTourBar.vue` (mounted in `App.vue`, started directly via `"Interaktiv mitmachen"`
-in the first or last station of the introductory tour, from Einstellungen → Hilfe, or the demo banner)
+in the first or last station of the introductory tour, from Einstellungen → App & Hilfe → Hilfe, or the demo banner)
 provide a non-blocking six-step walkthrough: set up the company owner (auto-completed if an owner
 already exists), create a customer, create an article, create a service linked to it, create an offer
 and adopt the suggested service, then accept and convert the offer into an invoice draft and preview
@@ -226,7 +226,7 @@ same transaction (refused and rolled back if that invoice was issued meanwhile).
 3. **Company data:** then, if `GET /api/owners` is empty (`shouldOfferOwner`), `OwnerModal` opens
    with the first-start heading, an explanation and "Später" (`title`, `intro`, `cancelLabel`).
    Only in this chain after the tour that started by itself, never on every start: afterwards
-   Einstellungen → Inhaber is the way. The company name is required (the column is `NOT NULL`).
+   use the company menu in [settings](#settings-overview). The company name is required (the column is `NOT NULL`).
 
 Not in the demo (its language is shared by every visitor and it has its data); in SaaS the
 language is asked per account and the company data are not offered to a reader.
@@ -245,10 +245,13 @@ templates keep their own copy of the logo, and issued documents their frozen HTM
 - A `<nav class="navbar">` with the app title, the search button (which
   opens `SpotlightSearch.vue`), and links to the main routes
   (`/customers`, `/invoices`, `/articles-services`).
-- An "Einstellungen" `router-link` to `/settings`. The settings view is the single entry point for owner management, templates, and any future settings surface; the navbar has no dropdown. **The overview shows only cards**, grouped by how often they are needed (Unternehmen, Dokumente & Versand, Daten, App); every area is one card, and the planned features (document language, receiving e-invoices, tax adviser, moving between modes; #69-#81) stand in their group as "Demnächst verfügbar" cards with a deliberately loose description. `utils/settingsAreas.js` describes the areas once (title, icon, description, target, `available()` for mode and role, `upcoming` for "Demnächst verfügbar"); the overview (`SettingsView`) and the router guard both use it, so an area that is hidden cannot be opened by its address either (`guardSettingsArea` leads back to `/settings`). A card opens its own view (`/owners`, `/templates`) or a sub-page `/settings/<id>` (`SettingsAreaView`: back link, visible title, the area's component: `account` → `AccountSettings`, `team` → `TeamSettings`, `snippets` → `SnippetSettings` (#144, read-only for readers), `numbers` → `NumberPrefixSettings` (#82, everywhere, in SaaS for owners and admins), `recurring` → `RecurringSettings` (#71: the plans of recurring invoices, read-only for readers; a plan is set up from an invoice's view, "Mehr" → "Als Serie einrichten", `RecurringPlanModal`), `export` → `ExportSettings` (the GoBD export, `GobdExportSettings`, and the company export, `CompanyExportSettings`: all data and files of the company in the format of `docs/reference/company-export.md`, owner only in SaaS, a download in the browser and a chosen folder in the desktop app, optionally encrypted with a password; and `CompanyImportSettings`: taking an export over into an empty company, asking for the password of an encrypted one, reloading afterwards, #17 / #76), `backup` → `BackupSettings`, `mail` → `MailSettings`: the company's mail accounts and the templates of mails to customers (also one per dunning stage), self-hosted always, in SaaS for owners and admins; `reminders` → `DunningSettings`: the defaults per dunning stage (same availability as mail); `updates` → `UpdateSettings`: installed and newest version, the switch of the update check, in the desktop app "Jetzt aktualisieren", self-host and desktop only, #54; `legal` → `LegalSettings`: the operator's imprint and privacy policy from `GET /api/config` (`session.legal`), in every mode once one is configured (#36); `help` → `HelpSettings`: the tours, the support mail, the frequently asked questions with links to the documentation and the Verfahrensdokumentation template (`help/HelpFaq.vue`, texts `faq.*`) and "Über diese Version" (`help/AboutVersion.vue`: version from `GET /api/config`, mode, AGPL licence and source link, and on request the third-party licences, `help/ThirdPartyLicenses.vue`: the backend's from `GET /api/about/licenses`, read from the CycloneDX SBOM the build puts into the JAR, `about/ThirdPartyLicenses`; the SPA's from `third-party-licenses.json`, written by `vite-plugins/thirdPartyLicenses.js` at build time; an offline Maven build has no SBOM and lists nothing), #18). `UpdateBanner` (App.vue) shows "Billery x.y.z ist verfügbar" under the navigation, dismissed per version (`localStorage`); `RecurringDraftsBanner` next to it the drafts recurring plans created that nobody has seen yet, dismissed on the server (`POST /api/recurring-plans/seen`). Every settings page, the own views `/owners` and `/templates` included, has the shared "‹ Einstellungen" link (`.back-link`, `styles/components.css`, `data-testid="settings-back"`). A new area is an entry in `settingsAreas.js` plus, for a sub-page, a component in `SettingsAreaView` and its id in the router; the card titles are the names the documentation uses ("Einstellungen → Team & Zugriff").
+- An "Einstellungen" `router-link` to the [settings overview](#settings-overview) at `/settings`.
+- `UpdateBanner` shows "Billery x.y.z ist verfügbar" under the navigation, dismissed per version
+  (`localStorage`). `RecurringDraftsBanner` shows unseen drafts from recurring plans, dismissed on
+  the server (`POST /api/recurring-plans/seen`).
 - An `AccountMenu` at the end of the navbar, only in SaaS mode, with actions only: the tenant
   switcher (more than one company), open invitations to accept, sign-out. Who is signed in, the
-  active company and the role are shown in Settings → Konto (`AccountSettings`, every role),
+  active company and the role are shown in Einstellungen → Unternehmen & Konto → Konto (`AccountSettings`, every role),
   which also switches to another company.
 - A `main` containing `<router-view />`, or the `NoTenantNotice` for a signed-in user
   without any tenant.
@@ -302,7 +305,7 @@ before restoring the app's settings, so pinch zoom stays available.
 
 ## Router
 
-`router/index.js:11` defines nine routes, all using `createWebHistory`:
+The routes in `router/index.js` use `createWebHistory`.
 
 | Path | View |
 |------|------|
@@ -314,13 +317,64 @@ before restoring the app's settings, so pinch zoom stays available.
 | `/owners` | `OwnersView` |
 | `/templates` | `TemplatesView` |
 | `/search` | `SearchView` |
-| `/settings` | `SettingsView` (cards only) |
-| `/settings/account`, `/settings/team`, `/settings/snippets`, `/settings/export`, `/settings/backup` | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
+| `/settings` | `SettingsView` (overview) |
+| `/settings/group/<id>` | `SettingsView` (dialog or mobile sub-page, `meta.group`) |
+| `/settings/<id>` (see [settings overview](#settings-overview)) | `SettingsAreaView` (`meta.area`; guard `guardSettingsArea`) |
 
 The settings sub-pages are the only nested routes: `/settings` has no component of its own, so
 the navbar's "Einstellungen" stays highlighted on every sub-page, and each sub-page has the
 guard that sends an area not available in this mode or role back to the overview. Adding a new
 top-level page is a one-line change plus a new view file.
+
+### Settings overview
+
+The overview (#150) uses equal-sized cards in three columns, two on tablets and one on phones.
+Each card opens a menu at `/settings/group/<id>`. At widths up to 760 px the menu is a page
+with a back link. On larger screens it opens in a native dialog. Browser Back works in both
+layouts. Changing the viewport keeps the same menu open. Empty and unknown groups redirect
+to the overview. The six Noto Emoji icons in `src/assets/settings/` ship with the licence
+and attribution in `public/licenses/noto-emoji/`.
+
+| Group id | Card | Menu entries in order (subject to mode and role) |
+|----------|------|-------------------------------------------------|
+| `company` | Firmendaten (local) | Stammdaten & Logo, Steuerdaten, Bankverbindung |
+| `company` | Unternehmen & Konto (SaaS) | Firmendaten, Konto, Team & Zugriff |
+| `documents` | Dokumentvorlagen | Vorlagen & Layouts, Textbausteine, Nummernkreise, Mahnungen |
+| `recurring` | Wiederkehrende Rechnungen | Zeitpläne verwalten (readers see Zeitpläne ansehen), Zeitplan anlegen |
+| `mail` | E-Mail-Versand | Absenderkonten, E-Mail-Vorlagen |
+| `data` | Daten & Export | Firma importieren, Firma exportieren, GoBD-Export, Datensicherung |
+| `app` | App & Hilfe | Sprache, Updates, Hilfe, Impressum & Datenschutz |
+
+Existing bookmarks to `/owners`, `/templates` and `/settings/<id>` still open their screens directly.
+The local tax and bank shortcuts focus fields in the company form. Import, export and email
+templates link to sections of the existing screens. `/settings/recurring?create=1` opens the
+plan editor for users who can write. The data menu shows Firmenumzug and DATEV-Zugriffe
+as planned, without links, only to users who can transfer companies.
+All settings screens share the "‹ Einstellungen" link to the overview
+(`.back-link`, `styles/components.css`, `data-testid="settings-back"`).
+
+- `SnippetSettings` and `RecurringSettings` are read-only for readers (#144, #71). A recurring plan
+  can also be created from an invoice via "Mehr" → "Als Serie einrichten" (`RecurringPlanModal`).
+- In SaaS, every role can view its own `AccountSettings`. Only owners and admins have
+  `TeamSettings` and can manage company defaults in `NumberSchemeSettings` (#82), `MailSettings`
+  (sender accounts and customer email templates, including one per reminder stage) and
+  `DunningSettings` (deadlines, fees and letter text).
+- `ExportSettings` offers the GoBD export (`GobdExportSettings`). Only SaaS owners and local
+  installations also see company transfers (#17, #76). `CompanyExportSettings` writes all data and
+  files in the [company export format](../reference/company-export.md), optionally encrypted,
+  to a browser download or a chosen desktop folder. `CompanyImportSettings` imports into an empty
+  company, asking for a password when encrypted, then reloads. `BackupSettings` is desktop-only.
+- The footer shows the running version from `GET /api/config`. Updates (`UpdateSettings`, #54)
+  controls update checks and compares installed and latest releases on self-host and desktop,
+  with "Jetzt aktualisieren" on supported desktop builds. The demo has no update checks.
+- `HelpSettings` includes tours, support and FAQs with documentation links and the
+  Verfahrensdokumentation template (`help/HelpFaq.vue`, `faq.*`). "Über diese Version"
+  (`help/AboutVersion.vue`, #18) gives version, mode, AGPL licence and source link.
+  `help/ThirdPartyLicenses.vue` loads third-party licences on request from `GET /api/about/licenses`
+  (the JAR's CycloneDX SBOM via `about/ThirdPartyLicenses`, empty after an offline Maven build)
+  and `third-party-licenses.json` (written by `vite-plugins/thirdPartyLicenses.js`).
+- `LegalSettings` appears when the operator supplies at least one legal page in
+  `GET /api/config` (`session.legal`, #36).
 
 ## Sign-in (SaaS mode)
 
@@ -355,7 +409,7 @@ provider (`issuer`, `clientId`, `scope`, `audience`), and `services/platform/aut
    again, and a second 401 after the renewal is reported instead of looping. A **403**
    re-reads the tenants once per page load and reloads if the user lost the active one;
 4. lets a user **without a tenant** accept an invitation or create a company (`NoTenantNotice`, `teamService`, then `openTenant` stores the new tenant and reloads), lets a user **with** a tenant accept further invitations under "Einladungen" in `AccountMenu`, and lets owners and admins manage members, invitations and the closing of the tenant in Settings (`TeamSettings`, built from the shared classes `.settings-section` / `.section-title`, `.card`, `.data-table`, `.form-control`, `.btn`; the offered roles follow the acting role, the backend enforces the same rules); after an invitation it says whether the mail went out and, if not, how to tell the person;
-5. switches tenants in `AccountMenu` or Settings → Konto (`setActiveTenant`): the choice is
+5. switches tenants in `AccountMenu` or Einstellungen → Unternehmen & Konto → Konto (`setActiveTenant`): the choice is
    stored and the page reloads, so nothing of the previous tenant stays on screen;
 6. shows a card with "Erneut versuchen" (`main.js`, `.start-error`) when the sign-in cannot be
    started at all.
@@ -710,7 +764,7 @@ rows:
   subject and text from the company's template (editable), the PDF as attachment, optionally the
   XRechnung (disabled with the missing fields named), "Kopie an mich". An invoice draft shows
   "Ausstellen und senden" and is issued only after a `confirm()`. Without a mail account the
-  dialog links to Einstellungen → Mail-Einstellungen (SaaS accountants are told to ask an
+  dialog links to Einstellungen → E-Mail-Versand → Absenderkonten (SaaS accountants are told to ask an
   administrator). After sending, the view reloads the document (issued, or an offer now
   "Gesendet"), says where it went and emits `status-updated`; the history shows "Per E-Mail
   gesendet". Services: `services/api/mailService.js`.
@@ -768,7 +822,7 @@ rows:
   ordinary `SendMailModal` with the dunning's own id). While the invoice is
   overdue (`isInvoiceOverdue`) and stage 2 is not reached, "Mahnung erstellen"
   opens `CreateDunningModal.vue`: only stages above the highest are offered,
-  fee, deadline and letter text are prefilled from Einstellungen → Mahnungen
+  fee, deadline and letter text are prefilled from Einstellungen → Dokumentvorlagen → Mahnungen
   (`DunningSettings.vue`, `services/api/dunningService.ts`) and refilled per
   stage, and a notice says the dunning is frozen at once. A created dunning
   goes straight on to the mail dialog; nothing is sent without a click. The
@@ -977,15 +1031,15 @@ wrong. Class and file names are current as of the move; the code is the referenc
   date comes from `SearchInvoice.dueDate`, as in the document list. Spotlight shows up to
   five hits per group and uses those same hits for arrow keys, Enter and clicks.
 
-- **Introductory tour and demo (#14).** `utils/tour/tour.js` (driver.js) leads through five stations, each opening its page by route (`?tab=` / `?type=`) and pointing at a `data-tour` element; keep those attributes when a view changes (`e2e/tour.spec.js` walks all stations). It starts by itself in the demo (`BILLERY_DEMO=true`, every browser session), in self-host / desktop once per installation and only without documents (`TourController`, `@Profile("!saas")`, `GET`/`PUT /api/tour`, `user_settings`), in SaaS once per user (`tourSeen` of `/api/preferences`, `app_user.tour_seen`, saas `V12`). Every way out of a tour goes through `startTour`'s `stop()`: driver.js reports `onDestroyed` only after a station's animation, so a quick skip went unrecorded. Einstellungen → Hilfe starts it again. **Interactive first steps (#78):** `utils/tour/guidedTour.ts` + `GuidedTourBar.vue`; its cleanup (`POST /api/tour/cleanup`) deletes only records the walkthrough created (`X-Billery-Tour` header on its POSTs, `tour/TourRecords`), never an id it is merely sent. There is also a second tour through templates and editor (`runTemplateTour`, also "Kurz erklärt" on `/templates`; it opens and closes the editor itself, and its logo station opens the tools drawer at the logo box). `DemoMode.refuse` blocks mail accounts, test mails and mail to customers in the demo. **Demo feedback (#60):** only with `BILLERY_DEMO=true` and `BILLERY_DEMO_FEEDBACK_NTFY`: `DemoFeedback.vue` (floating at the bottom right, in the header on a phone, hidden while the tour runs) posts to `POST /api/demo/feedback`, which forwards to ntfy at once (nothing stored: the demo has no mail and is reset nightly) under in-memory limits (5/h and 20/day per address, 30/h in total, every attempt counted, 2 000 characters, the body read by the controller itself and refused above 16 KiB before parsing, honeypot field); `GET` says `enabled`, `POST` is 404 outside the demo. **First start** (`utils/tour/firstRun.ts`, run by `App.vue`): while no language is stored `WelcomeLanguageDialog` asks for it (preselected from the browser), then the tour starts by its rules, and after it (`onFinished` of `runTour`, also after the templates tour it led to) `OwnerModal` offers the company data with "Später" when there is no owner; not in the demo, not for a SaaS reader. `e2e/global-setup.js` marks the tour as seen and stores German as the language so neither covers the screens of the other specs; `e2e/first-start.spec.js` tests the first start with `page.route` answers of a fresh installation. Details: `docs/architecture/frontend.md`, operating a demo: `docs/operations/demo.md`.
+- **Introductory tour and demo (#14).** `utils/tour/tour.js` (driver.js) leads through five stations, each opening its page by route (`?tab=` / `?type=`) and pointing at a `data-tour` element; keep those attributes when a view changes (`e2e/tour.spec.js` walks all stations). It starts by itself in the demo (`BILLERY_DEMO=true`, every browser session), in self-host / desktop once per installation and only without documents (`TourController`, `@Profile("!saas")`, `GET`/`PUT /api/tour`, `user_settings`), in SaaS once per user (`tourSeen` of `/api/preferences`, `app_user.tour_seen`, saas `V12`). Every way out of a tour goes through `startTour`'s `stop()`: driver.js reports `onDestroyed` only after a station's animation, so a quick skip went unrecorded. Einstellungen → App & Hilfe → Hilfe starts it again. **Interactive first steps (#78):** `utils/tour/guidedTour.ts` + `GuidedTourBar.vue`; its cleanup (`POST /api/tour/cleanup`) deletes only records the walkthrough created (`X-Billery-Tour` header on its POSTs, `tour/TourRecords`), never an id it is merely sent. There is also a second tour through templates and editor (`runTemplateTour`, also "Kurz erklärt" on `/templates`; it opens and closes the editor itself, and its logo station opens the tools drawer at the logo box). `DemoMode.refuse` blocks mail accounts, test mails and mail to customers in the demo. **Demo feedback (#60):** only with `BILLERY_DEMO=true` and `BILLERY_DEMO_FEEDBACK_NTFY`: `DemoFeedback.vue` (floating at the bottom right, in the header on a phone, hidden while the tour runs) posts to `POST /api/demo/feedback`, which forwards to ntfy at once (nothing stored: the demo has no mail and is reset nightly) under in-memory limits (5/h and 20/day per address, 30/h in total, every attempt counted, 2 000 characters, the body read by the controller itself and refused above 16 KiB before parsing, honeypot field); `GET` says `enabled`, `POST` is 404 outside the demo. **First start** (`utils/tour/firstRun.ts`, run by `App.vue`): while no language is stored `WelcomeLanguageDialog` asks for it (preselected from the browser), then the tour starts by its rules, and after it (`onFinished` of `runTour`, also after the templates tour it led to) `OwnerModal` offers the company data with "Später" when there is no owner; not in the demo, not for a SaaS reader. `e2e/global-setup.js` marks the tour as seen and stores German as the language so neither covers the screens of the other specs; `e2e/first-start.spec.js` tests the first start with `page.route` answers of a fresh installation. Details: `docs/architecture/frontend.md`, operating a demo: `docs/operations/demo.md`.
 
-- **SaaS feedback (#60).** In Einstellungen → Hilfe, `HelpSettings` mounts `SaasFeedback.vue`
+- **SaaS feedback (#60).** In Einstellungen → App & Hilfe → Hilfe, `HelpSettings` mounts `SaasFeedback.vue`
   only in SaaS. `saasFeedbackService.ts` uses the authenticated client for `GET` and `POST`
   on `/api/feedback`. The form stays hidden unless enabled for the active company. The checkbox
   authorises sharing the verified email for one message and clears after success. The request
   never contains the address or a browser URL. See [delivery and limits](./multi-tenancy.md#implementation-notes).
 
-- **Interface languages (#15).** German (default and fallback) and English, user interface only: PDFs, mail templates and XRechnung stay German, template variable names stay German ids. `src/i18n/index.js` (vue-i18n, Composition mode with `$t` injected; `t()` and `applyLanguage()` for code outside components), messages in `src/locales/de.json` / `en.json`. Numbers and dates in the interface go through `utils/format.ts` (interface language, `0` is a value), never a local `Intl.NumberFormat('de-DE')`; notices go through `showToast` and questions through `await askConfirm(...)` (`composables/useToast.ts` / `useConfirm.ts`), never `alert()` / `confirm()` (none is left). **A new UI text goes into both files**, never into the markup: `locales.spec.js` fails on different key sets, an empty message, a key the code uses but the files lack or a message that does not compile (`@` and `{` are syntax: `{'@'}`); ESLint `@intlify/vue-i18n/no-missing-keys` checks every file and `no-raw-text` every `.vue` template (attributes and script texts by review). **Block registry:** its German editor texts stay in `blockRegistry.ts` as the DOCX / ODT exchange words (`exchangeName` / `exchangeLabel`), the displayed ones are getters over `blocks.*`, and `de.json` must match the source (`blockRegistry.spec.js`); a new field label goes into the registry **and** both message files. The language is stored by `GET`/`PUT /api/preferences` (`PreferencesController`, interface `preferences.UserPreferences`: `InstallationPreferences` = `user_settings` `ui_language` for self-host / desktop, SaaS `AccountPreferences` = `app_user.ui_language`, `V11__user_language.sql`, per user and without `X-Tenant-Id`; the same endpoint carries the SaaS tour state `tourSeen`, `V12__user_tour_seen.sql`) and applied in `main.js` before mounting (`loadLanguage`, German when unreadable); Einstellungen → Sprache (`LanguageSettings.vue`) changes it. Settings area titles and the tours read their texts through getters, so they follow the language at once. Tests mount with i18n through `src/test/setup.js`. A further language is drafted with `node scripts/translate-locale.mjs <code>` (DeepL; key from `DEEPL_API_KEY` or `~/.config/billery/deepl.key`, never in the repository or CI; glossary `scripts/i18n-glossary/`; `translateLocale.spec.js` checks that every message survives the syntax protection) and reviewed by a speaker before it goes into `LANGUAGES`; `en.json` stays hand-written.
+- **Interface languages (#15).** German (default and fallback) and English, user interface only: PDFs, mail templates and XRechnung stay German, template variable names stay German ids. `src/i18n/index.js` (vue-i18n, Composition mode with `$t` injected; `t()` and `applyLanguage()` for code outside components), messages in `src/locales/de.json` / `en.json`. Numbers and dates in the interface go through `utils/format.ts` (interface language, `0` is a value), never a local `Intl.NumberFormat('de-DE')`; notices go through `showToast` and questions through `await askConfirm(...)` (`composables/useToast.ts` / `useConfirm.ts`), never `alert()` / `confirm()` (none is left). **A new UI text goes into both files**, never into the markup: `locales.spec.js` fails on different key sets, an empty message, a key the code uses but the files lack or a message that does not compile (`@` and `{` are syntax: `{'@'}`); ESLint `@intlify/vue-i18n/no-missing-keys` checks every file and `no-raw-text` every `.vue` template (attributes and script texts by review). **Block registry:** its German editor texts stay in `blockRegistry.ts` as the DOCX / ODT exchange words (`exchangeName` / `exchangeLabel`), the displayed ones are getters over `blocks.*`, and `de.json` must match the source (`blockRegistry.spec.js`); a new field label goes into the registry **and** both message files. The language is stored by `GET`/`PUT /api/preferences` (`PreferencesController`, interface `preferences.UserPreferences`: `InstallationPreferences` = `user_settings` `ui_language` for self-host / desktop, SaaS `AccountPreferences` = `app_user.ui_language`, `V11__user_language.sql`, per user and without `X-Tenant-Id`; the same endpoint carries the SaaS tour state `tourSeen`, `V12__user_tour_seen.sql`) and applied in `main.js` before mounting (`loadLanguage`, German when unreadable); Einstellungen → App & Hilfe → Sprache (`LanguageSettings.vue`) changes it. Settings area titles and the tours read their texts through getters, so they follow the language at once. Tests mount with i18n through `src/test/setup.js`. A further language is drafted with `node scripts/translate-locale.mjs <code>` (DeepL; key from `DEEPL_API_KEY` or `~/.config/billery/deepl.key`, never in the repository or CI; glossary `scripts/i18n-glossary/`; `translateLocale.spec.js` checks that every message survives the syntax protection) and reviewed by a speaker before it goes into `LANGUAGES`; `en.json` stays hand-written.
 
 - **Updates (#54).** Self-host and desktop (`@Profile("!saas")`): `update/UpdateCheck` asks
   `api.github.com/repos/billery-app/billery/releases/latest` at most every 12 h (a failure retried after 1 h;
@@ -993,15 +1047,18 @@ wrong. Class and file names are current as of the move; the code is the referenc
   has no login in self-host), accepts only a version tag and a `https://github.com/`
   page, and compares with `AppVersion` (`update/Versions`, semantic order, a release after its
   pre-release). Off for `BILLERY_UPDATE_CHECK=false`, the demo and a `dev` build (`configurable:
-  false`, `PUT` answers 409); users switch it in Einstellungen → Updates (`user_settings`
+  false`, `PUT` answers 409); users switch it in Einstellungen → App & Hilfe → Updates (`user_settings`
   `update_check`). `GET`/`PUT /api/updates` (`UpdateController`), SPA: `UpdateSettings.vue`
   (desktop: backup first, then `installUpdate`; self-host: link to `docs/operations/updating.md`)
   and `UpdateBanner.vue` (dismissed per version in `localStorage`). The request is an outbound
   connection: a change to what it sends goes into `updating.md` and the env-var docs.
 
-- **Number schemes (#82).** Einstellungen → Nummernkreise (`NumberSchemeSettings.vue`, `/api/settings/number-schemes`, `numbering/NumberSchemeService`): per type the prefix (`prefix_*` in `user_settings`), the structure (`number_pattern_*`, `numbering/NumberPattern`: free text with `{präfix}`, `{jahr}`, `{jahr2}`, `{monat}` and exactly one `{nr}` / `{nr:N}`, no `/`), the counter (`number_yearly_*`: per year, or for good under `doc_year = 0` of `document_number_series`) and the next counter (only raised). The SPA previews the next number with `utils/documents/numberPattern.ts`; it and the Java pattern are checked against the same `number-pattern/cases.json`. The service refuses an invalid or shared prefix, an invalid or shared structure, a yearly counter without the year, a lower next counter and a structure that would repeat a number a document carries; `DocumentNumberService.reserve` additionally skips a number that is taken anyway, so no number is ever given twice. Handing out a number and changing a scheme both take the numbering lock first (`UserSettingsRepository.lockNumbering`); keep that call in any new numbering path. The document lists sort by `invoice.number_year` / `number_sequence`, recorded when a number is given (on commit), not by the number's text.
+- **Number schemes (#82).** Einstellungen → Dokumentvorlagen → Nummernkreise (`NumberSchemeSettings.vue`, `/api/settings/number-schemes`, `numbering/NumberSchemeService`): per type the prefix (`prefix_*` in `user_settings`), the structure (`number_pattern_*`, `numbering/NumberPattern`: free text with `{präfix}`, `{jahr}`, `{jahr2}`, `{monat}` and exactly one `{nr}` / `{nr:N}`, no `/`), the counter (`number_yearly_*`: per year, or for good under `doc_year = 0` of `document_number_series`) and the next counter (only raised). The SPA previews the next number with `utils/documents/numberPattern.ts`; it and the Java pattern are checked against the same `number-pattern/cases.json`. The service refuses an invalid or shared prefix, an invalid or shared structure, a yearly counter without the year, a lower next counter and a structure that would repeat a number a document carries; `DocumentNumberService.reserve` additionally skips a number that is taken anyway, so no number is ever given twice. Handing out a number and changing a scheme both take the numbering lock first (`UserSettingsRepository.lockNumbering`); keep that call in any new numbering path. The document lists sort by `invoice.number_year` / `number_sequence`, recorded when a number is given (on commit), not by the number's text.
 
-- **Settings page.** `/settings` shows only cards; every area (Inhaber, Vorlagen, Textbausteine, Nummernkreise, Konto, Team, Mail-Einstellungen, Sprache, Daten & Export, Datensicherung, Updates, Impressum & Datenschutz, Hilfe, the upcoming ones) is described once in `frontend/src/utils/settingsAreas.js` (`available()` for mode and role), which the overview and the router guard of the sub-pages `/settings/<id>` (`SettingsAreaView`) share: a hidden area cannot be opened by its address. A new area goes there; keep the card titles, the docs refer to them ("Einstellungen → Team & Zugriff").
+- **Settings page.** Keep the [task groups](#settings-overview), paths and translated area names
+  in `frontend/src/utils/settingsAreas.js` aligned with the documentation. `visibleGroups()`,
+  group routes and `guardSettingsArea` share each area's `available()` rule. Register a new sub-page's id in the
+  router and its component in `SettingsAreaView`. Only add an area when its destination exists.
 
 **Lint and type check (#39).** TypeScript checks everything (`tsconfig.json`, `vue-tsc`): the `.ts` files, and through `checkJs` the JavaScript and components, where JSDoc types count, so a wrong `@param` / `@returns` is an error. **The core modules are TypeScript** (`utils/template/blockRegistry.ts`, `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`, `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `data/documentTypes.ts`); a new module is written in TypeScript, imports carry the `.ts` extension. Of `strict`, `noImplicitThis`, `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on; `strictNullChecks`, `noImplicitAny` and type-checking the `*.spec.js` files (their errors come from `wrapper.vm` on Options API components) come with the later steps of #39. Shared JSDoc types live in `src/types.js` (`PropType` casts for array props), `utils/dom.ts` types `$event.target` for templates (`inputValue($event)`), `utils/route.ts` reads `$route.query` / `params` (`param`, `numberParam`). ESLint uses the recommended rules plus `eslint-plugin-vue`'s `flat/recommended` without its layout rules (there is no formatter, no Prettier), and typescript-eslint's recommended rules for `.ts` files. A suppression always carries its reason (`-- …`). `frontend.yml` runs lint, type check, `npm run test:run` and `npm run build`.
 

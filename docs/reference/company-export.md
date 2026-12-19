@@ -4,7 +4,7 @@ The company export (#17, #76) holds everything a company has in Billery, in a fo
 Billery can take over: desktop app, self-hosted server or SaaS. The import takes it over into an
 empty company (see *Import* below).
 
-- **Where:** Settings → Daten & Export → Firmen-Export.
+- **Where:** Einstellungen → Daten & Export → Firma exportieren.
   - Browser: `GET /api/company/export`; encrypted with a password: `POST /api/company/export` with
     `{"password": "…"}` (the password travels in the body, never in the address).
   - Desktop app: `POST /api/desktop/export/company` into a chosen folder.
@@ -118,7 +118,7 @@ when the export is complete. Neither direction holds more than one chunk in memo
 
 ## Import
 
-- **Where:** Settings → Daten & Export → Firma übernehmen.
+- **Where:** Einstellungen → Daten & Export → Firma importieren.
 - **How:** `POST /api/company/import` with the file itself as the body (`application/octet-stream`,
   not a form). The password of an encrypted export goes Base64 of its UTF-8 bytes in
   `X-Billery-Password`.

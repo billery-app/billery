@@ -1,7 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { applyLanguage } from '../i18n/index.js'
 import { mount } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
+import { SETTINGS_GROUPS, visibleGroups } from '../utils/settingsAreas.js'
 import SettingsView from './SettingsView.vue'
 import { session } from '../services/platform/session.js'
 
@@ -10,14 +11,18 @@ function mountWithRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: '/', component: { template: '<div />' } },
-      { path: '/settings', component: SettingsView }
+      { path: '/settings', component: SettingsView },
+      ...SETTINGS_GROUPS.map(({ id }) => ({
+        path: '/settings/group/' + id, component: SettingsView, meta: { group: id }
+      })),
+      { path: '/:pathMatch(.*)*', component: { template: '<div />' } }
     ]
   })
   return mount(SettingsView, { global: { plugins: [router] } })
 }
 
-const cardIds = wrapper =>
-  wrapper.findAll('.settings-card').map(card => card.attributes('data-testid').replace('settings-card-', ''))
+const group = id => visibleGroups().find(item => item.id === id)
+const items = id => group(id).areas.map(area => area.id)
 
 /** Signs in a SaaS user with the given role in company 1. */
 function saasAs(role) {
@@ -28,6 +33,10 @@ function saasAs(role) {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals()
+  applyLanguage('de')
+  session.demo = false
+  session.version = ''
   session.mode = 'selfhost'
   session.user = null
   session.memberships = []
@@ -43,130 +52,114 @@ describe('SettingsView', () => {
     expect(wrapper.find('.view-header p').exists()).toBe(false)
   })
 
-  it('shows every area as a card, nothing else: no settings panels on the overview', () => {
+  it('offers six action groups without embedding forms or planned actions on the overview', () => {
     const wrapper = mountWithRouter()
-    expect(wrapper.find('[data-testid="gobd-export"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="team-settings"]').exists()).toBe(false)
-    expect(wrapper.findAll('.settings-section').every(s => s.find('.settings-grid').exists())).toBe(true)
+    const cards = wrapper.findAll('.settings-card')
+    expect(cards.map(card => card.attributes('href'))).toEqual(
+      ['company', 'documents', 'recurring', 'mail', 'data', 'app'].map(id => '/settings/group/' + id)
+    )
+    for (const card of cards) {
+      expect(card.get('img').attributes('src')).toBeTruthy()
+      expect(card.get('strong').text()).toBeTruthy()
+      expect(card.get('.description').text()).toBeTruthy()
+      expect(card.find('.chevron').exists()).toBe(true)
+    }
+    expect(wrapper.find('dialog, form, .planned').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Demnächst verfügbar')
+    expect(items('company')).toEqual(['owners', 'tax', 'bank'])
+    expect(items('documents')).toEqual(['templates', 'snippets', 'numbers', 'reminders'])
+    expect(items('recurring')).toEqual(['recurring', 'newPlan'])
+    expect(items('mail')).toEqual(['mail', 'mailTemplates'])
+    expect(items('app')).toEqual(['language', 'updates', 'help'])
+    expect(items('data')).toEqual(['companyImport', 'companyExport', 'export'])
+    expect(group('data').planned).toEqual(['Firmenumzug', 'DATEV-Zugriffe'])
   })
 
-  it('groups the self-hosted areas under Unternehmen, Dokumente & Versand, Daten and App', () => {
+  it('distinguishes document layout, customer emails and update checks in both languages', async () => {
     const wrapper = mountWithRouter()
-    expect(wrapper.findAll('.section-title').map(el => el.text())).toEqual([
-      'Unternehmen',
-      'Dokumente & Versand',
-      'Daten',
-      'App'
-    ])
-    expect(cardIds(wrapper)).toEqual([
-      'owners',
-      'templates', 'snippets', 'numbers', 'mail', 'reminders', 'recurring', 'documentLanguage', 'incoming',
-      'export', 'taxAdvisor', 'move',
-      'language', 'updates', 'help'
-    ])
-  })
-
-  it('links the cards to their pages', () => {
-    const wrapper = mountWithRouter()
-    const href = id => wrapper.get(`[data-testid="settings-card-${id}"]`).attributes('href')
-    expect(href('owners')).toBe('/owners')
-    expect(href('templates')).toBe('/templates')
-    expect(href('export')).toBe('/settings/export')
-    expect(href('mail')).toBe('/settings/mail')
-    expect(href('reminders')).toBe('/settings/reminders')
-  })
-
-  it('shows the cards in the interface language (#15)', async () => {
+    expect(group('documents').description).toContain('Layouts')
+    expect(group('mail').description).toContain('Betreff')
+    expect(group('app').areas[1].description).toContain('Nach Updates suchen')
+    expect(group('app').areas[2].description).not.toMatch(/version/i)
+    expect(wrapper.get('[data-testid="settings-group-company"] strong').text()).toBe('Firmendaten')
     applyLanguage('en')
-    const wrapper = mountWithRouter()
-    expect(wrapper.findAll('.section-title').map(el => el.text())).toEqual(['Company', 'Documents & sending', 'Data', 'App'])
-    expect(wrapper.get('[data-testid="settings-card-export"] .card-title').text()).toBe('Data & export')
-    applyLanguage('de')
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('[data-testid="settings-card-export"] .card-title').text()).toBe('Daten & Export')
+    expect(wrapper.get('[data-testid="settings-group-company"] strong').text()).toBe('Company details')
+    expect(group('documents').areas[0].title).toBe('Templates & layouts')
+    expect(group('mail').description).toContain('subject lines')
+    expect(group('app').areas[1].description).toContain('Check for updates')
+    expect(group('app').areas[2].description).not.toMatch(/version/i)
+    expect(group('data').title).toBe('Data & export')
   })
 
-  it('keeps the names the documentation uses', () => {
-    const wrapper = mountWithRouter()
-    expect(wrapper.get('[data-testid="settings-card-export"] .card-title').text()).toBe('Daten & Export')
-  })
-
-  it('shows upcoming areas as disabled cards without link or chevron', () => {
-    const wrapper = mountWithRouter()
-    const upcoming = wrapper.findAll('.settings-card.is-disabled')
-    expect(upcoming.map(card => card.find('.card-title').text())).toEqual([
-      'Dokumentsprache Demnächst verfügbar',
-      'E-Rechnungen empfangen Demnächst verfügbar',
-      'Steuerberatung Demnächst verfügbar',
-      'Umzug Demnächst verfügbar'
-    ])
-    upcoming.forEach(card => {
-      expect(card.attributes('aria-disabled')).toBe('true')
-      expect(card.element.tagName).toBe('DIV')
-      expect(card.find('.card-chevron').exists()).toBe(false)
-    })
-  })
-
-  it('gives every card an icon, a title and a description; active cards a chevron', () => {
-    const wrapper = mountWithRouter()
-    wrapper.findAll('.settings-card').forEach(card => {
-      expect(card.find('.card-icon').exists()).toBe(true)
-      expect(card.find('.card-title').exists()).toBe(true)
-      expect(card.find('.card-description').exists()).toBe(true)
-    })
-    wrapper.findAll('a.settings-card').forEach(card => {
-      expect(card.find('.card-chevron').exists()).toBe(true)
-    })
-  })
-
-  it('shows the backup card only in the desktop app', () => {
-    expect(cardIds(mountWithRouter())).not.toContain('backup')
+  it('keeps demo links and descriptions in sync and includes backup only on desktop', () => {
+    session.demo = true
+    expect(items('app')).toEqual(['language', 'help'])
+    expect(group('app').description).not.toContain('Updates')
     session.desktop = true
-    const wrapper = mountWithRouter()
-    expect(cardIds(wrapper)).toContain('backup')
-    expect(wrapper.get('[data-testid="settings-card-backup"]').attributes('href')).toBe('/settings/backup')
+    expect(items('data')).toEqual(['companyImport', 'companyExport', 'export', 'backup'])
+    expect(group('data').areas.at(-1).to).toBe('/settings/backup')
   })
 })
 
 describe('SettingsView in SaaS mode', () => {
-  it('shows the account card to every role, the team card only to owners and admins', () => {
-    saasAs('READER')
-    const reader = cardIds(mountWithRouter())
-    expect(reader).toContain('account')
-    expect(reader).not.toContain('team')
-
-    saasAs('ADMIN')
-    expect(cardIds(mountWithRouter())).toEqual(
-      expect.arrayContaining(['account', 'team'])
-    )
+  it.each(['ACCOUNTANT', 'READER'])('limits the %s menus and summaries to available actions', role => {
+    saasAs(role)
+    expect(items('company')).toEqual(['owners', 'account'])
+    expect(group('company').description).not.toContain('Team')
+    expect(items('documents')).toEqual(['templates', 'snippets'])
+    expect(group('documents').description).not.toContain('Mahnungen')
+    expect(items('recurring')).toEqual(role === 'READER' ? ['recurring'] : ['recurring', 'newPlan'])
+    expect(group('mail')).toBeUndefined()
+    expect(items('data')).toEqual(['export'])
+    expect(group('data').planned).toEqual([])
+    expect(group('data').description).toBe('GoBD-Export für die Betriebsprüfung')
+    expect(items('app')).toEqual(['language', 'help'])
   })
 
-  it('shows the mail settings only to owners and admins', () => {
-    saasAs('ACCOUNTANT')
-    expect(cardIds(mountWithRouter())).not.toContain('mail')
-    saasAs('READER')
-    expect(cardIds(mountWithRouter())).not.toContain('mail')
+  it.each(['OWNER', 'ADMIN'])('combines company, account and team for %s but restricts transfers', role => {
+    saasAs(role)
+    expect(items('company')).toEqual(['owners', 'account', 'team'])
+    expect(items('documents')).toEqual(['templates', 'snippets', 'numbers', 'reminders'])
+    expect(items('mail')).toEqual(['mail', 'mailTemplates'])
+    expect(items('data')).toEqual(role === 'OWNER' ? ['companyImport', 'companyExport', 'export'] : ['export'])
+    expect(group('company').areas[1].description).toContain('Rolle einsehen')
+    expect(group('company').areas[2].description).toContain('Rollen verwalten')
+    applyLanguage('en')
+    expect(group('company').title).toBe('Company & account')
+    expect(group('company').areas[1].description).toContain('your email address and role')
+  })
+
+  it('opens the SaaS company menu as a mobile page with only permitted links', async () => {
     saasAs('OWNER')
-    expect(cardIds(mountWithRouter())).toContain('mail')
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.stubGlobal('scrollTo', vi.fn())
+    const wrapper = mountWithRouter()
+    await wrapper.vm.$router.push('/settings/group/company')
+    expect(wrapper.find('dialog, .settings-grid').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('Unternehmen & Konto')
+    expect(wrapper.get('.back-link').attributes('href')).toBe('/settings')
+    const links = () => wrapper.findAll('.menu-item').map(link => link.attributes('href'))
+    expect(links()).toEqual(['/owners', '/settings/account', '/settings/team'])
+    saasAs('READER')
+    await wrapper.vm.$nextTick()
+    expect(links()).toEqual(['/owners', '/settings/account'])
+    wrapper.unmount()
   })
 
-  it('shows Impressum & Datenschutz to every role once the operator configured a page, in self-host too', () => {
+  it('includes legal notices only when configured in either mode', () => {
     saasAs('READER')
-    expect(cardIds(mountWithRouter())).not.toContain('legal')
-    session.legal = { imprintUrl: 'https://billery.example.com/impressum', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
-    expect(cardIds(mountWithRouter())).toContain('legal')
+    expect(items('app')).not.toContain('legal')
+    session.legal.privacyUrl = 'https://example.com/privacy'
+    expect(items('app')).toContain('legal')
     session.mode = 'selfhost'
-    expect(cardIds(mountWithRouter())).toContain('legal')
-    session.legal = { ...session.legal, imprintUrl: '' }
-    expect(cardIds(mountWithRouter())).not.toContain('legal')
-  })
-
-  it('never shows the desktop backup in SaaS', () => {
-    saasAs('OWNER')
-    expect(cardIds(mountWithRouter())).not.toContain('backup')
+    expect(items('app')).toContain('legal')
+    session.legal.privacyUrl = ''
+    expect(items('app')).not.toContain('legal')
   })
 
   it('shows the version of the backend, the reference for support and updates', async () => {
+    saasAs('READER')
     session.version = '0.2.0'
     const wrapper = mountWithRouter()
     expect(wrapper.get('[data-testid="app-version"]').text()).toBe('Billery-Version 0.2.0')

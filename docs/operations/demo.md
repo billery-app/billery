@@ -19,12 +19,12 @@ SaaS) does three things:
   document to a customer are refused with 409 ("… ist in der Demo abgeschaltet."); the app hides
   the "Per E-Mail" action and the account form and says why. Mail templates can still be edited.
   Without this guard a public demo would be an open relay for anyone's SMTP account.
-- Einstellungen → Hilfe offers "Tour starten", without the "Tour bei jedem Start zeigen" switch
+- Einstellungen → App & Hilfe → Hilfe offers "Tour starten", without the "Tour bei jedem Start zeigen" switch
   (the demo shows the tour in every session anyway).
 
 A public demo is a website of yours, so name its operator: with `BILLERY_LEGAL_IMPRINT_URL` and
 `BILLERY_LEGAL_PRIVACY_URL` (`https`) the banner links "Impressum" and "Datenschutzerklärung" on
-every page, and Einstellungen → Impressum & Datenschutz shows them too (#36).
+every page, and Einstellungen → App & Hilfe → Impressum & Datenschutz shows them too (#36).
 
 Everything else works as in a real installation, uploads (logos, 2 MB each) included.
 

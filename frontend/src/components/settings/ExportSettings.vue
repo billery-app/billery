@@ -1,8 +1,8 @@
 <template>
   <div class="export-settings">
     <GobdExportSettings />
-    <CompanyExportSettings />
-    <CompanyImportSettings />
+    <CompanyExportSettings id="company-export" tabindex="-1" />
+    <CompanyImportSettings id="company-import" tabindex="-1" />
   </div>
 </template>
 
