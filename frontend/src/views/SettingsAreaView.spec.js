@@ -152,7 +152,7 @@ describe('SettingsAreaView', () => {
     expect(wrapper.findAll('h2').map(h => h.text())).not.toContain('Datensicherung')
   })
 
-  it.each(['ADMIN', 'READER'])('blocks company transfer queries for SaaS %s', async role => {
+  it.each(['ADMIN', 'ACCOUNTANT', 'READER'])('blocks company transfer queries for SaaS %s', async role => {
     saasAs(role)
 
     for (const path of ['/settings/export?tab=company-export', '/settings/export?tab=company-import']) {
