@@ -124,42 +124,44 @@ h1, h2 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 16px;
-  margin-top: 24px;
+  gap: 20px;
+  margin-top: 28px;
 }
 .settings-card, .menu-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .settings-card {
-  min-height: 94px;
-  padding: 12px 17px;
+  min-height: 116px;
+  padding: 20px 22px;
   background: var(--color-surface);
   border: 1px solid var(--color-panel-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 .settings-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+.settings-card strong { font-size: 18px; line-height: 24px; }
 .card-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
-  height: 44px;
-  border-radius: 10px;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 12px;
   background: var(--color-panel-header);
 }
-.copy { display: grid; flex: 1; min-width: 0; gap: 3px; line-height: 20px; }
-.description { font-size: 13.6px; line-height: 18px; color: var(--color-secondary-text); }
-.chevron { color: var(--color-chevron); font-size: 24px; font-weight: bold; line-height: 28px; }
+.card-icon img { width: 38px; height: 38px; }
+.copy { display: grid; flex: 1; min-width: 0; gap: 4px; line-height: 22px; }
+.description { font-size: 15px; line-height: 20px; color: var(--color-secondary-text); }
+.chevron { color: var(--color-chevron); font-size: 26px; font-weight: bold; line-height: 28px; }
 .app-version { text-align: center; margin-top: 24px; font-size: 12px; color: var(--color-secondary-text); }
 
 dialog {
   margin: auto;
-  width: 443px;
+  width: min(640px, calc(100vw - 32px));
   max-height: 90dvh;
   background: var(--color-surface);
   color: inherit;
@@ -168,19 +170,19 @@ dialog {
   box-shadow: var(--shadow-xl);
 }
 dialog::backdrop { background: var(--color-backdrop); }
-header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; background: var(--color-panel-header); }
-header img { width: 26px; height: 26px; }
-h2 { flex: 1; font-size: 17px; line-height: 22px; }
+header { display: flex; align-items: center; gap: 14px; padding: 20px 28px; background: var(--color-panel-header); }
+header img { width: 34px; height: 34px; }
+h2 { flex: 1; font-size: 22px; line-height: 28px; }
 button, .back-link { color: var(--color-primary); font-weight: 500; }
-button { min-height: 36px; border: 0; font-family: inherit; font-size: 14px; cursor: pointer; background: none; }
+button { min-height: 36px; border: 0; font-family: inherit; font-size: 15px; cursor: pointer; background: none; }
 button:hover { text-decoration: underline; }
-.menu-item { padding: 14px 22px; gap: 12px; border-top: 1px solid var(--color-panel-border); }
-.menu-item .copy { gap: 2px; }
+.menu-item { min-height: 88px; padding: 20px 28px; gap: 16px; border-top: 1px solid var(--color-panel-border); }
+.menu-item .copy { gap: 4px; }
 .menu-item:focus-visible { outline-offset: -2px; }
-.item-title { font-weight: var(--font-weight-medium); }
+.item-title { font-size: 18px; line-height: 24px; font-weight: var(--font-weight-medium); }
 a.menu-item:hover, a.menu-item:focus-visible { background: var(--color-primary-soft); }
-.planned { color: var(--color-secondary-text); justify-content: space-between; font-size: 15px; padding-block: 10px; }
-.planned span { background: var(--color-surface-muted); border-radius: 6px; padding: 4px 9px; font-size: 12px; }
+.planned { min-height: 56px; color: var(--color-secondary-text); justify-content: space-between; font-size: 16px; padding-block: 14px; }
+.planned span { background: var(--color-surface-muted); border-radius: 6px; padding: 4px 10px; font-size: 13px; }
 
 @media (max-width: 1020px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -189,14 +191,25 @@ a.menu-item:hover, a.menu-item:focus-visible { background: var(--color-primary-s
   .settings-view { padding: 18px 12px; }
   h1 { font-size: 22px; line-height: 28px; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
-  .settings-card { padding: 6px 14px; }
+  .settings-card { min-height: 94px; padding: 6px 14px; gap: 14px; }
+  .settings-card strong { font-size: 16px; line-height: 20px; }
+  .card-icon { flex: 0 0 44px; height: 44px; border-radius: 10px; }
+  .card-icon img { width: 31px; height: 31px; }
+  .copy { gap: 3px; line-height: 20px; }
+  .description { font-size: 13.6px; line-height: 18px; }
+  .chevron { font-size: 24px; }
   .app-version { margin-top: 16px; }
   .settings-menu { display: block; margin-top: -12px; }
   header h1 { min-width: 0; overflow-wrap: anywhere; }
   .back-link { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 12px 0 2px; font-size: 16px; }
   header { gap: 10px; padding: 6px 2px 18px; background: transparent; }
+  header img { width: 26px; height: 26px; }
   .menu-list { border: 1px solid var(--color-panel-border); border-radius: var(--radius-lg); }
-  .menu-item { padding: 16px; }
+  .menu-item { min-height: 0; padding: 16px; gap: 12px; }
+  .menu-item .copy { gap: 2px; }
+  .item-title { font-size: 16px; line-height: 20px; }
+  .planned { min-height: 0; padding-block: 10px; font-size: 15px; }
+  .planned span { padding: 4px 9px; font-size: 12px; }
   .menu-item:first-child { border-top: none; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
