@@ -95,18 +95,6 @@
         "title": "Imprint & privacy",
         "description": "View legal notices from the operator"
       },
-      "tax": {
-        "title": "Tax details",
-        "description": "Tax number and small business status"
-      },
-      "bank": {
-        "title": "Bank details",
-        "description": "IBAN for invoices"
-      },
-      "newPlan": {
-        "title": "Create schedule",
-        "description": "Choose an invoice and set the interval"
-      },
       "mailTemplates": {
         "title": "Email templates",
         "description": "Set the subject and message for each document type"
@@ -120,24 +108,11 @@
         "description": "Download all company data as a file"
       }
     },
-    "version": "Billery version {version}",
     "updateAvailable": "Update {version} available",
     "menu": {
-      "details": {
-        "title": "Company details & logo",
-        "description": "Name, address, contact details and company logo"
-      },
       "templates": {
         "title": "Templates & layouts",
         "description": "Set the design and content of documents"
-      },
-      "recurring": {
-        "title": "Manage schedules",
-        "description": "Change intervals or pause recurring invoices"
-      },
-      "viewPlans": {
-        "title": "View schedules",
-        "description": "Check intervals and upcoming dates"
       },
       "mail": {
         "title": "Sender accounts",
@@ -147,10 +122,7 @@
         "title": "GoBD export",
         "description": "Prepare records for a tax audit"
       }
-    },
-    "planned": "Planned",
-    "move": "Company migration",
-    "datev": "DATEV access"
+    }
   },
   "language": {
     "heading": "Language of the user interface",
@@ -1804,7 +1776,7 @@
       "passwordShort": "The password must have at least {min} characters.",
       "passwordWrong": "The password is wrong, or the backup is damaged.",
       "restoreLoss": "Since this backup, {issued} documents were issued or cancelled, {payments} payments recorded, {changes} changes made to documents and {files} uploaded files (logos, attachments) created or changed. They are missing from the program after the restore; they remain in the safety copy, which is made beforehand, is not deleted automatically and must be retained like all invoices (§ 147 AO).",
-      "restorePending": "A restore is pending: nothing is saved until the restart. Please quit and restart Billery, or cancel the restore under Settings → Backup.",
+      "restorePending": "A restore is pending: nothing is saved until the restart. Please quit and restart Billery, or cancel the restore under Settings → Data & export → Backup.",
       "restoreStaged": "The backup is restored at the next start of Billery. The current state is backed up first.",
       "tooLarge": "The data is too large for a backup (at most {max} files and 4 GB). Please remove logos and attachments no longer needed.",
       "unknown": "Unknown backup.",
@@ -1970,7 +1942,7 @@
       "dailyLimit": "The daily limit for mails to customers is reached. Please try again later.",
       "draftNeedsIssue": "The invoice is a draft: please confirm “Issue and send”.",
       "failedIssued": "{reason} The invoice was issued as {number} and can be sent again.",
-      "noAccount": "No mail account is set up yet: Settings → Mail settings.",
+      "noAccount": "No mail account is set up yet: Settings → Email delivery → Sender accounts.",
       "noRecipient": "Please enter at least one recipient.",
       "notRecorded": "The mail was sent but could not be recorded in the document’s history. Please do not send it again; the operator has been informed.",
       "requestMissing": "The sending details are missing.",

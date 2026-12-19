@@ -95,18 +95,6 @@
         "title": "Impressum & Datenschutz",
         "description": "Rechtliche Hinweise des Betreibers aufrufen"
       },
-      "tax": {
-        "title": "Steuerdaten",
-        "description": "Steuernummer und Kleinunternehmerregelung"
-      },
-      "bank": {
-        "title": "Bankverbindung",
-        "description": "IBAN für Rechnungen"
-      },
-      "newPlan": {
-        "title": "Zeitplan anlegen",
-        "description": "Rechnung auswählen und Wiederholung festlegen"
-      },
       "mailTemplates": {
         "title": "E-Mail-Vorlagen",
         "description": "Betreff und Nachricht je Dokumenttyp festlegen"
@@ -120,24 +108,11 @@
         "description": "Die gesamte Firma als Datei herunterladen"
       }
     },
-    "version": "Billery-Version {version}",
     "updateAvailable": "Update {version} verfügbar",
     "menu": {
-      "details": {
-        "title": "Stammdaten & Logo",
-        "description": "Name, Anschrift, Kontakt und Firmenlogo"
-      },
       "templates": {
         "title": "Vorlagen & Layouts",
         "description": "Aussehen und Inhalt der Dokumente festlegen"
-      },
-      "recurring": {
-        "title": "Zeitpläne verwalten",
-        "description": "Intervalle ändern oder Rechnungsserien pausieren"
-      },
-      "viewPlans": {
-        "title": "Zeitpläne ansehen",
-        "description": "Intervalle und nächste Termine prüfen"
       },
       "mail": {
         "title": "Absenderkonten",
@@ -147,10 +122,7 @@
         "title": "GoBD-Export",
         "description": "Unterlagen für die Betriebsprüfung erstellen"
       }
-    },
-    "planned": "Geplant",
-    "move": "Firmenumzug",
-    "datev": "DATEV-Zugriffe"
+    }
   },
   "language": {
     "heading": "Sprache der Oberfläche",
@@ -1804,7 +1776,7 @@
       "passwordShort": "Das Passwort muss mindestens {min} Zeichen haben.",
       "passwordWrong": "Das Passwort ist falsch, oder die Sicherung ist beschädigt.",
       "restoreLoss": "Seit dieser Sicherung wurden {issued} Belege ausgestellt oder storniert, {payments} Zahlungen erfasst, {changes} Änderungen an Dokumenten gemacht und {files} hochgeladene Dateien (Logos, Anhänge) neu angelegt oder geändert. Sie fehlen nach der Wiederherstellung im Programm; erhalten bleiben sie in der Sicherheitskopie, die vorher angelegt und nicht automatisch gelöscht wird und wie alle Rechnungen aufzubewahren ist (§ 147 AO).",
-      "restorePending": "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Datensicherung abbrechen.",
+      "restorePending": "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Daten & Export → Datensicherung abbrechen.",
       "restoreStaged": "Die Sicherung wird beim nächsten Start von Billery wiederhergestellt. Der jetzige Stand wird vorher gesichert.",
       "tooLarge": "Die Daten sind zu groß für eine Sicherung (höchstens {max} Dateien und 4 GB). Bitte nicht mehr benötigte Logos und Anhänge entfernen.",
       "unknown": "Unbekannte Sicherung.",
@@ -1970,7 +1942,7 @@
       "dailyLimit": "Das Tageslimit für Mails an Kunden ist erreicht. Bitte später erneut versuchen.",
       "draftNeedsIssue": "Die Rechnung ist ein Entwurf: bitte „Ausstellen und senden“ bestätigen.",
       "failedIssued": "{reason} Die Rechnung wurde als {number} ausgestellt und kann erneut gesendet werden.",
-      "noAccount": "Es ist noch kein Mailkonto eingerichtet: Einstellungen → Mail-Einstellungen.",
+      "noAccount": "Es ist noch kein Mailkonto eingerichtet: Einstellungen → E-Mail-Versand → Absenderkonten.",
       "noRecipient": "Bitte mindestens einen Empfänger angeben.",
       "notRecorded": "Die Mail wurde gesendet, konnte aber nicht in der Historie des Dokuments vermerkt werden. Bitte nicht erneut senden; der Betreiber ist informiert.",
       "requestMissing": "Die Angaben zum Versand fehlen.",

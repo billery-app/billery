@@ -35,7 +35,7 @@ public enum ErrorCode implements MessageCode {
       "Seit dieser Sicherung wurden {issued} Belege ausgestellt oder storniert, {payments} Zahlungen erfasst, {changes} Änderungen an Dokumenten gemacht und {files} hochgeladene Dateien (Logos, Anhänge) neu angelegt oder geändert. Sie fehlen nach der Wiederherstellung im Programm; erhalten bleiben sie in der Sicherheitskopie, die vorher angelegt und nicht automatisch gelöscht wird und wie alle Rechnungen aufzubewahren ist (§ 147 AO)."),
   BACKUP_RESTORE_PENDING(
       "backup.restorePending",
-      "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Datensicherung abbrechen."),
+      "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Daten & Export → Datensicherung abbrechen."),
   BACKUP_RESTORE_STAGED(
       "backup.restoreStaged",
       "Die Sicherung wird beim nächsten Start von Billery wiederhergestellt. Der jetzige Stand wird vorher gesichert."),
@@ -250,7 +250,7 @@ public enum ErrorCode implements MessageCode {
       "{reason} Die Rechnung wurde als {number} ausgestellt und kann erneut gesendet werden."),
   SEND_NO_ACCOUNT(
       "send.noAccount",
-      "Es ist noch kein Mailkonto eingerichtet: Einstellungen → Mail-Einstellungen."),
+      "Es ist noch kein Mailkonto eingerichtet: Einstellungen → E-Mail-Versand → Absenderkonten."),
   SEND_NO_RECIPIENT("send.noRecipient", "Bitte mindestens einen Empfänger angeben."),
   SEND_NOT_RECORDED(
       "send.notRecorded",
