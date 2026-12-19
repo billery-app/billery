@@ -79,7 +79,7 @@ h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
 .copy { display: grid; flex: 1; min-width: 0; gap: 4px; line-height: 22px; }
 .description { font-size: 15px; line-height: 20px; color: var(--color-secondary-text); }
 .chevron { color: var(--color-chevron); font-size: 26px; font-weight: bold; line-height: 28px; }
-.app-version { text-align: center; margin-top: auto; padding-top: 32px; font-size: 12px; color: var(--color-secondary-text); }
+.app-version { text-align: right; margin-top: auto; padding-top: 32px; font-size: var(--font-size-xs); color: var(--color-secondary-text); }
 
 @media (max-width: 1020px) {
   .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
