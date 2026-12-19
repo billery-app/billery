@@ -10,7 +10,7 @@
   "Mehr" → "Als Serie einrichten" (`RecurringPlanModal.vue`). The user chooses an interval
   (monthly, quarterly, yearly), the date of the first draft and an optional last date. The first
   date is preset to one interval after the invoice, or today if that day has passed.
-- **Manage:** Einstellungen → Wiederkehrende Rechnungen → Zeitpläne verwalten (`RecurringSettings.vue`) lists every plan
+- **Manage:** Einstellungen → Wiederkehrende Rechnungen (`RecurringSettings.vue`) lists every plan
   with its source invoice, customer, interval, next date, end and state. From there the user can
   change the interval or the end, pause or resume a plan, or delete it. In SaaS a reader only sees
   the list.

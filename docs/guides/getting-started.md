@@ -130,7 +130,7 @@ proxies nothing — the API base URL is configured by
 ## 7. Issue a test invoice
 
 1. Open `http://localhost:5173`.
-2. Enter your company details under **Settings → Company details → Company details & logo**.
+2. Enter your company details under **Settings → Company details**.
 3. **Customers** → add a test customer.
 4. **Articles & Services** → add a test article or service.
 5. **Templates** → review the default templates (the seed

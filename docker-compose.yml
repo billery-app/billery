@@ -71,17 +71,17 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       # Prometheus metrics on this port inside the network only (never published); -1 = off.
       BILLERY_METRICS_PORT: ${BILLERY_METRICS_PORT:--1}
-      # Encrypts the passwords of the mail accounts in Settings → Mail-Einstellungen
+      # Encrypts the passwords of the mail accounts in Einstellungen → E-Mail-Versand → Absenderkonten
       # (openssl rand -base64 32). Empty: no mail password can be stored.
       BILLERY_SECRETS_KEY: ${BILLERY_SECRETS_KEY:-}
       # Asks GitHub at most every 12 hours whether a newer Billery exists (Einstellungen →
-      # Updates; GitHub sees this server's address). false = never (offline, company rule).
+      # App & Hilfe → Updates; GitHub sees this server's address). false = never (offline, company rule).
       BILLERY_UPDATE_CHECK: ${BILLERY_UPDATE_CHECK:-true}
-      # Einstellungen → Hilfe offers a mail to this address for questions and bugs (your IT, your
+      # Einstellungen → App & Hilfe → Hilfe offers a mail to this address for questions and bugs (your IT, your
       # service provider). Empty: no support card. A plain address only.
       BILLERY_SUPPORT_EMAIL: ${BILLERY_SUPPORT_EMAIL:-}
-      # Your imprint and privacy policy (https), linked under Einstellungen → Impressum &
-      # Datenschutz and, in a public demo, in its banner. Empty: no links.
+      # Your imprint and privacy policy (https), linked under Einstellungen → App & Hilfe →
+      # Impressum & Datenschutz and, in a public demo, in its banner. Empty: no links.
       BILLERY_LEGAL_IMPRINT_URL: ${BILLERY_LEGAL_IMPRINT_URL:-}
       BILLERY_LEGAL_PRIVACY_URL: ${BILLERY_LEGAL_PRIVACY_URL:-}
       # The calendar day of "today" (dates, number years, overdue filters); the image default.

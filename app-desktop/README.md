@@ -48,7 +48,7 @@ Everything lives in the app's data folder (identifier `de.billery.desktop`):
 
 Inside: `database*` (H2), `files/` (logos and uploads), `backups/` (unless another backup folder
 is chosen), `app.log` / `backend-err.log`, and the keys of the backup signature and the mail
-passwords. **Uninstalling keeps this folder**; back it up or use Einstellungen → Datensicherung
+passwords. **Uninstalling keeps this folder**; back it up or use Einstellungen → Daten & Export → Datensicherung
 before you move to another computer. The backup folder and the folder of a GoBD export
-(Einstellungen → Daten & Export) are chosen with the system's folder dialog; "Im Ordner zeigen"
+(Einstellungen → Daten & Export → GoBD-Export) are chosen with the system's folder dialog; "Im Ordner zeigen"
 opens the file manager at a backup or an export.

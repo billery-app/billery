@@ -137,8 +137,8 @@ function emptyForm() {
 }
 
 /**
- * Settings → Mail-Einstellungen: the company's own SMTP accounts (several, one default, a test mail
- * to the sender address) and the subject / text templates of the mails to customers. Only the
+ * Einstellungen → E-Mail-Versand: the company's own SMTP accounts (several, one default, a test
+ * mail to the sender address) and the subject / text templates of the mails to customers. Only the
  * people who manage the company see it (SaaS: owners and administrators; `settingsAreas.js`).
  */
 export default {

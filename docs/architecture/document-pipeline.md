@@ -456,7 +456,7 @@ Without a company account nothing is sent to customers: there is no fallback to 
   with the variables resolved exactly like the PDF's (`TemplateBasedPdfGenerator.resolvePlainText`,
   amounts from `VatCalculator`). For an invoice draft the number variables stay and are filled
   after issuing; the subject and text the user sends are resolved once more. The settings
-  (Einstellungen → E-Mail-Versand → Absenderkonten) and the send dialog edit subject and text with the
+  (Einstellungen → E-Mail-Versand → E-Mail-Vorlagen) and the send dialog edit subject and text with the
   editor's `VariableTextInput`: placeholders are labelled chips, the stored text keeps `{{name}}`.
 - [Text snippets](../reference/variables.md#text-snippets) enabled for mail insert a copy at the
   cursor in the body. Variables in that copy use the same chips and send-time resolution.
