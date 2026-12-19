@@ -10,6 +10,40 @@ The workflows in `.github/workflows/` are the source of truth; this page explain
 - **Review policy (ruleset `main`):** a pull request needs the required checks, one approving review of a code owner (`.github/CODEOWNERS`: the maintainer, security-relevant paths listed on their own), a new push dismisses the approval, the last push must be approved by someone other than its author, and review threads must be resolved. Administrators may bypass only when merging a pull request (no direct push to `main`): that is how the maintainer merges their own and agents' pull requests (residual risk G10 in `docs/architecture/threat-model.md`). Workflows of fork pull requests run only after approval; no workflow uses `pull_request_target`. A new security-relevant path goes into `CODEOWNERS`. Contributor guide: `CONTRIBUTING.md`.
 - `llm-review.yml`: advisory LLM security review of pull requests (one edited comment, never a required check). It runs only when the actor is the maintainer named in the workflow (`REVIEWER_LOGIN`), the PR comes from the same repository and the head commit has a verified signature by that author; the diff (minus lockfiles, demo data, generated files, docs) goes to `<LLM_ENDPOINT>/chat/completions` (`LLM_ENDPOINT` is a repository variable holding the base URL of an OpenAI-compatible API, default GitHub Models API) with the secret `LLM_API_TOKEN`. The PR content is untrusted: it only travels through files and env vars, the model has no tools.
 
+## Test-first
+
+The [Billery quality gate](https://github.com/billery-app/billery/rules/29982161) applies to
+the default branch, including administrators. It requires the nine existing Actions checks,
+`backend-changes` (which decides which backend jobs run) and the commit status
+`billery/test-first`. The review bypass in `main` does not bypass this separate ruleset.
+The test-first status comes from the maintainer's T3 host. Waiting for Actions alone cannot
+produce it. There is no automatic issue selection, push or merge.
+
+1. Start the selected issue with `billery-tdd start 152` (example) or pass a task with
+   `billery-tdd start --request "…"`. The local `billery-issue` workflow starts on the fetched
+   `origin/main` in a new worktree. Track the run with `t3 workflow show RUN --json`.
+2. Opus designs the tests. The controller runs focused Vitest or JUnit cases and records the
+   failed assertions. Astra reviews the tests, then implements in a fresh context. Opus reviews
+   the code in another context. Gemini Neon via AGY may cover one side on provider failure.
+   The controller checks the actual models, freezes the tests and repeats the focused checks
+   before and after review. It also runs the affected frontend, backend and desktop checks.
+3. Use green characterization tests for refactors. Record a manual plan for presentation or
+   documentation changes. Without a red test, changes outside the documentation, text,
+   translation and stylesheet allowlist need an explicit exception in T3.
+4. Inspect `billery-tdd verify RUN`. For an authorized publication, commit the exact reviewed
+   tree as one commit on its tested base in the reported worktree. Push that branch, then run
+   `billery-tdd publish RUN FULL_HEAD_SHA` on the same host. It checks the remote commit
+   and binds the run to that SHA. A changed head requires another run. A rehearsal cannot
+   publish. Keep the worktree and execution records until publication.
+5. To verify an existing trusted Billery branch, supply its full SHA with `--head` and an
+   issue or task. The workflow reviews the existing diff without editing it. The status
+   identifies retrospective checks. Review external contributions first in isolation. Only
+   run trusted code locally, on a branch in the Billery repository.
+
+The local CLI, workflow and execution records live on the maintainer's host. If it is offline,
+the check stays outstanding. GitHub enforces the status name without a dedicated GitHub App.
+Anyone able to write commit statuses could imitate it. Restrict write access accordingly.
+
 ## CI budget
 
 Actions minutes are limited. A pull request run costs roughly 15–40 runner minutes (every job is

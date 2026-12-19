@@ -11,6 +11,18 @@ Layout: `backend/` (Java 25 / Spring Boot; self-host, desktop, and with `-Psaas`
 `frontend/` (Vue 3 SPA, served by the backend), `app-desktop/` (Tauri 2 shell), `deploy/`
 (compose kits). Commands run inside the subdirectory.
 
+## Billery development in T3
+
+- For an explicit implementation, bug fix or refactor request, including “Bearbeite #152”,
+  start the local `billery-issue` workflow before editing. Use `billery-tdd start 152` for that
+  example or `billery-tdd start --request "…"` for a concrete task. Pass any extra user constraints
+  with `--request`. Never choose an issue yourself. Questions, analysis and read-only reviews
+  stay read-only. Workers already inside this workflow perform only their assigned phase.
+- Follow the run through both reviews and the final checks. If unavailable or blocked, report
+  the blocker. Never implement around a failed gate. Keep the approved worktree intact.
+  Follow [the publication procedure](./docs/operations/ci.md#test-first) for an authorized push.
+  Never set the status by hand. Leave the merge decision to the user.
+
 ## Checks before a push
 
 ```bash

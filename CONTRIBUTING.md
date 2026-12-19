@@ -49,6 +49,10 @@ described in [`SECURITY.md`](./SECURITY.md).
 
 ## What a pull request needs before merging
 
+- The maintainer verifies the exact head commit through the [test-first workflow](./docs/operations/ci.md#test-first).
+  For a behaviour change, include a regression test that fails on the original code and passes
+  with your fix. Describe how to reproduce both results. A new commit needs fresh verification.
+  Contributors do not need a local T3 installation or permission to write commit statuses.
 - **Required checks:** build and tests (H2, PostgreSQL, SaaS), XRechnung validation, frontend
   tests, the end-to-end smoke test, dependency scan, SAST and secret scan. A job that does not
   apply to your change skips itself and counts as passed.
