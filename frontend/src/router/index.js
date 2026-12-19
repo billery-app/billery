@@ -18,8 +18,8 @@ const routes = [
   { path: '/customers/:id', component: CustomerDetailView },
   { path: '/invoices', component: InvoicesView },
   { path: '/articles-services', component: ArticlesServicesView },
-  { path: '/owners', component: OwnersView },
-  { path: '/templates', component: TemplatesView },
+  { path: '/owners', component: OwnersView, meta: { settings: true } },
+  { path: '/templates', component: TemplatesView, meta: { settings: true } },
   { path: '/search', component: SearchView },
   // The settings overview and its sub-pages. The parent has no component of its own, so the
   // navigation's "Einstellungen" stays highlighted on every sub-page; an area that does not apply

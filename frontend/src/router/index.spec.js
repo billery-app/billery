@@ -35,6 +35,10 @@ describe('createAppRouter', () => {
       await router.push('/settings/export')
       expect(router.currentRoute.value.path).toBe('/settings/export')
       expect(router.currentRoute.value.matched[0].path).toBe('/settings')
+      for (const path of ['/owners', '/templates']) {
+        await router.push(path)
+        expect(router.currentRoute.value.meta.settings).toBe(true)
+      }
     })
 
     it('leads back to the overview from an area that does not apply', async () => {
