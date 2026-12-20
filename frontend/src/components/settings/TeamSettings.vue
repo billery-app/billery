@@ -2,8 +2,8 @@
   <section class="settings-section team" data-testid="team-settings">
 
     <div class="card team-card">
-      <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
-      <p v-if="notice" class="notice" :class="notice.ok ? 'notice-success' : 'notice-warning'" role="status">{{ notice.text }}</p>
+      <p v-if="error" class="form-notice notice-error" role="alert">{{ error }}</p>
+      <p v-if="notice" class="form-notice" :class="notice.ok ? 'notice-success' : 'notice-warning'" role="status">{{ notice.text }}</p>
 
       <h3 class="team-heading">{{ $t('team.members') }}</h3>
       <div class="table-scroll">
@@ -269,10 +269,6 @@ export default {
 .invite-email { flex: 1 1 18em; }
 .invite-role { flex: 0 1 16em; }
 .muted { color: var(--color-text-muted); font-size: 0.92em; margin: 0; }
-.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
-.notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
-.notice-success { background: var(--color-success-soft); color: var(--color-success-hover); }
-.notice-warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
 .audit-log { list-style: none; margin: 0; padding: 0; font-size: 0.92em; }
 .audit-entry {
   display: grid;

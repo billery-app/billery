@@ -3,8 +3,8 @@
     <div class="modal-panel modal-panel-lg" role="dialog" aria-labelledby="create-dunning-title" data-testid="create-dunning">
       <h2 id="create-dunning-title">{{ $t('dunning.create.title', { number: invoiceNumber }) }}</h2>
       <p v-if="loading" class="muted">{{ $t('common.loading') }}</p>
-      <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
-      <form v-if="!loading && stages.length" class="dunning-form" @submit.prevent="create">
+      <p v-if="error" class="form-notice notice-error" role="alert">{{ error }}</p>
+      <form v-if="!loading && stages.length" class="dunning-form mail-dunning-form" @submit.prevent="create">
         <div class="form-row">
           <div class="form-group">
             <label for="dunning-stage">{{ $t('dunning.create.stage') }}</label>
@@ -25,8 +25,8 @@
           <span class="field-label" aria-hidden="true">{{ $t('dunning.text') }}</span>
           <VariableTextInput id="dunning-text" v-model="form.text" :label="$t('dunning.text')" multiline data-testid="dunning-text" />
         </div>
-        <p class="notice notice-warning">{{ $t('dunning.create.frozen') }}</p>
-        <div class="form-actions">
+        <p class="form-notice notice-warning">{{ $t('dunning.create.frozen') }}</p>
+        <div class="form-actions form-actions-compact">
           <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="dunning-create">
             {{ $t('dunning.create.submit') }}
           </button>
@@ -149,11 +149,5 @@ async function create() {
 h2 { margin-bottom: var(--space-4); }
 .dunning-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2); }
-.form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group label, .form-group .field-label { font-weight: var(--font-weight-medium); color: var(--color-text); }
-.form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .muted { color: var(--color-text-muted); margin: 0; }
-.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
-.notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
-.notice-warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
 </style>

@@ -939,9 +939,15 @@ what is specific to the view (layout). A full-screen modal on phones sets `paddi
   directly. Shared classes (`.btn` with `.btn-primary` /
   `.btn-secondary` / `.btn-danger` / `.btn-success`, `.form-control`,
   `.data-table`, `.badge-*`, `.card`, `.status`, `.modal-backdrop` / `.modal-panel` with `-sm` / `-lg`) live in
-  `styles/components.css`; a view adds only its own layout. Inside a
+  `styles/components.css`; a view adds only its own layout. For a boxed form message,
+  pair `.form-notice` with `.notice-error`, `.notice-warning` or `.notice-success`.
+  Keep extra spacing in the component. Inside a
   `.modal-panel` the `.form-group` and `.form-actions` are styled by the
-  panel, so a modal only needs the markup. A full-screen modal on phones
+  panel, so a modal only needs the markup; compact modal forms add
+  `.form-actions-compact` for `gap` and `margin-top` of `var(--space-2)`.
+  Mail and dunning forms use `.mail-dunning-form` in settings and dialogs.
+  Its field rules follow the equally specific panel rules to preserve the
+  compact spacing and label styles. A full-screen modal on phones
   (`DocumentModal`, `DocumentViewModal`) sets `padding: 0` on its backdrop in
   its own 600 px rule, because the shared rule leaves 8 px around a panel. See
   [Design system](#design-system) below.

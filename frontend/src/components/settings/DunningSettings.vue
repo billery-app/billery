@@ -3,7 +3,7 @@
     <div class="card dunning-settings-card">
       <p class="muted">{{ $t('dunning.settings.hint') }}</p>
       <p v-if="loadError" class="notice notice-error" role="alert">{{ loadError }}</p>
-      <form v-else-if="stages.length" class="dunning-settings-form" @submit.prevent="save">
+      <form v-else-if="stages.length" class="dunning-settings-form mail-dunning-form" @submit.prevent="save">
         <fieldset v-for="stage in stages" :key="stage.stage" class="stage" :data-testid="`dunning-settings-${stage.stage}`">
           <legend>{{ $t(`dunning.stages.${stage.stage}`) }}</legend>
           <div class="stage-row">
@@ -91,8 +91,6 @@ async function save() {
 .stage { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
 .stage legend { font-weight: var(--font-weight-medium); color: var(--color-text-strong); padding: 0 var(--space-1); }
 .stage-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 14rem)); gap: var(--space-2); }
-.form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group label, .form-group .field-label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .form-actions { display: flex; justify-content: flex-end; }
 .muted { margin: 0; color: var(--color-text-muted); }
 .notice { margin: 0; }

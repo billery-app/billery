@@ -5,12 +5,13 @@
  *   .btn + .btn-primary | .btn-secondary | .btn-outline | .btn-danger | .btn-success | .btn-archive
  *   .btn-small            smaller padding, combine with a variant
  *   .form-control         text input, select, textarea
+ *   .form-notice + .notice-error | .notice-warning | .notice-success
  *   .data-table           table of records (inside .table-scroll)
  *   .badge + .badge-success | .badge-warning | .badge-danger | .badge-neutral
  *   .card                 bordered surface
  *   .settings-section > .section-title   a titled section of the settings page
  *   .status + .paid | .sent | …   document status pill
- *   .modal-backdrop > .modal-panel (+ -sm / -lg)   modal shell with .form-group / .form-actions
+ *   .modal-backdrop > .modal-panel (+ -sm / -lg)   modal shell with .form-group / .form-actions (+ .form-actions-compact)
  *   .back-link            "‹ Einstellungen" above the title of a settings page
  */
 
@@ -122,6 +123,28 @@
 .form-control:disabled {
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
+}
+
+/* Only boxed notices opt in. Plain inline errors also use .notice-error. */
+.form-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.form-notice.notice-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-hover);
+}
+
+.form-notice.notice-warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+
+.form-notice.notice-success {
+  background: var(--color-success-soft);
+  color: var(--color-success-hover);
 }
 
 /* ---- data table ------------------------------------------------------------------------ */
@@ -320,12 +343,31 @@
   resize: vertical;
 }
 
+/* Keep these after the equally specific modal field rules. */
+.mail-dunning-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.mail-dunning-form .form-group label,
+.mail-dunning-form .form-group .field-label {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
 .modal-panel .form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   min-width: 0;
   margin-top: var(--space-5);
+}
+
+.form-actions.form-actions-compact {
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .modal-panel .form-actions button {

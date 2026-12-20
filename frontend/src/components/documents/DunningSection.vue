@@ -10,7 +10,7 @@
         @click="showCreate = true"
       >{{ $t('dunning.create.open') }}</button>
     </div>
-    <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="form-notice notice-error" role="alert">{{ error }}</p>
     <ul v-if="dunnings.length" class="dunning-list" :aria-label="$t('dunning.title')">
       <li v-for="d in dunnings" :key="d.id" class="dunning-item" :data-testid="`dunning-row-${d.stage}`">
         <div class="dunning-main">
@@ -178,6 +178,5 @@ async function downloadPdf(d) {
 .dunning-total { color: var(--color-text-strong); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .dunning-breakdown { font-variant-numeric: tabular-nums; }
 .dunning-actions { display: flex; flex: none; gap: var(--space-2); margin-left: auto; }
-.notice { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
-.notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
+.form-notice { margin-bottom: var(--space-2); }
 </style>
