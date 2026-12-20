@@ -18,6 +18,9 @@ described in [`SECURITY.md`](./SECURITY.md).
     scope and a test plan.
   - **Idea:** free text, to explore. It is not implemented as it stands; once worked out, it
     becomes a feature issue.
+
+  The maintainer's test-first workflow only implements issues labelled `bug` or `enhancement`
+  (or completely specified features).
 - Read [`AGENTS.md`](./AGENTS.md), even if you are not an agent. It lists the parts of the
   architecture that are easy to get wrong: transactions, money as `BigDecimal`, the two migration
   systems, the invoice lifecycle and the parity between the editor and the PDF renderers. The
