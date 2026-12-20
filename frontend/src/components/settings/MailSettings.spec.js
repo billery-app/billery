@@ -179,4 +179,23 @@ describe('MailSettings', () => {
     expect(normalAccounts.find('[data-testid="mail-account-form"]').exists()).toBe(true)
     expect(normalAccounts.find('[data-testid="mail-template-form"]').exists()).toBe(false)
   })
+
+  it('clears notice and error banners when switching between accounts and templates sections', async () => {
+    mailService.saveTemplates.mockResolvedValueOnce(TEMPLATES)
+    const wrapper = await mounted({}, { section: 'templates' })
+    await wrapper.get('[data-testid="mail-template-form"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('.notice-success').exists()).toBe(true)
+
+    await wrapper.setProps({ section: 'accounts' })
+    expect(wrapper.find('.notice-success').exists()).toBe(false)
+
+    mailService.testAccount.mockRejectedValueOnce(new Error('Der Mailserver ist nicht erreichbar.'))
+    await wrapper.findAll('button').find(b => b.text() === 'Testmail').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.notice-error').exists()).toBe(true)
+
+    await wrapper.setProps({ section: 'templates' })
+    expect(wrapper.find('.notice-error').exists()).toBe(false)
+  })
 })

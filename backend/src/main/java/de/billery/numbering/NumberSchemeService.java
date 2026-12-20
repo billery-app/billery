@@ -15,9 +15,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Einstellungen → Nummernkreise (#82): per document type the prefix ({@code RE}), the structure of
- * its numbers ({@link NumberPattern}), whether the counter starts again every year, and the next
- * counter. A change only affects numbers handed out afterwards; issued documents keep theirs.
+ * Einstellungen → Dokumentvorlagen → Nummernkreise (#82): per document type the prefix ({@code
+ * RE}), the structure of its numbers ({@link NumberPattern}), whether the counter starts again
+ * every year, and the next counter. A change only affects numbers handed out afterwards; issued
+ * documents keep theirs.
  *
  * <p>No number may ever be given twice (GoBD, § 14 UStG), so a change is refused when:
  *

@@ -14,9 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The company's own SMTP accounts (Settings → Mail-Einstellungen): checks, stores and tests them.
- * Passwords are encrypted before they are stored ({@link CredentialCipher}) and never handed out
- * again: the views carry only whether one is stored.
+ * The company's own SMTP accounts (Einstellungen → E-Mail-Versand → Absenderkonten): checks, stores
+ * and tests them. Passwords are encrypted before they are stored ({@link CredentialCipher}) and
+ * never handed out again: the views carry only whether one is stored.
  *
  * <p>When the server, port, security or login of an account with a stored password changes, the
  * password must be entered again. Otherwise whoever may change the settings could point the account

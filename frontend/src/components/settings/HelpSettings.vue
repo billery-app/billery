@@ -59,7 +59,7 @@ import SaasFeedback from './help/SaasFeedback.vue'
 export const SUPPORT_ADDRESS = 'support@billery.de'
 
 /**
- * Einstellungen → Hilfe: starts the introductory tour or the templates tour and, in a self-hosted or desktop
+ * Einstellungen → App & Hilfe → Hilfe: starts the introductory tour or the templates tour and, in a self-hosted or desktop
  * installation, switches on "show it in every new browser session" (`/api/tour`). The demo shows
  * the tour in every session anyway, and SaaS keeps no tour state on the server.
  *

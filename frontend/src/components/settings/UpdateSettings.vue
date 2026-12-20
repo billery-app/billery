@@ -70,7 +70,7 @@ import { session, setAvailableUpdate } from '../../services/platform/session.js'
 const SELFHOST_GUIDE = 'https://github.com/billery-app/billery/blob/main/docs/operations/updating.md'
 
 /**
- * Einstellungen → Updates (#54, self-host and desktop): the installed version, whether a newer
+ * Einstellungen → App & Hilfe → Updates (#54, self-host and desktop): the installed version, whether a newer
  * release exists, and the switch for the check (`services/platform/updateService.js`).
  *
  * The desktop app installs an update itself: first a backup ("Jetzt sichern"; without one nothing

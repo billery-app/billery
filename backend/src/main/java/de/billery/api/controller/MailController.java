@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Settings → Mail-Einstellungen: the company's own SMTP accounts and the templates of the mails to
+ * Einstellungen → E-Mail-Versand: the company's own SMTP accounts and the templates of the mails to
  * customers. Everyone in the company may read them (the send dialog lists the accounts; passwords
  * are never returned); changing them, and the test mail, is for the people who manage the company
  * ({@link ManagerAccess}: owners and administrators in SaaS).

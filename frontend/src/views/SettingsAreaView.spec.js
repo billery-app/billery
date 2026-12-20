@@ -116,6 +116,7 @@ describe('SettingsAreaView', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="mail-account-form"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="mail-template-form"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="settings-tabs"] [aria-current="page"]')).toHaveLength(1)
     expect(wrapper.get('[data-testid="settings-tab-mailTemplates"]').attributes('aria-current')).toBe('page')
     expect(wrapper.get('[data-testid="settings-area-description"]').text()).toBe(
       'Betreff und Nachricht je Dokumenttyp festlegen'

@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Einstellungen → Nummernkreise (#82): per document type the prefix, the structure of its numbers,
- * whether the counter starts again every year, and the next number. Reading is open to everyone who
- * reads documents; changing is for the people who manage the company ({@link ManagerAccess}: owners
- * and administrators in SaaS).
+ * Einstellungen → Dokumentvorlagen → Nummernkreise (#82): per document type the prefix, the
+ * structure of its numbers, whether the counter starts again every year, and the next number.
+ * Reading is open to everyone who reads documents; changing is for the people who manage the
+ * company ({@link ManagerAccess}: owners and administrators in SaaS).
  */
 @RestController
 @RequestMapping("/api/settings/number-schemes")

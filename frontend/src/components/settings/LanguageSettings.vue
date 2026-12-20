@@ -29,7 +29,7 @@ import { applyLanguage, currentLanguage, LANGUAGES } from '../../i18n/index.js'
 import { isSaas } from '../../services/platform/session.js'
 
 /**
- * Einstellungen → Sprache (#15): the language of the user interface, stored on the server (per
+ * Einstellungen → App & Hilfe → Sprache (#15): the language of the user interface, stored on the server (per
  * installation, in SaaS per user) and applied at once. Documents and mails to customers are not
  * affected.
  */

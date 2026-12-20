@@ -122,17 +122,11 @@ const DEFAULT_PORTS = { STARTTLS: 587, SSL: 465, NONE: 25 }
 
 function emptyForm() {
   return {
-    id: null,
-    originalName: '',
-    name: '',
-    host: '',
-    port: 587,
-    security: 'STARTTLS',
-    username: '',
+    id: null, originalName: '', name: '',
+    host: '', port: 587, security: 'STARTTLS', username: '',
     // the password is never sent back: whether one is stored, and whether to remove it
     password: '', hasPassword: false, removePassword: false,
-    fromAddress: '',
-    fromName: ''
+    fromAddress: '', fromName: ''
   }
 }
 
@@ -165,6 +159,12 @@ export default {
     /** The public demo: its server refuses mail accounts and mail to customers. */
     demo() {
       return session.demo
+    }
+  },
+  watch: {
+    section() {
+      this.error = null
+      this.notice = null
     }
   },
   async mounted() {
