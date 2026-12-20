@@ -220,4 +220,26 @@ describe('MailSettings', () => {
     expect(wrapper.find('.notice-error').exists()).toBe(false)
     expect(wrapper.text()).toContain('Rechnungen')
   })
+
+  it('preserves unsaved template drafts and selected document kind across tab switches and account actions', async () => {
+    mailService.createAccount.mockResolvedValueOnce({})
+    const wrapper = await mounted({}, { section: 'templates' })
+    await wrapper.findAll('[role="tab"]').find(b => b.text() === 'Angebot').trigger('click')
+    const subject = wrapper.get('#mail-template-subject')
+    subject.element.textContent = 'Entwurf Angebot'
+    await subject.trigger('input')
+
+    await wrapper.setProps({ section: 'accounts' })
+    await wrapper.get('#mail-name').setValue('Neu')
+    await wrapper.get('#mail-from').setValue('neu@firma.de')
+    await wrapper.get('#mail-host').setValue('smtp.neu.de')
+    await wrapper.get('[data-testid="mail-account-form"]').trigger('submit')
+    await flushPromises()
+    expect(mailService.settings).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ section: 'templates' })
+    const offerTab = wrapper.findAll('[role="tab"]').find(b => b.text() === 'Angebot')
+    expect(offerTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.get('#mail-template-subject').text()).toBe('Entwurf Angebot')
+  })
 })

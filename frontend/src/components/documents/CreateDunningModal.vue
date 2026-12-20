@@ -49,7 +49,7 @@ const { t } = useI18n()
 
 /**
  * Creates a payment reminder or dunning letter for an overdue invoice (#70): stage, fee, new
- * deadline and letter text, prefilled from Einstellungen → Mahnungen and refilled when the stage
+ * deadline and letter text, prefilled from Einstellungen → Dokumentvorlagen → Mahnungen and refilled when the stage
  * changes. The dunning is issued and frozen when it is created (GoBD); sending it is a separate
  * step (`created` hands it to the parent, which opens the mail dialog).
  */

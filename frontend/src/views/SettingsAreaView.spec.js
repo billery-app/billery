@@ -31,6 +31,8 @@ function saasAs(role) {
   session.activeTenantId = 1
 }
 
+const mounted = []
+
 async function open(path) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -45,12 +47,14 @@ async function open(path) {
   })
   await router.push(path)
   await router.isReady()
-  const wrapper = mount(SettingsAreaView, { global: { plugins: [router] } })
+  const wrapper = mount(SettingsAreaView, { attachTo: document.body, global: { plugins: [router] } })
+  mounted.push(wrapper)
   await flushPromises()
   return { wrapper, router }
 }
 
 afterEach(() => {
+  while (mounted.length) mounted.pop().unmount()
   session.mode = 'selfhost'
   session.user = null
   session.memberships = []
@@ -60,15 +64,15 @@ afterEach(() => {
 })
 
 describe('SettingsAreaView', () => {
-  it('shows the GoBD export tab under Daten & Export and switches to company export/import tabs', async () => {
+  it('shows the GoBD export tab under Daten & Export and switches to company export/import tabs while keeping sections mounted', async () => {
     const { wrapper } = await open('/settings/export')
     expect(wrapper.get('h1').text()).toBe('Daten & Export')
     expect(wrapper.get('[data-testid="settings-area-description"]').text()).toBe(
       'Unterlagen für die Betriebsprüfung erstellen'
     )
-    expect(wrapper.find('[data-testid="gobd-export"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="company-export-button"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="company-import"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="export-section-gobd"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="export-section-company-export"]').isVisible()).toBe(false)
+    expect(wrapper.get('[data-testid="export-section-company-import"]').isVisible()).toBe(false)
     expect(wrapper.get('[data-testid="settings-back"]').attributes('href')).toBe('/settings')
     expect(wrapper.findAll('[data-testid="settings-tabs"] a').map(a => a.text())).toEqual([
       'GoBD-Export',
@@ -76,30 +80,42 @@ describe('SettingsAreaView', () => {
       'Firma importieren'
     ])
 
+    await wrapper.get('[data-testid="settings-tab-companyImport"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="export-section-company-import"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="export-section-gobd"]').isVisible()).toBe(false)
+
+    // Pick an encrypted import file, switch tabs and return: mounted state stays intact.
+    const fileInput = wrapper.get('[data-testid="company-import-file"]')
+    Object.defineProperty(fileInput.element, 'files', { value: [new File(['BLRYENC1'], 'export.enc')], configurable: true })
+    await fileInput.trigger('change')
+    await flushPromises()
+    await wrapper.get('[data-testid="company-import-password"]').setValue('geheim')
+
     await wrapper.get('[data-testid="settings-tab-companyExport"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-testid="company-export-button"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="gobd-export"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="export-section-company-export"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="export-section-company-import"]').isVisible()).toBe(false)
 
     await wrapper.get('[data-testid="settings-tab-companyImport"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-testid="company-import"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="company-export-button"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="export-section-company-import"]').isVisible()).toBe(true)
+    expect(wrapper.get('[data-testid="company-import-password"]').element.value).toBe('geheim')
   })
 
   it.each([
-    ['/settings/export?tab=company-export', 'company-export-button', 'settings-tab-companyExport'],
-    ['/settings/export?tab=company-import', 'company-import', 'settings-tab-companyImport']
-  ])('opens %s directly for self-host and SaaS OWNER', async (path, testId, tabTestId) => {
+    ['/settings/export?tab=company-export', 'export-section-company-export', 'settings-tab-companyExport'],
+    ['/settings/export?tab=company-import', 'export-section-company-import', 'settings-tab-companyImport']
+  ])('opens %s directly for self-host and SaaS OWNER', async (path, sectionTestId, tabTestId) => {
     const { wrapper: selfhostView } = await open(path)
-    expect(selfhostView.find(`[data-testid="${testId}"]`).exists()).toBe(true)
-    expect(selfhostView.find('[data-testid="gobd-export"]').exists()).toBe(false)
+    expect(selfhostView.get(`[data-testid="${sectionTestId}"]`).isVisible()).toBe(true)
+    expect(selfhostView.get('[data-testid="export-section-gobd"]').isVisible()).toBe(false)
     expect(selfhostView.get(`[data-testid="${tabTestId}"]`).attributes('aria-current')).toBe('page')
 
     saasAs('OWNER')
     const { wrapper: ownerView } = await open(path)
-    expect(ownerView.find(`[data-testid="${testId}"]`).exists()).toBe(true)
-    expect(ownerView.find('[data-testid="gobd-export"]').exists()).toBe(false)
+    expect(ownerView.get(`[data-testid="${sectionTestId}"]`).isVisible()).toBe(true)
+    expect(ownerView.get('[data-testid="export-section-gobd"]').isVisible()).toBe(false)
     expect(ownerView.get(`[data-testid="${tabTestId}"]`).attributes('aria-current')).toBe('page')
   })
 

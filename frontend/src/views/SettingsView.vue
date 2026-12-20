@@ -1,6 +1,6 @@
 <template>
   <div class="settings-view">
-    <h1>{{ $t('settings.title') }}</h1>
+    <h1 class="nav-destination-page-title">{{ $t('settings.title') }}</h1>
     <div class="settings-grid">
       <router-link
         v-for="group in groups"
@@ -66,13 +66,11 @@ const updateLabel = computed(() =>
   padding: 32px 20px;
   color: var(--color-text-strong);
 }
-h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 20px;
-  margin-top: 28px;
 }
 .settings-card {
   display: flex;
@@ -137,8 +135,7 @@ h1 { color: var(--color-heading); font-size: 26px; line-height: 32px; }
 }
 @media (max-width: 760px) {
   .settings-view { padding: 18px 12px; }
-  h1 { font-size: 22px; line-height: 28px; }
-  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .settings-card { min-height: 94px; padding: 6px 14px; gap: 14px; }
   .settings-card strong { font-size: 16px; line-height: 20px; }
   .card-icon { flex: 0 0 44px; height: 44px; border-radius: 10px; }

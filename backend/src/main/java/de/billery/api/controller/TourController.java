@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code user_settings} (not only in one browser): whether it was shown, and whether it starts in
  * every new browser session. The SPA starts it by itself once, in an installation without documents
  * (so it never appears in an existing installation after an update), or in every session when that
- * is switched on in Einstellungen → Hilfe. The public demo starts it in every session without
- * asking the server. Not in SaaS: {@code user_settings} belongs to a company there, the tour to a
- * person, and the SPA keeps it in the browser until it is stored per user.
+ * is switched on in Einstellungen → App & Hilfe → Hilfe. The public demo starts it in every session
+ * without asking the server. Not in SaaS: {@code user_settings} belongs to a company there, the
+ * tour to a person, and the SPA keeps it in the browser until it is stored per user.
  */
 @RestController
 @RequestMapping("/api/tour")
@@ -55,7 +55,7 @@ public class TourController {
 
   /**
    * Stores what is given: {@code seen} after the tour was finished or skipped, {@code everySession}
-   * from the switch in Einstellungen → Hilfe.
+   * from the switch in Einstellungen → App & Hilfe → Hilfe.
    *
    * @param body the values to change; missing ones stay
    * @return the state afterwards

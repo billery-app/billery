@@ -101,6 +101,7 @@
 
       <MailTemplateSettings
         v-if="section !== 'accounts'"
+        v-model:kind="templateKind"
         :templates="templates"
         :busy="busy"
         @update="updateTemplate"
@@ -147,7 +148,7 @@ export default {
       accounts: [],
       templates: {},
       passwordsStorable: true, restricted: false,
-      loaded: false, loadFailed: false,
+      loaded: false, loadFailed: false, templateKind: 'invoice',
       busy: false,
       error: null, notice: null,
       form: emptyForm()
@@ -187,6 +188,9 @@ export default {
       this.loadFailed = !ok
       this.loaded = true
     },
+    async loadAccounts() {
+      await this.attempt(async () => { this.accounts = await mailService.accounts() })
+    },
     /** A changed security setting moves a port that was the usual one to the new usual one. */
     onSecurityChange() {
       if (Object.values(DEFAULT_PORTS).includes(Number(this.form.port))) {
@@ -220,14 +224,9 @@ export default {
       if (f.removePassword) password = ''
       if (!f.id && !f.password) password = null
       return {
-        name: f.name,
-        host: f.host,
-        port: f.port || null,
-        security: f.security,
-        username: f.username,
-        password,
-        fromAddress: f.fromAddress,
-        fromName: f.fromName
+        name: f.name, host: f.host, port: f.port || null, security: f.security,
+        username: f.username, password,
+        fromAddress: f.fromAddress, fromName: f.fromName
       }
     },
     async save() {
@@ -239,7 +238,7 @@ export default {
       if (done) {
         this.notice = editing ? this.$t('mail.saved') : this.$t('mail.created')
         this.resetForm()
-        await this.load()
+        await this.loadAccounts()
       }
     },
     async test(account) {
@@ -250,14 +249,14 @@ export default {
     async makeDefault(account) {
       this.notice = null
       await this.attempt(() => mailService.makeDefault(account.id))
-      await this.load()
+      await this.loadAccounts()
     },
     async remove(account) {
       this.notice = null
       if (!await askConfirm({ message: this.$t('mail.confirmDelete', { name: account.name }), confirmLabel: this.$t('common.delete'), danger: true })) return
       await this.attempt(() => mailService.deleteAccount(account.id))
       if (this.form.id === account.id) this.resetForm()
-      await this.load()
+      await this.loadAccounts()
     },
     updateTemplate(kind, field, value) {
       if (this.templates[kind]) this.templates[kind][field] = value

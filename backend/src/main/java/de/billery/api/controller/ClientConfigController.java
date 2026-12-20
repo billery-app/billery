@@ -98,10 +98,11 @@ public class ClientConfigController {
   }
 
   /**
-   * The address Einstellungen → Hilfe offers for questions and bugs in a self-hosted installation:
-   * {@code BILLERY_SUPPORT_EMAIL}, chosen by its operator (empty: no support card). Anything that
-   * is not a plain address is ignored, so the page never builds a {@code mailto:} with more in it.
-   * (The desktop app always offers the project's address; the demo has its feedback form.)
+   * The address Einstellungen → App & Hilfe → Hilfe offers for questions and bugs in a self-hosted
+   * installation: {@code BILLERY_SUPPORT_EMAIL}, chosen by its operator (empty: no support card).
+   * Anything that is not a plain address is ignored, so the page never builds a {@code mailto:}
+   * with more in it. (The desktop app always offers the project's address; the demo has its
+   * feedback form.)
    */
   private String supportEmail() {
     String address = environment.getProperty("BILLERY_SUPPORT_EMAIL", "").strip();

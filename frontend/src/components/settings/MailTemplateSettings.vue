@@ -1,5 +1,5 @@
 <template>
-  <h3 id="mail-templates" tabindex="-1" class="mail-heading">{{ $t('mail.templates') }}</h3>
+  <h3 class="mail-heading">{{ $t('mail.templates') }}</h3>
   <p class="muted">{{ $t('mail.templatesHint') }}</p>
   <div class="kinds" role="tablist" :aria-label="$t('mail.kind')">
     <button
@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import VariableTextInput from '../editor/VariableTextInput.vue'
 
 /** The kinds of document with a mail template of their own, in display order (names: `mail.kinds`). */
@@ -60,7 +60,7 @@ const emit = defineEmits<{
   save: []
 }>()
 
-const activeKind = ref<string>('invoice')
+const activeKind = defineModel<string>('kind', { default: 'invoice' })
 const current = computed(() => props.templates[activeKind.value])
 </script>
 

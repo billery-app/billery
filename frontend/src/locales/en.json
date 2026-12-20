@@ -2215,14 +2215,14 @@
     "passwordMismatch": "The passwords do not match."
   },
   "companyImport": {
-    "heading": "Take a company over",
-    "description": "Takes a company export over into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
+    "heading": "Import company",
+    "description": "Imports a company export into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
     "password": "Password of the export",
-    "import": "Take the company over",
-    "importing": "Taking over …",
-    "confirm": "Take the company export over into this company now? Billery reloads afterwards.",
-    "done": "Taken over: {documents} documents, {customers} customers. Billery is reloading …",
-    "failed": "Taking the company over failed: {reason}"
+    "import": "Import company",
+    "importing": "Importing …",
+    "confirm": "Import the company export into this company now? Billery reloads afterwards.",
+    "done": "Imported: {documents} documents, {customers} customers. Billery is reloading …",
+    "failed": "Importing the company failed: {reason}"
   },
   "recurring": {
     "hint": "With a series, Billery automatically prepares a new invoice draft from an existing invoice on each due date — with a matching service period if needed. You review, issue and send every draft yourself.",

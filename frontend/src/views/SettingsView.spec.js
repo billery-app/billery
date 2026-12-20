@@ -45,9 +45,9 @@ afterEach(() => {
 })
 
 describe('SettingsView', () => {
-  it('renders the page title and no subtitle', () => {
+  it('renders the visually hidden navigation page title and no subtitle', () => {
     const wrapper = mountWithRouter()
-    expect(wrapper.find('h1').text()).toBe('Einstellungen')
+    expect(wrapper.get('h1.nav-destination-page-title').text()).toBe('Einstellungen')
     expect(wrapper.find('.view-header p').exists()).toBe(false)
   })
 

@@ -17,7 +17,7 @@ export const DISMISSED = 'billery.update.dismissed'
 
 /**
  * A narrow notice under the navigation when a newer release exists (#54, self-host and desktop):
- * "Billery x.y.z ist verfügbar", a link to Einstellungen → Updates and "Ausblenden". Dismissed per
+ * "Billery x.y.z ist verfügbar", a link to Einstellungen → App & Hilfe → Updates and "Ausblenden". Dismissed per
  * version in this browser; the next release shows it again. Asks the backend once when the app
  * starts (which asks GitHub at most every 12 hours, and not at all when the check is off). Never
  * in SaaS or the demo.

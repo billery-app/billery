@@ -2215,14 +2215,14 @@
     "passwordMismatch": "Die Passwörter stimmen nicht überein."
   },
   "companyImport": {
-    "heading": "Firma übernehmen",
-    "description": "Übernimmt einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
+    "heading": "Firma importieren",
+    "description": "Importiert einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
     "password": "Passwort des Exports",
-    "import": "Firma übernehmen",
-    "importing": "Wird übernommen …",
-    "confirm": "Den Firmen-Export jetzt in diese Firma übernehmen? Danach lädt Billery neu.",
-    "done": "Übernommen: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
-    "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
+    "import": "Firma importieren",
+    "importing": "Wird importiert …",
+    "confirm": "Den Firmen-Export jetzt in diese Firma importieren? Danach lädt Billery neu.",
+    "done": "Importiert: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
+    "failed": "Der Import ist fehlgeschlagen: {reason}"
   },
   "recurring": {
     "hint": "Bei einer Serie legt Billery zu jedem Termin automatisch einen neuen Rechnungsentwurf aus einer bestehenden Rechnung an – auf Wunsch mit passendem Leistungszeitraum. Prüfen, ausstellen und versenden können Sie jeden Entwurf in Ruhe selbst.",

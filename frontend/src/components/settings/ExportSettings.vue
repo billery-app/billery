@@ -1,8 +1,14 @@
 <template>
   <div class="export-settings">
-    <GobdExportSettings v-if="section === 'all' || section === 'gobd'" />
-    <CompanyExportSettings v-if="section === 'all' || section === 'company-export'" id="company-export" tabindex="-1" />
-    <CompanyImportSettings v-if="section === 'all' || section === 'company-import'" id="company-import" tabindex="-1" />
+    <div v-show="section === 'all' || section === 'gobd'" data-testid="export-section-gobd">
+      <GobdExportSettings />
+    </div>
+    <div v-show="section === 'all' || section === 'company-export'" data-testid="export-section-company-export">
+      <CompanyExportSettings />
+    </div>
+    <div v-show="section === 'all' || section === 'company-import'" data-testid="export-section-company-import">
+      <CompanyImportSettings />
+    </div>
   </div>
 </template>
 
@@ -13,7 +19,8 @@ import CompanyImportSettings from './CompanyImportSettings.vue'
 
 /**
  * Settings → Daten & Export: the GoBD export for the tax audit, and the company export and its
- * import (#17, #76). Renders one tab section or all sections when mounted standalone.
+ * import (#17, #76). Keeps each section mounted with `v-show` so switching tabs does not drop
+ * in-flight exports, imports, progress or errors.
  */
 withDefaults(defineProps<{
   section?: 'all' | 'gobd' | 'company-export' | 'company-import'
