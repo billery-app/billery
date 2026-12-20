@@ -24,7 +24,7 @@ import { isDesktopApp, openProjectPage, PROJECT_URL } from '../../../services/pl
 const QUESTIONS = ['issue', 'correct', 'payment', 'logo', 'einvoice', 'export', 'backup', 'numbers']
 
 /**
- * Einstellungen → Hilfe → "Häufige Fragen" (#18): short answers to the main flows (issuing,
+ * Einstellungen → App & Hilfe → Hilfe → "Häufige Fragen" (#18): short answers to the main flows (issuing,
  * correcting, payments, logo, e-invoice, GoBD export, backup, numbering), and the links to the
  * project's documentation and the template of the Verfahrensdokumentation. The answers are message
  * texts (`faq.items.*`, both languages); the details stay in `docs/`, which the links open.

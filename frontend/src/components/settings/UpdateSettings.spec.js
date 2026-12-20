@@ -27,11 +27,13 @@ async function render(props) {
 afterEach(() => {
   delete window.__TAURI__
   session.desktop = false
+  session.availableUpdate = ''
 })
 
 describe('UpdateSettings (#54)', () => {
   it('shows a newer release with its notes and, self-hosted, the update procedure', async () => {
     const wrapper = await render({ api: api(NEWER) })
+    expect(session.availableUpdate).toBe('0.4.0')
     expect(wrapper.get('[data-testid="update-current"]').text()).toBe('0.3.0')
     const notice = wrapper.get('[data-testid="update-available"]')
     expect(notice.text()).toContain('Version 0.4.0 ist verfügbar.')
@@ -41,23 +43,28 @@ describe('UpdateSettings (#54)', () => {
   })
 
   it('says when Billery is up to date, and checks again on request', async () => {
+    session.availableUpdate = '0.4.0'
     const service = api({ ...NEWER, latest: '0.3.0', available: false })
     const wrapper = await render({ api: service })
+    expect(session.availableUpdate).toBe('')
     expect(wrapper.find('[data-testid="update-current-ok"]').exists()).toBe(true)
     service.get.mockResolvedValue(NEWER)
     await wrapper.get('[data-testid="update-refresh"]').trigger('click')
     await flushPromises()
     expect(service.get).toHaveBeenLastCalledWith(true)
+    expect(session.availableUpdate).toBe('0.4.0')
     expect(wrapper.find('[data-testid="update-available"]').exists()).toBe(true)
   })
 
   it('switches the check off and on, and explains what it sends', async () => {
     const service = api(NEWER, { setEnabled: vi.fn().mockResolvedValue({ current: '0.3.0', configurable: true, enabled: false }) })
     const wrapper = await render({ api: service })
+    expect(session.availableUpdate).toBe('0.4.0')
     expect(wrapper.text()).toContain('GitHub sieht dabei die Internetadresse')
     await wrapper.get('[data-testid="update-enabled"]').setValue(false)
     await flushPromises()
     expect(service.setEnabled).toHaveBeenCalledWith(false)
+    expect(session.availableUpdate).toBe('')
     expect(wrapper.find('[data-testid="update-available"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="update-enabled"]').element.checked).toBe(false)
   })

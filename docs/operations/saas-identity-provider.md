@@ -144,7 +144,7 @@ implementation for closed registration. OIDC itself needs no invitation adapter.
    until they do (their identity at the new provider is linked on that first sign-in).
 
 If an address changed during the exchange, the user cannot be linked automatically. Invite the new
-address to the tenants (Einstellungen → Team & Zugriff) or, as an operator, update
+address to the tenants (Einstellungen → Unternehmen & Konto → Team & Zugriff) or, as an operator, update
 `app_user.email` before the first sign-in at the new provider.
 
 ## Tested

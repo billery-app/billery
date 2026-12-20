@@ -11,11 +11,11 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The third-party components of the backend and their licences (#18, Einstellungen → Hilfe → "Über
- * diese Version"), read from the CycloneDX SBOM that the build puts into the JAR ({@code
- * META-INF/sbom/application.cdx.json}, {@code cyclonedx-maven-plugin} as configured by the Spring
- * Boot parent). A build without it (an offline Maven build, the IDE) lists nothing rather than
- * failing.
+ * The third-party components of the backend and their licences (#18, Einstellungen → App & Hilfe →
+ * Hilfe → "Über diese Version"), read from the CycloneDX SBOM that the build puts into the JAR
+ * ({@code META-INF/sbom/application.cdx.json}, {@code cyclonedx-maven-plugin} as configured by the
+ * Spring Boot parent). A build without it (an offline Maven build, the IDE) lists nothing rather
+ * than failing.
  */
 public final class ThirdPartyLicenses {
 

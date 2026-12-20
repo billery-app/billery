@@ -32,7 +32,7 @@ import { isDesktopApp, openProjectPage, PROJECT_URL } from '../../../services/pl
 import ThirdPartyLicenses from './ThirdPartyLicenses.vue'
 
 /**
- * Einstellungen → Hilfe → "Über diese Version" (#18): the version of the backend (`GET
+ * Einstellungen → App & Hilfe → Hilfe → "Über diese Version" (#18): the version of the backend (`GET
  * /api/config`, from the build: `BILLERY_APP_VERSION`), how Billery runs here, its own licence
  * with the link to the source code (AGPL: also for whoever uses a hosted instance), and on request
  * the third-party components with their licences.

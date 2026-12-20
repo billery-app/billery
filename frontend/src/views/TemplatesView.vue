@@ -1,11 +1,7 @@
 <template>
   <div class="templates-view">
-    <header class="view-header">
-      <div class="view-title">
-        <router-link to="/settings" class="back-link" data-testid="settings-back">{{ $t('settings.back') }}</router-link>
-        <h1>{{ $t('settings.areas.templates.title') }}</h1>
-      </div>
-      <div class="header-actions">
+    <SettingsGroupHeader area-id="templates">
+      <template #actions>
         <button type="button" class="btn btn-secondary" data-testid="templates-tour" @click="startTemplateTour">
           {{ $t('templates.explain') }}
         </button>
@@ -16,8 +12,8 @@
         <button class="btn btn-primary" data-tour="template-new" @click="showStartModal = true">
           {{ $t('templates.new') }}
         </button>
-      </div>
-    </header>
+      </template>
+    </SettingsGroupHeader>
 
     <div class="templates-grid">
       <div
@@ -135,6 +131,7 @@ import { runTemplateTour } from '../utils/tour/tour.js'
 import TemplateEditor from '../components/editor/TemplateEditor.vue'
 import TemplateStartModal from '../components/template/TemplateStartModal.vue'
 import TemplateThumbnail from '../components/template/TemplateThumbnail.vue'
+import SettingsGroupHeader from '../components/settings/SettingsGroupHeader.vue'
 import templateAPI from '../services/api/templateService.js'
 import documentAPI from '../services/api/documentService.js'
 import { exportTextFields } from '../utils/documents/documentExchange.ts'
@@ -145,7 +142,8 @@ export default {
   components: {
     TemplateEditor,
     TemplateStartModal,
-    TemplateThumbnail
+    TemplateThumbnail,
+    SettingsGroupHeader
   },
   setup() {
     const { t } = useI18n()
@@ -314,19 +312,6 @@ export default {
   padding: 20px;
   max-width: 1400px;
   margin: 0 auto;
-}
-
-.view-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.view-header h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  color: var(--color-text);
 }
 
 .templates-grid {
@@ -498,8 +483,6 @@ export default {
   }
 
   .templates-view { padding: 12px; }
-  .view-header { align-items: stretch; flex-direction: column; gap: 12px; }
-  .header-actions { align-items: stretch; flex-direction: column; gap: 12px; }
   .toggle { align-items: flex-start; }
   .template-meta { align-items: flex-start; flex-direction: column; gap: 4px; }
   .editor-modal { padding: 0; }

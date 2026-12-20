@@ -21,8 +21,8 @@ there (`POST /api/tenants`). In one transaction the backend
 4. records the acceptance of the terms and the AV-Vertrag (`LEGAL_ACCEPTED` in `tenant_audit`,
    with the versions and the user), when the operator configured them, see below.
 
-Nothing else needs rows: number series and prefixes are created and defaulted on first use, the
-company data (the "Inhaber") are entered by the owner in the app. **Tenant 1 is the seed tenant and
+Number series and prefixes get their defaults on first use. The owner enters the company details
+under Einstellungen → Unternehmen & Konto → Firmendaten. **Tenant 1 is the seed tenant and
 must have no members**; never invite anyone to it.
 
 ### Terms and AV-Vertrag
@@ -33,7 +33,7 @@ document and its version. The server refuses a sign-up that does not name the cu
 (400, `saas.legalAcceptanceRequired`) and records the acceptance in the same transaction as the
 company, so no company exists without one. A URL without a version, or the other way round, stops
 the start. Imprint and privacy policy (`BILLERY_LEGAL_IMPRINT_URL`, `_PRIVACY_URL`, which a self-host
-or demo can set too) are only linked: on that page, under Einstellungen → Impressum & Datenschutz (with terms and AV-Vertrag),
+or demo can set too) are only linked: on that page, under Einstellungen → App & Hilfe → Impressum & Datenschutz (with terms and AV-Vertrag),
 and at the end of the invitation and notice mails.
 
 **Publishing a new version:** put the new text online under a new address (keep the old one: what a
@@ -49,7 +49,7 @@ company accepted must stay readable), change the URL and version in `.env` and r
   /api/tenant/legal/accept`, owners only, recorded as `LEGAL_ACCEPTED`). Nothing is blocked
   meanwhile: whether a company that does not accept may keep working is a question of the terms,
   not of the application.
-- Who accepted which version: the administration log of the company (Einstellungen → Team &
+- Who accepted which version: the administration log of the company (Einstellungen → Unternehmen & Konto → Team &
   Zugriff), or for all companies:
 
 ```sql
@@ -106,7 +106,7 @@ internet can register there (self-registration, Google and the like):
 
 ## Joining a tenant (invitations)
 
-Owners and admins invite an **e-mail address** with a role (Einstellungen → Team & Zugriff,
+Owners and admins invite an **e-mail address** with a role (Einstellungen → Unternehmen & Konto → Team & Zugriff,
 `POST /api/tenant/invitations`). With the `MAIL_*` settings and `BILLERY_PUBLIC_URL` the invited address gets a mail
 (`InvitationMailer`: company, role, who invited, the address from `BILLERY_PUBLIC_URL`, the
 expiry; limits in 24 hours: 50 mails per inviting user, 5 per recipient, `BILLERY_INVITATION_MAILS_PER_IP` (100) per source IP, `BILLERY_INVITATION_MAILS_PER_DAY` for the system, counted in `daily_quota` like the sign-up limits above); without them, or when the SMTP server refuses, the invitation is stored all the same and the
@@ -126,8 +126,8 @@ removed. Readers only read; accountants, admins and owners also write.
 
 ## Mail to customers
 
-Each company sends its invoices and offers through **its own** mail accounts (Einstellungen →
-Mail-Einstellungen, owners and administrators); the operator's `MAIL_*` account is never used for
+Each company sends its invoices and offers through **its own** mail accounts (Einstellungen → E-Mail-Versand →
+Absenderkonten, owners and administrators); the operator's `MAIL_*` account is never used for
 them. The passwords are encrypted with `BILLERY_SECRETS_KEY`. In SaaS a company account may only
 name a public mail server on port 25, 465, 587 or 2525 with an encrypted connection
 (`MailHostPolicy`). A company may send `BILLERY_CUSTOMER_MAILS_PER_DAY` mails to customers in 24
@@ -147,7 +147,7 @@ Every invitation, acceptance and withdrawal, role change, removal and departure,
 acceptance of the terms and the AV-Vertrag and the notices about new versions, the
 closing and every GoBD export (the request before any data goes out, then its refusal or result) are written to `tenant_audit` with the time, the acting user and the address and role
 concerned, in the same transaction as the change (`TenantAuditLog`). Owners and administrators see
-the newest 200 entries in Einstellungen → Team & Zugriff (`GET /api/tenant/audit`). The application
+the newest 200 entries in Einstellungen → Unternehmen & Konto → Team & Zugriff (`GET /api/tenant/audit`). The application
 can only add and read entries; they stay as long as the tenant's data and go with `purge_tenant`.
 Sign-ins are not in it: they go to `sign_in_log`, which only the operator reads (no monitoring of
 members through the application; [`saas-incident-response.md`](./saas-incident-response.md)). What

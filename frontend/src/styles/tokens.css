@@ -40,10 +40,14 @@
   --lime-100: #ecfccb;
   --lime-800: #3f6212;
   --purple-600: #7c3aed;
+  --slate-200: #e2e8f0;
   --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
   --slate-500: #64748b;
+  --slate-50: #f8fafc;
   --slate-600: #475569;
   --slate-800: #2c3e50;
+  --slate-900: #1e293b;
   --emerald-200: #a7f3d0;
   --amber-200: #fde68a;
 
@@ -71,6 +75,11 @@
   --color-partial-text: var(--lime-800);
   --color-archive: var(--purple-600);
 
+  --color-heading: var(--slate-900);
+  --color-panel-border: var(--slate-200);
+  --color-panel-header: var(--slate-50);
+  --color-chevron: var(--slate-400);
+  --color-secondary-text: var(--slate-500);
   --color-text: var(--gray-900);
   --color-text-strong: var(--gray-700);
   --color-text-muted: var(--gray-500);

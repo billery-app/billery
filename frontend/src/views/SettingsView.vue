@@ -1,203 +1,148 @@
 <template>
   <div class="settings-view">
-    <header class="view-header">
-      <div>
-        <h1 class="nav-destination-page-title">{{ $t('settings.title') }}</h1>
-      </div>
-    </header>
-
-    <section
-      v-for="group in groups"
-      :key="group.id"
-      class="settings-section"
-      :data-testid="`settings-group-${group.id}`"
-    >
-      <h2 class="section-title">{{ group.title }}</h2>
-      <div class="settings-grid">
-        <template v-for="area in group.areas" :key="area.id">
-          <div
-            v-if="area.upcoming"
-            class="settings-card is-disabled"
-            :aria-disabled="true"
-            :data-testid="`settings-card-${area.id}`"
-          >
-            <div class="card-icon">{{ area.icon }}</div>
-            <div class="card-body">
-              <div class="card-title">
-                {{ area.title }}
-                <span class="coming-soon-badge">{{ $t('settings.upcoming') }}</span>
-              </div>
-              <div class="card-description">{{ area.description }}</div>
-            </div>
-          </div>
-          <router-link
-            v-else
-            :to="area.to"
-            class="settings-card"
-            :data-testid="`settings-card-${area.id}`"
-          >
-            <div class="card-icon">{{ area.icon }}</div>
-            <div class="card-body">
-              <div class="card-title">{{ area.title }}</div>
-              <div class="card-description">{{ area.description }}</div>
-            </div>
-            <div class="card-chevron">&rsaquo;</div>
-          </router-link>
-        </template>
-      </div>
-    </section>
-    <p v-if="version" class="app-version" data-testid="app-version">{{ $t('settings.version', { version }) }}</p>
+    <h1 class="nav-destination-page-title">{{ $t('settings.title') }}</h1>
+    <div class="settings-grid">
+      <router-link
+        v-for="group in groups"
+        :key="group.id"
+        :to="group.to"
+        class="settings-card"
+        :data-group="group.id"
+        :data-testid="'settings-group-' + group.id"
+      >
+        <span class="card-icon"><img :src="group.icon" alt="" /></span>
+        <span class="copy">
+          <strong>{{ group.title }}</strong>
+          <span class="description">{{ group.description }}</span>
+        </span>
+        <span class="chevron" aria-hidden="true">›</span>
+      </router-link>
+    </div>
+    <div v-if="versionLabel" class="app-version" data-testid="app-version">
+      <router-link
+        v-if="updateLabel"
+        to="/settings/updates"
+        class="version-link"
+        :title="updateLabel"
+        :aria-label="`${versionLabel} – ${updateLabel}`"
+        data-testid="app-version-update"
+      >
+        <span>{{ versionLabel }}</span>
+        <span class="update-dot" aria-hidden="true">!</span>
+      </router-link>
+      <span v-else>{{ versionLabel }}</span>
+    </div>
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { computed } from 'vue'
+import { t } from '../i18n/index.js'
 import { visibleGroups } from '../utils/settingsAreas.js'
-import { session } from '../services/platform/session.js'
+import { isSaas, session } from '../services/platform/session.js'
 
-/**
- * The settings overview: one card per area, grouped. A card opens its own view (Inhaber,
- * Vorlagen) or a sub-page under `/settings/<id>` (`SettingsAreaView`); areas that do not apply
- * to the current mode or role are not shown (`utils/settingsAreas.js`), areas still to come are
- * disabled cards.
- */
-export default {
-  name: 'SettingsView',
-  computed: {
-    /** The groups and areas that apply now. */
-    groups() {
-      return visibleGroups()
-    },
-    /** The backend's version (`/api/config`), the reference for support and later updates. */
-    version() {
-      return session.version
-    }
-  }
+/** Prefixes numeric release numbers with `v` while keeping `dev` or already-prefixed values as-is. */
+function formatVersion(version: string) {
+  return /^\d/.test(version) ? `v${version}` : version
 }
+
+/** Each overview card opens its group's sub-page directly (tabbed when it has multiple areas). */
+const groups = computed(visibleGroups)
+const versionLabel = computed(() => (session.version ? formatVersion(session.version) : ''))
+const updateLabel = computed(() =>
+  !isSaas() && !session.demo && session.availableUpdate
+    ? t('settings.updateAvailable', { version: formatVersion(session.availableUpdate) })
+    : ''
+)
 </script>
 
 <style scoped>
-.app-version {
-  margin: var(--space-6) 0 0;
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-  text-align: center;
-}
-
 .settings-view {
-  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   max-width: 1400px;
   margin: 0 auto;
+  padding: 32px 20px;
+  color: var(--color-text-strong);
 }
-
-.view-header {
-  margin-bottom: 24px;
-}
-
-.view-header h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  color: var(--color-text);
-}
-
 .settings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 20px;
 }
-
 .settings-card {
-  background: var(--color-surface);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
-  padding: 16px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  text-decoration: none;
+  gap: 16px;
+  min-height: 116px;
+  padding: 20px 22px;
   color: inherit;
-  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
-  border: 2px solid transparent;
-  min-height: 80px;
-}
-
-.settings-card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-  border-color: var(--color-primary);
-}
-
-.settings-card.is-disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-  background: var(--color-surface-subtle);
-}
-
-.settings-card.is-disabled:hover {
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  background: var(--color-surface);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  transform: none;
-  border-color: transparent;
 }
-
+.settings-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
+.settings-card strong { font-size: 18px; line-height: 24px; }
 .card-icon {
-  font-size: 1.8em;
-  width: 44px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--color-panel-header);
+}
+.card-icon img { width: 38px; height: 38px; }
+.copy { display: grid; flex: 1; min-width: 0; gap: 4px; line-height: 22px; }
+.description { font-size: 15px; line-height: 20px; color: var(--color-secondary-text); }
+.chevron { color: var(--color-chevron); font-size: 26px; font-weight: bold; line-height: 28px; }
+.app-version {
   display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 32px;
+  font-size: var(--font-size-xs);
+  color: var(--color-secondary-text);
+}
+.version-link {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: var(--color-surface-subtle);
-  border-radius: 10px;
-  flex-shrink: 0;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+}
+.version-link:hover { color: var(--color-primary); text-decoration: underline; }
+.update-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-round);
+  background: var(--color-warning-soft);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
 }
 
-.settings-card.is-disabled .card-icon {
-  background: var(--color-border);
+@media (max-width: 1020px) {
+  .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.card-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.card-title {
-  font-weight: 600;
-  color: var(--color-text-strong);
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.card-description {
-  margin-top: 2px;
-  color: var(--color-text-muted);
-  font-size: 0.85rem;
-  line-height: 1.35;
-}
-
-.card-chevron {
-  font-size: 1.5em;
-  color: var(--color-text-subtle);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.coming-soon-badge {
-  display: inline-block;
-  background: var(--color-border);
-  color: var(--color-text-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-}
-
-@media (max-width: 600px) {
-  .settings-view { padding: 12px; }
-  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .settings-view { padding: 18px 12px; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-card { min-height: 94px; padding: 6px 14px; gap: 14px; }
+  .settings-card strong { font-size: 16px; line-height: 20px; }
+  .card-icon { flex: 0 0 44px; height: 44px; border-radius: 10px; }
+  .card-icon img { width: 31px; height: 31px; }
+  .copy { gap: 3px; line-height: 20px; }
+  .description { font-size: 13.6px; line-height: 18px; }
+  .chevron { font-size: 24px; }
+  .app-version { padding-top: 20px; }
 }
 </style>

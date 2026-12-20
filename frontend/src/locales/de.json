@@ -22,92 +22,106 @@
   "settings": {
     "title": "Einstellungen",
     "back": "‹ Einstellungen",
-    "upcoming": "Demnächst verfügbar",
+    "section": "Bereich",
     "groups": {
-      "company": "Unternehmen",
-      "documents": "Dokumente & Versand",
-      "data": "Daten",
-      "app": "App"
+      "company": "Unternehmen & Konto",
+      "team": "Firmendaten, Ihre Rolle im Konto sowie Team und Rollen verwalten",
+      "account": "Firmendaten sowie Ihr Konto und Ihre Rolle",
+      "documents": "Dokumentlayouts, Textbausteine, Nummernkreise und Mahnungen",
+      "layouts": "Dokumentlayouts und Textbausteine",
+      "mail": "E-Mail-Versand",
+      "backups": "Firmenimport, Firmenexport, GoBD-Export und Datensicherung",
+      "app": "App & Hilfe"
     },
     "areas": {
       "owners": {
-        "title": "Inhaber",
-        "description": "Firmendaten und Stammdaten des Rechnungsstellers"
-      },
-      "templates": {
-        "title": "Dokumentvorlagen",
-        "description": "Vorlagen für Rechnungen, Angebote und Kalkulationen"
-      },
-      "account": {
-        "title": "Konto",
-        "description": "Angemeldetes Konto, aktives Unternehmen und Ihre Rolle"
+        "title": "Firmendaten",
+        "description": "Adresse, Logo, Steuerdaten und Bankverbindung"
       },
       "team": {
         "title": "Team & Zugriff",
-        "description": "Mitglieder, Einladungen, Rollen und Änderungsprotokoll"
+        "description": "Mitglieder einladen und ihre Rollen verwalten"
       },
-      "export": {
-        "title": "Daten & Export",
-        "description": "Datenexport für Betriebsprüfung und Steuerberatung"
-      },
-      "backup": {
-        "title": "Datensicherung",
-        "description": "Sicherungen der Datenbank und Dateien, Wiederherstellung"
-      },
-      "mail": {
-        "title": "Mail-Einstellungen",
-        "description": "Mailkonten und Vorlagen für den Versand an Kunden"
-      },
-      "language": {
-        "title": "Sprache",
-        "description": "Sprache der Oberfläche"
-      },
-      "updates": {
-        "title": "Updates",
-        "description": "Installierte Version und neue Versionen"
-      },
-      "legal": {
-        "title": "Impressum & Datenschutz",
-        "description": "Angaben zum Anbieter und zur Datenverarbeitung"
-      },
-      "help": {
-        "title": "Hilfe",
-        "description": "Touren, häufige Fragen, Dokumentation und Version"
-      },
-      "numbers": {
-        "title": "Nummernkreise",
-        "description": "Präfixe und Aufbau der Rechnungs-, Angebots- und weiterer Dokumentnummern"
-      },
-      "reminders": {
-        "title": "Mahnungen",
-        "description": "Zahlungserinnerungen und Mahnstufen"
-      },
-      "recurring": {
-        "title": "Wiederkehrende Rechnungen",
-        "description": "Rechnungen monatlich, vierteljährlich oder jährlich als Entwurf vorbereiten"
-      },
-      "documentLanguage": {
-        "title": "Dokumentsprache",
-        "description": "Dokumente auch in anderen Sprachen"
-      },
-      "incoming": {
-        "title": "E-Rechnungen empfangen",
-        "description": "Eingehende E-Rechnungen ansehen und ablegen"
-      },
-      "taxAdvisor": {
-        "title": "Steuerberatung",
-        "description": "Daten für die Steuerberatung bereitstellen"
-      },
-      "move": {
-        "title": "Umzug",
-        "description": "Daten zwischen Desktop, Server und Online übertragen"
+      "templates": {
+        "title": "Dokumentvorlagen",
+        "description": "Layout und Inhalt von Rechnungen, Angeboten und weiteren Dokumenten"
       },
       "snippets": {
         "title": "Textbausteine",
-        "description": "Wiederverwendbare Texte für Dokumente und E-Mails"
+        "description": "Texte für Dokumente und E-Mails verwalten"
+      },
+      "numbers": {
+        "title": "Nummernkreise",
+        "description": "Format und Zähler je Dokumenttyp festlegen"
+      },
+      "recurring": {
+        "title": "Wiederkehrende Rechnungen",
+        "description": "Zeitpläne für automatische Rechnungsentwürfe"
+      },
+      "mail": {
+        "title": "E-Mail-Versand",
+        "description": "Absenderkonten und Kunden-E-Mail-Vorlagen"
+      },
+      "reminders": {
+        "title": "Mahnungen",
+        "description": "Fristen, Gebühren und Texte je Mahnstufe"
+      },
+      "export": {
+        "title": "Daten & Export",
+        "description": "Firmenimport, Firmenexport und GoBD-Export",
+        "auditOnly": "GoBD-Export für die Betriebsprüfung"
+      },
+      "backup": {
+        "title": "Datensicherung",
+        "description": "Lokale Datenbank und Dateien sichern oder wiederherstellen"
+      },
+      "account": {
+        "title": "Konto",
+        "description": "Ihre E-Mail-Adresse und Rolle einsehen, Unternehmen wechseln"
+      },
+      "language": {
+        "title": "Sprache",
+        "description": "Sprache für Menüs und Hinweise ändern"
+      },
+      "updates": {
+        "title": "Updates",
+        "description": "Nach Updates suchen und automatische Prüfung einstellen"
+      },
+      "help": {
+        "title": "Hilfe",
+        "description": "Touren starten, Antworten und Lizenzinformationen finden"
+      },
+      "legal": {
+        "title": "Impressum & Datenschutz",
+        "description": "Rechtliche Hinweise des Betreibers aufrufen"
+      },
+      "mailTemplates": {
+        "title": "E-Mail-Vorlagen",
+        "description": "Betreff und Nachricht je Dokumenttyp festlegen"
+      },
+      "companyImport": {
+        "title": "Firma importieren",
+        "description": "Firmendaten aus einer Exportdatei übernehmen"
+      },
+      "companyExport": {
+        "title": "Firma exportieren",
+        "description": "Die gesamte Firma als Datei herunterladen"
       }
     },
-    "version": "Billery-Version {version}"
+    "updateAvailable": "Update {version} verfügbar",
+    "menu": {
+      "templates": {
+        "title": "Vorlagen & Layouts"
+      },
+      "mail": {
+        "title": "Absenderkonten",
+        "description": "Postfächer einrichten und Versand testen"
+      },
+      "export": {
+        "title": "GoBD-Export",
+        "description": "Unterlagen für die Betriebsprüfung erstellen"
+      }
+    }
   },
   "language": {
     "heading": "Sprache der Oberfläche",
@@ -132,12 +146,12 @@
   "welcome": {
     "title": "Willkommen bei Billery",
     "text": "In welcher Sprache möchten Sie Billery verwenden?",
-    "later": "Sie können die Sprache jederzeit unter Einstellungen → Sprache ändern. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
+    "later": "Sie können die Sprache jederzeit unter Einstellungen → App & Hilfe → Sprache ändern. Rechnungen, Angebote und Mails an Ihre Kunden bleiben auf Deutsch.",
     "continue": "Weiter"
   },
   "onboarding": {
     "ownerTitle": "Ihre Firmendaten",
-    "ownerIntro": "Diese Angaben stehen als Absender auf Ihren Rechnungen und Angeboten. Name und Firmenname genügen für den Anfang (ohne Firma: Ihr eigener Name); alles Weitere können Sie jederzeit unter Einstellungen → Inhaber ergänzen.",
+    "ownerIntro": "Diese Angaben stehen als Absender auf Ihren Rechnungen und Angeboten. Name und Firmenname genügen für den Anfang (ohne Firma: Ihr eigener Name); alles Weitere können Sie jederzeit in den Firmendaten ergänzen.",
     "later": "Später"
   },
   "updates": {
@@ -163,7 +177,7 @@
     "stepDownloadShare": "Lade das Update … {percent} %",
     "stepDone": "Update installiert. Falls Billery nicht von selbst neu startet, schließen Sie es bitte und starten Sie es neu.",
     "stepNothing": "Es gibt kein Update für diese Installation.",
-    "backupFailed": "Die Datensicherung ist fehlgeschlagen; das Update wurde nicht installiert. Prüfen Sie Einstellungen → Datensicherung.",
+    "backupFailed": "Die Datensicherung ist fehlgeschlagen; das Update wurde nicht installiert. Prüfen Sie Einstellungen → Daten & Export → Datensicherung.",
     "notForThisInstallation": "Für diese Art der Installation gibt es kein automatisches Update. Laden Sie den Installer bitte von der Release-Seite.",
     "installFailed": "Das Update konnte nicht installiert werden: {reason}",
     "banner": "Billery {version} ist verfügbar.",
@@ -203,7 +217,7 @@
     "startIntro": "Tour starten",
     "everySession": "Tour bei jedem Start zeigen",
     "guidedHeading": "Interaktive erste Schritte",
-    "guidedText": "Gehen Sie den gesamten Ablauf selbst durch – vom Inhaber und ersten Kunden über Artikel, verknüpfte Leistung und Angebot bis zum Rechnungsentwurf. Am Ende können Sie die angelegten Testdaten auf Wunsch vollständig aus der Datenbank entfernen.",
+    "guidedText": "Gehen Sie den gesamten Ablauf selbst durch – von den Firmendaten und dem ersten Kunden über Artikel, verknüpfte Leistung und Angebot bis zum Rechnungsentwurf. Am Ende können Sie die angelegten Testdaten auf Wunsch vollständig aus der Datenbank entfernen.",
     "startGuided": "Interaktive Schritte starten",
     "templatesHeading": "Vorlagen und Editor",
     "templatesText": "Sechs Stationen zu Ihren Dokumentvorlagen: neue Vorlage, Standard pro Dokumenttyp, Design und Blöcke, Ihr Logo, Vorschau mit Platzhaltern, PDF-Vorschau. Die Tour öffnet dafür eine Vorlage im Editor.",
@@ -226,7 +240,7 @@
     "intro": {
       "welcome": {
         "title": "Willkommen bei Billery",
-        "description": "In fünf kurzen Stationen sehen Sie, wie aus Stammdaten Angebote, Rechnungen und PDFs werden – oder klicken Sie direkt auf „Interaktiv mitmachen“, um Inhaber, Kunden, Katalog und Ihr erstes Angebot selbst auszuprobieren."
+        "description": "In fünf kurzen Stationen sehen Sie, wie aus Stammdaten Angebote, Rechnungen und PDFs werden – oder klicken Sie direkt auf „Interaktiv mitmachen“, um selbst Firmendaten, Kunden, Katalogeinträge und Ihr erstes Angebot anzulegen."
       },
       "catalog": {
         "title": "Stammdaten und Katalog",
@@ -242,7 +256,7 @@
       },
       "equipment": {
         "title": "Ausstattung und Amortisation",
-        "description": "Erfassen Sie Geräte und Werkzeuge mit Kaufpreis und verknüpfen Sie sie mit Leistungen: Billery zeigt, wie weit bezahlte Rechnungen sie schon eingespielt haben. Wie Ihre Dokumente aussehen, zeigt die Vorlagen-Tour: gleich hier oder später unter Einstellungen → Hilfe."
+        "description": "Erfassen Sie Geräte und Werkzeuge mit Kaufpreis und verknüpfen Sie sie mit Leistungen: Billery zeigt, wie weit bezahlte Rechnungen sie schon eingespielt haben. Wie Ihre Dokumente aussehen, zeigt die Vorlagen-Tour: gleich hier oder später unter Einstellungen → App & Hilfe → Hilfe."
       }
     },
     "templates": {
@@ -283,7 +297,7 @@
     "skipStep": "Schritt überspringen",
     "navHints": {
       "openSettings": "Nächster Klick: in der Navigation „Einstellungen“ öffnen.",
-      "openOwnersCard": "Nächster Klick: die Karte „Inhaber“ öffnen.",
+      "openOwnersCard": "Nächster Klick: die Karte „Firmendaten“ (in der Cloud: „Unternehmen & Konto“) öffnen.",
       "openCustomers": "Nächster Klick: in der Navigation „Kunden“ öffnen.",
       "openCatalog": "Nächster Klick: in der Navigation „Katalog“ öffnen.",
       "switchToArticlesTab": "Nächster Klick: oben auf den Tab „Artikel“ wechseln.",
@@ -294,8 +308,8 @@
     },
     "steps": {
       "setupOwner": {
-        "title": "Inhaber einrichten",
-        "description": "Öffnen Sie Einstellungen → Inhaber, klicken Sie auf „+ Neuer Inhaber“ und hinterlegen Sie Ihre Firmendaten (oder Testdaten). Diese Angaben erscheinen als Absender auf Angeboten und Rechnungen."
+        "title": "Firmendaten hinterlegen",
+        "description": "Öffnen Sie die Firmendaten in den Einstellungen und wählen Sie „Firmendaten anlegen“. Tragen Sie den Absender für Angebote und Rechnungen ein. Zum Ausprobieren genügen Testdaten."
       },
       "createCustomer": {
         "title": "Ersten Kunden anlegen",
@@ -336,7 +350,7 @@
       "service": "Leistung „{name}“",
       "article": "Artikel „{name}“",
       "customer": "Kunde „{name}“",
-      "owner": "Inhaber „{name}“ (Firmendaten – meist behalten)",
+      "owner": "Firmendaten von „{name}“ (meist behalten)",
       "deleteButton": "Ausgewählte Daten endgültig löschen",
       "deleting": "Lösche Daten…",
       "done": "Die ausgewählten Testdaten wurden vollständig aus der Datenbank entfernt."
@@ -435,12 +449,12 @@
     "ok": "OK"
   },
   "owners": {
-    "title": "Inhaber-Verwaltung",
-    "new": "Neuer Inhaber",
-    "loading": "Lade Inhaber...",
-    "tableLabel": "Inhabertabelle",
-    "edit": "Inhaber {name} bearbeiten",
-    "empty": "Keine Inhaber vorhanden."
+    "title": "Firmendaten",
+    "new": "Firmendaten anlegen",
+    "loading": "Firmendaten werden geladen…",
+    "tableLabel": "Firmendaten",
+    "edit": "Firmendaten von {name} bearbeiten",
+    "empty": "Noch keine Firmendaten hinterlegt."
   },
   "documents": {
     "type": "Dokumenttyp",
@@ -855,15 +869,15 @@
     "city": "Ort:"
   },
   "ownerForm": {
-    "edit": "Inhaber bearbeiten",
+    "edit": "Firmendaten bearbeiten",
     "companyName": "Firmenname:",
     "companyType": "Firmenart (z.B. GmbH):",
     "website": "Website:",
     "taxId": "Steuer-ID:",
     "iban": "IBAN:",
     "smallBusiness": "Kleinunternehmer gemäß § 19 UStG (keine Umsatzsteuer)",
-    "saveFailedReason": "Fehler beim Speichern des Inhabers: {reason}",
-    "saveFailed": "Fehler beim Speichern des Inhabers",
+    "saveFailedReason": "Fehler beim Speichern der Firmendaten: {reason}",
+    "saveFailed": "Fehler beim Speichern der Firmendaten",
     "logo": "Logo:",
     "logoHint": "PNG, JPG oder GIF. Nach dem Speichern können Sie es in alle Standardvorlagen übernehmen.",
     "logoApplyQuestion": "Das neue Logo in alle Standardvorlagen übernehmen? Bereits ausgestellte Dokumente bleiben unverändert.",
@@ -1761,7 +1775,7 @@
       "passwordShort": "Das Passwort muss mindestens {min} Zeichen haben.",
       "passwordWrong": "Das Passwort ist falsch, oder die Sicherung ist beschädigt.",
       "restoreLoss": "Seit dieser Sicherung wurden {issued} Belege ausgestellt oder storniert, {payments} Zahlungen erfasst, {changes} Änderungen an Dokumenten gemacht und {files} hochgeladene Dateien (Logos, Anhänge) neu angelegt oder geändert. Sie fehlen nach der Wiederherstellung im Programm; erhalten bleiben sie in der Sicherheitskopie, die vorher angelegt und nicht automatisch gelöscht wird und wie alle Rechnungen aufzubewahren ist (§ 147 AO).",
-      "restorePending": "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Datensicherung abbrechen.",
+      "restorePending": "Eine Wiederherstellung ist vorgemerkt: bis zum Neustart wird nichts mehr gespeichert. Bitte Billery beenden und neu starten, oder die Wiederherstellung unter Einstellungen → Daten & Export → Datensicherung abbrechen.",
       "restoreStaged": "Die Sicherung wird beim nächsten Start von Billery wiederhergestellt. Der jetzige Stand wird vorher gesichert.",
       "tooLarge": "Die Daten sind zu groß für eine Sicherung (höchstens {max} Dateien und 4 GB). Bitte nicht mehr benötigte Logos und Anhänge entfernen.",
       "unknown": "Unbekannte Sicherung.",
@@ -1927,7 +1941,7 @@
       "dailyLimit": "Das Tageslimit für Mails an Kunden ist erreicht. Bitte später erneut versuchen.",
       "draftNeedsIssue": "Die Rechnung ist ein Entwurf: bitte „Ausstellen und senden“ bestätigen.",
       "failedIssued": "{reason} Die Rechnung wurde als {number} ausgestellt und kann erneut gesendet werden.",
-      "noAccount": "Es ist noch kein Mailkonto eingerichtet: Einstellungen → Mail-Einstellungen.",
+      "noAccount": "Es ist noch kein Mailkonto eingerichtet: Einstellungen → E-Mail-Versand → Absenderkonten.",
       "noRecipient": "Bitte mindestens einen Empfänger angeben.",
       "notRecorded": "Die Mail wurde gesendet, konnte aber nicht in der Historie des Dokuments vermerkt werden. Bitte nicht erneut senden; der Betreiber ist informiert.",
       "requestMissing": "Die Angaben zum Versand fehlen.",
@@ -2132,7 +2146,7 @@
       },
       "logo": {
         "q": "Wie kommt mein Logo auf die Rechnung?",
-        "a": "Unter Einstellungen → Dokumentvorlagen öffnen Sie die Vorlage und laden das Logo im Editor unter „Werkzeuge → Design“ hoch. Das Logo gehört zur Vorlage: Für Angebote und andere Dokumenttypen laden Sie es in deren Vorlage ebenso hoch."
+        "a": "Unter Einstellungen → Dokumentvorlagen → Vorlagen & Layouts öffnen Sie die Vorlage und laden das Logo im Editor unter „Werkzeuge → Design“ hoch. Das Logo gehört zur Vorlage: Für Angebote und andere Dokumenttypen laden Sie es in deren Vorlage ebenso hoch."
       },
       "einvoice": {
         "q": "Kann Billery E-Rechnungen (XRechnung, ZUGFeRD)?",
@@ -2140,15 +2154,15 @@
       },
       "export": {
         "q": "Was bekommt das Finanzamt oder meine Steuerberatung?",
-        "a": "Unter Einstellungen → Daten & Export erstellen Sie einen Datenexport für einen Zeitraum: eine ZIP-Datei mit allen Belegen als PDF, den Tabellen als CSV und einer Beschreibung im Format, das Prüfsoftware des Finanzamts einliest."
+        "a": "Unter Einstellungen → Daten & Export → GoBD-Export erstellen Sie einen Datenexport für einen Zeitraum: eine ZIP-Datei mit allen Belegen als PDF, den Tabellen als CSV und einer Beschreibung im Format, das Prüfsoftware des Finanzamts einliest."
       },
       "backup": {
         "q": "Wie sichere ich meine Daten?",
-        "a": "Unter Einstellungen → Datensicherung: in der Desktop-App automatisch beim Beenden und mit „Jetzt sichern“, auf Wunsch verschlüsselt. Bei einer eigenen Server-Installation sichert, wer den Server betreibt (siehe Dokumentation)."
+        "a": "Unter Einstellungen → Daten & Export → Datensicherung: in der Desktop-App automatisch beim Beenden und mit „Jetzt sichern“, auf Wunsch verschlüsselt. Bei einer eigenen Server-Installation sichert, wer den Server betreibt (siehe Dokumentation)."
       },
       "numbers": {
         "q": "Kann ich das Kürzel meiner Rechnungsnummern ändern?",
-        "a": "Ja, unter Einstellungen → Nummernkreise, für jeden Dokumenttyp. Die Änderung gilt für Nummern, die danach vergeben werden; bereits vergebene Nummern bleiben, wie sie sind."
+        "a": "Ja, unter Einstellungen → Dokumentvorlagen → Nummernkreise, für jeden Dokumenttyp. Die Änderung gilt für Nummern, die danach vergeben werden; bereits vergebene Nummern bleiben, wie sie sind."
       }
     },
     "links": {
@@ -2201,14 +2215,14 @@
     "passwordMismatch": "Die Passwörter stimmen nicht überein."
   },
   "companyImport": {
-    "heading": "Firma übernehmen",
-    "description": "Übernimmt einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
+    "heading": "Firma importieren",
+    "description": "Importiert einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
     "password": "Passwort des Exports",
-    "import": "Firma übernehmen",
-    "importing": "Wird übernommen …",
-    "confirm": "Den Firmen-Export jetzt in diese Firma übernehmen? Danach lädt Billery neu.",
-    "done": "Übernommen: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
-    "failed": "Die Übernahme ist fehlgeschlagen: {reason}"
+    "import": "Firma importieren",
+    "importing": "Wird importiert …",
+    "confirm": "Den Firmen-Export jetzt in diese Firma importieren? Danach lädt Billery neu.",
+    "done": "Importiert: {documents} Dokumente, {customers} Kunden. Billery lädt neu …",
+    "failed": "Der Import ist fehlgeschlagen: {reason}"
   },
   "recurring": {
     "hint": "Bei einer Serie legt Billery zu jedem Termin automatisch einen neuen Rechnungsentwurf aus einer bestehenden Rechnung an – auf Wunsch mit passendem Leistungszeitraum. Prüfen, ausstellen und versenden können Sie jeden Entwurf in Ruhe selbst.",
@@ -2272,7 +2286,7 @@
   "snippets": {
     "hint": "Beim Einfügen in ein Dokument werden die aktuellen Werte als Text übernommen. In E-Mails werden Platzhalter beim Versand ausgefüllt.",
     "empty": "Noch keine Textbausteine vorhanden.",
-    "noneHere": "Für dieses Feld gibt es noch keine Textbausteine. Sie können sie unter Einstellungen → Textbausteine anlegen.",
+    "noneHere": "Für dieses Feld gibt es noch keine Textbausteine. Sie können sie unter Einstellungen → Dokumentvorlagen → Textbausteine anlegen.",
     "add": "Neuer Textbaustein",
     "text": "Text",
     "locations": "Einsetzbar in",

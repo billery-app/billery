@@ -1,7 +1,6 @@
 <template>
   <div class="owners">
-    <router-link to="/settings" class="back-link" data-testid="settings-back">{{ $t('settings.back') }}</router-link>
-    <h1>{{ $t('owners.title') }}</h1>
+    <SettingsGroupHeader area-id="owners" />
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
       <!-- One owner per company (the database refuses a second): offered only while there is none. -->
@@ -58,11 +57,12 @@
 import { askConfirm } from '../composables/useConfirm.ts'
 import ownerAPI from '../services/api/ownerService.js'
 import OwnerModal from '../components/masterdata/OwnerModal.vue'
+import SettingsGroupHeader from '../components/settings/SettingsGroupHeader.vue'
 import { TOUR_CLEANUP_EVENT, notifyOwnerCreated } from '../utils/tour/guidedTour.ts'
 
 export default {
   name: 'OwnersView',
-  components: { OwnerModal },
+  components: { OwnerModal, SettingsGroupHeader },
   data() {
     return {
       owners: [],
@@ -141,7 +141,7 @@ export default {
 </script>
 
 <style scoped>
-.owners { padding: 20px; }
+.owners { padding: 20px; max-width: 1400px; margin: 0 auto; }
 .filters { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
 .search-input { flex: 1; max-width: 300px; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; }
 .loading, .error, .no-data { padding: 20px; text-align: center; }

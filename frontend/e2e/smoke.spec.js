@@ -114,52 +114,119 @@ test('the main screens load without errors', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
+test('the settings overview groups app tabs and keeps the language bookmark working', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('/settings')
+  await page.getByTestId('settings-group-app').click()
+  await expect(page).toHaveURL(/\/settings\/language$/)
+  await expect(page.getByRole('heading', { name: 'App & Hilfe', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('settings-tab-updates')).toHaveAttribute('href', '/settings/updates')
+  await expect(page.getByTestId('settings-tab-help')).toHaveAttribute('href', '/settings/help')
+  await expect(page.getByTestId('settings-tab-account')).toHaveCount(0)
+  await expect(page.getByTestId('settings-tab-team')).toHaveCount(0)
+  await expect(page.getByText('Demnächst verfügbar')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByTestId('language-de')).toBeChecked()
+  await expect(page.getByTestId('language-en')).toBeEnabled()
+  await page.getByTestId('settings-back').click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page.getByTestId('settings-group-app')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('settings groups use a pill tab bar on desktop and a native select on mobile', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('/settings')
+  const cards = page.locator('.settings-card')
+  await expect(cards).toHaveCount(6)
+  const sizes = await cards.evaluateAll(links => links.map(link => [link.offsetWidth, link.offsetHeight]))
+  expect(new Set(sizes.map(size => size[1])).size).toBe(1)
+  expect(Math.max(...sizes.map(size => size[0])) - Math.min(...sizes.map(size => size[0]))).toBeLessThanOrEqual(1)
+  await page.getByTestId('settings-group-documents').click()
+  await expect(page).toHaveURL(/\/templates$/)
+  await expect(page.getByTestId('settings-tabs')).toBeVisible()
+  await page.getByTestId('settings-tab-numbers').click()
+  await expect(page).toHaveURL(/\/settings\/numbers$/)
+  await expect(page.getByTestId('prefix-1')).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('settings-tabs')).toBeHidden()
+  const picker = page.getByTestId('mobile-settings-tab')
+  await expect(picker).toBeVisible()
+  await expect(picker).toHaveValue('numbers')
+  await picker.selectOption('reminders')
+  await expect(page).toHaveURL(/\/settings\/reminders$/)
+  await expect(page.getByTestId('dunning-settings-2')).toBeVisible()
+  await page.getByTestId('settings-back').click()
+  await expect(page).toHaveURL(/\/settings$/)
+  expect(problems).toEqual([])
+})
+
+test('settings tabs open the requested sections', async ({ page }) => {
+  const problems = watch(page)
+  await page.goto('/settings/mail')
+  await expect(page.getByTestId('mail-account-form')).toBeVisible()
+  await expect(page.getByTestId('mail-template-form')).toHaveCount(0)
+  await page.getByTestId('settings-tab-mailTemplates').click()
+  await expect(page).toHaveURL(/\/settings\/mail\?tab=templates$/)
+  await expect(page.getByTestId('mail-template-form')).toBeVisible()
+  await expect(page.getByTestId('mail-account-form')).toHaveCount(0)
+
+  await page.goto('/settings/export?tab=company-export')
+  await expect(page.getByTestId('company-export-button')).toBeVisible()
+  await page.getByTestId('settings-tab-companyImport').click()
+  await expect(page.getByTestId('company-import-file')).toBeVisible()
+  expect(problems).toEqual([])
+})
+
 test('the settings cards lead to their pages and back', async ({ page }) => {
   const problems = watch(page)
   await page.goto('/settings')
-  await page.getByTestId('settings-card-export').click()
+  await page.getByTestId('settings-group-company').click()
+  await expect(page).toHaveURL(/\/owners$/)
+  await expect(page.getByRole('heading', { name: 'Firmendaten', level: 1 })).toBeVisible()
+  await page.getByTestId('settings-back').click()
+  await expect(page).toHaveURL(/\/settings$/)
+
+  await page.getByTestId('settings-group-data').click()
   await expect(page).toHaveURL(/\/settings\/export$/)
   await expect(page.getByRole('heading', { name: 'Daten & Export', level: 1 })).toBeVisible()
   await expect(page.getByTestId('export-button')).toBeVisible()
   await page.getByTestId('settings-back').click()
   await expect(page).toHaveURL(/\/settings$/)
-  // the mail settings: accounts and templates of the mails to customers
-  await page.getByTestId('settings-card-mail').click()
+
+  // the mail settings: sender accounts and templates tabs
+  await page.getByTestId('settings-group-mail').click()
   await expect(page).toHaveURL(/\/settings\/mail$/)
-  await expect(page.getByRole('heading', { name: 'Mail-Einstellungen', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'E-Mail-Versand', level: 1 })).toBeVisible()
   await expect(page.getByTestId('mail-account-form')).toBeVisible()
+  await page.getByTestId('settings-tab-mailTemplates').click()
   await expect(page.getByTestId('mail-template-form')).toBeVisible()
   await page.getByTestId('settings-back').click()
-  await page.getByTestId('settings-card-snippets').click()
+
+  // documents group: templates, snippets, numbers and reminders share one tab bar
+  await page.getByTestId('settings-group-documents').click()
+  await expect(page).toHaveURL(/\/templates$/)
+  await page.getByTestId('settings-tab-snippets').click()
   await expect(page).toHaveURL(/\/settings\/snippets$/)
   await expect(page.getByTestId('snippet-settings')).toBeVisible()
-  await page.getByTestId('settings-back').click()
-  // the dunning defaults (#70): one card per stage
-  await page.getByTestId('settings-card-reminders').click()
+  await page.getByTestId('settings-tab-reminders').click()
   await expect(page).toHaveURL(/\/settings\/reminders$/)
-  await expect(page.getByRole('heading', { name: 'Mahnungen', level: 1 })).toBeVisible()
   await expect(page.getByTestId('dunning-settings-2')).toBeVisible()
-  await page.getByTestId('settings-back').click()
-  // the number ranges (#82): every type with its prefix and the next number
-  await page.getByTestId('settings-card-numbers').click()
+  await page.getByTestId('settings-tab-numbers').click()
   await expect(page).toHaveURL(/\/settings\/numbers$/)
-  await expect(page.getByRole('heading', { name: 'Nummernkreise', level: 1 })).toBeVisible()
   await expect(page.getByTestId('prefix-1')).toHaveValue('RE')
   await expect(page.getByTestId('next-1')).toContainText(`RE-${new Date().getFullYear()}-`)
   await page.getByTestId('settings-back').click()
-  // the recurring invoices (#71): the plans, or the hint where to set one up
-  await page.getByTestId('settings-card-recurring').click()
+
+  // the recurring invoices (#71): opens directly without a tab bar
+  await page.getByTestId('settings-group-recurring').click()
   await expect(page).toHaveURL(/\/settings\/recurring$/)
   await expect(page.getByRole('heading', { name: 'Wiederkehrende Rechnungen', level: 1 })).toBeVisible()
   await expect(page.getByTestId('recurring-settings')).toBeVisible()
   await page.getByTestId('settings-back').click()
-  // the two cards with views of their own lead back the same way
-  for (const card of ['owners', 'templates']) {
-    await page.getByTestId(`settings-card-${card}`).click()
-    await expect(page).toHaveURL(new RegExp(`/${card}$`))
-    await page.getByTestId('settings-back').click()
-    await expect(page).toHaveURL(/\/settings$/)
-  }
+  await expect(page).toHaveURL(/\/settings$/)
+
   // an area that does not apply here (self-hosted: no team) leads back to the overview
   await page.goto('/settings/team')
   await expect(page).toHaveURL(/\/settings$/)
@@ -182,8 +249,9 @@ test('the help page answers questions and lists the licences of both builds (#18
 
 test('the company export is a complete ZIP with its manifest (#17, #76)', async ({ page, request }) => {
   const problems = watch(page)
-  await page.goto('/settings/export')
+  await page.goto('/settings/export?tab=company-export')
   await expect(page.getByTestId('company-export-button')).toBeVisible()
+  await page.getByTestId('settings-tab-companyImport').click()
   await expect(page.getByTestId('company-import-file')).toBeVisible()
   const response = await request.get('/api/company/export')
   expect(response.status()).toBe(200)

@@ -174,7 +174,7 @@ Removing parts of the SaaS model changes which threats remain.
 
 Desktop and self-host make one outbound request of their own: the update check asks GitHub for
 the newest release at most every 12 hours (no data of the installation, GitHub sees the address;
-switched off with `BILLERY_UPDATE_CHECK=false` or in Einstellungen → Updates, see
+switched off with `BILLERY_UPDATE_CHECK=false` or in Einstellungen → App & Hilfe → Updates, see
 `docs/operations/updating.md`). Its answer is only shown (a version tag and a `github.com` link);
 installing goes through the signed updater (T35). The other residual risks of the desktop are the
 local port 8080 (another local process answering first, handled by `DESKTOP_INSTANCE_ID`), a

@@ -14,7 +14,7 @@ export { firstVisible, TEMPLATE_TOUR_STEPS }
 /**
  * The introductory tour (#14): five short stations, from the catalog to an invoice, from an offer
  * to the invoice and its PDF preview, to the equipment and its amortisation. Every station can be
- * skipped; the tour can be started again under Einstellungen → Hilfe (and in the demo banner).
+ * skipped; the tour can be started again under Einstellungen → App & Hilfe → Hilfe (and in the demo banner).
  *
  * When it starts by itself:
  * - **demo** (`BILLERY_DEMO=true`): in every new browser session (`sessionStorage`), so every
@@ -26,7 +26,7 @@ export { firstVisible, TEMPLATE_TOUR_STEPS }
  *   start again in every new browser or on every device.
  *
  * A second, shorter tour ({@link TEMPLATE_TOUR_STEPS}) explains the document templates and the
- * editor. It never starts by itself: Einstellungen → Hilfe and the templates page start it.
+ * editor. It never starts by itself: Einstellungen → App & Hilfe → Hilfe and the templates page start it.
  *
  * The texts come from the message files (`tour.*`, `src/locales/`): driver.js writes title and
  * description as HTML, so nothing from the database or the address may ever go into them.
@@ -306,7 +306,7 @@ export async function recordTourSeen({ api, prefs = preferencesApi }) {
 }
 
 /**
- * Starts the tour (by hand: Einstellungen → Hilfe, the demo banner) and records the end.
+ * Starts the tour (by hand: Einstellungen → App & Hilfe → Hilfe, the demo banner) and records the end.
  * @param {import('vue-router').Router} router
  * @param {object} [deps] - storages, API and driver factory (tests replace them), and
  *   `onFinished`: called once the tour is over, finished or skipped, or, when the user went on to
@@ -353,7 +353,7 @@ export function runGuidedTour(router, deps = {}) {
 }
 
 /**
- * Starts the templates tour (Einstellungen → Hilfe, the templates page). It stores nothing: it
+ * Starts the templates tour (Einstellungen → App & Hilfe → Hilfe, the templates page). It stores nothing: it
  * never starts by itself.
  * @param {import('vue-router').Router} router
  * @param {object} [deps] - the driver factory (tests replace it) and `onEnd`, called when it is over

@@ -73,7 +73,7 @@ enforced and tested.
 
 ### Feedback to the operator
 
-Every member of an active company can send feedback from Einstellungen → Hilfe. Billery adds no
+Every member of an active company can send feedback from Einstellungen → App & Hilfe → Hilfe. Billery adds no
 document or customer data. The form asks users to leave those details out of the free text.
 Only checking the reply box shares the verified address. Billery keeps no message in the database,
 logs or company export. Each delivery attempt reserves a timestamped slot for the account ID and
@@ -90,7 +90,7 @@ those copies. Include them in access and deletion requests and delete them on th
 The software cannot limit or log what someone with database access does, so the limit is this rule:
 
 1. **Support looks at a customer's data only when the customer asks for it.** The customer invites
-   the support person's address as **reader** (Einstellungen → Team & Zugriff). The access then goes
+   the support person's address as **reader** (Einstellungen → Unternehmen & Konto → Team & Zugriff). The access then goes
    through the application, cannot change anything, is written to the customer's administration
    log, and the customer ends it by removing the member.
 2. **Direct database or file access is for operations only:** purging, restoring, an incident, a
@@ -134,7 +134,7 @@ The export keeps working after a company was closed, until it is purged.
 
 ## Closing a company
 
-1. The owner closes the company in the application (Einstellungen → Team & Zugriff), or the
+1. The owner closes the company in the application (Einstellungen → Unternehmen & Konto → Team & Zugriff), or the
    operator suspends it ([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#closing-a-tenant)).
 2. From that moment the tenant is **read-only**: every write is refused, reading and exporting
    work, nobody new can join. `tenant.closed_at` records the time.
@@ -156,7 +156,7 @@ closed.
 | Data | Deleted | By |
 |------|---------|----|
 | Documents, customers, catalog, templates, settings, mail accounts, team, invitations, administration log of a tenant | at the purge, after the export window | `purge_tenant` (operator) |
-| A mail account (with its encrypted password) | when an owner or administrator deletes it in Einstellungen → Mail-Einstellungen | the company |
+| A mail account (with its encrypted password) | when an owner or administrator deletes it in Einstellungen → E-Mail-Versand → Absenderkonten | the company |
 | Uploaded files of a tenant | in the same step | removing the tenant's directory or bucket prefix (operator) |
 | Accounts that belong to no company any more | at the same run, if older than 30 days and not referenced by another company's log | the cleanup statement (operator) |
 | The same data in backups | when the last backup from before the purge expires: 14 backups on the server (two weeks with one run per night) and 30 days at the storage by default (`KEEP`, `BACKUP_S3_KEEP_DAYS`) | `backup.sh` |

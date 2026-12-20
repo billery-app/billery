@@ -10,14 +10,14 @@
 
 <script>
 import updateService from '../../services/platform/updateService.js'
-import { isSaas, session } from '../../services/platform/session.js'
+import { isSaas, session, setAvailableUpdate } from '../../services/platform/session.js'
 
 /** `localStorage`: the version whose notice was dismissed, so it does not come back for it. */
 export const DISMISSED = 'billery.update.dismissed'
 
 /**
  * A narrow notice under the navigation when a newer release exists (#54, self-host and desktop):
- * "Billery x.y.z ist verfügbar", a link to Einstellungen → Updates and "Ausblenden". Dismissed per
+ * "Billery x.y.z ist verfügbar", a link to Einstellungen → App & Hilfe → Updates and "Ausblenden". Dismissed per
  * version in this browser; the next release shows it again. Asks the backend once when the app
  * starts (which asks GitHub at most every 12 hours, and not at all when the check is off). Never
  * in SaaS or the demo.
@@ -40,6 +40,7 @@ export default {
     if (isSaas() || session.demo || session.status !== 'ready') return
     try {
       const state = await this.api.get()
+      setAvailableUpdate(state)
       if (state.available && state.latest && readDismissed(this.storage) !== state.latest) {
         this.version = state.latest
       }

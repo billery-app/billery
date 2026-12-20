@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Einstellungen → Updates of a self-hosted or desktop installation (#54): whether a newer release
- * exists, and the switch for the check ({@link UpdateCheck}). Not in SaaS.
+ * Einstellungen → App & Hilfe → Updates of a self-hosted or desktop installation (#54): whether a
+ * newer release exists, and the switch for the check ({@link UpdateCheck}). Not in SaaS.
  */
 @RestController
 @RequestMapping("/api/updates")

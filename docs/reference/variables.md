@@ -25,7 +25,7 @@ Source of truth for the block path:
 
 ## Text snippets
 
-Under **Settings → Text snippets** (`/settings/snippets`), give a snippet a name,
+Under **Settings → Document templates → Text snippets** (`/settings/snippets`), give a snippet a name,
 write its text and select at least one place where it should appear. Use the
 variable picker or type a name such as `{{kunde}}`. Saving rejects unknown
 or incomplete placeholders. The aliases listed below also work.

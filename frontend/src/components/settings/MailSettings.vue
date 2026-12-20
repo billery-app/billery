@@ -3,13 +3,14 @@
     <div class="card mail-card">
       <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
       <p v-if="notice" class="notice notice-success" role="status">{{ notice }}</p>
-      <p v-if="demo" class="notice notice-warning" data-testid="mail-demo">
+      <p v-if="section !== 'templates' && demo" class="notice notice-warning" data-testid="mail-demo">
         {{ $t('mail.demo') }}
       </p>
-      <p v-if="loaded && !passwordsStorable" class="notice notice-warning" data-testid="no-secrets-key">
+      <p v-if="section !== 'templates' && loaded && !passwordsStorable" class="notice notice-warning" data-testid="no-secrets-key">
         {{ $t('mail.noKeyBefore') }} <code>BILLERY_SECRETS_KEY</code>{{ $t('mail.noKeyAfter') }}
       </p>
 
+      <template v-if="section !== 'templates'">
       <h3 class="mail-heading">{{ $t('mail.accounts') }}</h3>
       <p class="muted">
         {{ $t('mail.accountsHint') }}
@@ -96,47 +97,16 @@
           <button v-if="form.id" type="button" class="btn btn-secondary" :disabled="busy" @click="resetForm">{{ $t('common.cancel') }}</button>
         </div>
       </form>
+      </template>
 
-      <h3 class="mail-heading">{{ $t('mail.templates') }}</h3>
-      <p class="muted">
-        {{ $t('mail.templatesHint') }}
-      </p>
-      <div class="kinds" role="tablist" :aria-label="$t('mail.kind')">
-        <button
-          v-for="kind in kinds"
-          :key="kind"
-          type="button"
-          role="tab"
-          :aria-selected="kind === activeKind ? 'true' : 'false'"
-          :class="['btn', 'btn-small', kind === activeKind ? 'btn-primary' : 'btn-secondary']"
-          @click="activeKind = kind"
-        >{{ $t(`mail.kinds.${kind}`) }}</button>
-      </div>
-      <form v-if="templates[activeKind]" class="template-form" data-testid="mail-template-form" @submit.prevent="saveTemplates">
-        <!-- chips instead of {{braces}}, like the template editor; the stored text keeps {{name}} -->
-        <div class="form-group">
-          <span class="field-label" aria-hidden="true">{{ $t('mail.subject') }}</span>
-          <VariableTextInput
-            id="mail-template-subject"
-            :key="`subject-${activeKind}`"
-            v-model="templates[activeKind].subject"
-            :label="$t('mail.subject')"
-          />
-        </div>
-        <div class="form-group">
-          <span class="field-label" aria-hidden="true">{{ $t('mail.text') }}</span>
-          <VariableTextInput
-            id="mail-template-text"
-            :key="`text-${activeKind}`"
-            v-model="templates[activeKind].text"
-            :label="$t('mail.text')"
-            multiline
-          />
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('mail.saveTemplates') }}</button>
-        </div>
-      </form>
+      <MailTemplateSettings
+        v-if="section !== 'accounts'"
+        v-model:kind="templateKind"
+        :templates="templates"
+        :busy="busy"
+        @update="updateTemplate"
+        @save="saveTemplates"
+      />
     </div>
   </section>
 </template>
@@ -144,11 +114,8 @@
 <script>
 import { askConfirm } from '../../composables/useConfirm.ts'
 import mailService from '../../services/api/mailService.js'
-import VariableTextInput from '../editor/VariableTextInput.vue'
+import MailTemplateSettings from './MailTemplateSettings.vue'
 import { session } from '../../services/platform/session.js'
-
-/** The kinds of document with a mail template of their own, in display order (names: `mail.kinds`). */
-const KINDS = ['invoice', 'credit_note', 'offer', 'cost_calculation', 'reminder', 'dunning_1', 'dunning_2']
 
 /** How the account list names the encryption; NONE is translated (`mail.unencrypted`). */
 const SECURITY_LABELS = { STARTTLS: 'STARTTLS', SSL: 'SSL/TLS' }
@@ -156,40 +123,34 @@ const DEFAULT_PORTS = { STARTTLS: 587, SSL: 465, NONE: 25 }
 
 function emptyForm() {
   return {
-    id: null,
-    originalName: '',
-    name: '',
-    host: '',
-    port: 587,
-    security: 'STARTTLS',
-    username: '',
+    id: null, originalName: '', name: '',
+    host: '', port: 587, security: 'STARTTLS', username: '',
     // the password is never sent back: whether one is stored, and whether to remove it
     password: '', hasPassword: false, removePassword: false,
-    fromAddress: '',
-    fromName: ''
+    fromAddress: '', fromName: ''
   }
 }
 
 /**
- * Settings → Mail-Einstellungen: the company's own SMTP accounts (several, one default, a test mail
- * to the sender address) and the subject / text templates of the mails to customers. Only the
+ * Einstellungen → E-Mail-Versand: the company's own SMTP accounts (several, one default, a test
+ * mail to the sender address) and the subject / text templates of the mails to customers. Only the
  * people who manage the company see it (SaaS: owners and administrators; `settingsAreas.js`).
  */
 export default {
   name: 'MailSettings',
-  components: { VariableTextInput },
+  components: { MailTemplateSettings },
+  props: {
+    /** Which section to display: `'accounts'`, `'templates'`, or `'all'` (default). */
+    section: { type: String, default: 'all' }
+  },
   data() {
     return {
       accounts: [],
       templates: {},
-      kinds: KINDS,
-      activeKind: 'invoice',
-      passwordsStorable: true,
-      restricted: false,
-      loaded: false,
+      passwordsStorable: true, restricted: false,
+      loaded: false, loadFailed: false, templateKind: 'invoice',
       busy: false,
-      error: null,
-      notice: null,
+      error: null, notice: null,
       form: emptyForm()
     }
   },
@@ -197,6 +158,13 @@ export default {
     /** The public demo: its server refuses mail accounts and mail to customers. */
     demo() {
       return session.demo
+    }
+  },
+  watch: {
+    section() {
+      this.notice = null
+      if (this.loadFailed) this.load()
+      else this.error = null
     }
   },
   async mounted() {
@@ -210,14 +178,18 @@ export default {
       return account.fromName ? `${account.fromName} <${account.fromAddress}>` : account.fromAddress
     },
     async load() {
-      await this.attempt(async () => {
+      const ok = await this.attempt(async () => {
         const settings = await mailService.settings()
         this.passwordsStorable = settings.passwordsStorable
         this.restricted = settings.restricted
         this.templates = settings.templates
         this.accounts = await mailService.accounts()
       })
+      this.loadFailed = !ok
       this.loaded = true
+    },
+    async loadAccounts() {
+      await this.attempt(async () => { this.accounts = await mailService.accounts() })
     },
     /** A changed security setting moves a port that was the usual one to the new usual one. */
     onSecurityChange() {
@@ -252,14 +224,9 @@ export default {
       if (f.removePassword) password = ''
       if (!f.id && !f.password) password = null
       return {
-        name: f.name,
-        host: f.host,
-        port: f.port || null,
-        security: f.security,
-        username: f.username,
-        password,
-        fromAddress: f.fromAddress,
-        fromName: f.fromName
+        name: f.name, host: f.host, port: f.port || null, security: f.security,
+        username: f.username, password,
+        fromAddress: f.fromAddress, fromName: f.fromName
       }
     },
     async save() {
@@ -271,7 +238,7 @@ export default {
       if (done) {
         this.notice = editing ? this.$t('mail.saved') : this.$t('mail.created')
         this.resetForm()
-        await this.load()
+        await this.loadAccounts()
       }
     },
     async test(account) {
@@ -282,14 +249,17 @@ export default {
     async makeDefault(account) {
       this.notice = null
       await this.attempt(() => mailService.makeDefault(account.id))
-      await this.load()
+      await this.loadAccounts()
     },
     async remove(account) {
       this.notice = null
       if (!await askConfirm({ message: this.$t('mail.confirmDelete', { name: account.name }), confirmLabel: this.$t('common.delete'), danger: true })) return
       await this.attempt(() => mailService.deleteAccount(account.id))
       if (this.form.id === account.id) this.resetForm()
-      await this.load()
+      await this.loadAccounts()
+    },
+    updateTemplate(kind, field, value) {
+      if (this.templates[kind]) this.templates[kind][field] = value
     },
     async saveTemplates() {
       this.notice = null
@@ -325,7 +295,7 @@ export default {
 .data-table td { vertical-align: middle; }
 .actions { text-align: right; white-space: nowrap; width: 1%; }
 .actions .btn { margin-left: var(--space-1); }
-.account-form, .template-form {
+.account-form {
   border-top: 1px solid var(--color-border);
   padding-top: var(--space-3);
   display: flex;
@@ -338,10 +308,9 @@ export default {
   gap: var(--space-2) var(--space-3);
 }
 .form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group label, .form-group .field-label { font-weight: var(--font-weight-medium); color: var(--color-text); }
+.form-group label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .inline-check { display: flex; gap: var(--space-1); align-items: center; font-weight: normal !important; font-size: 0.92em; }
 .form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.kinds { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
 .notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
 .notice-success { background: var(--color-success-soft); color: var(--color-success-hover); }

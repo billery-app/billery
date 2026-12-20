@@ -109,14 +109,14 @@ $EDITOR .env               # BILLERY_VERSION, BILLERY_DOMAIN and the three provi
 ```
 
 Also set your **legal documents** (`https` only): imprint and privacy policy
-(`BILLERY_LEGAL_IMPRINT_URL`, `BILLERY_LEGAL_PRIVACY_URL`), linked under Einstellungen → Impressum &
+(`BILLERY_LEGAL_IMPRINT_URL`, `BILLERY_LEGAL_PRIVACY_URL`), linked under Einstellungen → App & Hilfe → Impressum &
 Datenschutz and in the system mails; terms and AV-Vertrag with their versions
 (`BILLERY_LEGAL_TERMS_URL` / `_VERSION`, `BILLERY_LEGAL_DPA_URL` / `_VERSION`), accepted when a
 company is created and again after a new version
 ([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#terms-and-av-vertrag)). The pages themselves live on your website. Since the app is
 reached only after signing in, the website and the provider's sign-in page need these links as well.
 
-**Optional feedback in Einstellungen → Hilfe.** Set `BILLERY_SAAS_FEEDBACK_NTFY` to a private
+**Optional feedback in Einstellungen → App & Hilfe → Hilfe.** Set `BILLERY_SAAS_FEEDBACK_NTFY` to a private
 HTTPS topic URL and `BILLERY_SAAS_FEEDBACK_NTFY_TOKEN` to a dedicated publish-only token; both
 are required to enable feedback. Restrict subscribers to support staff. Keep both values separate
 from the demo and leave them empty to disable feedback. Before enabling it, name the actual ntfy

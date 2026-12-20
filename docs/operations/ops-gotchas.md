@@ -136,10 +136,10 @@ Every mail opens its own SMTP connection (no pooling); mail is sent rarely.
 - **System mail** (`MAIL_*`, the operator's account) sends only the SaaS invitations
   (`InvitationMailer`); in the self-host build `MAIL_*` has no effect. The settings are read once
   at startup. An invalid `MAIL_PORT` or `MAIL_SECURITY` stops the start; a wrong login or host only
-  shows at the first send, as "keine E-Mail verschickt" in Einstellungen → Team & Zugriff, a
+  shows at the first send, as "keine E-Mail verschickt" in Einstellungen → Unternehmen & Konto → Team & Zugriff, a
   warning in the backend log and the alert `BillerySystemMailFailing`.
-- **Mail to customers** goes through each company's own accounts (Einstellungen →
-  Mail-Einstellungen). Their passwords need `BILLERY_SECRETS_KEY` (`openssl rand -base64 32`); the
+- **Mail to customers** goes through each company's own accounts (Einstellungen → E-Mail-Versand →
+  Absenderkonten). Their passwords need `BILLERY_SECRETS_KEY` (`openssl rand -base64 32`); the
   desktop app creates `mail-secrets.key` next to its database instead. Keep the key stable: a new
   one makes the stored passwords unreadable (the companies enter them again; "Anmeldung abgelehnt"
   until then). Back it up with the other secrets, not with the database.
@@ -177,7 +177,7 @@ prompt, then update the runtime secret and recreate the backend; see
 password values in command arguments or logs.
 
 The desktop app keeps everything in its app-data folder (`database.mv.db`,
-`files/`, `app.log`, `backend-err.log`) and backs it up itself: Einstellungen → Datensicherung.
+`files/`, `app.log`, `backend-err.log`) and backs it up itself: Einstellungen → Daten & Export → Datensicherung.
 
 - **When:** when the app is closed (on by default) and with "Jetzt sichern". The settings page
   shows the last backup and warns when there is none or it is older than 7 days.

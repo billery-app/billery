@@ -22,92 +22,106 @@
   "settings": {
     "title": "Settings",
     "back": "‹ Settings",
-    "upcoming": "Coming soon",
+    "section": "Section",
     "groups": {
-      "company": "Company",
-      "documents": "Documents & sending",
-      "data": "Data",
-      "app": "App"
+      "company": "Company & account",
+      "team": "Company details, your account role, and team role management",
+      "account": "Company details, your account and your role",
+      "documents": "Document layouts, text snippets, number ranges and reminders",
+      "layouts": "Document layouts and text snippets",
+      "mail": "Email delivery",
+      "backups": "Company import, company export, GoBD export and backups",
+      "app": "App & help"
     },
     "areas": {
       "owners": {
-        "title": "Company",
-        "description": "Company details of the issuer of your documents"
-      },
-      "templates": {
-        "title": "Document templates",
-        "description": "Templates for invoices, offers and cost estimates"
-      },
-      "account": {
-        "title": "Account",
-        "description": "Signed-in account, active company and your role"
+        "title": "Company details",
+        "description": "Address, logo, tax and bank details"
       },
       "team": {
         "title": "Team & access",
-        "description": "Members, invitations, roles and change log"
+        "description": "Invite team members and manage their roles"
       },
-      "export": {
-        "title": "Data & export",
-        "description": "Data export for tax audits and your tax adviser"
-      },
-      "backup": {
-        "title": "Backup",
-        "description": "Backups of the database and files, restore"
-      },
-      "mail": {
-        "title": "Mail settings",
-        "description": "Mail accounts and templates for mail to customers"
-      },
-      "language": {
-        "title": "Language",
-        "description": "Language of the user interface"
-      },
-      "updates": {
-        "title": "Updates",
-        "description": "Installed version and new versions"
-      },
-      "legal": {
-        "title": "Imprint & privacy",
-        "description": "About the provider and how data is processed"
-      },
-      "help": {
-        "title": "Help",
-        "description": "Tours, frequently asked questions, documentation and version"
-      },
-      "numbers": {
-        "title": "Number ranges",
-        "description": "Prefixes and structure of invoice, offer and other document numbers"
-      },
-      "reminders": {
-        "title": "Reminders",
-        "description": "Payment reminders and dunning levels"
-      },
-      "recurring": {
-        "title": "Recurring invoices",
-        "description": "Prepare invoices monthly, quarterly or yearly as drafts"
-      },
-      "documentLanguage": {
-        "title": "Document language",
-        "description": "Documents in other languages too"
-      },
-      "incoming": {
-        "title": "Receive e-invoices",
-        "description": "View and file incoming e-invoices"
-      },
-      "taxAdvisor": {
-        "title": "Tax adviser",
-        "description": "Provide data for your tax adviser"
-      },
-      "move": {
-        "title": "Move",
-        "description": "Transfer data between desktop, server and online"
+      "templates": {
+        "title": "Document templates",
+        "description": "Layout and content of invoices, offers and other documents"
       },
       "snippets": {
         "title": "Text snippets",
-        "description": "Reusable text for documents and emails"
+        "description": "Manage text for documents and emails"
+      },
+      "numbers": {
+        "title": "Number ranges",
+        "description": "Set the format and counter for each document type"
+      },
+      "recurring": {
+        "title": "Recurring invoices",
+        "description": "Schedules for automatic invoice drafts"
+      },
+      "mail": {
+        "title": "Email delivery",
+        "description": "Sender accounts and customer email templates"
+      },
+      "reminders": {
+        "title": "Reminders",
+        "description": "Deadlines, fees and wording for each reminder stage"
+      },
+      "export": {
+        "title": "Data & export",
+        "description": "Company import, company export and GoBD export",
+        "auditOnly": "GoBD export for tax audits"
+      },
+      "backup": {
+        "title": "Backup",
+        "description": "Back up or restore the local database and files"
+      },
+      "account": {
+        "title": "Account",
+        "description": "View your email address and role or switch companies"
+      },
+      "language": {
+        "title": "Language",
+        "description": "Change the language of menus and messages"
+      },
+      "updates": {
+        "title": "Updates",
+        "description": "Check for updates and manage automatic checks"
+      },
+      "help": {
+        "title": "Help",
+        "description": "Start tours, browse FAQs and view licences"
+      },
+      "legal": {
+        "title": "Imprint & privacy",
+        "description": "View legal notices from the operator"
+      },
+      "mailTemplates": {
+        "title": "Email templates",
+        "description": "Set the subject and message for each document type"
+      },
+      "companyImport": {
+        "title": "Import company",
+        "description": "Load company data from an export file"
+      },
+      "companyExport": {
+        "title": "Export company",
+        "description": "Download all company data as a file"
       }
     },
-    "version": "Billery version {version}"
+    "updateAvailable": "Update {version} available",
+    "menu": {
+      "templates": {
+        "title": "Templates & layouts"
+      },
+      "mail": {
+        "title": "Sender accounts",
+        "description": "Set up mailboxes and test delivery"
+      },
+      "export": {
+        "title": "GoBD export",
+        "description": "Prepare records for a tax audit"
+      }
+    }
   },
   "language": {
     "heading": "Language of the user interface",
@@ -132,12 +146,12 @@
   "welcome": {
     "title": "Welcome to Billery",
     "text": "Which language would you like to use Billery in?",
-    "later": "You can change it at any time under Settings → Language. Invoices, offers and mails to your customers stay in German.",
+    "later": "You can change it at any time under Settings → App & help → Language. Invoices, offers and mails to your customers stay in German.",
     "continue": "Continue"
   },
   "onboarding": {
     "ownerTitle": "Your company details",
-    "ownerIntro": "These details appear as the sender on your invoices and offers. Your name and company name are enough to begin with (without a company: your own name); you can add everything else at any time under Settings → Company.",
+    "ownerIntro": "These details appear as the sender on your invoices and offers. Your name and company name are enough to begin with (without a company: your own name); you can add everything else later in your company details.",
     "later": "Later"
   },
   "updates": {
@@ -163,7 +177,7 @@
     "stepDownloadShare": "Downloading the update … {percent} %",
     "stepDone": "Update installed. If Billery does not restart by itself, please close it and start it again.",
     "stepNothing": "There is no update for this installation.",
-    "backupFailed": "The backup failed; the update was not installed. Check Settings → Backup.",
+    "backupFailed": "The backup failed; the update was not installed. Check Settings → Data & export → Backup.",
     "notForThisInstallation": "There is no automatic update for this kind of installation. Please download the installer from the release page.",
     "installFailed": "The update could not be installed: {reason}",
     "banner": "Billery {version} is available.",
@@ -203,7 +217,7 @@
     "startIntro": "Start the tour",
     "everySession": "Show the tour on every start",
     "guidedHeading": "Interactive first steps",
-    "guidedText": "Walk through the whole workflow yourself – from company owner and first customer to article, linked service, offer and invoice draft. At the end you can permanently remove the practice data from the database.",
+    "guidedText": "Walk through the whole workflow yourself – from company details and your first customer to article, linked service, offer and invoice draft. At the end you can permanently remove the practice data from the database.",
     "startGuided": "Start interactive steps",
     "templatesHeading": "Templates and editor",
     "templatesText": "Six stops through your document templates: a new template, the default per document type, design and blocks, your logo, the preview with placeholders, the PDF preview. The tour opens a template in the editor for this.",
@@ -226,7 +240,7 @@
     "intro": {
       "welcome": {
         "title": "Welcome to Billery",
-        "description": "In five short stops you see how master data become offers, invoices and PDFs – or click “Try it interactively” right away to set up owner, customer, catalog and your first offer yourself."
+        "description": "In five short stops you see how master data become offers, invoices and PDFs – or click “Try it interactively” right away to enter company details, add customers and catalog items, and create your first offer."
       },
       "catalog": {
         "title": "Master data and catalog",
@@ -242,7 +256,7 @@
       },
       "equipment": {
         "title": "Equipment and amortisation",
-        "description": "Record tools and machines with their purchase price and link them to services: Billery shows how much of it paid invoices have earned back already. The templates tour shows how your documents look: right here or later under Settings → Help."
+        "description": "Record tools and machines with their purchase price and link them to services: Billery shows how much of it paid invoices have earned back already. The templates tour shows how your documents look: right here or later under Settings → App & help → Help."
       }
     },
     "templates": {
@@ -283,7 +297,7 @@
     "skipStep": "Skip step",
     "navHints": {
       "openSettings": "Next click: open “Settings” in the navigation.",
-      "openOwnersCard": "Next click: open the “Owner” card.",
+      "openOwnersCard": "Next click: open the “Company details” card (in the cloud: “Company & account”).",
       "openCustomers": "Next click: open “Customers” in the navigation.",
       "openCatalog": "Next click: open “Catalog” in the navigation.",
       "switchToArticlesTab": "Next click: switch to the “Articles” tab above.",
@@ -294,8 +308,8 @@
     },
     "steps": {
       "setupOwner": {
-        "title": "Set up company owner",
-        "description": "Open Settings → Owner, click “+ New owner” and enter your company details (or sample data). These details appear as sender on your offers and invoices."
+        "title": "Enter company details",
+        "description": "Open your company details in Settings and select “Add company details”. Enter the sender information for offers and invoices. You can use sample data for this tour."
       },
       "createCustomer": {
         "title": "Create your first customer",
@@ -336,7 +350,7 @@
       "service": "Service “{name}”",
       "article": "Article “{name}”",
       "customer": "Customer “{name}”",
-      "owner": "Owner “{name}” (company details – usually keep)",
+      "owner": "Company details for “{name}” (usually keep)",
       "deleteButton": "Delete selected data permanently",
       "deleting": "Deleting data…",
       "done": "The selected practice data were permanently removed from the database."
@@ -436,7 +450,7 @@
   },
   "owners": {
     "title": "Company details",
-    "new": "New company details",
+    "new": "Add company details",
     "loading": "Loading company details…",
     "tableLabel": "Company details table",
     "edit": "Edit {name}",
@@ -1761,7 +1775,7 @@
       "passwordShort": "The password must have at least {min} characters.",
       "passwordWrong": "The password is wrong, or the backup is damaged.",
       "restoreLoss": "Since this backup, {issued} documents were issued or cancelled, {payments} payments recorded, {changes} changes made to documents and {files} uploaded files (logos, attachments) created or changed. They are missing from the program after the restore; they remain in the safety copy, which is made beforehand, is not deleted automatically and must be retained like all invoices (§ 147 AO).",
-      "restorePending": "A restore is pending: nothing is saved until the restart. Please quit and restart Billery, or cancel the restore under Settings → Backup.",
+      "restorePending": "A restore is pending: nothing is saved until the restart. Please quit and restart Billery, or cancel the restore under Settings → Data & export → Backup.",
       "restoreStaged": "The backup is restored at the next start of Billery. The current state is backed up first.",
       "tooLarge": "The data is too large for a backup (at most {max} files and 4 GB). Please remove logos and attachments no longer needed.",
       "unknown": "Unknown backup.",
@@ -1927,7 +1941,7 @@
       "dailyLimit": "The daily limit for mails to customers is reached. Please try again later.",
       "draftNeedsIssue": "The invoice is a draft: please confirm “Issue and send”.",
       "failedIssued": "{reason} The invoice was issued as {number} and can be sent again.",
-      "noAccount": "No mail account is set up yet: Settings → Mail settings.",
+      "noAccount": "No mail account is set up yet: Settings → Email delivery → Sender accounts.",
       "noRecipient": "Please enter at least one recipient.",
       "notRecorded": "The mail was sent but could not be recorded in the document’s history. Please do not send it again; the operator has been informed.",
       "requestMissing": "The sending details are missing.",
@@ -2132,7 +2146,7 @@
       },
       "logo": {
         "q": "How does my logo get onto the invoice?",
-        "a": "Under Settings → Document templates, open the template and upload the logo in the editor under “Tools → Design”. The logo belongs to the template: for offers and other document types, upload it to their template the same way."
+        "a": "Under Settings → Document templates → Templates & layouts, open the template and upload the logo in the editor under “Tools → Design”. The logo belongs to the template: for offers and other document types, upload it to their template the same way."
       },
       "einvoice": {
         "q": "Does Billery create e-invoices (XRechnung, ZUGFeRD)?",
@@ -2140,15 +2154,15 @@
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",
-        "a": "Under Settings → Data & export you create a data export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
+        "a": "Under Settings → Data & export → GoBD export you create a data export for a period: a ZIP file with every document as PDF, the tables as CSV and a description in the format the tax office's audit software reads."
       },
       "backup": {
         "q": "How do I back up my data?",
-        "a": "Under Settings → Backup: in the desktop app automatically on exit and with “Back up now”, encrypted if you like. On your own server installation, whoever runs the server makes the backups (see the documentation)."
+        "a": "Under Settings → Data & export → Backup: in the desktop app automatically on exit and with “Back up now”, encrypted if you like. On your own server installation, whoever runs the server makes the backups (see the documentation)."
       },
       "numbers": {
         "q": "Can I change the prefix of my invoice numbers?",
-        "a": "Yes, under Settings → Number ranges, for every document type. The change applies to numbers given afterwards; numbers already given stay as they are."
+        "a": "Yes, under Settings → Document templates → Number ranges, for every document type. The change applies to numbers given afterwards; numbers already given stay as they are."
       }
     },
     "links": {
@@ -2201,14 +2215,14 @@
     "passwordMismatch": "The passwords do not match."
   },
   "companyImport": {
-    "heading": "Take a company over",
-    "description": "Takes a company export over into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
+    "heading": "Import company",
+    "description": "Imports a company export into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
     "password": "Password of the export",
-    "import": "Take the company over",
-    "importing": "Taking over …",
-    "confirm": "Take the company export over into this company now? Billery reloads afterwards.",
-    "done": "Taken over: {documents} documents, {customers} customers. Billery is reloading …",
-    "failed": "Taking the company over failed: {reason}"
+    "import": "Import company",
+    "importing": "Importing …",
+    "confirm": "Import the company export into this company now? Billery reloads afterwards.",
+    "done": "Imported: {documents} documents, {customers} customers. Billery is reloading …",
+    "failed": "Importing the company failed: {reason}"
   },
   "recurring": {
     "hint": "With a series, Billery automatically prepares a new invoice draft from an existing invoice on each due date — with a matching service period if needed. You review, issue and send every draft yourself.",
@@ -2272,7 +2286,7 @@
   "snippets": {
     "hint": "In a document, inserting a snippet copies the current values as text. In emails, placeholders are filled in when you send.",
     "empty": "No snippets yet.",
-    "noneHere": "There are no snippets for this field yet. Create one in Settings → Text snippets.",
+    "noneHere": "There are no snippets for this field yet. Create one in Settings → Document templates → Text snippets.",
     "add": "New snippet",
     "text": "Text",
     "locations": "Available in",

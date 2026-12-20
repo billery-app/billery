@@ -9,7 +9,7 @@ export default {
   /**
    * @returns {Promise<{seen: boolean, everySession: boolean, hasDocuments: boolean}>}
    *   `seen`: the tour was finished or skipped once; `everySession`: show it in every new browser
-   *   session (Einstellungen → Hilfe); `hasDocuments`: the installation already holds documents
+   *   session (Einstellungen → App & Hilfe → Hilfe); `hasDocuments`: the installation already holds documents
    */
   async state() {
     return (await apiClient.get('/tour')).data

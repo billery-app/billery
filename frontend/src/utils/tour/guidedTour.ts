@@ -140,9 +140,7 @@ export function resolveGuidedTargetSelectors(
       if (currentPath === '/owners') {
         return ['[data-tour="owner-form-save"]', '[data-tour="owner-new"]']
       }
-      if (currentPath === '/settings') {
-        return ['[data-testid="settings-card-owners"]']
-      }
+      if (currentPath === '/settings') return ['[data-testid="settings-group-company"]']
       return ['[data-tour="nav-settings"]', '[data-tour="nav-mobile-settings"]']
 
     case 'create-customer':

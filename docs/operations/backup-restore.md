@@ -5,7 +5,7 @@
 > is not covered: back up its app-data folder while the app is closed.
 
 Besides these backups of the whole installation, every company can download its own **company
-export** under Settings → Daten & Export: all of its data and files in a documented format
+export** under Einstellungen → Daten & Export → Firma exportieren: all of its data and files in a documented format
 ([`../reference/company-export.md`](../reference/company-export.md)). That is what a single company
 keeps for itself or takes to another installation; it does not replace the backup of the server.
 

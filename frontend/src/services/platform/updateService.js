@@ -1,7 +1,7 @@
 import { apiClient } from './baseService.js'
 
 /**
- * Einstellungen → Updates of a self-hosted or desktop installation (#54): whether a newer release
+ * Einstellungen → App & Hilfe → Updates of a self-hosted or desktop installation (#54): whether a newer release
  * exists (`GET /api/updates`, the backend asks GitHub at most every 12 hours) and the switch for
  * that check. Not in SaaS, where the operator updates the server.
  *

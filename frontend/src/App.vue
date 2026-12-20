@@ -17,7 +17,7 @@
         <router-link to="/customers" data-tour="nav-customers">{{ $t('nav.customers') }}</router-link>
         <router-link to="/invoices" data-tour="nav-documents">{{ $t('nav.documents') }}</router-link>
         <router-link to="/articles-services" data-tour="nav-catalog">{{ $t('nav.catalog') }}</router-link>
-        <router-link to="/settings" data-tour="nav-settings">{{ $t('nav.settings') }}</router-link>
+        <router-link to="/settings" :class="{ 'router-link-active': Boolean($route.meta.settings) }" data-tour="nav-settings">{{ $t('nav.settings') }}</router-link>
       </div>
       <AccountMenu v-if="session.mode === 'saas' && session.status === 'ready'" />
       <!-- the demo's feedback form (#60): floats at the bottom right, in the header on a phone -->
@@ -40,7 +40,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>
         <span>{{ $t('nav.catalog') }}</span>
       </router-link>
-      <router-link to="/settings" class="mobile-nav-link" data-tour="nav-mobile-settings" :aria-label="$t('nav.settings')">
+      <router-link to="/settings" :class="['mobile-nav-link', { 'router-link-active': Boolean($route.meta.settings) }]" data-tour="nav-mobile-settings" :aria-label="$t('nav.settings')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg>
         <span>{{ $t('nav.settingsShort') }}</span>
       </router-link>
@@ -161,7 +161,7 @@ export default {
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-.app { min-height: 100vh; min-height: 100dvh; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .navbar { background: var(--color-nav); color: var(--color-on-nav); padding: 15px clamp(16px, 2vw, 30px); display: flex; align-items: center; gap: clamp(12px, 1.5vw, 24px); }
 .nav-title { flex: 1 1 auto; min-width: 0; color: var(--color-on-nav); text-decoration: none; font-size: 1.5em; font-weight: 700; white-space: nowrap; transition: opacity 0.2s; }
 .nav-title:hover { opacity: 0.8; }
@@ -221,7 +221,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .demo-legal { display: inline-flex; gap: var(--space-3); }
 .demo-legal a { color: inherit; }
 
-.app > main { width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; }
+.app > main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1600px; min-width: 0; margin: 0 auto; }
+.app > main > * { width: 100%; }
 .app > main .nav-destination-page-title {
   position: absolute;
   width: 1px;

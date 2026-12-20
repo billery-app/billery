@@ -26,6 +26,8 @@ export const session = reactive({
   desktop: false,
   demo: false,
   version: '',
+  /** Self-host / desktop: newer release version reported by `/api/updates`, empty when none. */
+  availableUpdate: '',
   /** Self-host: the operator's support address (`BILLERY_SUPPORT_EMAIL`), empty when none. */
   supportEmail: '',
   legal: { imprintUrl: '', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' },
@@ -48,4 +50,12 @@ export function activeRole() {
 /** Convenience for templates and guards. */
 export function isSaas() {
   return session.mode === 'saas'
+}
+
+/**
+ * Syncs whether a newer release is available from an `/api/updates` response (self-host / desktop).
+ * @param {{ available?: boolean, latest?: string } | null | undefined} state
+ */
+export function setAvailableUpdate(state) {
+  session.availableUpdate = state?.available && state.latest ? state.latest : ''
 }

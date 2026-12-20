@@ -34,7 +34,8 @@ import org.springframework.stereotype.Service;
  * <ul>
  *   <li>by the operator, {@code BILLERY_UPDATE_CHECK=false} (an offline installation, a company
  *       rule): then it is off and cannot be switched on in the app;
- *   <li>in the app, Einstellungen → Updates ({@code user_settings} {@code update_check}).
+ *   <li>in the app, Einstellungen → App & Hilfe → Updates ({@code user_settings} {@code
+ *       update_check}).
  * </ul>
  *
  * <p>It never asks in the public demo or for a build without a released version ({@code dev}). The
@@ -90,7 +91,7 @@ public class UpdateCheck {
   /**
    * @param version this build's version
    * @param demo the public demo never checks
-   * @param settings where the switch of Einstellungen → Updates is kept
+   * @param settings where the switch of Einstellungen → App & Hilfe → Updates is kept
    * @param allowedByOperator {@code BILLERY_UPDATE_CHECK}, default true
    */
   @Autowired
@@ -149,7 +150,8 @@ public class UpdateCheck {
   }
 
   /**
-   * Switches the check on or off (Einstellungen → Updates). Switching off forgets the last answer.
+   * Switches the check on or off (Einstellungen → App & Hilfe → Updates). Switching off forgets the
+   * last answer.
    *
    * @param on the new state
    */

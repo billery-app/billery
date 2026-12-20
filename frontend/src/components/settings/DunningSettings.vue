@@ -23,7 +23,7 @@
         </fieldset>
         <p class="muted">
           {{ $t('dunning.settings.mailHint') }}
-          <router-link to="/settings/mail">{{ $t('settings.areas.mail.title') }}</router-link>
+          <router-link to="/settings/mail?tab=templates" data-testid="dunning-mail-templates-link">{{ $t('settings.areas.mailTemplates.title') }}</router-link>
         </p>
         <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
         <div class="form-actions">
@@ -44,10 +44,11 @@ import { showToast } from '../../composables/useToast.ts'
 const { t } = useI18n()
 
 /**
- * Einstellungen → Mahnungen (#70): per stage (Zahlungserinnerung, 1. and 2. Mahnung) the default
- * fee, payment period and letter text that prefill the dialog creating a dunning. A dunning keeps
- * its own values, so changing them here never changes one already created. The mail texts per
- * stage are mail templates (Einstellungen → E-Mail). In SaaS only owners and administrators see it.
+ * Einstellungen → Dokumentvorlagen → Mahnungen (#70): per stage (Zahlungserinnerung, 1. and 2.
+ * Mahnung) the default fee, payment period and letter text that prefill the dialog creating a
+ * dunning. A dunning keeps its own values, so changing them here never changes one already created.
+ * The mail texts per stage are mail templates (Einstellungen → E-Mail-Versand → E-Mail-Vorlagen).
+ * In SaaS only owners and administrators see it.
  */
 const props = defineProps({
   /** The service (tests replace it). */

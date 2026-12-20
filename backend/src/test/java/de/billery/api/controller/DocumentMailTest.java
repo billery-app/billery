@@ -306,7 +306,7 @@ class DocumentMailTest {
         assertThrows(
             DocumentStateException.class,
             () -> mail.send(id, request(List.of("max@kunde.de"), "Betreff", "Text", false, false)));
-    assertTrue(e.getMessage().contains("Mail-Einstellungen"), e.getMessage());
+    assertTrue(e.getMessage().contains("E-Mail-Versand → Absenderkonten"), e.getMessage());
   }
 
   // ---- helpers ----
