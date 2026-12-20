@@ -13,12 +13,20 @@ Layout: `backend/` (Java 25 / Spring Boot; self-host, desktop, and with `-Psaas`
 
 ## Billery development in T3
 
-- For an explicit implementation, bug fix or refactor request, including “Bearbeite #152”,
+- For an explicit implementation, bug fix or maintenance request, including “Bearbeite #152”,
   start the local `billery-issue` workflow before editing. Use `billery-tdd start 152` for that
   example or `billery-tdd start --kind bug --request "…"` (`--kind feature` with the feature
   form's sections) for a task without an issue. Pass any extra user constraints
   with `--request`. Never choose an issue yourself. Questions, analysis and read-only reviews
   stay read-only. Workers already inside this workflow perform only their assigned phase.
+- Use bug for incorrect behaviour and feature for new or changed behaviour. All engineering
+  work that preserves observable product behaviour belongs under maintenance, including
+  refactors, typing, tests and tooling. There is no separate refactor kind.
+  The complete [Maintenance form](./.github/ISSUE_TEMPLATE/maintenance.yml) identifies the kind
+  without a label. For `billery-tdd start --kind maintenance --request "…"`, fill in the same
+  headings in order: Technical goal, Technical scope, Behaviour to preserve, Technical verification.
+  Intake rejects incomplete or conflicting specifications. Local support requires a separate
+  installation from the versioned source in `agent-playbook`.
 - An idea issue is exploration: help turn it into a feature issue, do not implement it. If the
   intake refuses a specification or classification, report it; never restate the issue through
   `--request` and never call a feature a bug.
