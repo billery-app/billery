@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -9,7 +10,9 @@ import { apiClient } from '../platform/baseService.js'
 export default {
   /** @returns {Promise<Component[]>} */
   async backendComponents() {
-    return (await apiClient.get('/about/licenses')).data.components
+    /** @type {{components: Component[]}} */
+    const body = (await apiClient.get('/about/licenses')).data
+    return body.components
   },
 
   /**

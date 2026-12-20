@@ -33,7 +33,7 @@ export function desktopToken() {
   }
 }
 
-/** @returns {{headers: Object}} request options carrying the token */
+/** @returns {{headers: Record<string, string>}} request options carrying the token */
 export function desktopTokenOptions() {
   return { headers: { 'X-Desktop-Token': desktopToken() } }
 }

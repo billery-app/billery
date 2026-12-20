@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -33,7 +34,10 @@ export default {
     return apiClient.put(`/equipment/${id}`, equipment)
   },
 
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   delete(id) {
     return apiClient.delete(`/equipment/${id}`)
   },

@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -14,16 +15,16 @@ import { apiClient } from '../platform/baseService.js'
 export default {
   /**
    * What this installation allows, and the templates.
-   * @returns {Promise<{passwordsStorable: boolean, restricted: boolean, templates: Object<string, {subject: string, text: string}>}>}
+   * @returns {Promise<{passwordsStorable: boolean, restricted: boolean, templates: Record<string, Required<MailTemplate>>}>}
    */
   async settings() {
     return (await apiClient.get('/mail/settings')).data
   },
 
   /**
-   * @param {MailTemplate} templates - keyed by kind
+   * @param {Record<string, MailTemplate>} templates - keyed by kind
    *   (`invoice`, `credit_note`, `offer`, `cost_calculation`)
-   * @returns {Promise<MailTemplate>} the stored templates
+   * @returns {Promise<Record<string, MailTemplate>>} the stored templates
    */
   async saveTemplates(templates) {
     return (await apiClient.put('/mail/templates', templates)).data
@@ -52,17 +53,26 @@ export default {
     return (await apiClient.put(`/mail/accounts/${id}`, account)).data
   },
 
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   deleteAccount(id) {
     return apiClient.delete(`/mail/accounts/${id}`)
   },
 
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   makeDefault(id) {
     return apiClient.post(`/mail/accounts/${id}/default`)
   },
 
-  /** Sends a test mail through the account to its own sender address. @param {number} id */
+  /**
+   * Sends a test mail through the account to its own sender address. @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   testAccount(id) {
     return apiClient.post(`/mail/accounts/${id}/test`)
   },

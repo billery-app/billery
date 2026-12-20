@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 import { INVOICE } from '../../data/documentTypes.ts'
 
@@ -64,7 +65,7 @@ export default {
    * Converts an accepted offer into an invoice draft or a cost calculation into an offer, in one
    * step; a repeated call returns the same draft.
    * @param {number} id - the offer or cost calculation
-   * @param {{invoiceDate: string, dueDate: string | null}} dates - the new document's dates
+   * @param {Required<import('@/api/types.js').ConvertRequest>} dates - the new document's dates
    * @returns {Promise<Response<InvoiceDto>>} - the draft
    */
   convertDocument(id, dates) {
@@ -111,7 +112,7 @@ export default {
   /**
    * Clones an existing invoice as a new draft
    * @param {number} id - Source invoice ID
-   * @param {Object} dates - New dates { invoiceDate, dueDate, workStartDate, workEndDate }
+   * @param {import('@/api/types.js').CloneDates} dates - Dates for the new document
    * @returns {Promise<Response<InvoiceDto>>} - Cloned invoice
    */
   cloneInvoice(id, dates) {
@@ -131,7 +132,7 @@ export default {
   /**
    * Deletes an invoice
    * @param {number} id - Invoice ID
-   * @returns {Promise<void>}
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   deleteInvoice(id) {
     return apiClient.delete(`/invoices/${id}`)
@@ -143,8 +144,8 @@ export default {
    * open amount as one payment on `paymentDate`, CANCELLED creates a
    * Stornorechnung.
    * @param {number} id - Document ID
-   * @param {number} documentStatusId - New status ID
-   * @param {Object} [extra] - `paymentDate` (YYYY-MM-DD, required for PAID) or
+   * @param {Required<import('@/api/types.js').StatusChangeRequest>['documentStatusId']} documentStatusId - New status ID
+   * @param {Omit<import('@/api/types.js').StatusChangeRequest, 'documentStatusId'>} [extra] - `paymentDate` (YYYY-MM-DD, required for PAID) or
    *   `convertedToInvoiceId` (for CONVERTED)
    * @returns {Promise<Response<InvoiceDto>>} - The updated document
    */
@@ -184,7 +185,7 @@ export default {
    * Records the whole open amount as one payment ("Bezahlt", #72). The server reads the open amount
    * under a lock, so a second click is refused instead of paying twice.
    * @param {number} id - Invoice ID
-   * @param {string} paymentDate - the day the money arrived (`YYYY-MM-DD`, usually today)
+   * @param {Required<import('@/api/schema').components['schemas']['FullPaymentRequest']>['paymentDate']} paymentDate - the day the money arrived (`YYYY-MM-DD`, usually today)
    * @returns {Promise<Response<Payment>>} - The saved payment (its id undoes it)
    */
   recordFullPayment(id, paymentDate) {
@@ -243,7 +244,7 @@ export default {
    * The document as DOCX or ODT, laid out like its PDF (an editable copy).
    * @param {number} id - the document
    * @param {string} format - `docx` or `odt`
-   * @returns {Promise<{data: Blob}>}
+   * @returns {Promise<Response<Blob>>}
    */
   exportDocument(id, format) {
     return apiClient.get(`/invoices/${id}/export`, { params: { format }, responseType: 'blob' })
@@ -252,7 +253,7 @@ export default {
   /**
    * Archives an invoice
    * @param {number} id - Invoice ID
-   * @returns {Promise<void>}
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   archiveInvoice(id) {
     return apiClient.post(`/invoices/${id}/archive`)
@@ -261,7 +262,7 @@ export default {
   /**
    * Unarchives an invoice
    * @param {number} id - Invoice ID
-   * @returns {Promise<void>}
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   unarchiveInvoice(id) {
     return apiClient.post(`/invoices/${id}/unarchive`)

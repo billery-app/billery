@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from './baseService.js'
 
 /**
@@ -18,7 +19,7 @@ import { apiClient } from './baseService.js'
  */
 export default {
   /**
-   * @param {boolean} [refresh] - ask GitHub now ("Jetzt prüfen")
+   * @param {NonNullable<import('@/api/schema').operations['updateState']['parameters']['query']>['refresh']} [refresh] - ask GitHub now ("Jetzt prüfen")
    * @returns {Promise<UpdateState>}
    */
   async get(refresh = false) {
@@ -26,7 +27,7 @@ export default {
   },
 
   /**
-   * @param {boolean} enabled
+   * @param {import('@/api/schema').operations['switchUpdateCheck']['requestBody']['content']['application/json']['enabled']} enabled
    * @returns {Promise<UpdateState>}
    */
   async setEnabled(enabled) {

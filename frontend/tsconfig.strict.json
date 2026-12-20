@@ -6,6 +6,10 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/services/api/*Service.js",
+    "src/services/platform/preferencesService.js",
+    "src/services/platform/updateService.js",
+    "src/components/documents/InvoiceItem*.vue",
     "src/views/SearchView.vue",
     "src/components/settings/MailTemplateSettings.vue",
     "src/components/settings/SettingsGroupHeader.vue",

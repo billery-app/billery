@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -64,7 +65,10 @@ export default {
     return apiClient.put(`/templates/${id}`, template)
   },
 
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   deleteTemplate(id) {
     return apiClient.delete(`/templates/${id}`)
   },
@@ -78,10 +82,13 @@ export default {
    * @returns {Promise<Response<Blob>>} the PDF
    */
   previewPdf(templateData, invoiceId = null) {
-    return apiClient.post('/templates/preview', { templateData, invoiceId }, { responseType: 'blob' })
+    return apiClient.post('/templates/preview', /** @satisfies {import('@/api/types.js').PreviewRequest} */ ({ templateData, invoiceId }), { responseType: 'blob' })
   },
 
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   setTemplateAsDefault(id) {
     return apiClient.post(`/templates/${id}/set-default`)
   },

@@ -60,10 +60,11 @@ it is changed anyway, the large Options API components last. Imports name the fi
 extension, `.ts` included (`allowImportingTsExtensions`). Of the strict options, `noImplicitThis`,
 `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on for everything; the
 second half of `npm run typecheck` runs full `strict` mode on the TypeScript modules and
-the Vue components listed in `tsconfig.strict.json` (currently both search components).
+the Vue components and JavaScript services listed in `tsconfig.strict.json`. The services opt in
+with `// @ts-check` because that configuration leaves `checkJs` off for their other JS dependencies.
 Components can be written with `<script setup lang="ts">` (ESLint hands their script to the
 TypeScript parser; `CompanyExportSettings.vue` is the first). `strictNullChecks` and
-`noImplicitAny` for the JavaScript and the components follow (about 550
+`noImplicitAny` for the remaining JavaScript and components follow (about 550
 and 700 findings, most in the large components), then the spec files. Shared JSDoc types for components are in `src/types.js`
 (names pointing at the real types); `utils/dom.ts`
 (`inputValue($event)`, `inputChecked($event)`) and `utils/route.ts` (`param`, `numberParam`) give
@@ -128,7 +129,7 @@ destructive questions (delete, remove, close) pass `danger: true` and name the a
 (`confirmLabel`).
 
 **The line-item tree** of the document form (`form.items` of `DocumentModal`, lines with `children`)
-is one reactive structure. `editor/InvoiceItemRow.vue` changes its line and its siblings only through
+is one reactive structure. `components/documents/InvoiceItemRow.vue` changes its line and its siblings only through
 `utils/documents/itemTree.ts` (`setItemField`, `addChildItem`, `insertItemAfter`, `removeItemAt`;
 `numberOrText` reads a number input like `v-model.number`), never by writing into its props
 directly; copying the tree on every keystroke would gain nothing.
@@ -1068,6 +1069,29 @@ wrong. Class and file names are current as of the move; the code is the referenc
   router and its component in `SettingsAreaView`. Only add an area when its destination exists.
 
 **Lint and type check (#39).** TypeScript checks everything (`tsconfig.json`, `vue-tsc`): the `.ts` files, and through `checkJs` the JavaScript and components, where JSDoc types count, so a wrong `@param` / `@returns` is an error. **The core modules are TypeScript** (`utils/template/blockRegistry.ts`, `blockModel.ts`, `blockValidation.ts`, `documentExchange.ts`, `previewData.ts`, `invoiceVariables.ts`, `variableRegistry.ts`, `documentStatus.ts`, `vat.ts`, `data/documentTypes.ts`); a new module is written in TypeScript, imports carry the `.ts` extension. Of `strict`, `noImplicitThis`, `strictBindCallApply`, `strictFunctionTypes` and `alwaysStrict` are on; `strictNullChecks`, `noImplicitAny` and type-checking the `*.spec.js` files (their errors come from `wrapper.vm` on Options API components) come with the later steps of #39. Shared JSDoc types live in `src/types.js` (`PropType` casts for array props), `utils/dom.ts` types `$event.target` for templates (`inputValue($event)`), `utils/route.ts` reads `$route.query` / `params` (`param`, `numberParam`). ESLint uses the recommended rules plus `eslint-plugin-vue`'s `flat/recommended` without its layout rules (there is no formatter, no Prettier), and typescript-eslint's recommended rules for `.ts` files. A suppression always carries its reason (`-- …`). `frontend.yml` runs lint, type check, `npm run test:run` and `npm run build`.
+
+**Document rows (#39, #84).** `InvoiceItemRow.vue` owns recursive editing and key generation.
+`InvoiceItemSuggestions.vue` displays linked entries and emits the chosen suggestion or dismissal key.
+`InvoiceItemPicker.vue` stays mounted when hidden so free text preserves both catalog selections.
+Closing explicitly or adding a catalog entry clears both previews and selections but keeps the tab.
+Each component owns its scoped styles, including the picker’s mobile rules. Continue #39 separately
+for DocumentModal, DocumentViewModal, InvoicesView, DashboardView and CustomerDetailView.
+
+**Strict service checks (#39).** All 15 JavaScript API services plus platform updates and preferences
+participate in the strict pass. Keep both the configuration entry and the file directive. The
+transport tests in `legacyServices.spec.ts` check requests, response wrappers, file transfers and errors.
+`serviceContract.spec.ts` compiles positive and negative calls and renames DTO fields in memory.
+Run both with `npm run test:run -- legacyServices serviceContract` alongside `npm run typecheck`.
+
+The desktop contract lacks SaaS team operations. Update state, preferences, licenses, feedback,
+logo upload, document import, price adjustment results and mail settings use maps or incomplete
+response descriptions. Keep explicit local shapes for those fields, using generated nested types
+where available. Backup writes return the status or file DTO despite wildcard responses. The
+`Nullable` alias in `src/api/types.js` covers explicit nulls such as unchanged passwords, a default
+template source and a missing conversion due date. File transfers still use FormData and Blob.
+In a separate contract change, expose named DTOs, multipart and binary media types, required and
+nullable properties, and a SaaS specification. Regenerate the contract, replace each local shape
+with its generated counterpart and repeat the negative type checks and transport tests.
 
 **Typed API (#39, step 2).** `src/api/schema.d.ts` is generated from the backend's OpenAPI spec (`mvn -Pdesktop,openapi verify -DskipTests`, then `npm run api:types`) and committed; `src/api/types.js` names the schemas, and the services type their parameters and answers with them (`Promise<Response<InvoiceDto>>`). **A DTO change in the backend needs a regenerated `schema.d.ts` in the same pull request:** the `build` job of `maven.yml` regenerates it and fails on a difference. SaaS-only endpoints are not in the spec and keep hand-written JSDoc. Details: `docs/architecture/frontend.md > Typed API`.
 

@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from './baseService.js'
 import { applyLanguage, LANGUAGES } from '../../i18n/index.js'
 
@@ -6,6 +7,7 @@ import { applyLanguage, LANGUAGES } from '../../i18n/index.js'
  * introductory tour was seen (#14; the SaaS reads it from here, self-host and desktop from
  * `/api/tour`). Self-host and desktop keep them per installation, SaaS per user (no
  * `X-Tenant-Id` needed).
+ * @typedef {import('@/api/schema').paths['/api/preferences']['put']['requestBody']['content']['application/json']} PreferenceUpdate
  */
 const preferencesApi = {
   /** @returns {Promise<{language: string|null, tourSeen: boolean}>} */
@@ -18,7 +20,7 @@ const preferencesApi = {
    * @returns {Promise<{language: string|null}>}
    */
   async setLanguage(language) {
-    return (await apiClient.put('/preferences', { language })).data
+    return (await apiClient.put('/preferences', /** @satisfies {PreferenceUpdate} */ ({ language }))).data
   },
 
   /**
@@ -27,7 +29,7 @@ const preferencesApi = {
    * @returns {Promise<{language: string|null, tourSeen: boolean}>}
    */
   async setTourSeen(seen) {
-    return (await apiClient.put('/preferences', { tourSeen: seen })).data
+    return (await apiClient.put('/preferences', /** @satisfies {PreferenceUpdate} */ ({ tourSeen: seen }))).data
   }
 }
 

@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -55,7 +56,7 @@ export default {
    * One page of the lines the customer was offered or billed before, newest first.
    * @param {number} id - Customer ID
    * @param {{q?: string, page?: number, size?: number}} query - search text and page
-   * @returns {Promise<Response<{items: CustomerItem[], page: number, size: number, total: number}>>}
+   * @returns {Promise<Response<Required<import('@/api/schema').components['schemas']['CustomerItemPageDto']>>>}
    */
   getItems(id, { q = '', page = 0, size = 20 } = {}) {
     return apiClient.get(`/customers/${id}/items`, { params: { q: q || undefined, page, size } })
@@ -102,6 +103,7 @@ export default {
   /**
    * Refused with 409 while the customer has documents.
    * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   deleteCustomer(id) {
     return apiClient.delete(`/customers/${id}`)
