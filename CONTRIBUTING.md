@@ -12,6 +12,15 @@ described in [`SECURITY.md`](./SECURITY.md).
 
 - For anything bigger than a small fix, open an issue first and describe what you plan. A change
   that does not fit the GoBD rules or the architecture is cheaper to discuss before it is written.
+  Pick the matching [issue template](./.github/ISSUE_TEMPLATE):
+  - **Bug or small change:** the problem, the expected behaviour and how to check the fix.
+  - **Feature (specified):** problem and goal, behaviour, testable acceptance criteria, out of
+    scope and a test plan.
+  - **Idea:** free text, to explore. It is not implemented as it stands; once worked out, it
+    becomes a feature issue.
+
+  The maintainer's test-first workflow only implements issues labelled `bug` or `enhancement`
+  (or completely specified features).
 - Read [`AGENTS.md`](./AGENTS.md), even if you are not an agent. It lists the parts of the
   architecture that are easy to get wrong: transactions, money as `BigDecimal`, the two migration
   systems, the invoice lifecycle and the parity between the editor and the PDF renderers. The

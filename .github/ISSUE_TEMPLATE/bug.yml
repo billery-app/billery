@@ -1,0 +1,25 @@
+name: Bug or small change
+description: Something is broken, or a small change that needs no specification.
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Observed problem
+      description: What happens today? Leave out real customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour or reproduction
+      description: What should happen instead, or the steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: How can we tell that it is fixed?
+    validations:
+      required: true

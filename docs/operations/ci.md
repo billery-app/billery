@@ -20,8 +20,20 @@ The test-first status comes from the maintainer's T3 host. Waiting for Actions a
 produce it. There is no automatic issue selection, push or merge.
 
 1. Start the selected issue with `billery-tdd start 152` (example) or pass a task with
-   `billery-tdd start --request "…"`. The local `billery-issue` workflow starts on the fetched
-   `origin/main` in a new worktree. Track the run with `t3 workflow show RUN --json`.
+   `billery-tdd start --kind bug --request "…"` (or `--kind feature`). The local `billery-issue`
+   workflow starts on the fetched `origin/main` in a new worktree. Track the run with
+   `t3 workflow show RUN --json`. Before any test design, the intake requires every task to be
+   classified, also with `--head`:
+   - An [issue](../../.github/ISSUE_TEMPLATE) needs the label `bug` or `enhancement` (or the
+     issue type Bug / Feature); the complete feature form counts too. A title alone does not.
+   - A task without an issue needs `--kind`; `kind` is the field in the workflow input.
+   - A feature needs every required section of the feature form filled in, as headings in the
+     issue or the `--request` text (`N/A` only under "Out of scope").
+   - Ideas are refused; work them out as a feature first.
+   - Missing, unknown or contradicting labels, types, titles, markers or headings are refused.
+
+   The check is local to this workflow on the maintainer's host: it does not judge the content,
+   and other hosts or tools are not covered by it.
 2. Opus designs the tests. The controller runs focused Vitest or JUnit cases and records the
    failed assertions. Astra reviews the tests, then implements in a fresh context. Opus reviews
    the code in another context. Gemini Neon via AGY may cover one side on provider failure.
@@ -36,7 +48,7 @@ produce it. There is no automatic issue selection, push or merge.
    and binds the run to that SHA. A changed head requires another run. A rehearsal cannot
    publish. Keep the worktree and execution records until publication.
 5. To verify an existing trusted Billery branch, supply its full SHA with `--head` and an
-   issue or task. The workflow reviews the existing diff without editing it. The status
+   issue or a task with `--kind`. The workflow reviews the existing diff without editing it. The status
    identifies retrospective checks. Review external contributions first in isolation. Only
    run trusted code locally, on a branch in the Billery repository.
 

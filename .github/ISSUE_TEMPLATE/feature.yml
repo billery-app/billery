@@ -1,0 +1,47 @@
+name: Feature (specified)
+description: A feature that is already worked out and ready to be implemented. Not there yet? Open an idea.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  # The test-first intake gate reads these labels; rename them there too.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Problem and goal
+      description: Who has which problem, and what should be possible afterwards?
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Desired behaviour
+      description: Observable behaviour, as a user or API client sees it.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: One testable statement per line.
+      placeholder: "- [ ] Given …, when …, then …"
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this feature deliberately does not do.
+    validations:
+      required: true
+  - type: textarea
+    id: testplan
+    attributes:
+      label: Test and validation plan
+      description: Automated tests and what to check in the running app.
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Design, risks and dependencies
+      description: Optional. Only where it matters; "Unknown" or "N/A" is fine.
