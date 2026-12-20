@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**

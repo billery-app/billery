@@ -33,7 +33,7 @@ export interface Companion {
   total?: number
 }
 
-export interface DocumentLineItem {
+export type DocumentLineItem = {
   _key: string
   itemType: SuggestionItemType
   itemId: number

@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -40,7 +41,7 @@ export default {
 
   /**
    * @param {number} id - Owner ID
-   * @returns {Promise<void>}
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   deleteOwner(id) {
     return apiClient.delete(`/owners/${id}`)

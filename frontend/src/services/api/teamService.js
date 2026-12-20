@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -50,17 +51,20 @@ export default {
   /**
    * @param {string} userId
    * @param {string} role - OWNER, ADMIN, ACCOUNTANT or READER
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   changeRole(userId, role) {
     return apiClient.put(`/tenant/members/${userId}`, { role })
   },
 
-  /** Removes a member; with the user's own id it leaves the tenant. */
+  /**
+   * Removes a member; with the user's own id it leaves the tenant. @param {string} userId
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   removeMember(userId) {
     return apiClient.delete(`/tenant/members/${userId}`)
   },
 
-  /** @returns {Promise<Array<{id: string, email: string, role: string, expiresAt: string}>>} */
   /**
    * The administration log of the active tenant, newest first (owners and administrators).
    * @returns {Promise<Array<{id: number, occurredAt: string, action: string, details: ?string, actor: ?string}>>}
@@ -69,6 +73,7 @@ export default {
     return (await apiClient.get('/tenant/audit')).data
   },
 
+  /** @returns {Promise<Array<{id: string, email: string, role: string, expiresAt: string}>>} */
   async invitations() {
     return (await apiClient.get('/tenant/invitations')).data
   },
@@ -76,17 +81,24 @@ export default {
   /**
    * @param {string} email
    * @param {string} role
+   * @returns {Promise<{id: string, email: string, role: string, createdAt: string, expiresAt: string, mailSent: boolean, mailProblem: string|null, mailProblemCode: string|null}>}
    */
   async invite(email, role) {
     return (await apiClient.post('/tenant/invitations', { email, role })).data
   },
 
-  /** @param {string} id - The invitation to withdraw */
+  /**
+   * @param {string} id - The invitation to withdraw
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   revokeInvitation(id) {
     return apiClient.delete(`/tenant/invitations/${id}`)
   },
 
-  /** Closes the active tenant (owner only): it keeps its data but becomes read-only. */
+  /**
+   * Closes the active tenant (owner only): it keeps its data but becomes read-only.
+   * @returns {Promise<import('axios').AxiosResponse<{status: 'CLOSED'}>>}
+   */
   closeTenant() {
     return apiClient.post('/tenant/close')
   }

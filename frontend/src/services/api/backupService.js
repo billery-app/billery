@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 import { desktopTokenOptions } from '../platform/desktopToken.js'
 
@@ -18,13 +19,13 @@ export default {
   /**
    * @param {import('@/api/types.js').SettingsRequest} settings - directory, keep, onExit,
    *   `password`: null keeps the current one, '' switches encryption off
-   * @returns {Promise<{data: Object}>} the new status
+   * @returns {Promise<Response<BackupStatus>>} the new status
    */
   updateSettings(settings) {
     return apiClient.put('/desktop/backups/settings', settings, desktopTokenOptions())
   },
 
-  /** @returns {Promise<{data: Object}>} the new backup */
+  /** @returns {Promise<Response<import('@/api/schema').components['schemas']['BackupFile']>>} the new backup */
   backupNow() {
     return apiClient.post('/desktop/backups', null, desktopTokenOptions())
   },
@@ -34,12 +35,16 @@ export default {
    * @param {string} name
    * @param {?string} password - for an encrypted backup
    * @param {boolean} [confirmLoss] - the user confirmed what the restore takes out of the program
+   * @returns {Promise<Response<{message: string, code: string}>>}
    */
   restore(name, password, confirmLoss = false) {
-    return apiClient.post('/desktop/backups/restore', { name, password: password || null, confirmLoss }, desktopTokenOptions())
+    return apiClient.post('/desktop/backups/restore', /** @satisfies {import('@/api/types.js').RestoreRequest} */ ({ name, password: password || null, confirmLoss }), desktopTokenOptions())
   },
 
-  /** Withdraws a chosen restore. */
+  /**
+   * Withdraws a chosen restore.
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   cancelRestore() {
     return apiClient.delete('/desktop/backups/restore', desktopTokenOptions())
   }

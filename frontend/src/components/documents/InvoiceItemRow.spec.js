@@ -116,3 +116,173 @@ describe('InvoiceItemRow', () => {
     expect(wrapper.find('[data-testid="suggestion-add-sub"]').exists()).toBe(false)
   })
 })
+
+describe('InvoiceItemRow sub-item picker and suggestions (#39)', () => {
+  const KEY = /^item-\d+-\d+$/
+  const TAB = { articles: 0, services: 1, custom: 2 }
+
+  const openPicker = wrapper => wrapper.get('.row-actions > .btn-secondary').trigger('click')
+  const openTab = (wrapper, tab) => wrapper.findAll('.child-picker-tabs .tab')[TAB[tab]].trigger('click')
+  const activeTab = wrapper => wrapper.findAll('.child-picker-tabs .tab').map(tab => tab.classes('active')).indexOf(true)
+  const select = (wrapper, id) => wrapper.get('.child-picker select').setValue(id)
+  const add = wrapper => wrapper.get('.child-picker .btn-primary').trigger('click')
+
+  /** Looks at both catalog tabs of the open picker. */
+  async function expectNothingChosen(wrapper) {
+    for (const tab of ['articles', 'services']) {
+      await openTab(wrapper, tab)
+      expect(wrapper.get('.child-picker select').element.value).toBe('')
+      expect(wrapper.find('.child-preview').exists()).toBe(false)
+    }
+  }
+
+  it('opens on the free-text tab, with nothing chosen on the catalog tabs', async () => {
+    const { wrapper } = mountRow()
+    expect(wrapper.find('.child-picker').exists()).toBe(false)
+    await openPicker(wrapper)
+    expect(activeTab(wrapper)).toBe(TAB.custom)
+    expect(wrapper.find('.row-actions > .btn-secondary').exists()).toBe(false)
+    await expectNothingChosen(wrapper)
+  })
+
+  it('gives a free-text sub-item its defaults and the VAT rate of its line', async () => {
+    const { wrapper, item } = mountRow({ parentArray: [line({ taxRate: 7 })] })
+    await openPicker(wrapper)
+    await add(wrapper)
+    expect(item.children).toEqual([{
+      _key: expect.stringMatching(KEY), parentItemId: 11, itemType: 'custom', itemId: 0, itemName: '', itemDescription: '',
+      quantity: 1, unitPrice: 0, unit: '', taxRate: 7, totalPrice: 0
+    }])
+
+    const bare = mountRow({ parentArray: [line({ id: undefined, taxRate: null, children: undefined })] })
+    await openPicker(bare.wrapper)
+    await add(bare.wrapper)
+    expect(bare.item.children).toHaveLength(1)
+    expect(bare.item.children[0]).toMatchObject({ parentItemId: null, taxRate: 19 })
+  })
+
+  it('takes the values of the chosen article and service over into the sub-item', async () => {
+    const { wrapper, item } = mountRow()
+    await openPicker(wrapper)
+    await openTab(wrapper, 'articles')
+    await select(wrapper, 1)
+    expect(wrapper.get('.child-preview > span').text()).toBe('Fliesenkleber — Sack 25 kg')
+    await add(wrapper)
+    await openPicker(wrapper)
+    await openTab(wrapper, 'services')
+    await select(wrapper, 5)
+    expect(wrapper.get('.child-preview > span').text()).toBe('Fliesen verlegen — je m²')
+    await add(wrapper)
+    const common = { _key: expect.stringMatching(KEY), parentItemId: 11, quantity: 1, taxRate: 19, totalPrice: 0 }
+    expect(item.children).toEqual([
+      { ...common, itemType: 'article', itemId: 1, itemName: 'Fliesenkleber', itemDescription: 'Sack 25 kg', unitPrice: 19.9, unit: 'Sack' },
+      { ...common, itemType: 'service', itemId: 5, itemName: 'Fliesen verlegen', itemDescription: 'je m²', unitPrice: 45, unit: 'm²' }
+    ])
+    expect(new Set(item.children.map(child => child._key)).size).toBe(2)
+  })
+
+  it('falls back to the usual unit and VAT rate for a catalog entry without them, and keeps a rate of 0', async () => {
+    const { wrapper, item } = mountRow({
+      articles: [{ id: 2, name: 'A', salesPrice: 3 }, { id: 3, name: 'Null', salesPrice: 1, taxRate: 0 }],
+      services: [{ id: 6, name: 'S', hourlyRate: 4, unit: '' }]
+    })
+    for (const [tab, id] of [['articles', 2], ['articles', 3], ['services', 6]]) {
+      await openPicker(wrapper)
+      await openTab(wrapper, tab)
+      await select(wrapper, id)
+      await add(wrapper)
+    }
+    expect(item.children.map(({ unit, taxRate, unitPrice }) => ({ unit, taxRate, unitPrice }))).toEqual([
+      { unit: 'Stk', taxRate: 19, unitPrice: 3 },
+      { unit: 'Stk', taxRate: 0, unitPrice: 1 },
+      { unit: 'Std', taxRate: 19, unitPrice: 4 }
+    ])
+  })
+
+  it('keeps the catalog choices after a free-text sub-item', async () => {
+    const { wrapper } = mountRow()
+    await openPicker(wrapper)
+    await openTab(wrapper, 'articles')
+    await select(wrapper, 1)
+    await openTab(wrapper, 'services')
+    await select(wrapper, 5)
+    await openTab(wrapper, 'custom')
+    await add(wrapper)
+    expect(wrapper.find('.child-picker').exists()).toBe(false)
+
+    await openPicker(wrapper)
+    expect(activeTab(wrapper)).toBe(TAB.custom)
+    await openTab(wrapper, 'articles')
+    expect(wrapper.get('.child-picker select').element.value).toBe('1')
+    expect(wrapper.get('.child-preview > span').text()).toContain('Fliesenkleber')
+    await openTab(wrapper, 'services')
+    expect(wrapper.get('.child-picker select').element.value).toBe('5')
+    expect(wrapper.get('.child-preview > span').text()).toContain('Fliesen verlegen')
+  })
+
+  it.each([
+    ['closing', wrapper => wrapper.get('.child-picker-close').trigger('click'), 0],
+    ['adding the chosen entry', add, 1]
+  ])('forgets both choices but keeps the tab after %s', async (_how, leave, added) => {
+    const { wrapper, item } = mountRow()
+    await openPicker(wrapper)
+    await openTab(wrapper, 'services')
+    await select(wrapper, 5)
+    await openTab(wrapper, 'articles')
+    await select(wrapper, 1)
+    await leave(wrapper)
+    expect(wrapper.find('.child-picker').exists()).toBe(false)
+    expect(item.children).toHaveLength(added)
+
+    await openPicker(wrapper)
+    expect(activeTab(wrapper)).toBe(TAB.articles)
+    await expectNothingChosen(wrapper)
+  })
+
+  it('removes the preview when the choice is taken back', async () => {
+    const { wrapper } = mountRow()
+    await openPicker(wrapper)
+    await openTab(wrapper, 'articles')
+    await select(wrapper, 1)
+    await select(wrapper, '')
+    expect(wrapper.find('.child-preview').exists()).toBe(false)
+  })
+
+  it('lists linked entries first in a group of their own, until they are dismissed', async () => {
+    const articles = [{ id: 9, name: 'Silikon', salesPrice: 5 }, ...ARTICLES]
+    const { wrapper } = mountRow({ articles })
+    await openPicker(wrapper)
+    await openTab(wrapper, 'articles')
+    const groups = () => wrapper.findAll('.child-picker optgroup').map(group => group.findAll('option').map(option => option.element.value))
+    expect(groups()).toEqual([['1'], ['9']])
+    await wrapper.setProps({ dismissedSuggestions: ['article:1'] })
+    expect(groups()).toEqual([])
+    expect(wrapper.findAll('.child-picker option').map(option => option.element.value)).toEqual(['', '9', '1'])
+  })
+
+  it('passes the exact key of a dismissed suggestion up from the line and from a nested one', async () => {
+    const own = mountRow()
+    await own.wrapper.get('[data-testid="suggestion-dismiss"]').trigger('click')
+    expect(own.wrapper.emitted('dismiss-suggestion')).toEqual([['article:1']])
+
+    const deep = line({ _key: 'c2', id: 13, itemType: 'article', itemId: 1 })
+    const middle = line({ _key: 'c1', id: 12, itemType: 'custom', itemId: 0, children: [deep] })
+    const nested = mountRow({ maxDepth: 3, parentArray: [line({ itemType: 'custom', itemId: 0, children: [middle] })] })
+    await nested.wrapper.get('.children .children [data-testid="suggestion-dismiss"]').trigger('click')
+    expect(nested.wrapper.emitted('dismiss-suggestion')).toEqual([['service:5']])
+    await nested.wrapper.setProps({ dismissedSuggestions: ['service:5'] })
+    expect(nested.wrapper.find('[data-testid="item-suggestions"]').exists()).toBe(false)
+  })
+
+  it('gives an adopted suggestion its price as total and its place in the tree', async () => {
+    const values = { _key: expect.stringMatching(KEY), itemType: 'article', itemId: 1, itemName: 'Fliesenkleber', itemDescription: 'Sack 25 kg', quantity: 1, unitPrice: 19.9, unit: 'Sack', taxRate: 19, totalPrice: 19.9, children: [] }
+    const { wrapper, item } = mountRow()
+    await wrapper.get('[data-testid="suggestion-add-sub"]').trigger('click')
+    expect(item.children).toEqual([{ ...values, parentItemId: 11 }])
+
+    const sibling = mountRow({ parentArray: [line({ parentItemId: 4 }), line({ _key: 'l2', itemType: 'custom', itemId: 0 })] })
+    await sibling.wrapper.get('[data-testid="suggestion-add"]').trigger('click')
+    expect(sibling.parentArray.map(l => l.itemName)).toEqual(['Fliesen verlegen', 'Fliesenkleber', 'Fliesen verlegen'])
+    expect(sibling.parentArray[1]).toEqual({ ...values, parentItemId: 4 })
+  })
+})

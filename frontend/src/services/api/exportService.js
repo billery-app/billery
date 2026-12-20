@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 import { desktopTokenOptions } from '../platform/desktopToken.js'
 
@@ -28,7 +29,7 @@ export default {
    * @returns {Promise<import('axios').AxiosResponse<{path: string}>>} - The written file
    */
   gobdExportToFolder(from, to, documents, directory) {
-    return apiClient.post('/desktop/export/gobd', { from, to, documents, directory }, desktopTokenOptions())
+    return apiClient.post('/desktop/export/gobd', /** @satisfies {import('@/api/schema').components['schemas']['FolderExportRequest']} */ ({ from, to, documents, directory }), desktopTokenOptions())
   }
 }
 

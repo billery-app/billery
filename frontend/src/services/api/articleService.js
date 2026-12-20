@@ -1,3 +1,4 @@
+// @ts-check
 import { apiClient } from '../platform/baseService.js'
 
 /**
@@ -32,7 +33,10 @@ export default {
   updateArticle(id, article) {
     return apiClient.put(`/articles/${id}`, article)
   },
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   deleteArticle(id) {
     return apiClient.delete(`/articles/${id}`)
   },
@@ -49,8 +53,7 @@ export default {
   /**
    * Raises or lowers the sales prices of selected articles and services by a percentage; with
    * `apply: false` only the preview.
-   * @param {{articleIds: number[], serviceIds: number[], percent: number,
-   *   rounding: 'CENT' | 'TEN_CENTS' | 'HALF_EURO' | 'EURO', apply: boolean}} request
+   * @param {Required<import('@/api/schema').components['schemas']['PriceAdjustmentRequest']>} request
    * @returns {Promise<Response<{articles: PriceChange[], services: PriceChange[], applied: boolean}>>}
    */
   adjustPrices(request) {
@@ -76,7 +79,10 @@ export default {
   updateService(id, service) {
     return apiClient.put(`/services/${id}`, service)
   },
-  /** @param {number} id */
+  /**
+   * @param {number} id
+   * @returns {Promise<import('axios').AxiosResponse<void>>}
+   */
   deleteService(id) {
     return apiClient.delete(`/services/${id}`)
   }
