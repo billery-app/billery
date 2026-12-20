@@ -20,17 +20,27 @@ The test-first status comes from the maintainer's T3 host. Waiting for Actions a
 produce it. There is no automatic issue selection, push or merge.
 
 1. Start the selected issue with `billery-tdd start 152` (example) or pass a task with
-   `billery-tdd start --kind bug --request "…"` (or `--kind feature`). The local `billery-issue`
+   `billery-tdd start --kind bug --request "…"` (or `--kind feature` or `--kind maintenance`). The local `billery-issue`
    workflow starts on the fetched `origin/main` in a new worktree. Track the run with
    `t3 workflow show RUN --json`. Before any test design, the intake requires every task to be
    classified, also with `--head`:
-   - An [issue](../../.github/ISSUE_TEMPLATE) needs the label `bug` or `enhancement` (or the
-     issue type Bug / Feature); the complete feature form counts too. A title alone does not.
+   - For [issues](../../.github/ISSUE_TEMPLATE), use the label `bug` or type Bug for incorrect behaviour
+     and the label `enhancement` or type Feature for new or changed behaviour. A complete feature or
+     maintenance form also identifies the kind without a GitHub label. A title alone is insufficient.
+   - Use [Maintenance](../../.github/ISSUE_TEMPLATE/maintenance.yml) for all engineering work
+     that preserves observable product behaviour, including refactoring, TypeScript and typing,
+     code organisation, technical debt, tests, build and CI, developer tooling, dependencies
+     and internal configuration. There is no separate refactor kind.
+     For `billery-tdd start --kind maintenance --request "…"`, supply the four form headings
+     in order, each followed by its answer: `### Technical goal`, `### Technical scope`,
+     `### Behaviour to preserve`, `### Technical verification`. Specify what stays unchanged
+     and how to verify it. Maintenance requires no feature acceptance criteria.
    - A task without an issue needs `--kind`; `kind` is the field in the workflow input.
    - A feature needs every required section of the feature form filled in, as headings in the
      issue or the `--request` text (`N/A` only under "Out of scope").
    - Ideas are refused; work them out as a feature first.
-   - Missing, unknown or contradicting labels, types, titles, markers or headings are refused.
+   - Intake rejects unknown kinds, incomplete specifications and conflicts between labels,
+     types, titles, markers or headings.
 
    The check is local to this workflow on the maintainer's host: it does not judge the content,
    and other hosts or tools are not covered by it.
@@ -51,6 +61,10 @@ produce it. There is no automatic issue selection, push or merge.
    issue or a task with `--kind`. The workflow reviews the existing diff without editing it. The status
    identifies retrospective checks. Review external contributions first in isolation. Only
    run trusted code locally, on a branch in the Billery repository.
+
+The versioned source for `billery-tdd` and the workflow lives in `agent-playbook`.
+Maintenance support requires a separate installation on the T3 host. Checking out Billery
+does not update the local workflow.
 
 The local CLI, workflow and execution records live on the maintainer's host. If it is offline,
 the check stays outstanding. GitHub enforces the status name without a dedicated GitHub App.

@@ -1,0 +1,37 @@
+name: Maintenance
+description: Engineering work that preserves observable product behaviour. Use Bug for incorrect behaviour or Feature for new or changed behaviour.
+title: "[Maintenance] "
+body:
+  # The intake reads these four headings in order.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Technical goal
+      description: What technical problem should this work solve?
+      placeholder: Catch invalid settings area definitions during TypeScript checks.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Technical scope
+      description: Which modules or tools will change, and what is outside the work?
+      placeholder: Convert frontend/src/utils/settingsAreas.js to TypeScript and update imports. Leave role rules and translations alone.
+    validations:
+      required: true
+  - type: textarea
+    id: preserve
+    attributes:
+      label: Behaviour to preserve
+      description: What must users and API clients still see or be able to do?
+      placeholder: Each SaaS role sees the same settings areas in the same order, with the same German and English labels.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Technical verification
+      description: Which checks demonstrate the technical improvement and confirm unchanged behaviour?
+      placeholder: Run npm run typecheck in frontend and compare settings before and after for each SaaS role in both languages.
+    validations:
+      required: true

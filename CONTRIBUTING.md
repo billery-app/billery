@@ -13,14 +13,22 @@ described in [`SECURITY.md`](./SECURITY.md).
 - For anything bigger than a small fix, open an issue first and describe what you plan. A change
   that does not fit the GoBD rules or the architecture is cheaper to discuss before it is written.
   Pick the matching [issue template](./.github/ISSUE_TEMPLATE):
-  - **Bug or small change:** the problem, the expected behaviour and how to check the fix.
-  - **Feature (specified):** problem and goal, behaviour, testable acceptance criteria, out of
+  - **Bug:** the incorrect behaviour, the expected behaviour and how to check the fix.
+  - **Feature (specified):** problem and goal, new or changed behaviour, testable acceptance criteria, out of
     scope and a test plan.
+  - **[Maintenance](./.github/ISSUE_TEMPLATE/maintenance.yml)** covers any engineering work
+    that preserves observable product behaviour, including refactoring, TypeScript and typing,
+    code organisation, technical debt, tests, build and CI, developer tooling, dependencies
+    and internal configuration. Use the same form for refactors.
   - **Idea:** free text, to explore. It is not implemented as it stands; once worked out, it
     becomes a feature issue.
 
-  The maintainer's test-first workflow only implements issues labelled `bug` or `enhancement`
-  (or completely specified features).
+  The complete Maintenance form identifies the kind without a GitHub label. For a task
+  without an issue, use `billery-tdd start --kind maintenance --request "…"` with four filled
+  headings in order: Technical goal, Technical scope, Behaviour to preserve, Technical verification.
+  Describe what stays the same and how to check it. The intake rejects incomplete or conflicting
+  specifications. The [local workflow](./docs/operations/ci.md#test-first) requires a separate
+  installation from the versioned source in `agent-playbook`.
 - Read [`AGENTS.md`](./AGENTS.md), even if you are not an agent. It lists the parts of the
   architecture that are easy to get wrong: transactions, money as `BigDecimal`, the two migration
   systems, the invoice lifecycle and the parity between the editor and the PDF renderers. The
