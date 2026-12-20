@@ -146,12 +146,10 @@ export default {
     return {
       accounts: [],
       templates: {},
-      passwordsStorable: true,
-      restricted: false,
-      loaded: false,
+      passwordsStorable: true, restricted: false,
+      loaded: false, loadFailed: false,
       busy: false,
-      error: null,
-      notice: null,
+      error: null, notice: null,
       form: emptyForm()
     }
   },
@@ -163,8 +161,9 @@ export default {
   },
   watch: {
     section() {
-      this.error = null
       this.notice = null
+      if (this.loadFailed) this.load()
+      else this.error = null
     }
   },
   async mounted() {
@@ -178,13 +177,14 @@ export default {
       return account.fromName ? `${account.fromName} <${account.fromAddress}>` : account.fromAddress
     },
     async load() {
-      await this.attempt(async () => {
+      const ok = await this.attempt(async () => {
         const settings = await mailService.settings()
         this.passwordsStorable = settings.passwordsStorable
         this.restricted = settings.restricted
         this.templates = settings.templates
         this.accounts = await mailService.accounts()
       })
+      this.loadFailed = !ok
       this.loaded = true
     },
     /** A changed security setting moves a port that was the usual one to the new usual one. */

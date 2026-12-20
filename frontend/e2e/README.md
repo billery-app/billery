@@ -49,7 +49,7 @@ frontend/
     ├── README.md            # this file
     ├── smoke.spec.js        # main screens, template editor PDF preview, document view (action bar, lifecycle strip, "Mehr" menu) + customer search, snippet creation and insertion, a service package built in the catalog and inserted into a draft
     ├── flows.spec.js        # invoice lifecycle, payments, mail with snippet variables, GoBD export, both searches and conversion of an accepted offer to a draft
-    ├── tour.spec.js         # the introductory tour (Einstellungen → Hilfe): five stations, "Überspringen"; the templates tour opens and closes the editor
+    ├── tour.spec.js         # the introductory tour (Einstellungen → App & Hilfe → Hilfe): five stations, "Überspringen"; the templates tour opens and closes the editor
     ├── global-setup.js      # marks the tour as seen (PUT /api/tour), so it does not start by itself over the screens
     ├── dashboard.spec.js    # / renders, period selector visible
     └── invoices.spec.js     # /invoices renders + create/delete a draft via the API

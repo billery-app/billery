@@ -198,4 +198,26 @@ describe('MailSettings', () => {
     await wrapper.setProps({ section: 'templates' })
     expect(wrapper.find('.notice-error').exists()).toBe(false)
   })
+
+  it('retries loading on tab switch after an initial load failure and keeps the error visible while failing', async () => {
+    mailService.settings
+      .mockRejectedValueOnce(new Error('Dienst vorübergehend nicht erreichbar.'))
+      .mockRejectedValueOnce(new Error('Dienst vorübergehend nicht erreichbar.'))
+      .mockResolvedValueOnce({ passwordsStorable: true, restricted: false, templates: TEMPLATES })
+
+    const wrapper = mount(MailSettings, { props: { section: 'accounts' } })
+    await flushPromises()
+    expect(wrapper.get('.notice-error').text()).toContain('Dienst vorübergehend nicht erreichbar.')
+
+    await wrapper.setProps({ section: 'templates' })
+    await flushPromises()
+    expect(mailService.settings).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('.notice-error').text()).toContain('Dienst vorübergehend nicht erreichbar.')
+
+    await wrapper.setProps({ section: 'accounts' })
+    await flushPromises()
+    expect(mailService.settings).toHaveBeenCalledTimes(3)
+    expect(wrapper.find('.notice-error').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Rechnungen')
+  })
 })
