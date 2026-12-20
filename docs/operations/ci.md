@@ -22,6 +22,11 @@ produce it. There is no automatic issue selection, push or merge.
 1. Start the selected issue with `billery-tdd start 152` (example) or pass a task with
    `billery-tdd start --request "…"`. The local `billery-issue` workflow starts on the fetched
    `origin/main` in a new worktree. Track the run with `t3 workflow show RUN --json`.
+   Before any test design, the intake checks the [issue](../../.github/ISSUE_TEMPLATE): an idea
+   (marker or `Idea:` title) is refused, and a feature (label `enhancement`, `[Feature]` title or
+   the form's headings) needs every required section of the feature form filled in. Bugs and
+   small changes pass. The check is local to this workflow: it does not judge the content, and
+   `--request` without an issue or an issue with none of these signals is not checked.
 2. Opus designs the tests. The controller runs focused Vitest or JUnit cases and records the
    failed assertions. Astra reviews the tests, then implements in a fresh context. Opus reviews
    the code in another context. Gemini Neon via AGY may cover one side on provider failure.

@@ -18,6 +18,8 @@ Layout: `backend/` (Java 25 / Spring Boot; self-host, desktop, and with `-Psaas`
   example or `billery-tdd start --request "…"` for a concrete task. Pass any extra user constraints
   with `--request`. Never choose an issue yourself. Questions, analysis and read-only reviews
   stay read-only. Workers already inside this workflow perform only their assigned phase.
+- An idea issue is exploration: help turn it into a feature issue, do not implement it. If the
+  intake refuses a specification, report it; never restate the issue through `--request`.
 - Follow the run through both reviews and the final checks. If unavailable or blocked, report
   the blocker. Never implement around a failed gate. Keep the approved worktree intact.
   Follow [the publication procedure](./docs/operations/ci.md#test-first) for an authorized push.
