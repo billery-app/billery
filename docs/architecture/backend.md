@@ -493,6 +493,16 @@ tooling is enforced by Spotless + PMD (`mvn spotless:check`, `mvn pmd:check`)
 
 ## Implementation notes
 
+- **Invoice construction (#84).** Keep named setters and `Invoice.copy()`. A clone in
+  `DocumentCopier` starts with a fresh identity and copies selected fields. A draft update in
+  `DocumentService` starts with a full copy so fields outside the edit survive. A builder would
+  duplicate the setters without deciding which fields each operation inherits. Keep the current
+  field types too. The construction paths share no additional invariant that would justify
+  grouping fields into new value objects.
+- **Invoice writes.** `InvoiceRepository` owns the SQL and execution. `InvoiceColumns.shared`
+  binds the columns common to insert and update, including `template_id`. Only
+  `InvoiceColumns.forInsert` adds the cancellation link, parent and billing snapshot.
+
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 

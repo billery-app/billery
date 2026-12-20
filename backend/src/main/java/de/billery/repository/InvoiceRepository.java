@@ -133,7 +133,7 @@ public class InvoiceRepository extends BaseRepository {
         OPERATION,
         () -> {
           KeyHolder keys = new GeneratedKeyHolder();
-          bindInvoice(
+          InvoiceColumns.forInsert(
                   jdbc.sql(
                       """
                       INSERT INTO invoice (customer_id, invoice_date, due_date, total_price,
@@ -151,12 +151,6 @@ public class InvoiceRepository extends BaseRepository {
                               :offerValidUntil, :parent, :billing)
                       """),
                   invoice)
-              .param(
-                  "cancelsInvoiceId",
-                  invoice.getCancelsInvoiceId() > 0 ? invoice.getCancelsInvoiceId() : null)
-              .param(
-                  "parent", invoice.getParentInvoiceId() > 0 ? invoice.getParentInvoiceId() : null)
-              .param("billing", invoice.getBilling() == null ? null : invoice.getBilling().toJson())
               .update(keys);
           invoice.setId(generatedId(keys));
           return null;
@@ -173,7 +167,7 @@ public class InvoiceRepository extends BaseRepository {
     run(
         OPERATION,
         () ->
-            bindInvoice(
+            InvoiceColumns.shared(
                     jdbc.sql(
                         """
                         UPDATE invoice SET customer_id = :customerId, invoice_date = :invoiceDate,
@@ -390,35 +384,6 @@ public class InvoiceRepository extends BaseRepository {
   /** Runs an update with one parameter {@code :v} and returns the affected row count. */
   private int update(String sql, Object value) {
     return jdbc.sql(sql).param("v", value).update();
-  }
-
-  /**
-   * Binds the document columns shared by insert and update. Empty strings are stored as NULL (an
-   * empty document number would collide on the unique index), the percentage tax rate as a
-   * fraction, and the ISO date strings of the entity as typed dates.
-   */
-  private static JdbcClient.StatementSpec bindInvoice(
-      JdbcClient.StatementSpec spec, Invoice invoice) {
-    return spec.param("customerId", invoice.getCustomerId())
-        .param("invoiceDate", dateOrNull(invoice.getInvoiceDate()))
-        .param("dueDate", dateOrNull(invoice.getDueDate()))
-        .param("totalPrice", invoice.getTotalPrice())
-        .param("taxRate", invoice.getTaxRate().movePointLeft(2))
-        .param("paidDate", dateOrNull(invoice.getPaidDate()))
-        .param("notes", emptyToNull(invoice.getNotes()))
-        .param("documentNumber", emptyToNull(invoice.getDocumentNumber()))
-        .param("documentTypeId", invoice.getDocumentTypeId())
-        .param("documentStatusId", invoice.getDocumentStatusId())
-        .param("version", invoice.getVersion())
-        .param("isLatest", invoice.getIsLatest())
-        .param("versionGroupId", invoice.getVersionGroupId())
-        .param("renderedHtml", emptyToNull(invoice.getRenderedHtml()))
-        .param("workStartDate", dateOrNull(invoice.getWorkStartDate()))
-        .param("workEndDate", dateOrNull(invoice.getWorkEndDate()))
-        .param("templateId", invoice.getTemplateId())
-        .param("taxTreatment", invoice.getTaxTreatment())
-        .param("taxExemptionReason", emptyToNull(invoice.getTaxExemptionReason()))
-        .param("offerValidUntil", dateOrNull(invoice.getOfferValidUntil()));
   }
 
   /**
