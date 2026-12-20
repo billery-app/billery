@@ -4,17 +4,17 @@
       <h2 id="send-mail-title">{{ $t('sendMail.title') }}</h2>
 
       <p v-if="loading" class="muted">{{ $t('common.loading') }}</p>
-      <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
+      <p v-if="error" class="form-notice notice-error" role="alert">{{ error }}</p>
 
       <template v-if="draft && !loading">
-        <div v-if="!draft.accounts.length" class="notice notice-warning" data-testid="no-account">
+        <div v-if="!draft.accounts.length" class="form-notice notice-warning" data-testid="no-account">
           {{ $t('sendMail.noAccount') }}
           <router-link v-if="canManage" to="/settings/mail" @click="close">{{ $t('sendMail.setUp') }}</router-link>
           <span v-else>{{ $t('sendMail.askOwner') }}</span>
         </div>
 
-        <form v-else class="send-form" @submit.prevent="send">
-          <p v-if="draft.needsIssue" class="notice notice-warning" data-testid="needs-issue">
+        <form v-else class="send-form mail-dunning-form" @submit.prevent="send">
+          <p v-if="draft.needsIssue" class="form-notice notice-warning" data-testid="needs-issue">
             {{ $t('sendMail.needsIssue') }}
           </p>
           <div class="form-group">
@@ -55,7 +55,7 @@
             <input v-model="form.copyToSelf" type="checkbox" />
             {{ $t('sendMail.copyToSelf') }}
           </label>
-          <div class="form-actions">
+          <div class="form-actions form-actions-compact">
             <button type="submit" class="btn btn-primary" :disabled="sending" data-testid="send-button">
               {{ sending ? $t('sendMail.sending') : draft.needsIssue ? $t('sendMail.issueAndSend') : $t('sendMail.send') }}
             </button>
@@ -64,7 +64,7 @@
         </form>
       </template>
 
-      <div v-if="draft && !draft.accounts.length" class="form-actions">
+      <div v-if="draft && !draft.accounts.length" class="form-actions form-actions-compact">
         <button type="button" class="btn btn-secondary" @click="close">{{ $t('common.close') }}</button>
       </div>
     </div>
@@ -184,14 +184,9 @@ async function send() {
 <style scoped>
 .send-mail-backdrop { z-index: var(--z-modal-nested); }
 .send-form { display: flex; flex-direction: column; gap: var(--space-2); }
-.form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group label, .form-group .field-label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .inline-check { display: flex; gap: var(--space-2); align-items: center; }
-.form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 .muted { color: var(--color-text-muted); font-size: 0.92em; margin: 0; }
-.notice { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
-.notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
-.notice-warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
+.form-notice { margin-bottom: var(--space-2); }
 @media (max-width: 600px) {
   .form-actions .btn { width: 100%; }
 }

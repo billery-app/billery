@@ -1,12 +1,12 @@
 <template>
   <section class="settings-section mail" data-testid="mail-settings">
     <div class="card mail-card">
-      <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
-      <p v-if="notice" class="notice notice-success" role="status">{{ notice }}</p>
-      <p v-if="section !== 'templates' && demo" class="notice notice-warning" data-testid="mail-demo">
+      <p v-if="error" class="form-notice notice-error" role="alert">{{ error }}</p>
+      <p v-if="notice" class="form-notice notice-success" role="status">{{ notice }}</p>
+      <p v-if="section !== 'templates' && demo" class="form-notice notice-warning" data-testid="mail-demo">
         {{ $t('mail.demo') }}
       </p>
-      <p v-if="section !== 'templates' && loaded && !passwordsStorable" class="notice notice-warning" data-testid="no-secrets-key">
+      <p v-if="section !== 'templates' && loaded && !passwordsStorable" class="form-notice notice-warning" data-testid="no-secrets-key">
         {{ $t('mail.noKeyBefore') }} <code>BILLERY_SECRETS_KEY</code>{{ $t('mail.noKeyAfter') }}
       </p>
 
@@ -40,7 +40,7 @@
       </div>
       <p v-else-if="loaded" class="muted" data-testid="no-mail-accounts">{{ $t('mail.noAccounts') }}</p>
 
-      <form v-if="!demo" class="account-form" data-testid="mail-account-form" @submit.prevent="save">
+      <form v-if="!demo" class="account-form mail-dunning-form" data-testid="mail-account-form" @submit.prevent="save">
         <h4 class="mail-subheading">{{ form.id ? $t('mail.editAccount', { name: form.originalName }) : $t('mail.newAccount') }}</h4>
         <div class="form-grid">
           <div class="form-group">
@@ -307,14 +307,8 @@ export default {
   grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
   gap: var(--space-2) var(--space-3);
 }
-.form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .inline-check { display: flex; gap: var(--space-1); align-items: center; font-weight: normal !important; font-size: 0.92em; }
 .form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
-.notice-error { background: var(--color-danger-soft); color: var(--color-danger-hover); }
-.notice-success { background: var(--color-success-soft); color: var(--color-success-hover); }
-.notice-warning { background: var(--color-warning-soft); color: var(--color-warning-text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 @media (max-width: 760px) {
   .actions { white-space: normal; }

@@ -14,7 +14,7 @@
       {{ $t(`mail.kinds.${kind}`) }}
     </button>
   </div>
-  <form v-if="current" class="template-form" data-testid="mail-template-form" @submit.prevent="$emit('save')">
+  <form v-if="current" class="template-form mail-dunning-form" data-testid="mail-template-form" @submit.prevent="$emit('save')">
     <!-- chips instead of {{braces}}, like the template editor; the stored text keeps {{name}} -->
     <div class="form-group">
       <span class="field-label" aria-hidden="true">{{ $t('mail.subject') }}</span>
@@ -75,8 +75,6 @@ const current = computed(() => props.templates[activeKind.value])
   flex-direction: column;
   gap: var(--space-2);
 }
-.form-group { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.form-group .field-label { font-weight: var(--font-weight-medium); color: var(--color-text); }
 .form-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .kinds { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 @media (max-width: 760px) {
