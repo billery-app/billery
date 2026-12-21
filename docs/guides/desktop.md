@@ -116,9 +116,9 @@ image. The release workflow uses `build-desktop.sh` with the JDK of `setup-java`
   memory, port 18299) and renders a template preview. A missing module fails only when its code
   runs, so the build fails here, before an installer is made.
 
-The version in `tauri.conf.json`, `package.json` and `Cargo.toml` is the last release; the release
-workflow writes the tag's version into `tauri.conf.json`, so a local build carries the version it
-was built from, and an installer of a newer release replaces it.
+For local builds, keep the version in `tauri.conf.json`, `package.json` and `Cargo.toml` in sync
+with the root package entries in `package-lock.json` and the `billery` entry in `Cargo.lock`.
+For release installers, the workflow writes the tag version into `tauri.conf.json` before building.
 
 Open problems of the desktop app (code signing of the installers) are tracked in #22.
 
