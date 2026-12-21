@@ -105,7 +105,7 @@ export default {
    * {@code templateId} field.
    *
    * @param {number} documentId the document the override is for
-   * @param {number|null} sourceTemplateId the template to clone; null means "use the document's
+   * @param {number|null|undefined} sourceTemplateId the template to clone; null means "use the document's
    *   type default" (resolved server-side)
    * @param {InvoiceTemplateDto|null} templateData optional editor form to apply on top of the source
    * @returns {Promise<Response<{id: number, name: string}>>} the new template's id and name
