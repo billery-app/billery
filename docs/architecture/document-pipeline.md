@@ -451,6 +451,9 @@ Without a company account nothing is sent to customers: there is no fallback to 
 
 `DocumentMailService` (`GET` / `POST /api/invoices/{id}/mail`, `DocumentMailController`):
 
+- The package-private `DocumentMailComposer` resolves variables for the dialog and builds the
+  outgoing `MailMessage` with its attachments. `DocumentMailService` validates the request,
+  claims the daily quota, issues drafts when confirmed, sends the message and records delivery.
 - The dialog starts from the company's template for the kind of document (`MailTemplateService`,
   stored in `user_settings` as `mail_<kind>_subject` / `mail_<kind>_text`, defaults in the code),
   with the variables resolved exactly like the PDF's (`TemplateBasedPdfGenerator.resolvePlainText`,

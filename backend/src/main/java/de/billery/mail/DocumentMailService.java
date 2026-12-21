@@ -20,10 +20,8 @@ import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.MailAccountRepository;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -49,16 +47,11 @@ public class DocumentMailService {
 
   private static final Logger LOG = LoggerFactory.getLogger(DocumentMailService.class);
 
-  /** Variables that a draft invoice cannot fill yet: its number comes with issuing. */
-  private static final List<String> NUMBER_VARIABLES =
-      List.of("rechnungsnummer", "invoice_number", "verwendungszweck");
-
   private final InvoiceRepository invoices;
   private final CustomerRepository customers;
   private final MailAccountRepository accounts;
   private final MailTemplateService templates;
-  private final TemplateBasedPdfGenerator generator;
-  private final DocumentPdfService pdfs;
+  private final DocumentMailComposer composer;
   private final EInvoiceService eInvoices;
   private final InvoiceLifecycleService lifecycle;
   private final DocumentHistoryRepository history;
@@ -197,8 +190,7 @@ public class DocumentMailService {
     this.customers = customers;
     this.accounts = accounts;
     this.templates = templates;
-    this.generator = generator;
-    this.pdfs = pdfs;
+    this.composer = new DocumentMailComposer(generator, pdfs, eInvoices, fileNames);
     this.eInvoices = eInvoices;
     this.lifecycle = lifecycle;
     this.history = history;
@@ -225,8 +217,8 @@ public class DocumentMailService {
     boolean bookkeeping = DocumentType.isBookkeepingRecord(invoice.getDocumentTypeId());
     return new Draft(
         customer == null || customer.getEmail() == null ? "" : customer.getEmail().trim(),
-        resolve(template.subject(), invoice, needsIssue),
-        resolve(template.text(), invoice, needsIssue),
+        composer.resolve(template.subject(), invoice, needsIssue),
+        composer.resolve(template.text(), invoice, needsIssue),
         accounts.findAll().stream()
             .map(
                 a ->
@@ -285,7 +277,7 @@ public class DocumentMailService {
       lifecycle.issue(id);
       invoice = require(id);
     }
-    MailMessage message = message(invoice, account, to, cc, content, request);
+    MailMessage message = composer.message(invoice, account, to, cc, content, request);
     try {
       sender.send(account, message);
     } catch (MailException e) {
@@ -323,43 +315,6 @@ public class DocumentMailService {
       throw new DocumentStateException(
           ErrorCode.SEND_XRECHNUNG_MISSING.with("missing", String.join(", ", missing)));
     }
-  }
-
-  private MailMessage message(
-      Invoice invoice,
-      MailAccount account,
-      List<String> to,
-      List<String> cc,
-      MailTemplateService.Template content,
-      Request request) {
-    MailMessage message = new MailMessage();
-    message.setToAll(to);
-    message.setCc(cc);
-    if (request.wantsCopy()) {
-      message.setBcc(List.of(account.fromAddress()));
-    }
-    String subject = generator.resolvePlainText(content.subject(), invoice).trim();
-    if (subject.isEmpty() || MailAddresses.hasControlCharacters(subject)) {
-      throw new BadRequestException(ErrorCode.SEND_SUBJECT_EMPTY.with());
-    }
-    message.setSubject(subject);
-    message.setText(generator.resolvePlainText(content.text(), invoice));
-    try {
-      message.addAttachment(
-          new MailAttachment(fileNames.pdf(invoice), pdfs.pdf(invoice), "application/pdf"));
-    } catch (RuntimeException e) {
-      throw e;
-    } catch (Exception e) {
-      throw new IllegalStateException("The PDF of document " + invoice.getId() + " failed", e);
-    }
-    if (request.wantsXRechnung()) {
-      message.addAttachment(
-          new MailAttachment(
-              DocumentFileNames.xml(invoice),
-              eInvoices.xrechnung(invoice.getId()).getBytes(StandardCharsets.UTF_8),
-              "application/xml"));
-    }
-    return message;
   }
 
   private void recordDispatch(Invoice invoice, MailAccount account, MailMessage message) {
@@ -433,28 +388,6 @@ public class DocumentMailService {
       }
     }
     return out;
-  }
-
-  /**
-   * Resolves the variables; for an invoice draft the number variables stay, so they are filled with
-   * the number it gets when it is issued.
-   */
-  private String resolve(String text, Invoice invoice, boolean keepNumber) {
-    if (!keepNumber) {
-      return generator.resolvePlainText(text, invoice);
-    }
-    String protectedText = text;
-    Map<String, String> markers = new java.util.LinkedHashMap<>();
-    for (String variable : NUMBER_VARIABLES) {
-      String marker = "\u0000" + variable + "\u0000";
-      markers.put(marker, "{{" + variable + "}}");
-      protectedText = protectedText.replaceAll("\\{\\{\\s*" + variable + "\\s*}}", marker);
-    }
-    String resolved = generator.resolvePlainText(protectedText, invoice);
-    for (Map.Entry<String, String> entry : markers.entrySet()) {
-      resolved = resolved.replace(entry.getKey(), entry.getValue());
-    }
-    return resolved;
   }
 
   private static boolean isInvoiceDraft(Invoice invoice) {
