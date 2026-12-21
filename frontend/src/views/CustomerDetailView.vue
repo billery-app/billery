@@ -18,31 +18,9 @@
         </div>
       </CustomerInfoCard>
 
-      <!-- Statistics -->
-      <div class="stats-grid">
-        <div class="card stat-card">
-          <h3>{{ $t('customerDetail.revenue') }}</h3>
-          <p class="stat-value">{{ formatCurrency(totalRevenue) }}</p>
-        </div>
-        <div class="card stat-card">
-          <h3>{{ $t('customerDetail.open') }}</h3>
-          <p class="stat-value" :class="{ 'negative': openAmount > 0 }">{{ formatCurrency(openAmount) }}</p>
-        </div>
-        <div class="card stat-card">
-          <h3>{{ $t('customerDetail.invoiceCount') }}</h3>
-          <p class="stat-value">{{ invoiceCount }}</p>
-        </div>
-        <div class="card stat-card">
-          <h3>{{ $t('customerDetail.offerCount') }}</h3>
-          <p class="stat-value">{{ offerCount }}</p>
-        </div>
-        <div class="card stat-card">
-          <h3>{{ $t('customerDetail.calculationCount') }}</h3>
-          <p class="stat-value">{{ costCalcCount }}</p>
-        </div>
-      </div>
+      <CustomerStatistics :summary="summary" />
 
-      <UnbilledWorkPanel :customer-id="customer.id" />
+      <UnbilledWorkPanel :customer-id="customer.id!" />
 
       <!-- Documents Section -->
         <div class="card documents-section">
@@ -70,26 +48,26 @@
 
         <div v-if="activeTab === 'invoices'" class="tab-content">
           <CustomerDocumentTable
-            :documents="trueInvoices" :number-label="$t('documents.columns.invoiceNumber')" :deadline-label="$t('dashboard.columns.due')"
+            :documents="pages.invoices.items" :number-label="$t('documents.columns.invoiceNumber')" :deadline-label="$t('dashboard.columns.due')"
             :table-label="$t('customerDetail.invoiceTable')" :empty-text="$t('customerDetail.noInvoices')" :row-name="$t('dashboard.invoice')"
             @open="viewInvoice"
           />
         </div>
         <div v-if="activeTab === 'offers'" class="tab-content">
           <CustomerDocumentTable
-            :documents="offers" :number-label="$t('customerDetail.offerNumber')" :deadline-label="$t('documents.columns.validUntil')"
+            :documents="pages.offers.items" :number-label="$t('customerDetail.offerNumber')" :deadline-label="$t('documents.columns.validUntil')"
             :table-label="$t('customerDetail.offerTable')" :empty-text="$t('customerDetail.noOffers')" :row-name="$t('search.offer')"
             @open="viewInvoice"
           />
         </div>
         <div v-if="activeTab === 'costCalculations'" class="tab-content">
           <CustomerDocumentTable
-            :documents="costCalculations" :number-label="$t('customerDetail.calculationNumber')" deadline-label=""
+            :documents="pages.costCalculations.items" :number-label="$t('customerDetail.calculationNumber')" deadline-label=""
             :table-label="$t('customerDetail.calculationTable')" :empty-text="$t('customerDetail.noCalculations')" :row-name="$t('search.calculation')"
             @open="viewInvoice"
           />
         </div>
-        <button v-if="hasMore" type="button" class="btn btn-secondary load-more" @click="loadPage(activeTab, pages[activeTab].page + 1)">
+        <button v-if="hasMoreIn(activeTab)" type="button" class="btn btn-secondary load-more" @click="loadPage(activeTab, pages[activeTab].page + 1)">
           {{ $t('customerDetail.loadMore') }}
         </button>
       </div>
@@ -98,14 +76,14 @@
     <!-- Customer Edit Modal -->
     <CustomerCreateModal
       v-model:visible="showEditModal"
-      :customer="customer"
+      :customer="customer ?? undefined"
       @updated="onCustomerUpdated"
     />
     
     <!-- Document View Modal -->
     <DocumentViewModal
       v-model:visible="showInvoiceModal"
-      :invoice-id="selectedInvoiceId"
+      :invoice-id="selectedInvoiceId ?? undefined"
       :list-actions="selectedDocumentActions"
       @status-updated="loadData"
       @cloned="loadData"
@@ -114,7 +92,7 @@
     />
     <ConvertModal
       v-model:visible="showConvertModal"
-      :source="documentToConvert"
+      :source="documentToConvert ?? undefined"
       :target-type="convertTargetType"
       @convert="onConvert"
     />
@@ -122,8 +100,12 @@
   </div>
 </template>
 
-<script>
-import { formatCurrency } from '../utils/format.ts'
+<script lang="ts">
+import { defineComponent } from 'vue'
+import type { Customer, InvoiceDto, InvoicePageDto } from '@/api/types.js'
+import type { CardTab } from '@/composables/useCustomerDocuments.ts'
+import type { ConversionTarget } from '@/utils/documents/documentConversion.ts'
+import CustomerStatistics from '../components/masterdata/CustomerStatistics.vue'
 import { numberParam } from '../utils/route.ts'
 import customerAPI from '../services/api/customerService.js'
 import CustomerCreateModal from '../components/masterdata/CustomerCreateModal.vue'
@@ -137,57 +119,35 @@ import { isOffer, isCostCalc } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documents/documentConversion.ts'
 import { useCustomerDocuments } from '../composables/useCustomerDocuments.ts'
 
-export default {
+/** Customer card with a lazily loaded page per document tab. */
+export default defineComponent({
   name: 'CustomerDetailView',
-  components: { CustomerCreateModal, CustomerInfoCard, CustomerDocumentTable, DocumentViewModal, ConvertModal, UnbilledWorkPanel },
+  components: { CustomerStatistics, CustomerCreateModal, CustomerInfoCard, CustomerDocumentTable, DocumentViewModal, ConvertModal, UnbilledWorkPanel },
   // figures summed on the server and one page per tab, never every document (Prüfbericht F7)
-  setup() {
-    return useCustomerDocuments()
-  },
+  setup: useCustomerDocuments,
   data() {
     return {
-      customer: null,
+      customer: null as Customer | null,
       loading: false,
-      error: null,
-      activeTab: /** @type {import('@/composables/useCustomerDocuments.ts').CardTab} */ ('invoices'),
+      error: null as string | null,
+      activeTab: 'invoices' as CardTab,
       showEditModal: false,
       showInvoiceModal: false,
-      selectedInvoiceId: null,
-      selectedDocument: null,
+      selectedInvoiceId: null as number | undefined | null,
+      selectedDocument: null as InvoiceDto | null,
       showConvertModal: false,
-      documentToConvert: null,
-      convertTargetType: /** @type {import('@/utils/documents/documentConversion.ts').ConversionTarget} */ (1),
-
+      documentToConvert: null as InvoiceDto | null,
+      convertTargetType: 1 as ConversionTarget
     }
   },
   computed: {
+    /** The detail route requires a customer ID. Keep the original parsing for malformed URLs. */
     customerId() {
-      return numberParam(this.$route.params.id)
-    },
-    // Issued, not cancelled invoices (1, 4, 5); offers and cost calculations still in play
-    // (draft, sent, accepted): the server picks them (CustomerDocumentsController)
-    trueInvoices() {
-      return this.pages.invoices.items
-    },
-    offers() {
-      return this.pages.offers.items
-    },
-    costCalculations() {
-      return this.pages.costCalculations.items
+      return numberParam(this.$route.params.id)!
     },
     invoiceCount() { return this.summary?.invoices ?? 0 },
     offerCount() { return this.summary?.offers ?? 0 },
     costCalcCount() { return this.summary?.calculations ?? 0 },
-    // Money actually received (sum of recorded payments, partial ones included)
-    totalRevenue() {
-      return Number(this.summary?.received ?? 0)
-    },
-    openAmount() {
-      return Number(this.summary?.open ?? 0)
-    },
-    hasMore() {
-      return this.hasMoreIn(this.activeTab)
-    },
     selectedDocumentActions() {
       const document = this.selectedDocument
       return {
@@ -198,7 +158,7 @@ export default {
   },
   watch: {
     /** Another customer opened from this card (search, back button): nothing of the old one stays. */
-    customerId(id, previous) {
+    customerId(id: number, previous: number) {
       if (id === previous) return
       this.clearCard()
       Object.assign(this, {
@@ -208,7 +168,7 @@ export default {
       this.loadData()
     },
     /** A tab is loaded when it is first opened. */
-    activeTab(tab) {
+    activeTab(tab: CardTab) {
       if (this.customer && this.pages[tab].page < 0) this.loadPage(tab, 0)
     }
   },
@@ -226,30 +186,23 @@ export default {
         this.clearCard(card.summary)
         this.setPage(this.activeTab, card.first)
       } catch (err) {
-        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
+        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: (err as Error).message })
       } finally {
         if (id === this.customerId) this.loading = false
       }
     },
-    /**
-     * Loads one page of a tab; page 0 replaces what the tab shows, a later page is appended.
-     * @param {import('@/composables/useCustomerDocuments.ts').CardTab} tab
-     * @param {number} page - 0-based
-     */
-    async loadPage(tab, page) {
+    /** Page zero replaces the tab rows, subsequent pages append. */
+    async loadPage(tab: CardTab, page: number) {
       const id = this.customerId
       try {
         const data = await this.fetchPage(id, tab, page)
         if (id === this.customerId) this.setPage(tab, data)
       } catch (err) {
-        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: err.message })
+        if (id === this.customerId) this.error = this.$t('customerDetail.loadFailed', { reason: (err as Error).message })
       }
     },
-    /**
-     * @param {import('@/composables/useCustomerDocuments.ts').CardTab} tab
-     * @param {import('@/api/types.js').InvoicePageDto} data
-     */
-    setPage(tab, data) {
+    /** Refresh actions for the selected document when its row is reloaded. */
+    setPage(tab: CardTab, data: InvoicePageDto) {
       const selected = this.showPage(tab, data).find(document => document.id === this.selectedInvoiceId)
       if (selected) this.selectedDocument = selected
     },
@@ -268,44 +221,35 @@ export default {
      * next one while it loads, Prüfbericht F3).
      * @param {string} [type] - `offer` or `cost-calculation`; an invoice without
      */
-    createDocument(type) {
+    createDocument(type?: 'offer' | 'cost-calculation') {
       if (!this.customer) return
       const query = { create: 'true', customerId: this.customer.id, ...(type ? { type } : {}) }
       this.$router.push({ path: '/invoices', query })
     },
-    viewInvoice(document) {
+    viewInvoice(document: InvoiceDto) {
       this.selectedDocument = document
       this.selectedInvoiceId = document.id
       this.showInvoiceModal = true
     },
-    convertFromDocumentModal(document) {
+    /** Accepted offers become invoices and calculations become offers. */
+    convertFromDocumentModal(document: InvoiceDto) {
       this.showInvoiceModal = false
-      if (isOffer(document.documentTypeId)) this.convertToInvoice(document)
-      else this.convertToOffer(document)
-    },
-    convertToInvoice(offer) {
-      this.documentToConvert = offer
-      this.convertTargetType = 1
+      this.documentToConvert = document
+      this.convertTargetType = isOffer(document.documentTypeId) ? 1 : 2
       this.showConvertModal = true
     },
-    convertToOffer(calc) {
-      this.documentToConvert = calc
-      this.convertTargetType = 2
-      this.showConvertModal = true
-    },
-    async onConvert(dates) {
+    async onConvert(dates: Parameters<typeof convertDocument>[1]) {
       try {
-        await convertDocument(this.documentToConvert, dates)
+        await convertDocument(this.documentToConvert!, dates)
         this.showConvertModal = false
         this.documentToConvert = null
         this.loadData()
       } catch (err) {
-        this.error = this.$t('documents.convertFailed', { reason: err.message })
+        this.error = this.$t('documents.convertFailed', { reason: (err as Error).message })
       }
-    },
-    formatCurrency
+    }
   }
-}
+})
 </script>
 
 <style scoped>
@@ -340,34 +284,6 @@ h1 {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 15px;
-}
-
-.stat-card {
-  padding: 15px;
-  text-align: center;
-}
-
-.stat-card h3 {
-  margin: 0 0 10px 0;
-  font-size: 0.9em;
-  color: var(--color-text-muted);
-}
-
-.stat-value {
-  margin: 0;
-  font-size: 1.5em;
-  font-weight: bold;
-  color: var(--color-text);
-}
-
-.stat-value.negative {
-  color: var(--color-danger);
 }
 
 .documents-section h2 {
