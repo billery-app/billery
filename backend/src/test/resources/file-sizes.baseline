@@ -4,4 +4,3 @@
 500 src/main/java/de/billery/desktop/DesktopBackupService.java
 364 src/main/java/de/billery/desktop/PendingRestore.java
 386 src/main/java/de/billery/export/GobdExportService.java
-358 src/main/java/de/billery/pdf/TemplateBasedPdfGenerator.java
