@@ -1,85 +1,29 @@
 <template>
   <div class="invoices" :data-tour-active-tab="documentTypeTab">
-    <div class="doc-type-tabs" role="group" :aria-label="$t('documents.type')">
-      <button
-        v-for="tab in documentTypeTabs"
-        :key="tab.key"
-        :data-tour="`doc-tab-${tab.key}`"
-        :class="['tab-btn', { active: documentTypeTab === tab.key }]"
-        :aria-pressed="documentTypeTab === tab.key"
-        @click="switchDocumentTypeTab(tab.key)"
-      >{{ tab.label }}</button>
-    </div>
-    <label class="mobile-doc-type-picker" for="mobile-document-type">
-      <span>{{ $t('documents.type') }}</span>
-      <select
-        id="mobile-document-type"
-        data-tour="doc-type-picker"
-        data-testid="mobile-document-type"
-        :value="documentTypeTab"
-        @change="switchDocumentTypeTab(inputValue($event))"
-      >
-        <option v-for="tab in documentTypeTabs" :key="tab.key" :value="tab.key">{{ tab.label }}</option>
-      </select>
-    </label>
-    <h1 class="page-heading nav-destination-page-title">
-      <span class="page-heading-desktop">{{ pageTitle }}</span>
-      <span class="page-heading-mobile">{{ $t('nav.documents') }}</span>
-    </h1>
-    <div class="tabs">
-      <button :class="['tab-btn', { active: !showArchived }]" @click="showArchived = false">{{ $t('documents.active') }}</button>
-      <button :class="['tab-btn', { active: showArchived }]" @click="showArchived = true">{{ $t('documents.archive') }}</button>
-    </div>
-    <div class="filters">
-      <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
-      <select v-model="selectedYear" class="year-select">
-        <option value="">{{ $t('documents.allYears') }}</option>
-        <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
-      </select>
-      <select v-model="selectedFilter" class="filter-select">
-        <option v-for="opt in filterOptions" :key="opt.value" :value="opt.value" :title="opt.hint">{{ opt.label }}</option>
-      </select>
-      <button v-if="!showArchived" class="btn btn-primary" data-tour="document-new" @click="openCreateModal">{{ newButtonLabel }}</button>
-    </div>
+    <InvoiceToolbar
+      v-model:show-archived="showArchived"
+      v-model:search-query="searchQuery"
+      v-model:selected-year="selectedYear"
+      v-model:selected-filter="selectedFilter"
+      :document-type-tabs="documentTypeTabs"
+      :document-type-tab="documentTypeTab"
+      :page-title="pageTitle"
+      :new-button-label="newButtonLabel"
+      :available-years="availableYears"
+      :filter-options="filterOptions"
+      @switch="switchDocumentTypeTab"
+      @create="openCreateModal"
+    />
     <div v-if="loading" class="loading">{{ $t('documents.loading') }}</div>
     <div v-if="listError" class="error">{{ listError }}</div>
     <div v-if="error" class="error">{{ error }}</div>
-    <div v-if="invoices.length" class="table-scroll" role="region" :aria-label="$t('documents.tableLabel')" tabindex="0">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>{{ isInvoiceTab ? $t('documents.columns.invoiceNumber') : $t('documents.columns.number') }}</th>
-          <th>{{ $t('dashboard.columns.customer') }}</th>
-          <th>{{ $t('documents.columns.date') }}</th>
-          <th v-if="tabToDocType(documentTypeTab) !== COST_CALCULATION">{{ isInvoiceTab ? $t('dashboard.columns.due') : $t('documents.columns.validUntil') }}</th>
-          <th>{{ $t('documents.columns.net') }}</th>
-          <th>{{ $t('documents.columns.gross') }}</th>
-          <th>{{ $t('documents.columns.status') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="invoice in invoices"
-          :key="invoice.id"
-          :class="[{ archived: invoice.archived, 'overdue-row': isInvoiceTab && !invoice.cancelsInvoiceId && isInvoiceOverdue(invoice) }, 'clickable-row']"
-          :data-tour="guidedRowTourAttr(invoice)"
-          tabindex="0"
-          :aria-label="$t('documents.open', { number: invoice.invoiceNumber || $t('documents.draft') })"
-          @click="viewInvoice(invoice)"
-          @keydown.enter.prevent="viewInvoice(invoice)"
-          @keydown.space.prevent="viewInvoice(invoice)"
-        >
-          <td>{{ invoice.invoiceNumber }}<small v-if="invoice.billingKind && !invoice.cancelsInvoiceId" class="stage-type">{{ $t(`billing.${invoice.billingKind}`) }}</small></td>
-          <td>{{ invoice.customerName }}</td>
-          <td>{{ formatDate(invoice.invoiceDate) }}</td>
-          <td v-if="tabToDocType(documentTypeTab) !== COST_CALCULATION">{{ formatDate(invoice.dueDate || invoice.offerValidUntil) }}</td>
-          <td>{{ formatCurrency(invoice.netAmount) }}</td>
-          <td>{{ formatCurrency(invoice.grossAmount) }}</td>
-          <td><DocumentStatusCell :invoice="invoice" /></td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
+    <InvoiceTable
+      v-if="invoices.length"
+      :invoices="invoices"
+      :document-type="tabToDocType(documentTypeTab)"
+      :is-invoice-tab="isInvoiceTab"
+      @open="viewInvoice"
+    />
     <DocumentPager :page="page" :page-size="pageSize" :total="total" :loading="loading" @change="goToPage" />
     <div v-if="!invoices.length && !loading && !listError" class="no-data">
       {{ emptyStateMessage }}
@@ -89,9 +33,9 @@
       v-model:visible="showModal"
       :articles="articles"
       :services="services"
-      :invoice="editingInvoice"
+      :invoice="editingInvoice ?? undefined"
       :document-type="newDocumentType"
-      :initial-customer-id="selectedCustomerId"
+      :initial-customer-id="selectedCustomerId ?? undefined"
       @created="onInvoiceCreated"
       @updated="onInvoiceUpdated"
       @reload-articles="loadArticles"
@@ -99,7 +43,7 @@
     />
     <DocumentViewModal
       v-model:visible="showInvoiceModal"
-      :invoice-id="selectedInvoiceId"
+      :invoice-id="selectedInvoiceId ?? undefined"
       :list-actions="selectedInvoiceActions"
       @status-updated="onDocumentStatusUpdated"
       @cloned="loadInvoices"
@@ -113,70 +57,72 @@
     />
     <ConvertModal
       v-model:visible="showConvertModal"
-      :source="documentToConvert"
+      :source="documentToConvert ?? undefined"
       :target-type="convertTargetType"
       @convert="onConvert"
     />
   </div>
 </template>
 
-<script>
-import { formatCurrency, formatDate } from '../utils/format.ts'
+<script lang="ts">
+import { defineComponent, type WatchStopHandle } from 'vue'
+import type { InvoiceDto, InvoicePageDto, ArticleDto, ServiceDto } from '@/api/types.js'
+import type { ConversionTarget } from '../utils/documents/documentConversion.ts'
+import InvoiceToolbar from './InvoiceToolbar.vue'
+import InvoiceTable from './InvoiceTable.vue'
 import { numberParam, param } from '../utils/route.ts'
-import { inputValue } from '../utils/dom.ts'
 import invoiceAPI from '../services/api/invoiceService.js'
 import articleAPI from '../services/api/articleService.js'
 import DocumentPager from '../components/documents/DocumentPager.vue'
 import DocumentModal from '../components/documents/DocumentModal.vue'
 import DocumentViewModal from '../components/documents/DocumentViewModal.vue'
 import ConvertModal from '../components/documents/ConvertModal.vue'
-import DocumentStatusCell from '../components/documents/DocumentStatusCell.vue'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { paymentChanges } from '../utils/documents/paymentEvents.ts'
 import { useDocumentType } from '../composables/useDocumentType.js'
-import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, isInvoiceOverdue as _isInvoiceOverdue, CANCELLED, CONVERTED } from '../utils/documents/documentStatus.ts'
+import { isSent as _isSent, isAccepted as _isAccepted, isDraft as _isDraft, isConverted as _isConverted, CANCELLED, CONVERTED } from '../utils/documents/documentStatus.ts'
 import { INVOICE as _INVOICE, OFFER as _OFFER, COST_CALCULATION as _COST_CALCULATION, isBookkeepingRecord } from '../data/documentTypes.ts'
 import { convertDocument } from '../utils/documents/documentConversion.ts'
-import { TOUR_CLEANUP_EVENT, guidedTourState, notifyDocumentConverted, notifyDocumentCreated } from '../utils/tour/guidedTour.ts'
+import { TOUR_CLEANUP_EVENT, notifyDocumentConverted, notifyDocumentCreated } from '../utils/tour/guidedTour.ts'
 
-export default {
+export default defineComponent({
   name: 'InvoicesView',
-  components: { DocumentPager, DocumentModal, DocumentViewModal, ConvertModal, DocumentStatusCell },
+  components: { DocumentPager, DocumentModal, DocumentViewModal, ConvertModal, InvoiceToolbar, InvoiceTable },
   data() {
     return {
       // not shown: the debounce timer of the search, the number of the latest list request (an
       // older answer is dropped) and the stop handle of the route watcher
-      searchTimer: null,
+      searchTimer: null as null | ReturnType<typeof setTimeout>,
       listRequest: 0,
-      routeWatcher: null,
+      routeWatcher: null as null | WatchStopHandle,
       // One page of the list, filtered by the backend (GET /api/invoices/page).
-      invoices: [],
+      invoices: [] as InvoiceDto[],
       page: 0,
       pageSize: 50,
       total: 0,
-      years: [],
-      articles: [],
-      services: [],
+      years: [] as number[],
+      articles: [] as ArticleDto[],
+      services: [] as ServiceDto[],
       searchQuery: '',
-      selectedYear: /** @type {number|''} */ (new Date().getFullYear()),
+      selectedYear: new Date().getFullYear() as number | '',
       selectedFilter: '',
       listReady: false,
       loading: false,
       isLoadingData: false,
-      error: null,
-      listError: null,
+      error: null as null | string,
+      listError: null as null | string,
       showModal: false,
-      editingInvoice: null,
+      editingInvoice: null as null | InvoiceDto,
       showArchived: false,
       newDocumentType: 1,
       documentTypeTab: 'invoice',
-      selectedCustomerId: null,
+      selectedCustomerId: null as null | number,
       showInvoiceModal: false,
-      selectedInvoiceId: null,
-      selectedInvoice: null,
+      selectedInvoiceId: null as null | number | undefined,
+      selectedInvoice: null as null | InvoiceDto,
       showConvertModal: false,
-      documentToConvert: null,
-      convertTargetType: /** @type {import('@/utils/documents/documentConversion.ts').ConversionTarget} */ (1),
+      documentToConvert: null as null | InvoiceDto,
+      convertTargetType: 1 as ConversionTarget,
       INVOICE: _INVOICE,
       OFFER: _OFFER,
       COST_CALCULATION: _COST_CALCULATION,
@@ -245,7 +191,7 @@ export default {
     },
     searchQuery() {
       if (!this.listReady) return
-      clearTimeout(this.searchTimer)
+      if (this.searchTimer !== null) clearTimeout(this.searchTimer)
       this.searchTimer = setTimeout(() => {
         this.page = 0
         this.loadInvoices()
@@ -265,10 +211,9 @@ export default {
   beforeUnmount() {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.onTourCleanedUp)
     this.routeWatcher?.()
-    clearTimeout(this.searchTimer)
+    if (this.searchTimer !== null) clearTimeout(this.searchTimer)
   },
   methods: {
-    inputValue,
     setupRouteWatch() {
       this.routeWatcher = this.$watch(
         () => this.$route.query,
@@ -303,11 +248,11 @@ export default {
         this.loadInvoiceForView(viewId)
       }
     },
-    tabToDocType(key) {
+    tabToDocType(key: string) {
       const dt = this.dt.getDocumentType(key)
       return dt ? dt.id : 1
     },
-    switchDocumentTypeTab(key) {
+    switchDocumentTypeTab(key: string) {
       this.documentTypeTab = key
       this.newDocumentType = this.tabToDocType(key)
       this.selectedFilter = ''
@@ -333,7 +278,7 @@ export default {
      * Loads the current page with the current filters. A response that arrives after a newer
      * request was started is dropped, so fast typing or clicking cannot show a stale page.
      */
-    async loadInvoices() {
+    async loadInvoices(): Promise<void> {
       const request = ++this.listRequest
       try {
         const response = await invoiceAPI.getInvoicePage({
@@ -346,7 +291,7 @@ export default {
           status: this.selectedFilter
         })
         if (request !== this.listRequest) return
-        const { items, total, years } = response.data
+        const { items, total, years } = response.data as Required<InvoicePageDto>
         this.listError = null
         this.invoices = items
         this.total = total
@@ -361,11 +306,11 @@ export default {
         if (request === this.listRequest) {
           this.invoices = []
           this.total = 0
-          this.listError = this.$t('documents.loadFailed', { reason: err.message })
+          this.listError = this.$t('documents.loadFailed', { reason: (err as Error).message })
         }
       }
     },
-    goToPage(page) {
+    goToPage(page: number) {
       this.page = page
       this.loadInvoices()
     },
@@ -381,27 +326,27 @@ export default {
       this.editingInvoice = null
       this.showModal = true
     },
-    editInvoice(invoice) {
-      this.loadInvoiceForEdit(invoice.id)
+    editInvoice(invoice: InvoiceDto) {
+      this.loadInvoiceForEdit(invoice.id as number)
     },
-    async loadInvoiceForEdit(id) {
+    async loadInvoiceForEdit(id: number) {
       try {
         const response = await invoiceAPI.getInvoice(id)
         this.editingInvoice = response.data
         this.showModal = true
       } catch (err) {
-        this.error = this.$t('common.loadFailed', { reason: err.message })
+        this.error = this.$t('common.loadFailed', { reason: (err as Error).message })
       }
     },
-    async loadInvoiceForView(id) {
+    async loadInvoiceForView(id: number) {
       try {
         const response = await invoiceAPI.getInvoice(id)
         this.viewInvoice(response.data)
       } catch (err) {
-        this.error = this.$t('common.loadFailed', { reason: err.message })
+        this.error = this.$t('common.loadFailed', { reason: (err as Error).message })
       }
     },
-    onInvoiceCreated(created, closeEditor = true) {
+    onInvoiceCreated(created: InvoiceDto, closeEditor = true) {
       if (closeEditor) this.showModal = false
       this.loadInvoices()
       notifyDocumentCreated(created)
@@ -412,40 +357,40 @@ export default {
       this.showConvertModal = false
       this.loadData()
     },
-    onInvoiceUpdated(_updated, closeEditor = true) {
+    onInvoiceUpdated(_updated: InvoiceDto, closeEditor = true) {
       if (closeEditor) this.showModal = false
       if (closeEditor) this.editingInvoice = null
       this.loadInvoices()
     },
-    async deleteInvoice(id) {
+    async deleteInvoice(id: number) {
       if (!(await askConfirm({ message: this.$t('common.confirmDelete'), confirmLabel: this.$t('common.delete'), danger: true }))) return
       try {
         await invoiceAPI.deleteInvoice(id)
         if (this.selectedInvoiceId === id) this.showInvoiceModal = false
         this.loadInvoices()
       } catch (err) {
-        this.error = this.$t('common.deleteFailed', { reason: err.message })
+        this.error = this.$t('common.deleteFailed', { reason: (err as Error).message })
       }
     },
-    async archiveInvoice(id) {
+    async archiveInvoice(id: number) {
       try {
         await invoiceAPI.archiveInvoice(id)
         if (this.selectedInvoiceId === id) this.showInvoiceModal = false
         this.loadInvoices()
       } catch (err) {
-        this.error = this.$t('documents.archiveFailed', { reason: err.message })
+        this.error = this.$t('documents.archiveFailed', { reason: (err as Error).message })
       }
     },
-    async unarchiveInvoice(id) {
+    async unarchiveInvoice(id: number) {
       try {
         await invoiceAPI.unarchiveInvoice(id)
         if (this.selectedInvoiceId === id) this.showInvoiceModal = false
         this.loadInvoices()
       } catch (err) {
-        this.error = this.$t('documents.restoreFailed', { reason: err.message })
+        this.error = this.$t('documents.restoreFailed', { reason: (err as Error).message })
       }
     },
-    viewInvoice(invoice) {
+    viewInvoice(invoice: InvoiceDto) {
       this.selectedInvoice = invoice
       this.selectedInvoiceId = invoice.id
       this.showInvoiceModal = true
@@ -454,7 +399,7 @@ export default {
      * Keeps the open document (its list actions depend on it) current after a reload. It may be on
      * another page or filtered out, so it is fetched on its own then.
      */
-    async refreshSelectedInvoice(invoices) {
+    async refreshSelectedInvoice(invoices: InvoiceDto[]) {
       if (!this.selectedInvoiceId || !this.showInvoiceModal) return
       const refreshed = invoices.find(invoice => invoice.id === this.selectedInvoiceId)
       if (refreshed) {
@@ -470,38 +415,38 @@ export default {
     async onDocumentStatusUpdated() {
       await this.loadInvoices()
     },
-    editFromDocumentModal(invoice) {
+    editFromDocumentModal(invoice: InvoiceDto) {
       this.showInvoiceModal = false
       this.editInvoice(invoice)
     },
-    archiveFromDocumentModal(id) {
+    archiveFromDocumentModal(id: number) {
       this.archiveInvoice(id)
     },
-    restoreFromDocumentModal(id) {
+    restoreFromDocumentModal(id: number) {
       this.unarchiveInvoice(id)
     },
-    deleteFromDocumentModal(id) {
+    deleteFromDocumentModal(id: number) {
       this.deleteInvoice(id)
     },
-    convertFromDocumentModal(invoice) {
+    convertFromDocumentModal(invoice: InvoiceDto) {
       this.showInvoiceModal = false
       if (invoice.documentTypeId === this.OFFER) this.convertToInvoice(invoice)
       else this.convertToOffer(invoice)
     },
-    convertToInvoice(offer) {
+    convertToInvoice(offer: InvoiceDto) {
       this.documentToConvert = offer
       this.convertTargetType = 1
       this.showConvertModal = true
     },
-    convertToOffer(calc) {
+    convertToOffer(calc: InvoiceDto) {
       this.documentToConvert = calc
       this.convertTargetType = 2
       this.showConvertModal = true
     },
-    async onConvert(dates) {
+    async onConvert(dates: Parameters<typeof convertDocument>[1]) {
       try {
         const targetType = this.convertTargetType
-        const created = await convertDocument(this.documentToConvert, dates)
+        const created = await convertDocument(this.documentToConvert as InvoiceDto, dates)
         this.showConvertModal = false
         this.documentToConvert = null
         this.loadInvoices()
@@ -511,79 +456,38 @@ export default {
           invoiceNumber: created?.invoiceNumber
         })
       } catch (err) {
-        this.error = this.$t('documents.convertFailed', { reason: err.message })
+        this.error = this.$t('documents.convertFailed', { reason: (err as Error).message })
       }
     },
-    guidedRowTourAttr(invoice) {
-      if (!guidedTourState.active || !invoice) return undefined
-      if (guidedTourState.createdOffer?.id && invoice.id === guidedTourState.createdOffer.id) {
-        return 'guided-offer-row'
-      }
-      if (guidedTourState.convertedInvoice?.id && invoice.id === guidedTourState.convertedInvoice.id) {
-        return 'guided-invoice-row'
-      }
-      return undefined
-    },
-    formatDate,
-    formatCurrency,
-    async updateStatus(id, statusId) {
+    async updateStatus(id: number, statusId: number) {
       try {
         await invoiceAPI.updateInvoiceStatus(id, statusId)
         this.loadInvoices()
       } catch (err) {
-        this.error = this.$t('documents.statusFailed', { reason: err.message })
+        this.error = this.$t('documents.statusFailed', { reason: (err as Error).message })
       }
     },
-    isDraft(statusId) { return _isDraft(statusId) },
+    isDraft(statusId: number | undefined) { return _isDraft(statusId) },
     /**
      * Issued invoices and credit notes are frozen (GoBD): only drafts open in
      * the editor. Offers and cost calculations stay editable as before.
      */
-    isEditable(doc) {
+    isEditable(doc: InvoiceDto) {
       return !isBookkeepingRecord(doc.documentTypeId) || _isDraft(doc.documentStatusId)
     },
-    isSent(statusId) { return _isSent(statusId) },
-    isAccepted(statusId) { return _isAccepted(statusId) },
-    isConverted(statusId) { return _isConverted(statusId) },
-    isInvoiceOverdue(invoice) { return _isInvoiceOverdue(invoice) }
+    isSent(statusId: number | undefined) { return _isSent(statusId) },
+    isAccepted(statusId: number | undefined) { return _isAccepted(statusId) },
+    isConverted(statusId: number | undefined) { return _isConverted(statusId) }
   }
-}
+})
 </script>
 
 <style scoped>
-.stage-type { display: block; color: var(--color-text-muted); }
 .invoices { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 20px; }
-.page-heading { min-width: 0; }
-.page-heading-mobile { display: none; }
-.mobile-doc-type-picker { display: none; }
-.tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-.doc-type-tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 24px; background: var(--color-surface-muted); border-radius: 12px; padding: 4px; max-width: 500px; margin-left: auto; margin-right: auto; }
-.doc-type-tabs .tab-btn { padding: 12px 28px; border: none; background: transparent; cursor: pointer; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--color-text-muted); transition: all 0.2s; }
-.doc-type-tabs .tab-btn:hover { color: var(--color-text-strong); background: color-mix(in srgb, var(--color-surface) 50%, transparent); }
-.doc-type-tabs .tab-btn.active { background: var(--color-surface); color: var(--color-primary); box-shadow: var(--shadow-md); }
-.tab-btn { padding: 10px 20px; border: 1px solid var(--color-border-strong); background: var(--color-surface); cursor: pointer; border-radius: 4px 4px 0 0; }
-.tab-btn.active { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
-.filters { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
-.search-input { flex: 1; max-width: 250px; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; }
-.year-select { padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; background: var(--color-surface); }
-.filter-select { width: 12.5rem; padding: 8px 12px; border: 1px solid var(--color-border-strong); border-radius: 4px; font-size: 14px; background: var(--color-surface); }
-.data-table tr.archived { background: var(--color-surface-muted); opacity: 0.8; }
-.data-table tr.overdue-row td { color: var(--color-danger); }
 .loading, .error, .no-data { padding: 20px; text-align: center; }
 .error { color: var(--color-danger); }
 
 @media (max-width: 600px) {
   .invoices { padding: 12px; }
-  .doc-type-tabs { display: none; }
-  .mobile-doc-type-picker { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; margin: 0 0 14px; color: var(--color-text-strong); font-size: 14px; font-weight: 600; }
-  .mobile-doc-type-picker select { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--color-border-strong); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 16px; }
-  .page-heading { margin-bottom: 14px; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
-  .page-heading-desktop { display: none; }
-  .page-heading-mobile { display: inline; }
-  .filters { flex-wrap: wrap; gap: 10px; }
-  .search-input { flex: 1 1 100%; max-width: none; }
-  .year-select, .filter-select { flex: 1 1 calc(50% - 5px); min-width: 0; }
-  .filters .btn-primary { flex: 1 1 100%; min-height: 42px; }
-  .tabs { flex-wrap: wrap; }
 }
 </style>

@@ -1075,7 +1075,13 @@ wrong. Class and file names are current as of the move; the code is the referenc
 `InvoiceItemPicker.vue` stays mounted when hidden so free text preserves both catalog selections.
 Closing explicitly or adding a catalog entry clears both previews and selections but keeps the tab.
 Each component owns its scoped styles, including the picker’s mobile rules. Continue #39 separately
-for DocumentModal, DocumentViewModal, InvoicesView and DashboardView.
+for DocumentModal, DocumentViewModal and DashboardView.
+
+**Document list (#39, #84).** `InvoicesView.vue` uses the Options API with `defineComponent` and
+keeps routing, filters, debouncing, paging, stale response handling and dialogs. `InvoiceToolbar.vue`
+renders the type and archive selectors and filter controls. `InvoiceTable.vue` renders the columns,
+row states and tour markers and emits the same open event for mouse and keyboard activation.
+Both components own their scoped styles. All three files are checked in strict mode.
 
 **Customer detail (#39, #84).** Both `CustomerDetailView.vue` and `CustomerStatistics.vue` run under
 the strict TypeScript check. The view keeps route changes, paged tabs and document dialogs together.

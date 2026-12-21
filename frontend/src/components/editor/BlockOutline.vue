@@ -60,7 +60,7 @@ export default {
   name: 'BlockOutline',
   props: {
     blocks: { type: /** @type {import('vue').PropType<import('@/types.js').TemplateBlock[]>} */ (Array), required: true },
-    selectedId: { type: String, default: null },
+    selectedId: { type: /** @type {import('vue').PropType<string|null>} */ (String), default: null },
     /** Validation issues ({ blockId, message }). */
     issues: { type: /** @type {import('vue').PropType<import('@/utils/template/blockValidation.ts').Issue[]>} */ (Array), default: () => [] }
   },
