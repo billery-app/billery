@@ -26,6 +26,12 @@ RUN npm run build
 # devDependency and is not part of this image)
 FROM node:24-alpine
 
+# Alpine fixes that are newer than the last build of the base image (Trivy gates the build on them,
+# docs/operations/supply-chain.md). `apk upgrade` is what hadolint warns about (DL3017): a pinned
+# version would be removed from the repository with the next fix and break the build.
+# hadolint ignore=DL3017
+RUN apk upgrade --no-cache
+
 WORKDIR /app
 
 COPY --from=builder /app/dist ./dist

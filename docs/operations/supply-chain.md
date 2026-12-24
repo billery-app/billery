@@ -11,7 +11,7 @@ handled, and what a release contains. SAST (`pr-sast.yml`, Semgrep) and secret s
 | Check | Workflow / job | When | Effect |
 |-------|----------------|------|--------|
 | Dependencies of the source tree | `security.yml` / `dependency-scan` | weekly, manual; on a pull request when a manifest or lockfile (`pom.xml`, `package*.json`, `Cargo.*`), `.trivyignore` or the workflow changed (code brings no new dependency) | **fails** on HIGH or CRITICAL with a fix |
-| The container images | `security.yml` / `image-scan (backend)`, `image-scan (frontend)` | weekly, manual, release; on a pull request only when a Dockerfile, the dependencies that go into an image (`backend/pom.xml`, `frontend/package*.json`), `.trivyignore` or the workflow changed | **fails** on HIGH or CRITICAL with a fix |
+| The container images | `security.yml` / `image-scan (backend)`, `image-scan (backend-saas)`, `image-scan (frontend)` | weekly, manual, release; on a pull request only when a Dockerfile, the dependencies that go into an image (`backend/pom.xml`, `frontend/package*.json`), `.trivyignore` or the workflow changed | **fails** on HIGH or CRITICAL with a fix |
 | The release image | `release.yml` | tag `v*.*.*` | **blocks** the release before anything is published |
 | Update proposals | Dependabot (`.github/dependabot.yml`) | monthly, grouped by minor/patch | pull requests; security updates are switched on in the repository settings |
 
@@ -56,9 +56,13 @@ weekly run writes the full report (all severities, fixed or not) into the job su
    request, so a change to `.trivyignore` is reported as a warning and in the job summary of the
    pull request: review every entry there. The file is a code-owner path (`.github/CODEOWNERS`), so a
    contributor's change to it needs the maintainer's approval.
-4. **Base image:** the images pin a patch version of the Java runtime. A finding in the OS or the
-   JRE is fixed by raising that pin (Dependabot `docker`). A JDK fix that the usual vendor has not
-   released yet may be taken from another OpenJDK build, pinned by digest, until it has (check
+4. **Base image:** the backend image pins a patch version of the Java runtime, and both runtime
+   stages (`backend/Dockerfile` and `frontend/Dockerfile`) run `apk upgrade --no-cache` to pull
+   Alpine OS package fixes that are newer than the last build of the base image (hadolint `DL3017`
+   is ignored on that step because a pinned Alpine package version is removed from the repository
+   once a newer fix replaces it). A finding in the JRE or a base image tag is fixed by raising that
+   pin (Dependabot `docker`). A JDK fix that the usual vendor has not released yet may be taken
+   from another OpenJDK build, pinned by digest, until it has (check
    `https://api.adoptium.net/v3/info/release_names?version=%5B25,26)`), then back to Temurin. That
    happened once: for the OpenJDK advisory of 2026-11-17 (CVE-2026-114938 "Java4Shell",
    CVE-2026-114939 to CVE-2026-114947) the image ran Amazon Corretto 25.0.5.1 from 2026-11-18 until
