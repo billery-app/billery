@@ -23,6 +23,11 @@
     </licenses>
 
     <dependencies>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
         <!-- Pulled in by docx4j / POI at 1.83, which has known vulnerabilities (CVE-2026-13506 and
              others, fixed in 1.84+). Declared here so the fixed version wins; drop it once the
              libraries above bring a fixed one. The Trivy scan (security.yml) shows when. -->

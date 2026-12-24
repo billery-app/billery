@@ -1384,6 +1384,9 @@
         "reference": {
           "label": "Verwendungszweck"
         },
+        "showGiroCode": {
+          "label": "GiroCode anzeigen"
+        },
         "showBic": {
           "label": "BIC anzeigen"
         }

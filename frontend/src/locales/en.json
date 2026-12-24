@@ -1384,6 +1384,9 @@
         "reference": {
           "label": "Payment reference"
         },
+        "showGiroCode": {
+          "label": "Show GiroCode"
+        },
         "showBic": {
           "label": "Show the BIC"
         }

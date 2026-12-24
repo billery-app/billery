@@ -10,6 +10,7 @@ import de.billery.storage.FileStorage;
 import de.billery.tax.VatBreakdown;
 import de.billery.tax.VatCalculator;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.logging.Logger;
 import org.springframework.stereotype.Component;
@@ -202,7 +203,12 @@ public class TemplateBasedPdfGenerator {
       }
     }
     return generateHtmlFromBlocks(
-        template, invoice, customer, CreditNoteRendering.seller(invoice, getOwner()), items);
+        template,
+        invoice,
+        customer,
+        CreditNoteRendering.seller(invoice, getOwner()),
+        items,
+        invoiceId == null);
   }
 
   /**
@@ -268,8 +274,8 @@ public class TemplateBasedPdfGenerator {
   }
 
   /**
-   * Renders a template with the given document data to XHTML (no database access except the
-   * cancelled invoice of a credit note). Package-private for the renderer parity test.
+   * Renders a template with the given document data to XHTML. Package-private for the renderer
+   * parity test.
    *
    * @param template the block template
    * @param invoice the document (credit notes already negated)
@@ -285,7 +291,16 @@ public class TemplateBasedPdfGenerator {
       Owner owner,
       List<InvoiceItem> items) {
 
-    String cssContent = template.getCssContent() != null ? template.getCssContent() : "";
+    return generateHtmlFromBlocks(template, invoice, customer, owner, items, false);
+  }
+
+  String generateHtmlFromBlocks(
+      InvoiceTemplate template,
+      Invoice invoice,
+      Customer customer,
+      Owner owner,
+      List<InvoiceItem> items,
+      boolean sample) {
     List<Map<String, Object>> blocks = blockPreparation.prepare(template, invoice);
     // One VAT computation per render; the items are already negated for a credit note.
     VatBreakdown vat = VatCalculator.receivable(invoice, items);
@@ -299,47 +314,38 @@ public class TemplateBasedPdfGenerator {
       Map<String, Object> blockConfig = (Map<String, Object>) block.get("config");
 
       rendered.add(
-          renderBlock(blockType, blockData, blockConfig, invoice, customer, owner, items, vat));
+          renderBlock(
+              blockType, blockData, blockConfig, invoice, customer, owner, items, vat, sample));
       halfWidth.add("half".equals(BlockConfig.text(blockConfig, "width", "full")));
     }
     BillingRendering.insertStatement(invoice, blocks, rendered, halfWidth);
-    String bodyContent = layoutBlocks(rendered, halfWidth);
+    return DocumentPage.wrap(template, invoice, layoutBlocks(rendered, halfWidth));
+  }
 
-    StringBuilder html = new StringBuilder();
-    html.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    html.append(
-        "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n");
-    html.append("<html xmlns=\"http://www.w3.org/1999/xhtml\">\n");
-    html.append("<head>\n");
-    html.append("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"/>\n");
-    html.append("<title>")
-        .append(TemplateVariables.escapeHtml(invoice.getFormattedInvoiceNumber()))
-        .append("</title>\n");
+  /** Live preview uses the effective stored template for the optional bank identifier. */
+  public String giroCode(Invoice stored) {
+    if (!DocumentType.isInvoice(stored.getDocumentTypeId())
+        && stored.getDocumentTypeId() != DocumentType.DUNNING) {
+      return null;
+    }
+    Invoice invoice = DunningRendering.renderCopy(dunnings.view(stored), stored);
+    List<Map<String, Object>> blocks =
+        blockPreparation.prepare(loadTemplateForInvoice(stored), invoice);
+    VatBreakdown vat =
+        VatCalculator.receivable(invoice, invoiceItems.findByInvoiceId(invoice.getId()));
+    return transfer(invoice, getOwner(), vat, GiroCode.bankIdentifier(blocks));
+  }
 
-    html.append("<style type=\"text/css\">\n");
-    html.append(DocumentCss.BASE);
-    html.append(DocumentCss.forStyleElement(cssContent));
-    html.append("</style>\n");
-
-    html.append("</head>\n<body>\n");
-    html.append("<div class=\"invoice-box\" style=\"padding: ")
-        .append(template.getMarginTopMm())
-        .append("mm ")
-        .append(template.getMarginRightMm())
-        .append("mm ")
-        .append(template.getMarginBottomMm())
-        .append("mm ")
-        .append(template.getMarginLeftMm())
-        .append("mm;\">\n");
-    html.append(bodyContent);
-    html.append("</div>\n");
-    html.append("</body>\n</html>");
-
-    String htmlString = html.toString();
-    htmlString = XhtmlToPdf.fixSelfClosingTags(htmlString);
-    LOGGER.fine("PDF Generator: Generated HTML, length: " + htmlString.length());
-
-    return htmlString;
+  /** A letter already records the outstanding principal and fees at the time of its creation. */
+  private String transfer(Invoice invoice, Owner owner, VatBreakdown vat, String bic) {
+    Dunning letter = dunnings.view(invoice);
+    BigDecimal amount = vat.gross();
+    if (letter != null) {
+      amount = letter.openAmount().signum() > 0 ? letter.total() : BigDecimal.ZERO;
+    } else if (invoice.getId() > 0 && DocumentType.isInvoice(invoice.getDocumentTypeId())) {
+      amount = amount.subtract(invoiceRepository.paidAmount(invoice.getId()));
+    }
+    return GiroCode.image(owner, invoice, amount, bic);
   }
 
   private String renderBlock(
@@ -350,7 +356,8 @@ public class TemplateBasedPdfGenerator {
       Customer customer,
       Owner owner,
       List<InvoiceItem> items,
-      VatBreakdown vat) {
+      VatBreakdown vat,
+      boolean sample) {
 
     Map<String, Object> localBlockData = blockData != null ? blockData : new HashMap<>();
     Map<String, Object> localBlockConfig = blockConfig != null ? blockConfig : new HashMap<>();
@@ -369,45 +376,22 @@ public class TemplateBasedPdfGenerator {
               localBlockData, localBlockConfig, items, vat.groups().size() > 1);
       case "totals" -> ItemBlocks.renderTotals(localBlockData, localBlockConfig, invoice, vat);
       case "notes" -> TextBlocks.renderNotesBlock(localBlockData, localBlockConfig, vars);
-      case "payment" -> TextBlocks.renderPayment(localBlockData, localBlockConfig, vars);
+      case "payment" ->
+          TextBlocks.renderPayment(
+              localBlockData,
+              localBlockConfig,
+              vars,
+              !sample && BlockConfig.flag(localBlockConfig, "showGiroCode", false)
+                  ? transfer(invoice, owner, vat, BlockConfig.text(localBlockData, "bic", ""))
+                  : null);
       case "footer" -> TextBlocks.renderFooter(localBlockData, localBlockConfig, vars);
       default -> "";
     };
   }
 
-  /**
-   * Arranges rendered blocks on the page. Blocks are full width by default; two consecutive blocks
-   * with {@code config.width = "half"} share one row (e.g. recipient left, document data right), a
-   * half-width block without a partner takes the left half. Rows are tables because Flying Saucer
-   * has no flexbox. The editor preview groups blocks the same way ({@code blockModel.ts >
-   * layoutRows}).
-   *
-   * @param rendered HTML of each block, in order
-   * @param halfWidth whether each block is half width
-   * @return the page body HTML
-   */
+  /** Groups consecutive half-width blocks in the same rows as the editor preview. */
   static String layoutBlocks(List<String> rendered, List<Boolean> halfWidth) {
-    StringBuilder body = new StringBuilder();
-    int i = 0;
-    while (i < rendered.size()) {
-      if (!halfWidth.get(i)) {
-        body.append(rendered.get(i));
-        i++;
-        continue;
-      }
-      boolean paired = i + 1 < rendered.size() && halfWidth.get(i + 1);
-      body.append(
-              "<table class=\"block-row\" style=\"width: 100%; border-collapse: collapse; margin: 0;\">")
-          .append(
-              "<tr><td style=\"width: 50%; vertical-align: top; padding: 0 12px 0 0; border: none;\">")
-          .append(rendered.get(i))
-          .append(
-              "</td><td style=\"width: 50%; vertical-align: top; padding: 0 0 0 12px; border: none;\">")
-          .append(paired ? rendered.get(i + 1) : "")
-          .append("</td></tr></table>");
-      i += paired ? 2 : 1;
-    }
-    return body.toString();
+    return DocumentPage.layoutBlocks(rendered, halfWidth);
   }
 
   /**

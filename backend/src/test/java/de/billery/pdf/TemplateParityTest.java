@@ -52,10 +52,57 @@ class TemplateParityTest {
     return tests.stream();
   }
 
-  private void assertCase(JsonNode context, JsonNode testCase) throws Exception {
+  /**
+   * GiroCode (#141): a case with {@code expectGiroCode} must carry exactly one {@code <img
+   * class="giro-code">} whose PNG decodes to that EPC transfer; a case with {@code
+   * expectNoGiroCode} must have no image at all. The editor preview shows the image Java renders,
+   * so {@code templateParity.spec.js} checks the same cases for the markup.
+   */
+  @TestFactory
+  Stream<DynamicTest> giroCodeCasesEncodeTheTransferOrShowNone() throws Exception {
+    JsonNode fixture;
+    try (InputStream in = getClass().getResourceAsStream("/template-parity/cases.json")) {
+      fixture = JSON.readTree(in);
+    }
+    JsonNode context = fixture.get("context");
+    List<DynamicTest> tests = new ArrayList<>();
+    for (JsonNode testCase : fixture.get("cases")) {
+      if (testCase.has("expectGiroCode") || testCase.has("expectNoGiroCode")) {
+        tests.add(
+            DynamicTest.dynamicTest(
+                testCase.get("name").asText(), () -> assertGiroCode(context, testCase)));
+      }
+    }
+    assertTrue(tests.size() >= 8, "GiroCode cases in cases.json: " + tests.size());
+    return tests.stream();
+  }
+
+  private void assertGiroCode(JsonNode context, JsonNode testCase) throws Exception {
+    String body = renderBody(context, testCase);
+    JsonNode expected = testCase.get("expectGiroCode");
+    if (expected == null) {
+      assertEquals(List.of(), GiroCodeReader.giroImages(body), "no GiroCode in: " + body);
+      assertFalse(body.contains("<img"), "no image at all in: " + body);
+      return;
+    }
+    GiroCodeReader.assertTransfer(
+        GiroCodeReader.payloadOfHtml(body),
+        expected.get("bic").asText(),
+        expected.get("name").asText(),
+        expected.get("iban").asText(),
+        expected.get("amount").asText(),
+        expected.get("reference").asText());
+  }
+
+  /** The block of a case rendered by the PDF renderer, from {@code <body>} on. */
+  private String renderBody(JsonNode context, JsonNode testCase) throws Exception {
     ObjectNode invoiceData = context.get("invoice").deepCopy();
     if (testCase.has("invoice")) {
       invoiceData.setAll((ObjectNode) testCase.get("invoice"));
+    }
+    ObjectNode ownerData = context.get("owner").deepCopy();
+    if (testCase.has("owner")) {
+      ownerData.setAll((ObjectNode) testCase.get("owner"));
     }
     InvoiceTemplate template = new InvoiceTemplate();
     template.setDocumentTypeId(invoiceData.get("documentTypeId").asInt());
@@ -71,9 +118,13 @@ class TemplateParityTest {
             template,
             invoice(invoiceData),
             customer(context.get("customer")),
-            owner(context.get("owner")),
+            owner(ownerData),
             items(context.get("items")));
-    String body = html.substring(html.indexOf("<body>"));
+    return html.substring(html.indexOf("<body>"));
+  }
+
+  private void assertCase(JsonNode context, JsonNode testCase) throws Exception {
+    String body = renderBody(context, testCase);
     String text = visibleText(body);
     String styles = normalizeSizes(body);
 

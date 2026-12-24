@@ -1,3 +1,6 @@
+import type { PreviewTotals } from './previewTotals.ts'
+export type { PreviewTotals } from './previewTotals.ts'
+import { paymentBlock, paymentLine } from './giroImage.ts'
 import { escapeHtml } from '../sanitize.ts'
 import { DOCUMENT_TYPES, CREDIT_NOTE, deadlineKind } from '../../data/documentTypes.ts'
 import { t } from '../../i18n/index.js'
@@ -105,17 +108,9 @@ export interface PreviewItem {
   [key: string]: unknown
 }
 
-/** VAT totals of the preview (`previewData.totalsFromInvoice`). */
-export interface PreviewTotals {
-  net: number
-  gross: number
-  groups: { ratePercent: number, net: number, tax: number }[]
-  chargesVat?: boolean
-  legalNote?: string
-}
-
 /** Document data a block renders but does not store. */
 export interface RenderContext {
+  giroCode?: string
   variables?: Record<string, unknown>
   items?: PreviewItem[]
   totals?: PreviewTotals
@@ -597,6 +592,7 @@ export const BLOCK_TYPES: BlockType[] = [
     },
     defaultConfig: {
       showBic: true,
+      showGiroCode: false,
       format: { fontFamily: 'Inter', fontSize: 10.5, fontColor: '#1f2937', fontWeight: 'normal' }
     },
     fields: [
@@ -607,21 +603,23 @@ export const BLOCK_TYPES: BlockType[] = [
       { key: 'reference', label: 'Verwendungszweck', kind: 'text' }
     ],
     settings: [
+      { key: 'showGiroCode', label: 'GiroCode anzeigen', kind: 'toggle' },
       { key: 'showBic', label: 'BIC anzeigen', kind: 'toggle' },
       WIDTH_SETTING
     ],
-    render(data, config) {
+    render(data, config, ctx) {
       const fmt = getFormat(config, this.formatDefaults)
-      const line = (title: string, value: unknown) => value ? `<div><strong>${title}:</strong> ${value}</div>` : ''
-      return `<div class="payment-block" style="margin-top: 40px; padding: 20px; background: #f9fafb; border-radius: 8px;">`
-        + `<h3 style="margin: 0 0 15px 0; font-size: ${pt(Math.max(6, fmt.fontSize - 2))}; font-weight: 700; text-transform: uppercase; color: #6b7280;">Zahlungsinformationen</h3>`
+      const details = `<h3 style="margin: 0 0 15px 0; font-size: ${pt(Math.max(6, fmt.fontSize - 2))}; font-weight: 700; text-transform: uppercase; color: #6b7280;">Zahlungsinformationen</h3>`
         + `<div style="${bodyStyle(config, this.formatDefaults)} line-height: 1.8;">`
-        + line('Zahlungsart', data.paymentMethod)
-        + line('Bank', data.bankName)
-        + line('IBAN', data.iban)
-        + (config.showBic ? line('BIC', data.bic) : '')
-        + line('Verwendungszweck', data.reference)
-        + '</div></div>'
+        + paymentLine('Zahlungsart', data.paymentMethod)
+        + paymentLine('Bank', data.bankName)
+        + paymentLine('IBAN', data.iban)
+        + (config.showBic ? paymentLine('BIC', data.bic) : '')
+        + paymentLine('Verwendungszweck', data.reference)
+        + '</div>'
+      return `<div class="payment-block" style="margin-top: 40px; padding: 20px; background: #f9fafb; border-radius: 8px;">`
+        + paymentBlock(details, config.showGiroCode === true ? ctx?.giroCode : undefined)
+        + '</div>'
     }
   },
   {

@@ -36,6 +36,11 @@ public class DocumentPdfService {
     this.eInvoiceService = eInvoiceService;
   }
 
+  /** Returns the current payment image independently of the frozen PDF. */
+  public String giroCode(Invoice invoice) {
+    return pdfGenerator.giroCode(invoice);
+  }
+
   /**
    * Renders the PDF of a document.
    *
