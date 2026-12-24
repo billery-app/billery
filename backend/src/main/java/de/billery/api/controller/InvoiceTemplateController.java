@@ -156,6 +156,7 @@ public class InvoiceTemplateController {
     // Null it out first so the renderer falls back to the type default at
     // PDF time (loadTemplateForInvoice logs a warning and continues).
     int affected = invoiceRepository.nullTemplateIdForTemplate(id);
+    templateRepository.clearPreferredTemplate(id);
     if (affected > 0 && logger.isLoggable(Level.WARNING)) {
       logger.log(
           Level.WARNING,

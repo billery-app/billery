@@ -858,7 +858,22 @@
     "companyName": "Firmenname",
     "contactHint": "Ansprechpartner (optional): steht in der E-Rechnung; in der Vorlage über die Variable „Kunde: Ansprechpartner“.",
     "contactFirstName": "Vorname des Ansprechpartners",
-    "contactLastName": "Nachname des Ansprechpartners"
+    "contactLastName": "Nachname des Ansprechpartners",
+    "presetsHeading": "Vorgaben für Dokumente",
+    "paymentTermDays": "Zahlungsziel (Tage):",
+    "paymentTermPlaceholder": "Standard aus Firmendaten",
+    "cashDiscountPercent": "Skonto (%):",
+    "cashDiscountDays": "Skonto-Frist (Tage):",
+    "discountPercent": "Kundenweiter Rabatt (%):",
+    "discountBlockedHint": "Entfernen Sie alle kundenspezifischen Preise, um einen kundenweiten Rabatt einzutragen.",
+    "itemPrices": "Kundenspezifische Katalogpreise",
+    "itemPricesBlockedHint": "Leeren Sie den kundenweiten Rabatt, um kundenspezifische Katalogpreise einzutragen.",
+    "addItemPrice": "+ Preis hinzufügen",
+    "chooseCatalogItem": "Artikel oder Leistung wählen…",
+    "removeItemPrice": "Preis entfernen",
+    "billingAddressHeading": "Abweichende Rechnungsadresse (optional)",
+    "preferredTemplate": "Bevorzugte Dokumentvorlage:",
+    "noPreferredTemplate": "Standardvorlage des Dokumenttyps"
   },
   "form": {
     "firstName": "Vorname:",
@@ -885,7 +900,11 @@
     "logoRemoveQuestion": "Das Logo auch aus allen Standardvorlagen entfernen? Bereits ausgestellte Dokumente bleiben unverändert.",
     "logoRemove": "Aus Vorlagen entfernen",
     "logoApplied": "Keine Standardvorlage gefunden. | Eine Standardvorlage angepasst. | {count} Standardvorlagen angepasst.",
-    "logoApplyFailed": "Die Vorlagen konnten nicht angepasst werden: {reason}"
+    "logoApplyFailed": "Die Vorlagen konnten nicht angepasst werden: {reason}",
+    "defaultsHeading": "Standardwerte für Dokumente",
+    "paymentTermDays": "Standard-Zahlungsziel (Tage):",
+    "cashDiscountPercent": "Standard-Skonto (%):",
+    "cashDiscountDays": "Standard-Skonto-Frist (Tage):"
   },
   "itemForm": {
     "article": "Artikel",
@@ -1214,7 +1233,10 @@
     "issuedFrozen": "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen.",
     "localDraftAvailable": "Für dieses Dokument gibt es einen lokal gespeicherten Entwurf vom {when}. Möchten Sie ihn wiederherstellen?",
     "restoreLocalDraft": "Wiederherstellen",
-    "discardLocalDraft": "Verwerfen"
+    "discardLocalDraft": "Verwerfen",
+    "billingAddress": "Rechnungsadresse:",
+    "cashDiscount": "Skonto:",
+    "cashDiscountValue": "{percent} % innerhalb von {days} Tagen"
   },
   "blocks": {
     "header": {
@@ -1473,6 +1495,9 @@
       "iban": "IBAN",
       "bic": "BIC",
       "verwendungszweck": "Verwendungszweck",
+      "skonto_prozent": "Skonto (%)",
+      "skonto_tage": "Skonto-Tage",
+      "skonto_frist": "Skonto-Frist",
       "mahnstufe": "Mahnstufe",
       "offener_betrag": "Offener Betrag",
       "mahngebuehr": "Mahngebühr",
@@ -1796,6 +1821,9 @@
       "companyRequired": "Bitte den Firmennamen angeben.",
       "hasDocuments": "Der Kunde hat Dokumente und kann nicht gelöscht werden (Aufbewahrungspflicht).",
       "nameRequired": "Bitte Vor- und Nachnamen angeben.",
+      "preferredTemplateNotFound": "Die gewählte bevorzugte Vorlage existiert nicht.",
+      "presetInvalid": "Die angegebenen Kundenvorgaben sind ungültig.",
+      "pricingModeConflict": "Kundenspezifische Preise und ein kundenweiter Rabatt schließen sich aus; bitte nur eines von beiden angeben.",
       "typeInvalid": "Die Kundenart ist „Person“ oder „Firma“."
     },
     "database": {

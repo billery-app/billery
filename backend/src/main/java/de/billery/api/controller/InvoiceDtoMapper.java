@@ -221,7 +221,9 @@ public class InvoiceDtoMapper {
         dunning,
         date(DocumentDeadline.validUntil(invoice)),
         invoice.getParentInvoiceId() > 0 ? invoice.getParentInvoiceId() : null,
-        invoice.getBilling() == null ? null : invoice.getBilling().kind());
+        invoice.getBilling() == null ? null : invoice.getBilling().kind(),
+        invoice.getCashDiscount() == null ? null : invoice.getCashDiscount().percent(),
+        invoice.getCashDiscount() == null ? null : invoice.getCashDiscount().days());
   }
 
   private static LocalDate date(String iso) {

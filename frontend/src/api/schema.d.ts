@@ -1681,6 +1681,11 @@ export interface components {
             iban?: string;
             isSmallBusiness?: boolean;
             logoUrl?: string;
+            /** Format: int32 */
+            paymentTermDays?: number;
+            cashDiscountPercent?: number;
+            /** Format: int32 */
+            cashDiscountDays?: number;
         };
         Owner: {
             /** Format: int32 */
@@ -1701,6 +1706,11 @@ export interface components {
             iban?: string;
             smallBusiness?: boolean;
             logoUrl?: string;
+            /** Format: int32 */
+            paymentTermDays?: number;
+            cashDiscountPercent?: number;
+            /** Format: int32 */
+            cashDiscountDays?: number;
         };
         Template: {
             subject?: string;
@@ -1788,6 +1798,9 @@ export interface components {
             billingOfferId?: number;
             /** @enum {string} */
             billingKind?: "ADVANCE" | "PARTIAL" | "FINAL";
+            cashDiscountPercent?: number;
+            /** Format: int32 */
+            cashDiscountDays?: number;
         };
         InvoiceItemDto: {
             /** Format: int32 */
@@ -1848,6 +1861,26 @@ export interface components {
             buyerReference?: string;
             customerType?: string;
             companyName?: string;
+            /** Format: int32 */
+            paymentTermDays?: number;
+            cashDiscountPercent?: number;
+            /** Format: int32 */
+            cashDiscountDays?: number;
+            discountPercent?: number;
+            billingStreet?: string;
+            /** Format: int32 */
+            billingHouseNumber?: number;
+            billingPostalCode?: string;
+            billingCity?: string;
+            /** Format: int32 */
+            preferredTemplateId?: number;
+            itemPrices?: components["schemas"]["CustomerPrice"][];
+        };
+        CustomerPrice: {
+            itemType?: string;
+            /** Format: int32 */
+            itemId?: number;
+            unitPrice?: number;
         };
         Customer: {
             /** Format: int32 */
@@ -1867,6 +1900,20 @@ export interface components {
             /** @enum {string} */
             customerType?: "PERSON" | "COMPANY";
             companyName?: string;
+            /** Format: int32 */
+            paymentTermDays?: number;
+            cashDiscountPercent?: number;
+            /** Format: int32 */
+            cashDiscountDays?: number;
+            discountPercent?: number;
+            billingStreet?: string;
+            /** Format: int32 */
+            billingHouseNumber?: number;
+            billingPostalCode?: string;
+            billingCity?: string;
+            /** Format: int32 */
+            preferredTemplateId?: number;
+            itemPrices?: components["schemas"]["CustomerPrice"][];
             displayName?: string;
             contactName?: string;
         };

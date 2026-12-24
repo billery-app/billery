@@ -281,13 +281,7 @@ public class CiiGenerator {
       xml.close("ram:BillingSpecifiedPeriod");
     }
     xml.open("ram:SpecifiedTradePaymentTerms");
-    xml.leaf(
-        "ram:Description",
-        creditNote
-            ? "Gutschrift zur Stornierung, keine Zahlung fällig."
-            : blank(invoice.getDueDate())
-                ? "Zahlbar sofort ohne Abzug."
-                : "Zahlbar bis " + invoice.getDueDate() + " ohne Abzug.");
+    xml.leaf("ram:Description", PaymentTerms.bt20(invoice, creditNote));
     if (!creditNote && !blank(invoice.getDueDate())) {
       date(xml, "ram:DueDateDateTime", "udt", invoice.getDueDate());
     }

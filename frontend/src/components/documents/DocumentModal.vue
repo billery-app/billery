@@ -22,6 +22,7 @@
             <input v-model="form.invoiceNumber" readonly :placeholder="numberPlaceholder" class="invoice-number-preview" />
           </div>
         </div>
+        <CustomerPresetsInfo :customer="selectedCustomer" :owner="owner" :is-invoice="isInvoiceDocument" />
         <div class="form-row">
           <div class="form-group">
             <label>{{ $t('view.date') }}</label>
@@ -208,7 +209,9 @@ import DocumentLineSources from './DocumentLineSources.vue'
 import { COMPANIONS, useCompanions } from '../../composables/useCompanions.ts'
 import CustomerCreateModal from '../masterdata/CustomerCreateModal.vue'
 import CustomerPicker from '../masterdata/CustomerPicker.vue'
+import CustomerPresetsInfo from './CustomerPresetsInfo.vue'
 import DocumentLayoutSection from './DocumentLayoutSection.vue'
+import { useDocumentCustomerPresets } from '../../composables/useDocumentCustomerPresets.ts'
 import { useDocumentType } from '../../composables/useDocumentType.js'
 import { isDraft, shownNumber } from '../../utils/documents/documentStatus.ts'
 import { COST_CALCULATION, INVOICE, OFFER, isInvoice, isBookkeepingRecord } from '../../data/documentTypes.ts'
@@ -436,6 +439,7 @@ watch([() => props.visible, () => props.invoice?.id, () => props.invoice?.docume
 })
 
 // what the chosen customer was charged last time for the catalog items on the document
+const { catalogPrice } = useDocumentCustomerPresets({ form, selectedCustomer, owner, isEditMode, targetTypeId, isInvoiceDocument })
 provide(LAST_PRICES, useLastPrices(computed(() => form.value.customerId), computed(() => form.value.items)))
 provide(COMPANIONS, useCompanions(computed(() => form.value.items)))
 
@@ -463,7 +467,7 @@ function onServiceSelect() {
 
 function addSelectedArticle() {
   if (selectedArticle.value) {
-    form.value.items.push(catalogLine('article', selectedArticle.value))
+    form.value.items.push(catalogLine('article', selectedArticle.value, catalogPrice('article', selectedArticle.value)))
     selectedArticleId.value = ''
     selectedArticle.value = null
   }
@@ -471,7 +475,7 @@ function addSelectedArticle() {
 
 function addSelectedService() {
   if (selectedService.value) {
-    form.value.items.push(catalogLine('service', selectedService.value))
+    form.value.items.push(catalogLine('service', selectedService.value, catalogPrice('service', selectedService.value)))
     selectedServiceId.value = ''
     selectedService.value = null
   }
@@ -513,13 +517,8 @@ function onCatalogItemCreated(item, type) {
   }
 }
 
-function cancel() {
-  emit('update:visible', false)
-}
-
-function submit() {
-  return saveTarget.inTurn(() => openGeneration, save)
-}
+function cancel() { emit('update:visible', false) }
+function submit() { return saveTarget.inTurn(() => openGeneration, save) }
 
 /** Saves the form once; answers whether that closed it. */
 async function save(saveGeneration) {

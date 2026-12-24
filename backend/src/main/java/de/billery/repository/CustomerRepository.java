@@ -41,7 +41,12 @@ public class CustomerRepository extends BaseRepository {
       customer_type = :customerType, company_name = :companyName,
       first_name = :firstName, last_name = :lastName, postal_code = :postalCode, city = :city,
       street = :street, house_number = :houseNumber, phone = :phone, email = :email,
-      tax_id = :taxId, note = :note, buyer_reference = :buyerReference
+      tax_id = :taxId, note = :note, buyer_reference = :buyerReference,
+      payment_term_days = :paymentTermDays, cash_discount_percent = :cashDiscountPercent,
+      cash_discount_days = :cashDiscountDays, discount_percent = :discountPercent,
+      billing_street = :billingStreet, billing_house_number = :billingHouseNumber,
+      billing_postal_code = :billingPostalCode, billing_city = :billingCity,
+      preferred_template_id = :preferredTemplateId
       """;
 
   /** Columns the customer search looks in (as the former in-browser filter). */
@@ -71,6 +76,15 @@ public class CustomerRepository extends BaseRepository {
         customer.setBuyerReference(nullToEmpty(rs.getString("buyer_reference")));
         customer.setCustomerType(CustomerType.parse(rs.getString("customer_type")));
         customer.setCompanyName(nullToEmpty(rs.getString("company_name")));
+        customer.setPaymentTermDays(rs.getObject("payment_term_days", Integer.class));
+        customer.setCashDiscountPercent(rs.getBigDecimal("cash_discount_percent"));
+        customer.setCashDiscountDays(rs.getObject("cash_discount_days", Integer.class));
+        customer.setDiscountPercent(rs.getBigDecimal("discount_percent"));
+        customer.setBillingStreet(nullToEmpty(rs.getString("billing_street")));
+        customer.setBillingHouseNumber(rs.getObject("billing_house_number", Integer.class));
+        customer.setBillingPostalCode(nullToEmpty(rs.getString("billing_postal_code")));
+        customer.setBillingCity(nullToEmpty(rs.getString("billing_city")));
+        customer.setPreferredTemplateId(rs.getObject("preferred_template_id", Integer.class));
         return customer;
       };
 
@@ -93,6 +107,7 @@ public class CustomerRepository extends BaseRepository {
               nullToEmpty(rs.getString("note")));
 
   private final JdbcClient jdbc;
+  private final CustomerPriceQueries priceQueries;
 
   /**
    * Creates the repository.
@@ -102,6 +117,7 @@ public class CustomerRepository extends BaseRepository {
   public CustomerRepository(JdbcClient jdbc) {
     super();
     this.jdbc = jdbc;
+    this.priceQueries = new CustomerPriceQueries(jdbc);
   }
 
   /**
@@ -112,7 +128,12 @@ public class CustomerRepository extends BaseRepository {
   public List<Customer> findAll() {
     return run(
         "findAll customers",
-        () -> jdbc.sql("SELECT * FROM customer").query(CUSTOMER_MAPPER).list());
+        () -> {
+          List<Customer> customers =
+              jdbc.sql("SELECT * FROM customer").query(CUSTOMER_MAPPER).list();
+          priceQueries.attachAll(customers);
+          return customers;
+        });
   }
 
   /**
@@ -135,18 +156,22 @@ public class CustomerRepository extends BaseRepository {
             : " ORDER BY id";
     return run(
         "findPage customers",
-        () ->
-            withSearch(
-                    jdbc.sql(
-                        "SELECT * FROM customer"
-                            + searchCondition(search)
-                            + order
-                            + " LIMIT :limit OFFSET :offset"),
-                    search)
-                .param("limit", limit)
-                .param("offset", offset)
-                .query(CUSTOMER_MAPPER)
-                .list());
+        () -> {
+          List<Customer> customers =
+              withSearch(
+                      jdbc.sql(
+                          "SELECT * FROM customer"
+                              + searchCondition(search)
+                              + order
+                              + " LIMIT :limit OFFSET :offset"),
+                      search)
+                  .param("limit", limit)
+                  .param("offset", offset)
+                  .query(CUSTOMER_MAPPER)
+                  .list();
+          priceQueries.attachAll(customers);
+          return customers;
+        });
   }
 
   /**
@@ -196,11 +221,15 @@ public class CustomerRepository extends BaseRepository {
     }
     return run(
         "findByIds customers",
-        () ->
-            jdbc.sql("SELECT * FROM customer WHERE id IN (:ids)")
-                .param("ids", ids)
-                .query(CUSTOMER_MAPPER)
-                .list());
+        () -> {
+          List<Customer> customers =
+              jdbc.sql("SELECT * FROM customer WHERE id IN (:ids)")
+                  .param("ids", ids)
+                  .query(CUSTOMER_MAPPER)
+                  .list();
+          priceQueries.attachAll(customers);
+          return customers;
+        });
   }
 
   /**
@@ -220,14 +249,22 @@ public class CustomerRepository extends BaseRepository {
                       """
                       INSERT INTO customer (customer_type, company_name, first_name, last_name,
                                             postal_code, city, street, house_number, phone, email,
-                                            tax_id, note, buyer_reference)
+                                            tax_id, note, buyer_reference, payment_term_days,
+                                            cash_discount_percent, cash_discount_days,
+                                            discount_percent, billing_street, billing_house_number,
+                                            billing_postal_code, billing_city,
+                                            preferred_template_id)
                       VALUES (:customerType, :companyName, :firstName, :lastName, :postalCode,
                               :city, :street, :houseNumber, :phone, :email, :taxId, :note,
-                              :buyerReference)
+                              :buyerReference, :paymentTermDays, :cashDiscountPercent,
+                              :cashDiscountDays, :discountPercent, :billingStreet,
+                              :billingHouseNumber, :billingPostalCode, :billingCity,
+                              :preferredTemplateId)
                       """),
                   customer)
               .update(keys);
           customer.setId(generatedId(keys));
+          priceQueries.replace(customer.getId(), customer.getItemPrices());
           return customer;
         });
   }
@@ -241,10 +278,13 @@ public class CustomerRepository extends BaseRepository {
   public void update(Customer customer) {
     run(
         "update customer",
-        () ->
-            bind(jdbc.sql("UPDATE customer SET " + COLUMNS + " WHERE id = :id"), customer)
-                .param("id", customer.getId())
-                .update());
+        () -> {
+          bind(jdbc.sql("UPDATE customer SET " + COLUMNS + " WHERE id = :id"), customer)
+              .param("id", customer.getId())
+              .update();
+          priceQueries.replace(customer.getId(), customer.getItemPrices());
+          return null;
+        });
   }
 
   /**
@@ -267,12 +307,23 @@ public class CustomerRepository extends BaseRepository {
   public Customer findById(int id) {
     return run(
         "findById customer",
-        () ->
-            jdbc.sql("SELECT * FROM customer WHERE id = :id")
-                .param("id", id)
-                .query(CUSTOMER_MAPPER)
-                .optional()
-                .orElse(null));
+        () -> {
+          Customer customer =
+              jdbc.sql("SELECT * FROM customer WHERE id = :id")
+                  .param("id", id)
+                  .query(CUSTOMER_MAPPER)
+                  .optional()
+                  .orElse(null);
+          if (customer != null) {
+            customer.setItemPrices(priceQueries.findForCustomer(id));
+          }
+          return customer;
+        });
+  }
+
+  /** Whether a template with the given id exists in the current tenant (#142). */
+  public boolean templateExists(int templateId) {
+    return run("templateExists", () -> priceQueries.templateExists(templateId));
   }
 
   /**
@@ -334,6 +385,15 @@ public class CustomerRepository extends BaseRepository {
         .param("email", emptyToNull(customer.getEmail()))
         .param("taxId", emptyToNull(customer.getTaxId()))
         .param("note", emptyToNull(customer.getNote()))
-        .param("buyerReference", emptyToNull(customer.getBuyerReference()));
+        .param("buyerReference", emptyToNull(customer.getBuyerReference()))
+        .param("paymentTermDays", customer.getPaymentTermDays())
+        .param("cashDiscountPercent", customer.getCashDiscountPercent())
+        .param("cashDiscountDays", customer.getCashDiscountDays())
+        .param("discountPercent", customer.getDiscountPercent())
+        .param("billingStreet", emptyToNull(customer.getBillingStreet()))
+        .param("billingHouseNumber", customer.getBillingHouseNumber())
+        .param("billingPostalCode", emptyToNull(customer.getBillingPostalCode()))
+        .param("billingCity", emptyToNull(customer.getBillingCity()))
+        .param("preferredTemplateId", customer.getPreferredTemplateId());
   }
 }

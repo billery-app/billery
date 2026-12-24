@@ -142,13 +142,15 @@ public class InvoiceRepository extends BaseRepository {
                                          version, is_latest, version_group_id, rendered_html,
                                          work_start_date, work_end_date, template_id,
                                          cancels_invoice_id, tax_treatment, tax_exemption_reason,
-                                         offer_valid_until, parent_invoice_id, billing_snapshot)
+                                         offer_valid_until, parent_invoice_id, billing_snapshot,
+                                         cash_discount_percent, cash_discount_days)
                       VALUES (:customerId, :invoiceDate, :dueDate, :totalPrice, :taxRate,
                               :paidDate, :notes, :documentNumber, :documentTypeId,
                               :documentStatusId, :version, :isLatest, :versionGroupId,
                               :renderedHtml, :workStartDate, :workEndDate, :templateId,
                               :cancelsInvoiceId, :taxTreatment, :taxExemptionReason,
-                              :offerValidUntil, :parent, :billing)
+                              :offerValidUntil, :parent, :billing,
+                              :cashDiscountPercent, :cashDiscountDays)
                       """),
                   invoice)
               .update(keys);
@@ -184,7 +186,9 @@ public class InvoiceRepository extends BaseRepository {
                                           template_id = :templateId,
                                           tax_treatment = :taxTreatment,
                                           tax_exemption_reason = :taxExemptionReason,
-                                          offer_valid_until = :offerValidUntil
+                                          offer_valid_until = :offerValidUntil,
+                                          cash_discount_percent = :cashDiscountPercent,
+                                          cash_discount_days = :cashDiscountDays
                         WHERE id = :id
                         """),
                     invoice)
@@ -323,6 +327,26 @@ public class InvoiceRepository extends BaseRepository {
         () ->
             jdbc.sql("UPDATE invoice SET party_snapshot = :json WHERE id = :id")
                 .param("json", json)
+                .param("id", id)
+                .update());
+  }
+
+  /**
+   * Freezes the effective Skonto on an issued invoice (#142).
+   *
+   * @param id the document
+   * @param percent Skonto percentage, or {@code null} for none
+   * @param days Skonto days, or {@code null} for none
+   */
+  public void updateCashDiscount(int id, java.math.BigDecimal percent, Integer days) {
+    run(
+        "updateCashDiscount",
+        () ->
+            jdbc.sql(
+                    "UPDATE invoice SET cash_discount_percent = :percent,"
+                        + " cash_discount_days = :days WHERE id = :id")
+                .param("percent", percent)
+                .param("days", days)
                 .param("id", id)
                 .update());
   }

@@ -99,10 +99,10 @@ export function itemToApi(item: TreeItem): ApiItem {
 }
 
 /** A new line for a catalog article or service, with its price, unit and VAT rate. */
-export function catalogLine(kind: 'article', entry: CatalogArticleLike): TreeItem
-export function catalogLine(kind: 'service', entry: CatalogServiceLike): TreeItem
-export function catalogLine(kind: 'article' | 'service', entry: CatalogArticleLike & CatalogServiceLike): TreeItem {
-  const price = kind === 'article' ? entry.salesPrice : entry.hourlyRate
+export function catalogLine(kind: 'article', entry: CatalogArticleLike, unitPrice?: number): TreeItem
+export function catalogLine(kind: 'service', entry: CatalogServiceLike, unitPrice?: number): TreeItem
+export function catalogLine(kind: 'article' | 'service', entry: CatalogArticleLike & CatalogServiceLike, unitPrice?: number): TreeItem {
+  const price = unitPrice ?? (kind === 'article' ? entry.salesPrice : entry.hourlyRate)
   return {
     _key: newItemKey(),
     itemType: kind,

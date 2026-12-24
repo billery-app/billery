@@ -1,8 +1,11 @@
 package de.billery.document;
 
 import de.billery.api.error.ErrorCode;
+import de.billery.data.CashDiscount;
+import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
+import de.billery.data.Owner;
 import de.billery.data.PartySnapshot;
 import de.billery.data.Payment;
 import de.billery.numbering.DocumentNumberService;
@@ -154,10 +157,14 @@ public class InvoiceLifecycleService {
     }
     invoice.setDocumentNumber(number);
     invoice.setDocumentStatusId(DocumentStatus.SENT);
-    snapshots.freezeParties(
-        invoice,
-        PartySnapshot.capture(
-            ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId())));
+    Owner owner = ownerRepository.findOwner();
+    Customer customer = customerRepository.findById(invoice.getCustomerId());
+    snapshots.freezeParties(invoice, PartySnapshot.capture(owner, customer));
+    CashDiscount skonto = CashDiscount.resolve(customer, owner);
+    BigDecimal percent = skonto == null ? null : skonto.percent();
+    Integer days = skonto == null ? null : skonto.days();
+    invoice.setCashDiscount(percent, days);
+    invoiceRepository.updateCashDiscount(id, percent, days);
     BillingLifecycle.settle(
         invoiceRepository,
         historyRepository,

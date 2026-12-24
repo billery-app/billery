@@ -2,7 +2,6 @@ package de.billery.data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 
 /**
  * A document of the {@code invoice} table: invoice, offer, cost calculation, partial and final
@@ -53,6 +52,8 @@ public class Invoice {
   private String taxTreatment = "STANDARD";
   private String taxExemptionReason = "";
   private String partySnapshot = "";
+  private BigDecimal cashDiscountPercent;
+  private Integer cashDiscountDays;
 
   /** Tax of the rendered document as computed by {@code VatCalculator}; not persisted. */
   private BigDecimal computedTaxAmount;
@@ -106,6 +107,8 @@ public class Invoice {
     copy.taxTreatment = taxTreatment;
     copy.taxExemptionReason = taxExemptionReason;
     copy.partySnapshot = partySnapshot;
+    copy.cashDiscountPercent = cashDiscountPercent;
+    copy.cashDiscountDays = cashDiscountDays;
     copy.computedTaxAmount = computedTaxAmount;
     return copy;
   }
@@ -168,11 +171,8 @@ public class Invoice {
   }
 
   public LocalDate getPaidDateAsLocalDate() {
-    if (paidDate == null || paidDate.isEmpty()) {
-      return null;
-    }
     try {
-      return LocalDate.parse(paidDate);
+      return isPaid() ? LocalDate.parse(paidDate) : null;
     } catch (Exception e) {
       return null;
     }
@@ -183,11 +183,7 @@ public class Invoice {
   }
 
   public void setPaid(boolean paid) {
-    if (paid && (paidDate == null || paidDate.isEmpty())) {
-      this.paidDate = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
-    } else if (!paid) {
-      this.paidDate = "";
-    }
+    this.paidDate = paid ? (isPaid() ? paidDate : LocalDate.now().toString()) : "";
   }
 
   public String getNotes() {
@@ -406,6 +402,17 @@ public class Invoice {
     this.partySnapshot = partySnapshot != null ? partySnapshot : "";
   }
 
+  /** Effective Skonto frozen on issue (#142), or {@code null} for none. */
+  public CashDiscount getCashDiscount() {
+    return CashDiscount.from(cashDiscountPercent, cashDiscountDays);
+  }
+
+  /** Stores both Skonto values together or clears both when the discount is absent. */
+  public void setCashDiscount(BigDecimal percent, Integer days) {
+    cashDiscountPercent = percent;
+    cashDiscountDays = days;
+  }
+
   // Calculated Properties
   public BigDecimal getNetAmount() {
     return totalPrice;
@@ -447,10 +454,7 @@ public class Invoice {
    * @return the document number, or {@value #DRAFT_LABEL} if none has been assigned yet
    */
   public String getFormattedInvoiceNumber() {
-    if (documentNumber != null && !documentNumber.isEmpty()) {
-      return documentNumber;
-    }
-    return DRAFT_LABEL;
+    return documentNumber == null || documentNumber.isEmpty() ? DRAFT_LABEL : documentNumber;
   }
 
   @Override

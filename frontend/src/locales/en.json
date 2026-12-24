@@ -858,7 +858,22 @@
     "companyName": "Company name",
     "contactHint": "Contact person (optional): included in the e-invoice; in the template through the variable “Customer: contact person”.",
     "contactFirstName": "Contact first name",
-    "contactLastName": "Contact last name"
+    "contactLastName": "Contact last name",
+    "presetsHeading": "Document presets",
+    "paymentTermDays": "Payment term (days):",
+    "paymentTermPlaceholder": "Company default",
+    "cashDiscountPercent": "Cash discount (%):",
+    "cashDiscountDays": "Cash discount period (days):",
+    "discountPercent": "Customer-wide discount (%):",
+    "discountBlockedHint": "Remove all customer-specific prices to enter a customer-wide discount.",
+    "itemPrices": "Customer-specific catalog prices",
+    "itemPricesBlockedHint": "Clear the customer-wide discount to add customer-specific catalog prices.",
+    "addItemPrice": "+ Add price",
+    "chooseCatalogItem": "Choose article or service…",
+    "removeItemPrice": "Remove price",
+    "billingAddressHeading": "Alternate billing address (optional)",
+    "preferredTemplate": "Preferred document template:",
+    "noPreferredTemplate": "Default template of the document type"
   },
   "form": {
     "firstName": "First name:",
@@ -885,7 +900,11 @@
     "logoRemoveQuestion": "Remove the logo from all default templates as well? Documents already issued stay as they are.",
     "logoRemove": "Remove from templates",
     "logoApplied": "No default template found. | One default template updated. | {count} default templates updated.",
-    "logoApplyFailed": "The templates could not be updated: {reason}"
+    "logoApplyFailed": "The templates could not be updated: {reason}",
+    "defaultsHeading": "Document defaults",
+    "paymentTermDays": "Default payment term (days):",
+    "cashDiscountPercent": "Default cash discount (%):",
+    "cashDiscountDays": "Default cash discount period (days):"
   },
   "itemForm": {
     "article": "Article",
@@ -1214,7 +1233,10 @@
     "issuedFrozen": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice.",
     "localDraftAvailable": "A form draft for this document was saved locally at {when}. Would you like to restore it?",
     "restoreLocalDraft": "Restore",
-    "discardLocalDraft": "Discard"
+    "discardLocalDraft": "Discard",
+    "billingAddress": "Billing address:",
+    "cashDiscount": "Cash discount:",
+    "cashDiscountValue": "{percent}% within {days} days"
   },
   "blocks": {
     "header": {
@@ -1473,6 +1495,9 @@
       "iban": "IBAN",
       "bic": "BIC",
       "verwendungszweck": "Payment reference",
+      "skonto_prozent": "Cash discount (%)",
+      "skonto_tage": "Cash discount days",
+      "skonto_frist": "Cash discount deadline",
       "mahnstufe": "Dunning stage",
       "offener_betrag": "Open amount",
       "mahngebuehr": "Dunning fee",
@@ -1796,6 +1821,9 @@
       "companyRequired": "Please enter the company name.",
       "hasDocuments": "The customer has documents and cannot be deleted (retention obligation).",
       "nameRequired": "Please enter first and last name.",
+      "preferredTemplateNotFound": "The selected preferred template does not exist.",
+      "presetInvalid": "The provided customer presets are invalid.",
+      "pricingModeConflict": "Customer-specific prices and a customer-wide discount exclude each other; please specify only one of them.",
       "typeInvalid": "The customer type is “Person” or “Company”."
     },
     "database": {

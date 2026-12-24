@@ -102,10 +102,10 @@ public class InvoiceTemplateRepository extends BaseRepository {
     String sql =
         includeDocumentSpecific
             ? "SELECT * FROM invoice_template WHERE document_type_id = :type"
-                + " ORDER BY is_default DESC, name"
+                + " ORDER BY is_default DESC, name, id DESC"
             : "SELECT * FROM invoice_template WHERE document_type_id = :type"
                 + " AND is_document_specific = 0"
-                + " ORDER BY is_default DESC, name";
+                + " ORDER BY is_default DESC, name, id DESC";
     return run(
         "findByDocumentTypeId templates",
         () -> jdbc.sql(sql).param("type", documentTypeId).query(TEMPLATE_MAPPER).list());
@@ -155,6 +155,9 @@ public class InvoiceTemplateRepository extends BaseRepository {
    * @return the same template, now carrying its id
    */
   public InvoiceTemplate save(InvoiceTemplate template) {
+    if (template.isDefault()) {
+      clearDefaultForDocumentType(template.getDocumentTypeId());
+    }
     return run(
         "save template",
         () -> {
@@ -211,6 +214,23 @@ public class InvoiceTemplateRepository extends BaseRepository {
               .update();
           return template;
         });
+  }
+
+  /**
+   * Clears {@code customer.preferred_template_id} on every customer preferring the given template,
+   * so deleting the template leaves no dangling reference on H2 or PostgreSQL (#142).
+   *
+   * @param templateId the template about to be deleted
+   */
+  public void clearPreferredTemplate(int templateId) {
+    run(
+        "clearPreferredTemplate",
+        () ->
+            jdbc.sql(
+                    "UPDATE customer SET preferred_template_id = NULL"
+                        + " WHERE preferred_template_id = :id")
+                .param("id", templateId)
+                .update());
   }
 
   /**
