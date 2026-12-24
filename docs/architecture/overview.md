@@ -42,7 +42,7 @@ Three core user flows cover almost all day-to-day work:
 | Layer | Choice | Notes |
 |-------|--------|-------|
 | Backend language | Java 25 | Records, pattern matching, virtual threads available. |
-| Backend framework | Spring Boot 4.1.0 | REST controllers, configuration, CORS. No JPA / Hibernate. |
+| Backend framework | Spring Boot 4.2.1 | REST controllers, configuration, CORS. No JPA / Hibernate. |
 | Database (server) | PostgreSQL 17 | Schema from the Flyway migrations in `db/migration/`; the whole backend suite also runs against it in CI (`POSTGRES_TEST_URL`). |
 | Database (desktop, default tests) | H2 (`MODE=MariaDB`) | File database in the desktop app, in-memory for the tests (`src/test/resources/scheme-h2.sql`). |
 | Data access | Spring `JdbcClient` | One `@Repository` per table writes its own SQL (named parameters) on the shared `JdbcClient` over a HikariCP pool (`DbConfig`). Transactions via an injected `TransactionTemplate`. No Spring Data, no JPA. |
