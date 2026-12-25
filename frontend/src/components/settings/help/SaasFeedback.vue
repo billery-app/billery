@@ -1,6 +1,11 @@
 <template>
-  <form v-if="maxLength" class="card help-card" data-testid="saas-feedback" @submit.prevent="submit">
-    <h3>{{ t('saasFeedback.title') }}</h3>
+  <component
+    :is="badge ? FeedbackBadge : 'form'"
+    v-if="maxLength"
+    v-bind="badge ? { prefix: 'saas-feedback', title: t('saasFeedback.title') } : { class: 'card help-card', 'data-testid': 'saas-feedback' }"
+    @submit.prevent="submit"
+  >
+    <h3 v-if="!badge">{{ t('saasFeedback.title') }}</h3>
     <p class="muted">
       {{ t('saasFeedback.note') }}
       <a v-if="session.legal.privacyUrl" :href="session.legal.privacyUrl" target="_blank" rel="noopener noreferrer">{{ t('legal.privacy') }}</a>
@@ -29,10 +34,11 @@
         {{ busy ? t('feedback.sending') : t('feedback.send') }}
       </button>
     </div>
-  </form>
+  </component>
 </template>
 
 <script setup lang="ts">
+import FeedbackBadge from '../../shell/FeedbackBadge.vue'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isAxiosError } from 'axios'
@@ -42,6 +48,8 @@ import { session } from '../../../services/platform/session.js'
 import { errorText } from '../../../services/platform/apiErrors.ts'
 import { formatNumber } from '../../../utils/format.ts'
 
+/** The shell supplies the dialog heading. Help uses a standalone card. */
+defineProps<{ badge?: boolean }>()
 const { t } = useI18n()
 const maxLength = ref(0)
 const message = ref('')
@@ -50,11 +58,11 @@ const reply = ref(false)
 const busy = ref(false)
 const error = ref('')
 
-/** Help mounts this form only in SaaS. The server also checks the active company's status. */
+/** Both entry points mount this form only in SaaS. The server also checks the active company's status. */
 onMounted(async () => {
   try {
     const state = await feedback.state()
-    if (state.enabled) maxLength.value = state.maxLength
+    if (state.enabled === true) maxLength.value = state.maxLength
   } catch {
     // An unavailable optional channel must not block the rest of Help.
   }
