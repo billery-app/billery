@@ -20,8 +20,8 @@
         <router-link to="/settings" :class="{ 'router-link-active': Boolean($route.meta.settings) }" data-tour="nav-settings">{{ $t('nav.settings') }}</router-link>
       </div>
       <AccountMenu v-if="session.mode === 'saas' && session.status === 'ready'" />
-      <!-- the demo's feedback form (#60): floats at the bottom right, in the header on a phone -->
       <DemoFeedback v-if="session.demo" />
+      <SaasFeedback v-else-if="session.mode === 'saas' && session.status === 'ready'" :key="session.activeTenantId ?? undefined" badge />
     </nav>
     <nav class="mobile-bottom-nav" data-tour="nav-mobile" :aria-label="$t('nav.mainMobile')">
       <router-link to="/" exact-active-class="router-link-exact-active" class="mobile-nav-link" :aria-label="$t('nav.dashboard')">
@@ -86,6 +86,7 @@ import { session } from './services/platform/session.js'
 import WelcomeLanguageDialog from './components/shell/WelcomeLanguageDialog.vue'
 import UpdateBanner from './components/shell/UpdateBanner.vue'
 import RecurringDraftsBanner from './components/shell/RecurringDraftsBanner.vue'
+import SaasFeedback from './components/settings/help/SaasFeedback.vue'
 import DemoFeedback from './components/shell/DemoFeedback.vue'
 import LegalNotice from './components/shell/LegalNotice.vue'
 import OwnerModal from './components/masterdata/OwnerModal.vue'
@@ -97,7 +98,7 @@ import { shouldAskLanguage, shouldOfferOwner } from './utils/tour/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
+  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, SaasFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
   data() {
     return {
       showSearch: false,

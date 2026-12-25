@@ -186,7 +186,7 @@
   },
   "saasFeedback": {
     "title": "Feedback an den Betreiber",
-    "note": "Der Betreiber erhält über ntfy Ihre Nachricht, die gewählte Kategorie, Ihre Konto-ID, Firmen-ID und den Firmennamen sowie die Seite „Hilfe“, die Sprache und die Billery-Version. Bitte geben Sie keine Kunden- oder Belegdaten ein.",
+    "note": "Der Betreiber erhält über ntfy Ihre Nachricht, die gewählte Kategorie, Ihre Konto-ID, Firmen-ID und den Firmennamen sowie die feste Seitenangabe „Hilfe“, die Sprache und die Billery-Version. Bitte geben Sie keine Kunden- oder Belegdaten ein.",
     "reply": "Ich möchte eine Antwort und erlaube, meine bestätigte Konto-E-Mail-Adresse mitzusenden.",
     "none": "Keine Kategorie"
   },
