@@ -87,7 +87,7 @@ class SaasFeedbackInternalHostTest {
   @ParameterizedTest
   @ValueSource(booleans = {true, false})
   void aValidSingleLabelOpensExactlyThatHost(boolean env) {
-    for (String label : List.of("ntfy", "feedback-1", "a", "1ntfy", LABEL_63)) {
+    for (String label : List.of("ntfy", "feedback-1", "a", "1ntfy", "1-2", LABEL_63)) {
       String upper = label.toUpperCase(Locale.ROOT);
       for (String host : List.of(label, "  " + upper + " ")) {
         for (String url :
@@ -223,8 +223,13 @@ class SaasFeedbackInternalHostTest {
     List<String> root = Files.readAllLines(Path.of("../.env.example"));
     assertTrue(root.stream().anyMatch(l -> l.startsWith("#") && l.contains(VARIABLE)));
     assertTrue(root.stream().noneMatch(l -> !l.strip().startsWith("#") && l.contains(VARIABLE)));
-    String reference = Files.readString(Path.of("../docs/reference/env-vars.md"));
-    assertTrue(reference.contains("`" + VARIABLE + "`"), "env-vars.md");
+    String row =
+        Files.readAllLines(Path.of("../docs/reference/env-vars.md")).stream()
+            .filter(l -> l.startsWith("| `" + VARIABLE + "`"))
+            .findFirst()
+            .orElse("");
+    assertTrue(
+        row.contains("not digits only") && !row.contains("at least one letter"), "env-vars.md");
   }
 
   /** Runs the action and returns every message and throwable text of the sender's logger. */
