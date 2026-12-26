@@ -38,6 +38,7 @@ public class InvoiceRepository extends BaseRepository {
   static final RowMapper<Invoice> INVOICE_MAPPER = InvoiceRow::read;
 
   private final JdbcClient jdbc;
+  private final PaymentRepository payments;
 
   /**
    * Creates the repository.
@@ -47,6 +48,12 @@ public class InvoiceRepository extends BaseRepository {
   public InvoiceRepository(JdbcClient jdbc) {
     super();
     this.jdbc = jdbc;
+    this.payments = new PaymentRepository(jdbc);
+  }
+
+  /** Net payments including reversals, read on the same connection as the document. */
+  public java.math.BigDecimal paidAmount(int id) {
+    return payments.sumByInvoiceId(id);
   }
 
   /**

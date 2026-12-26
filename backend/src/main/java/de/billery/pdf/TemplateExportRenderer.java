@@ -66,7 +66,7 @@ public class TemplateExportRenderer {
     List<Owner> all = owners.findAll();
     // every variable is masked, so the company only matters if a renderer reads it directly
     Owner owner = all.isEmpty() ? null : all.get(0);
-    String html = generator.generateHtmlFromBlocks(template, invoice, customer, owner, items);
+    String html = generator.generateHtmlFromBlocks(template, invoice, customer, owner, items, true);
     return layout(html);
   }
 

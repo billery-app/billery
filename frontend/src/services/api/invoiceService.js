@@ -17,6 +17,15 @@ import { INVOICE } from '../../data/documentTypes.ts'
  */
 export default {
   /**
+   * Current transfer image for the live preview, independent of the issued PDF.
+   * @param {number} id - Document ID
+   * @returns {Promise<Response<{image: string | null}>>} Java-rendered PNG or no transfer
+   */
+  getGiroCode(id) {
+    return apiClient.get(`/invoices/${id}/girocode`)
+  },
+
+  /**
    * One page of the document list, filtered and ordered by the backend.
    * @param {Object} query
    * @param {number} query.page - 0-based page

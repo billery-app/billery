@@ -72,6 +72,7 @@ import type { components } from '../../api/schema'
 import TemplateEditor from '../editor/TemplateEditor.vue'
 import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
+import invoiceAPI from '../../services/api/invoiceService.js'
 import customerAPI from '../../services/api/customerService.js'
 import templateAPI from '../../services/api/templateService.js'
 import { buildPreviewVariables, buildLineItemsData } from '../../utils/template/invoiceVariables.ts'
@@ -204,6 +205,10 @@ async function livePreviewData(invoice: Invoice): Promise<LiveData> {
   const { variables, totals } = buildPreviewVariables({ invoice, customer })
   // `totals` carries the `PreviewTotals` of `totalsFromInvoice`, merged in by buildPreviewVariables
   return {
+    // A missing image must never prevent editing the layout.
+    giroCode: invoice.id
+      ? await invoiceAPI.getGiroCode(invoice.id).then(({ data }) => data.image ?? undefined).catch(() => undefined)
+      : undefined,
     variables,
     totals: totals as unknown as PreviewTotals,
     items: buildLineItemsData(invoice.items),

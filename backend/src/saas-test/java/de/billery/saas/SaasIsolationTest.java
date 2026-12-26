@@ -755,6 +755,10 @@ class SaasIsolationTest extends SaasApiTestBase {
     a.put(
         "GET /api/invoices/{id}/pdf",
         Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.draft() + "/pdf"));
+    // GiroCode preview for the partly paid invoice (#141).
+    a.put(
+        "GET /api/invoices/{id}/girocode",
+        Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/girocode"));
     a.put(
         "GET /api/invoices/{id}/mail",
         Attack.get(Kind.BY_ID, f -> "/api/invoices/" + f.issued() + "/mail"));

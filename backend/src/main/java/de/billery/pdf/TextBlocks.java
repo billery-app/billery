@@ -14,7 +14,8 @@ final class TextBlocks {
   static String renderPayment(
       Map<String, Object> data,
       Map<String, Object> config,
-      TemplateVariables.VariableContext vars) {
+      TemplateVariables.VariableContext vars,
+      String giroCode) {
     String paymentMethod = BlockConfig.text(data, "paymentMethod", "");
     String bankName = BlockConfig.text(data, "bankName", "");
     String iban = BlockConfig.text(data, "iban", "");
@@ -31,6 +32,10 @@ final class TextBlocks {
     StringBuilder html = new StringBuilder();
     html.append(
         "<div class=\"payment-block\" style=\"margin-top: 40px; padding: 20px; background: #f9fafb; border-radius: 8px;\">");
+    if (giroCode != null) {
+      html.append(
+          "<table style=\"width: 100%; border-collapse: collapse; page-break-inside: avoid;\"><tbody><tr><td style=\"padding: 0;\">");
+    }
     double paymentFs = BlockConfig.fontSize(config, 10.5);
     html.append("<h3 style=\"margin: 0 0 15px 0; font-size: ")
         .append(BlockConfig.points(Math.max(6, paymentFs - 2)))
@@ -57,6 +62,13 @@ final class TextBlocks {
     }
 
     html.append("</div>");
+    if (giroCode != null) {
+      html.append("</td><td style=\"width: 30mm; padding: 0; vertical-align: middle;\">")
+          .append("<img class=\"giro-code\" src=\"")
+          .append(giroCode)
+          .append(
+              "\" alt=\"GiroCode\" style=\"width: 30mm; height: 30mm;\" /></td></tr></tbody></table>");
+    }
     html.append("</div>");
 
     return html.toString();

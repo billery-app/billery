@@ -23,11 +23,13 @@ export interface LiveData {
   items?: PreviewItem[]
   totals?: PreviewTotals
   invoiceId?: number
+  giroCode?: string
 }
 
 /** What the preview renders with (see the file comment). */
 export interface PreviewContext extends Required<Pick<RenderContext, 'variables' | 'items' | 'totals' | 'documentTypeId'>> {
   isSample: boolean
+  giroCode?: string
 }
 
 /** Sample line items: two VAT rates and a sub-item, so every case is visible. */
@@ -138,6 +140,7 @@ export function buildPreviewContext({ owner = null, liveData = null, documentTyp
     items: liveData && Array.isArray(liveData.items) ? liveData.items : SAMPLE_ITEMS,
     totals: liveData && liveData.totals && Array.isArray(liveData.totals.groups) ? liveData.totals : SAMPLE_TOTALS,
     documentTypeId,
+    giroCode: liveData?.giroCode,
     isSample: !liveData
   }
 }
