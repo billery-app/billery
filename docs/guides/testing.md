@@ -169,7 +169,8 @@ JaCoCo coverage report: `backend/target/site/jacoco/index.html`.
 frontend/src/
 ├── components/
 │   ├── TemplateEditor.spec.js         # editor: state model, validation, preview, guard
-│   ├── AccountMenu.spec.js            # tenant switcher, sign-out
+│   ├── AccountMenu.spec.js            # tenant switcher, company creation, sign-out
+│   ├── AccountSettings.spec.js        # SaaS account access, switching and creating companies
 │   ├── NoTenantNotice.spec.js         # accept an invitation, create a company
 │   ├── TeamSettings.spec.js           # members, invitations, role limits, closing
 │   ├── GobdExportSettings.spec.js     # GoBD export: period, download, cut-off archive refused

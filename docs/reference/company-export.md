@@ -124,6 +124,9 @@ when the export is complete. Neither direction holds more than one chunk in memo
   `X-Billery-Password`.
 - **Who and what is logged:** in SaaS the owner only; recorded as `COMPANY_IMPORTED` with the rows
   per table.
+- **New SaaS destination:** Choose *Unternehmen anlegen* in the navigation bar or under
+  Einstellungen → Unternehmen & Konto → Konto. The new company opens immediately. Import the
+  export before entering any company data.
 - **Into what:** an empty company only, that is no company data, customers, catalog, equipment, text snippets, service packages,
   documents or mail accounts. The starter templates and number series of a new company are
   replaced. Otherwise the answer is 409 `companyImport.notEmpty`. Merging into a company with data

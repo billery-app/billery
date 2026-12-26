@@ -19,10 +19,12 @@
         </ul>
       </div>
     </div>
+    <CreateTenantForm input-id="settings-tenant-name" />
   </section>
 </template>
 
 <script>
+import CreateTenantForm from '../shell/CreateTenantForm.vue'
 import { session } from '../../services/platform/session.js'
 import { setActiveTenant } from '../../services/platform/authService.js'
 import { roleLabel } from '../../utils/roles.ts'
@@ -33,6 +35,7 @@ import { roleLabel } from '../../utils/roles.ts'
  */
 export default {
   name: 'AccountSettings',
+  components: { CreateTenantForm },
   data() {
     return { session }
   },

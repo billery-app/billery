@@ -8,7 +8,11 @@
         </option>
       </select>
     </label>
-    <details v-if="session.invitations.length" class="invitations" data-testid="account-invitations">
+    <details class="create-company" name="account-actions">
+      <summary data-testid="account-create-tenant">{{ $t('noTenant.create') }}</summary>
+      <CreateTenantForm v-model:busy="busy" input-id="menu-tenant-name" class="create-panel" />
+    </details>
+    <details v-if="session.invitations.length" name="account-actions" class="invitations" data-testid="account-invitations">
       <summary>
         {{ $t('account.invitations') }} <span class="count">{{ session.invitations.length }}</span>
       </summary>
@@ -25,18 +29,20 @@
 </template>
 
 <script>
+import CreateTenantForm from './CreateTenantForm.vue'
 import { session } from '../../services/platform/session.js'
 import { openTenant, setActiveTenant, signOut } from '../../services/platform/authService.js'
 import teamService from '../../services/api/teamService.js'
 import { roleLabel } from '../../utils/roles.ts'
 
 /**
- * The SaaS part of the navbar: only what does something (switch the company when there is more
+ * The SaaS part of the navbar: only what does something (create a company, switch the company when there is more
  * than one, accept invitations, sign out). Who is signed in and in which company is shown in
  * Settings → Konto (AccountSettings).
  */
 export default {
   name: 'AccountMenu',
+  components: { CreateTenantForm },
   data() {
     return { session, busy: false, error: null }
   },
@@ -67,7 +73,7 @@ export default {
 </script>
 
 <style scoped>
-.account-menu { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; }
+.account-menu { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; }
 .tenant-select select {
   background: var(--color-nav-hover);
   color: var(--color-on-nav);
@@ -89,7 +95,22 @@ export default {
 }
 .sign-out:hover { background: var(--color-nav-hover-strong); }
 .invitations { position: relative; }
-.invitations summary {
+.create-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: var(--z-sticky);
+  width: min(25rem, 92vw);
+  max-height: 75vh;
+  overflow: auto;
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+@media (max-width: 760px) {
+  .account-menu { flex-wrap: wrap; justify-content: flex-end; }
+  .tenant-select select { max-width: 9em; }
+}
+details summary {
   list-style: none;
   cursor: pointer;
   color: var(--color-on-nav);
@@ -98,7 +119,7 @@ export default {
   padding: 6px 10px;
   white-space: nowrap;
 }
-.invitations summary::-webkit-details-marker { display: none; }
+details summary::-webkit-details-marker { display: none; }
 .invitations .count {
   display: inline-block;
   min-width: 1.4em;
