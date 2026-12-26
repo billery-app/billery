@@ -251,9 +251,12 @@ templates keep their own copy of the logo, and issued documents their frozen HTM
   (`localStorage`). `RecurringDraftsBanner` shows unseen drafts from recurring plans, dismissed on
   the server (`POST /api/recurring-plans/seen`).
 - An `AccountMenu` at the end of the navbar, only in SaaS mode, with actions only: the tenant
-  switcher (more than one company), open invitations to accept, sign-out. Who is signed in, the
+  switcher (more than one company), company creation, open invitations to accept, sign-out. Who is signed in, the
   active company and the role are shown in Einstellungen → Unternehmen & Konto → Konto (`AccountSettings`, every role),
-  which also switches to another company.
+  where users can also switch or create companies. Both entry points and the first sign-up in
+  `NoTenantNotice` share `CreateTenantForm`. It requires each configured contract acceptance,
+  sends the versions with the trimmed name via `teamService.createTenant` and calls `openTenant`
+  on success. A rejected request leaves the form open with the server message.
 - A `main` containing `<router-view />`, or the `NoTenantNotice` for a signed-in user
   without any tenant.
 - A `SpotlightSearch` modal opened by the global `Cmd+K` / `Ctrl+K` shortcut in `App.vue`.

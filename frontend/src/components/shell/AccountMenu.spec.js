@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AccountMenu from './AccountMenu.vue'
 import { session } from '../../services/platform/session.js'
 import { openTenant, setActiveTenant, signOut } from '../../services/platform/authService.js'
@@ -11,18 +11,54 @@ vi.mock('../../services/platform/authService.js', () => ({
   signOut: vi.fn()
 }))
 vi.mock('../../services/api/teamService.js', () => ({
-  default: { acceptInvitation: vi.fn() }
+  default: { acceptInvitation: vi.fn(), createTenant: vi.fn() }
 }))
 
 const ONE = [{ tenantId: 1, tenantName: 'Eins GmbH', role: 'OWNER' }]
 const TWO = [...ONE, { tenantId: 2, tenantName: 'Zwei AG', role: 'READER' }]
 
+const NO_LEGAL = { imprintUrl: '', privacyUrl: '', termsUrl: '', termsVersion: '', dpaUrl: '', dpaVersion: '' }
+const LEGAL = {
+  imprintUrl: '',
+  privacyUrl: '',
+  termsUrl: 'https://billery.example.com/agb',
+  termsVersion: '2027-01',
+  dpaUrl: 'https://billery.example.com/avv',
+  dpaVersion: '1.1'
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
+  session.mode = 'saas'
+  session.status = 'ready'
+  session.desktop = false
+  session.legal = { ...NO_LEGAL }
   session.user = { id: 'u', email: 'anna@example.com' }
   session.activeTenantId = 1
   session.invitations = []
 })
+
+afterEach(() => {
+  session.mode = 'selfhost'
+  session.status = 'loading'
+  session.user = null
+  session.memberships = []
+  session.invitations = []
+  session.activeTenantId = null
+  session.legal = { ...NO_LEGAL }
+})
+
+/**
+ * Opens the "create a further company" action of the company switcher. The form is rendered
+ * inside the menu (no Teleport), so the wrapper finds it.
+ */
+async function openCreateForm(wrapper) {
+  expect(wrapper.find('[data-testid="account-create-tenant"]').exists()).toBe(true)
+  await wrapper.get('[data-testid="account-create-tenant"]').trigger('click')
+  expect(wrapper.find('[data-testid="create-tenant"]').exists()).toBe(true)
+  expect(wrapper.find('[data-testid="create-tenant"] input[type="text"]').exists()).toBe(true)
+  expect(wrapper.find('[data-testid="create-tenant-submit"]').exists()).toBe(true)
+}
 
 describe('AccountMenu', () => {
   it('shows neither the company nor the e-mail (they are in Settings) and no switcher for one company', () => {
@@ -88,6 +124,102 @@ describe('AccountMenu', () => {
     await new Promise(resolve => setTimeout(resolve))
 
     expect(wrapper.get('[role="alert"]').text()).toBe('Invitation not found')
+    expect(openTenant).not.toHaveBeenCalled()
+  })
+
+  it('offers to create a further company with one company and opens the new one', async () => {
+    session.memberships = ONE
+    teamService.createTenant.mockResolvedValue({ tenantId: 21 })
+
+    const wrapper = mount(AccountMenu)
+    await openCreateForm(wrapper)
+    await wrapper.get('[data-testid="create-tenant"] input[type="text"]').setValue('  Zwei GmbH ')
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+
+    expect(teamService.createTenant).toHaveBeenCalledWith('Zwei GmbH', { termsVersion: undefined, dpaVersion: undefined })
+    expect(openTenant).toHaveBeenCalledWith(21)
+  })
+
+  it('offers to create a further company next to the switcher with several companies', async () => {
+    session.memberships = TWO
+
+    const wrapper = mount(AccountMenu)
+
+    expect(wrapper.find('select').exists()).toBe(true)
+    await openCreateForm(wrapper)
+  })
+
+  it('does not create a company with only the AV-Vertrag accepted (no AGB)', async () => {
+    session.memberships = ONE
+    session.legal = { ...LEGAL }
+
+    const wrapper = mount(AccountMenu)
+    await openCreateForm(wrapper)
+    expect(wrapper.find('[data-testid="accept-dpa"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="create-tenant"] input[type="text"]').setValue('Zwei GmbH')
+    await wrapper.get('[data-testid="accept-dpa"]').setValue(true)
+
+    expect(wrapper.get('[data-testid="create-tenant-submit"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+    expect(teamService.createTenant).not.toHaveBeenCalled()
+    expect(openTenant).not.toHaveBeenCalled()
+  })
+
+  it('does not create a company with only the AGB accepted (no AV-Vertrag)', async () => {
+    session.memberships = ONE
+    session.legal = { ...LEGAL }
+
+    const wrapper = mount(AccountMenu)
+    await openCreateForm(wrapper)
+    expect(wrapper.find('[data-testid="accept-terms"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="create-tenant"] input[type="text"]').setValue('Zwei GmbH')
+    await wrapper.get('[data-testid="accept-terms"]').setValue(true)
+
+    expect(wrapper.get('[data-testid="create-tenant-submit"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+    expect(teamService.createTenant).not.toHaveBeenCalled()
+    expect(openTenant).not.toHaveBeenCalled()
+  })
+
+  it('creates a company with AGB and AV-Vertrag accepted and sends their versions', async () => {
+    session.memberships = ONE
+    session.legal = { ...LEGAL }
+    teamService.createTenant.mockResolvedValue({ tenantId: 22 })
+
+    const wrapper = mount(AccountMenu)
+    await openCreateForm(wrapper)
+    expect(wrapper.find('[data-testid="accept-terms"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="accept-dpa"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="create-tenant"] input[type="text"]').setValue('Zwei GmbH')
+    await wrapper.get('[data-testid="accept-terms"]').setValue(true)
+    await wrapper.get('[data-testid="accept-dpa"]').setValue(true)
+    expect(wrapper.get('[data-testid="create-tenant-submit"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+
+    expect(teamService.createTenant).toHaveBeenCalledWith('Zwei GmbH', { termsVersion: '2027-01', dpaVersion: '1.1' })
+    expect(openTenant).toHaveBeenCalledWith(22)
+  })
+
+  it.each([
+    [409, 'Sie besitzen bereits 5 Firmen, mehr sind nicht möglich. Schließen Sie eine Firma oder wenden Sie sich an den Betreiber.'],
+    [429, 'Zu viele neue Firmen in kurzer Zeit. Bitte später erneut versuchen.']
+  ])('shows the backend message when creating is refused with %i', async (status, message) => {
+    session.memberships = ONE
+    teamService.createTenant.mockRejectedValue(Object.assign(new Error(message), { response: { status } }))
+
+    const wrapper = mount(AccountMenu)
+    await openCreateForm(wrapper)
+    await wrapper.get('[data-testid="create-tenant"] input[type="text"]').setValue('Sechs GmbH')
+    await wrapper.get('[data-testid="create-tenant"]').trigger('submit')
+    await flushPromises()
+
+    expect(teamService.createTenant).toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    expect(wrapper.get('[role="alert"]').text()).toBe(message)
     expect(openTenant).not.toHaveBeenCalled()
   })
 })
