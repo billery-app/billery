@@ -3,12 +3,22 @@ package de.billery.saas;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.billery.saas.storage.ObjectStore;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -17,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * no uploaded files, no sign-up counted. The sign-up limits are on (high), so a counted attempt
  * would show in {@code daily_quota}; the uploads stay in the directory to be looked at.
  */
+@Import(SaasCompanyImportRollbackTest.FullDiskConfig.class)
 class SaasCompanyImportRollbackTest extends SaasCompanyImportTestBase {
 
   private static final int HIGH = 50;
@@ -35,6 +46,53 @@ class SaasCompanyImportRollbackTest extends SaasCompanyImportTestBase {
   @DynamicPropertySource
   static void importLimit(DynamicPropertyRegistry registry) {
     registry.add("company-import.max-bytes", () -> "400000");
+  }
+
+  /** Refuses the second upload while {@link #armed}; {@link #stored} keeps the keys it took. */
+  static final class FullDisk implements ObjectStore {
+    static volatile boolean armed = false;
+    static final List<String> stored = new CopyOnWriteArrayList<>();
+
+    private final ObjectStore disk;
+
+    FullDisk(ObjectStore disk) {
+      this.disk = disk;
+    }
+
+    @Override
+    public void put(String key, byte[] content) throws IOException {
+      if (armed && stored.size() == 1) {
+        throw new IOException("no space left");
+      }
+      disk.put(key, content);
+      if (armed) {
+        stored.add(key);
+      }
+    }
+
+    @Override
+    public Optional<InputStream> open(String key) throws IOException {
+      return disk.open(key);
+    }
+
+    @Override
+    public void delete(String key) throws IOException {
+      disk.delete(key);
+    }
+  }
+
+  /** Puts {@link FullDisk} in front of the configured store. */
+  @TestConfiguration
+  static class FullDiskConfig {
+    @Bean
+    static BeanPostProcessor fullDisk() {
+      return new BeanPostProcessor() {
+        @Override
+        public Object postProcessAfterInitialization(Object bean, String name) {
+          return "objectStore".equals(name) ? new FullDisk((ObjectStore) bean) : bean;
+        }
+      };
+    }
   }
 
   @AfterAll
@@ -127,5 +185,39 @@ class SaasCompanyImportRollbackTest extends SaasCompanyImportTestBase {
             rows -> withColumn(rows, "parent_invoice_id", 999999),
             false);
     refused(dangling, null, 400, "companyImport.damaged");
+  }
+
+  @Test
+  void aStorageFailureAtTheSecondUploadRemovesTheFirst172() throws Exception {
+    filledExport(PNG, null);
+    // any imported text may name an upload, so this customer brings the second file
+    Reply second = upload(owner, source, PNG);
+    assertEquals(200, second.status(), second.body());
+    String url = second.json().get("url").asText();
+    Reply customer =
+        post(
+            "/api/customers",
+            owner,
+            source,
+            "{\"firstName\":\"Zoe\",\"lastName\":\"Zweitbild\",\"postalCode\":\"1\","
+                + "\"city\":\"O\",\"street\":\""
+                + url
+                + "\",\"houseNumber\":1}");
+    assertEquals(200, customer.status(), customer.body());
+    assertTrue(storedFiles().contains(storedPath(url)), "the second source file is stored");
+    byte[] export = export(owner, source, null);
+
+    FullDisk.stored.clear();
+    FullDisk.armed = true;
+    try {
+      refused(export, null, 500, "server.unexpected");
+    } finally {
+      FullDisk.armed = false;
+    }
+
+    assertEquals(1, FullDisk.stored.size(), "the first upload was stored before the failure");
+    assertTrue(
+        !FullDisk.stored.get(0).startsWith(source + "/"),
+        "it was stored for the new company: " + FullDisk.stored);
   }
 }
