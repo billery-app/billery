@@ -79,6 +79,7 @@ class SaasCompanyImportRollbackTest extends SaasCompanyImportTestBase {
   @Test
   void aTooLargeExportIsRefused172() throws Exception {
     byte[] large = new byte[600_000];
+    // nosemgrep: java.lang.security.audit.crypto.weak-random.weak-random
     new Random(172).nextBytes(large);
     System.arraycopy(PNG, 0, large, 0, 8);
     byte[] export = filledExport(large, null);
