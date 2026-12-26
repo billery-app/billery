@@ -128,7 +128,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
       proceed(request, response, chain);
       return;
     }
-    // Feedback changes no company data. It still needs an active tenant, checked below.
+    // Feedback changes no company data. Verified members may contact support even after closure.
     boolean feedback =
         "POST".equals(request.getMethod()) && "/api/feedback".equals(request.getRequestURI());
     if (!role.allows(request.getMethod()) && !feedback) {
@@ -136,7 +136,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.ROLE_READ_ONLY.with());
       return;
     }
-    if (!access.get().writable() && !Role.READER.allows(request.getMethod())) {
+    if (!feedback && !access.get().writable() && !Role.READER.allows(request.getMethod())) {
       ErrorBody.write(
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.TENANT_READ_ONLY.with());
       return;

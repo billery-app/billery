@@ -115,7 +115,7 @@
       </div>
       
       <!-- Quick Actions Widget -->
-      <div class="widget">
+      <div v-if="showQuickActions" class="widget">
         <div class="widget-header">
           <h2>{{ $t('dashboard.quick.title') }}</h2>
         </div>
@@ -235,6 +235,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../services/platform/session.js'
 import { formatCurrency as formatAmount, formatDate } from '../utils/format.ts'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -298,6 +299,7 @@ function onArticleServiceCreated() {
 
 const { t } = useI18n()
 
+const showQuickActions = computed(tenantWritable)
 const periods = computed(() =>
   ['currentMonth', 'lastMonth', 'currentYear', 'lastYear', 'last12Months'].map(value => ({
     value,
@@ -368,9 +370,7 @@ function selectPeriod(period) {
 }
 
 /** Figures of the dashboard: a missing figure reads as 0. */
-function formatCurrency(value) {
-  return formatAmount(value ?? 0)
-}
+const formatCurrency = value => formatAmount(value ?? 0)
 
 function openInvoice(id) {
   selectedInvoiceId.value = id

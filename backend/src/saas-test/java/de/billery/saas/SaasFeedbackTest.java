@@ -100,8 +100,12 @@ class SaasFeedbackTest extends SaasApiTestBase {
         RECEIVED);
   }
 
+  /**
+   * Feedback changes no company data: every member may still send it from a closed or suspended
+   * company (#174), while every other write there stays refused with {@code saas.tenantReadOnly}.
+   */
   @Test
-  void membershipAndActiveStatusAreRequiredEvenForReaders() throws Exception {
+  void feedbackStaysOpenInAClosedOrSuspendedCompanyWhileOtherWritesAreRefused() throws Exception {
     String owner = token(idpA, "closed", "closed@example.org");
     int tenant = signUp(owner, "Closed");
     String reader = token(idpA, "closed-reader", "closed-reader@example.org");
@@ -110,16 +114,32 @@ class SaasFeedbackTest extends SaasApiTestBase {
     assertEquals(403, get(PATH, reader, tenant).status());
     assertEquals(403, post(PATH, reader, tenant, MESSAGE).status());
     member(userId(reader), tenant, "READER");
+    String customer = "{\"firstName\":\"A\",\"lastName\":\"B\"}";
+    // positive control in the active company
+    for (String token : List.of(owner, reader)) {
+      Reply state = get(PATH, token, tenant);
+      assertEquals(200, state.status());
+      assertTrue(state.json().get("enabled").asBoolean());
+      assertEquals(204, post(PATH, token, tenant, MESSAGE).status());
+    }
+    assertEquals(200, post("/api/customers", owner, tenant, customer).status());
+    assertEquals(2, RECEIVED.size());
+    int sent = RECEIVED.size();
     for (String status : List.of("SUSPENDED", "CLOSED")) {
       admin("UPDATE tenant SET status = '" + status + "' WHERE id = " + tenant);
       for (String token : List.of(owner, reader)) {
-        assertFalse(get(PATH, token, tenant).json().get("enabled").asBoolean());
-        Reply denied = post(PATH, token, tenant, MESSAGE);
-        assertEquals(403, denied.status());
-        assertEquals("saas.tenantReadOnly", denied.json().get("code").asText());
+        Reply state = get(PATH, token, tenant);
+        assertEquals(200, state.status(), status);
+        assertTrue(state.json().get("enabled").asBoolean(), status + ": form stays available");
+        Reply accepted = post(PATH, token, tenant, MESSAGE);
+        assertEquals(204, accepted.status(), status + ": " + accepted.body());
+        sent++;
+        assertEquals(sent, RECEIVED.size(), status);
       }
+      Reply denied = post("/api/customers", owner, tenant, customer);
+      assertEquals(403, denied.status(), status);
+      assertEquals("saas.tenantReadOnly", denied.json().get("code").asText(), status);
     }
-    assertTrue(RECEIVED.isEmpty());
   }
 
   @Test

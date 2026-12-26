@@ -6,19 +6,20 @@
         <img v-if="modelValue" :src="modelValue" :alt="$t('design.logo')" />
         <span v-else>{{ $t('design.noLogo') }}</span>
       </div>
-      <label class="btn btn-secondary btn-small">
+      <label v-if="tenantWritable()" class="btn btn-secondary btn-small">
         <input type="file" accept="image/png,image/jpeg,image/gif" :disabled="uploading" data-testid="owner-logo-file" @change="upload" />
         {{ uploading ? $t('design.uploading') : (modelValue ? $t('design.change') : $t('design.upload')) }}
       </label>
-      <button v-if="modelValue" type="button" class="btn btn-outline btn-small" data-testid="owner-logo-remove" @click="emit('update:modelValue', '')">
+      <button v-if="tenantWritable() && modelValue" type="button" class="btn btn-outline btn-small" data-testid="owner-logo-remove" @click="emit('update:modelValue', '')">
         {{ $t('editor.remove') }}
       </button>
     </div>
-    <p class="owner-logo-hint">{{ $t('ownerForm.logoHint') }}</p>
+    <p v-if="tenantWritable()" class="owner-logo-hint">{{ $t('ownerForm.logoHint') }}</p>
   </div>
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { ref } from 'vue'
 import { uploadLogo } from '../../services/api/uploadService.js'
 import { showToast } from '../../composables/useToast.ts'

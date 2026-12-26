@@ -7,79 +7,81 @@
         <button :class="['tab', activeTab === 'service' ? 'active' : '']" @click="activeTab = 'service'">{{ $t('catalog.columns.service') }}</button>
       </div>
       <form @submit.prevent="submit">
-        <template v-if="activeTab === 'article'">
-          <div class="form-group">
-            <label>{{ $t('catalog.form.name') }}</label>
-            <input v-model="articleForm.name" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.description') }}</label>
-            <textarea v-model="articleForm.description"></textarea>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.unit') }}</label>
-            <input v-model="articleForm.unit" :placeholder="$t('itemForm.articleUnitPlaceholder')" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.purchasePrice') }}</label>
-            <input v-model="articleForm.purchasePrice" type="number" step="0.01" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.salesPrice') }}</label>
-            <input v-model="articleForm.salesPrice" type="number" step="0.01" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.taxRate') }}</label>
-            <select v-model.number="articleForm.taxRate" data-testid="article-tax-rate">
-              <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.note') }}</label>
-            <textarea v-model="articleForm.note" data-testid="article-note"></textarea>
-          </div>
-        </template>
-        <template v-if="activeTab === 'service'">
-          <div class="form-group">
-            <label>{{ $t('catalog.form.name') }}</label>
-            <input v-model="serviceForm.name" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.description') }}</label>
-            <textarea v-model="serviceForm.description"></textarea>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.hourlyRate') }}</label>
-            <input v-model="serviceForm.hourlyRate" type="number" step="0.01" required />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.unit') }}</label>
-            <input v-model="serviceForm.unit" :placeholder="$t('itemForm.serviceUnitPlaceholder')" />
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.taxRate') }}</label>
-            <select v-model.number="serviceForm.taxRate" data-testid="service-tax-rate">
-              <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.linkedArticle') }}</label>
-            <select v-model="serviceForm.articleId" data-tour="service-linked-article">
-              <option :value="null">{{ $t('itemForm.noArticle') }}</option>
-              <option v-for="a in articles" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>{{ $t('itemForm.linkedEquipment') }}</label>
-            <select v-model="serviceForm.equipmentId">
-              <option :value="null">{{ $t('itemForm.noEquipment') }}</option>
-              <option v-for="eq in equipmentList" :key="eq.id" :value="eq.id">{{ eq.name }}</option>
-            </select>
-          </div>
-        </template>
+        <fieldset class="form-fields" :disabled="!tenantWritable()">
+          <template v-if="activeTab === 'article'">
+            <div class="form-group">
+              <label>{{ $t('catalog.form.name') }}</label>
+              <input v-model="articleForm.name" required />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.description') }}</label>
+              <textarea v-model="articleForm.description"></textarea>
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.unit') }}</label>
+              <input v-model="articleForm.unit" :placeholder="$t('itemForm.articleUnitPlaceholder')" />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.purchasePrice') }}</label>
+              <input v-model="articleForm.purchasePrice" type="number" step="0.01" />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.salesPrice') }}</label>
+              <input v-model="articleForm.salesPrice" type="number" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.taxRate') }}</label>
+              <select v-model.number="articleForm.taxRate" data-testid="article-tax-rate">
+                <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.note') }}</label>
+              <textarea v-model="articleForm.note" data-testid="article-note"></textarea>
+            </div>
+          </template>
+          <template v-if="activeTab === 'service'">
+            <div class="form-group">
+              <label>{{ $t('catalog.form.name') }}</label>
+              <input v-model="serviceForm.name" required />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.description') }}</label>
+              <textarea v-model="serviceForm.description"></textarea>
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.hourlyRate') }}</label>
+              <input v-model="serviceForm.hourlyRate" type="number" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.unit') }}</label>
+              <input v-model="serviceForm.unit" :placeholder="$t('itemForm.serviceUnitPlaceholder')" />
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.taxRate') }}</label>
+              <select v-model.number="serviceForm.taxRate" data-testid="service-tax-rate">
+                <option v-for="rate in VAT_RATES" :key="rate" :value="rate">{{ rate }} %</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.linkedArticle') }}</label>
+              <select v-model="serviceForm.articleId" data-tour="service-linked-article">
+                <option :value="null">{{ $t('itemForm.noArticle') }}</option>
+                <option v-for="a in articles" :key="a.id" :value="a.id">{{ a.name }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>{{ $t('itemForm.linkedEquipment') }}</label>
+              <select v-model="serviceForm.equipmentId">
+                <option :value="null">{{ $t('itemForm.noEquipment') }}</option>
+                <option v-for="eq in equipmentList" :key="eq.id" :value="eq.id">{{ eq.name }}</option>
+              </select>
+            </div>
+          </template>
+        </fieldset>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" data-tour="item-form-save">{{ $t('common.save') }}</button>
-          <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', { id: item.id, itemType })">{{ $t('common.delete') }}</button>
+          <button v-if="tenantWritable()" type="submit" class="btn btn-primary" data-tour="item-form-save">{{ $t('common.save') }}</button>
+          <button v-if="tenantWritable() && isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', { id: item.id, itemType })">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" @click="cancel">{{ $t('common.cancel') }}</button>
         </div>
       </form>
@@ -88,6 +90,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { showToast } from '../../composables/useToast.ts'
 import { ref, watch, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'

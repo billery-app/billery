@@ -24,8 +24,8 @@
     </div>
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
-      <button v-if="activeTab === 'articles' || activeTab === 'services'" type="button" class="btn btn-secondary" data-testid="price-adjust-open" @click="showPriceAdjust = true">{{ $t('catalog.priceAdjust.open') }}</button>
-      <button class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ $t(NEW_LABELS[activeTab]) }}</button>
+      <button v-if="tenantWritable() && (activeTab === 'articles' || activeTab === 'services')" type="button" class="btn btn-secondary" data-testid="price-adjust-open" @click="showPriceAdjust = true">{{ $t('catalog.priceAdjust.open') }}</button>
+      <button v-if="tenantWritable()" class="btn btn-primary" data-tour="catalog-new" @click="openCreateModal">{{ $t(NEW_LABELS[activeTab]) }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('common.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -175,6 +175,7 @@
 </template>
 
 <script>
+import { tenantWritable } from '../services/platform/session.js'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { formatCurrency, formatDate } from '../utils/format.ts'
 import { numberParam, param } from '../utils/route.ts'
@@ -227,10 +228,8 @@ export default {
     filteredServices() {
       if (!this.searchQuery) return this.services
       const query = this.searchQuery.toLowerCase()
-      return this.services.filter(s =>
-        (s.name && s.name.toLowerCase().includes(query)) ||
-        (s.description && s.description.toLowerCase().includes(query))
-      )
+      return this.services.filter(s => [s.name, s.description]
+        .some(value => value?.toLowerCase().includes(query)))
     },
     /**
      * The equipment rows with what the amortisation cell shows, so the template does not look the
@@ -261,7 +260,7 @@ export default {
     if (!this.applyTabQuery()) {
       this.loadItems()
     }
-    if (this.$route.query.create === 'true') {
+    if (tenantWritable() && this.$route.query.create === 'true') {
       this.openCreateModal()
     }
     const articleId = numberParam(this.$route.query.article)
@@ -278,6 +277,7 @@ export default {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadItems)
   },
   methods: {
+    tenantWritable,
     inputValue,
     /**
      * Opens the section named by `?tab=` (articles, services, equipment, packages); anything else is ignored.

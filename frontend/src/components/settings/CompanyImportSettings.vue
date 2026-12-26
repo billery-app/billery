@@ -24,7 +24,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import companyExport, { isEncryptedExport } from '../../services/api/companyExportService.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
-import { activeRole, isSaas } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas } from '../../services/platform/session.js'
 
 /**
  * Taking a company export over (#17, #76) under Settings → Daten & Export: into this company,
@@ -38,7 +38,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const allowed = computed(() => !isSaas() || activeRole() === 'OWNER')
+const allowed = computed(() => tenantWritable() && (!isSaas() || activeRole() === 'OWNER'))
 const file = ref<File | null>(null)
 const encrypted = ref(false)
 const password = ref('')

@@ -4,7 +4,7 @@
     <router-link :to="{ path: '/invoices', query: { type: 'invoice', filter: 'draft' } }" class="btn btn-secondary btn-small" @click="dismiss">
       {{ $t('recurring.bannerShow') }}
     </router-link>
-    <button type="button" class="btn btn-small btn-outline" data-testid="recurring-banner-dismiss" @click="dismiss">
+    <button v-if="tenantWritable()" type="button" class="btn btn-small btn-outline" data-testid="recurring-banner-dismiss" @click="dismiss">
       {{ $t('updates.bannerDismiss') }}
     </button>
   </div>
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import recurringPlans from '../../services/api/recurringPlanService.ts'
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
 
 /**
  * A narrow notice under the navigation when recurring plans created drafts nobody has looked at

@@ -4,30 +4,32 @@
       <h2 id="package-title">{{ form.id ? $t('catalog.packages.edit') : $t('catalog.packages.new') }}</h2>
       <p class="muted">{{ $t('catalog.packages.hint') }}</p>
       <form @submit.prevent="save">
-        <div class="form-group">
-          <label for="package-name">{{ $t('catalog.form.name') }}</label>
-          <input id="package-name" v-model="form.name" maxlength="120" required data-testid="package-name" />
-        </div>
-        <div class="form-group">
-          <label for="package-description">{{ $t('catalog.columns.description') }}</label>
-          <textarea id="package-description" v-model="form.description" rows="2"></textarea>
-        </div>
-        <fieldset class="package-lines">
-          <legend>{{ $t('view.items') }}</legend>
-          <p v-if="catalogMissing" class="muted">{{ $t('catalog.packages.catalogEmpty') }}</p>
-          <PackageLineFields
-            v-for="(line, index) in form.lines"
-            :key="line.key"
-            :line="line"
-            :articles="articles"
-            :services="services"
-            @remove="removeLineAt(form.lines, index)"
-          />
-          <button type="button" class="btn btn-small btn-secondary" data-testid="package-add-line" @click="form.lines.push(emptyLine())">{{ $t('catalog.packages.addLine') }}</button>
+        <fieldset class="form-fields" :disabled="!tenantWritable()">
+          <div class="form-group">
+            <label for="package-name">{{ $t('catalog.form.name') }}</label>
+            <input id="package-name" v-model="form.name" maxlength="120" required data-testid="package-name" />
+          </div>
+          <div class="form-group">
+            <label for="package-description">{{ $t('catalog.columns.description') }}</label>
+            <textarea id="package-description" v-model="form.description" rows="2"></textarea>
+          </div>
+          <fieldset class="package-lines">
+            <legend>{{ $t('view.items') }}</legend>
+            <p v-if="catalogMissing" class="muted">{{ $t('catalog.packages.catalogEmpty') }}</p>
+            <PackageLineFields
+              v-for="(line, index) in form.lines"
+              :key="line.key"
+              :line="line"
+              :articles="articles"
+              :services="services"
+              @remove="removeLineAt(form.lines, index)"
+            />
+            <button type="button" class="btn btn-small btn-secondary" data-testid="package-add-line" @click="form.lines.push(emptyLine())">{{ $t('catalog.packages.addLine') }}</button>
+          </fieldset>
         </fieldset>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="package-save">{{ $t('common.save') }}</button>
-          <button v-if="form.id" type="button" class="btn btn-danger" :disabled="busy" @click="remove">{{ $t('common.delete') }}</button>
+          <button v-if="tenantWritable()" type="submit" class="btn btn-primary" :disabled="busy" data-testid="package-save">{{ $t('common.save') }}</button>
+          <button v-if="tenantWritable() && form.id" type="button" class="btn btn-danger" :disabled="busy" @click="remove">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('common.cancel') }}</button>
         </div>
       </form>
@@ -36,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../../services/platform/session.js'
 /**
  * Creates, changes or deletes a service package (#143): a name, a note for the catalog and the
  * lines with their sub-lines. A change applies to the next insertion only; documents that already

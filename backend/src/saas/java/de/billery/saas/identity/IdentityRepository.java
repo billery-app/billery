@@ -145,7 +145,7 @@ public class IdentityRepository {
    */
   public List<Membership> findMemberships(UUID userId) {
     return jdbc.sql(
-            "SELECT m.tenant_id, t.name, m.role FROM tenant_member m"
+            "SELECT m.tenant_id, t.name, m.role, t.status FROM tenant_member m"
                 + " JOIN tenant t ON t.id = m.tenant_id WHERE m.user_id = :user"
                 + " ORDER BY m.tenant_id")
         .param("user", userId)
@@ -154,7 +154,8 @@ public class IdentityRepository {
                 new Membership(
                     rs.getInt("tenant_id"),
                     rs.getString("name"),
-                    Role.valueOf(rs.getString("role"))))
+                    Role.valueOf(rs.getString("role")),
+                    rs.getString("status")))
         .list();
   }
 

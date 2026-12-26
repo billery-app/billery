@@ -4,7 +4,7 @@
       <p class="muted">{{ $t('dunning.settings.hint') }}</p>
       <p v-if="loadError" class="notice notice-error" role="alert">{{ loadError }}</p>
       <form v-else-if="stages.length" class="dunning-settings-form mail-dunning-form" @submit.prevent="save">
-        <fieldset v-for="stage in stages" :key="stage.stage" class="stage" :data-testid="`dunning-settings-${stage.stage}`">
+        <fieldset v-for="stage in stages" :key="stage.stage" :disabled="!tenantWritable()" class="stage" :data-testid="`dunning-settings-${stage.stage}`">
           <legend>{{ $t(`dunning.stages.${stage.stage}`) }}</legend>
           <div class="stage-row">
             <div class="form-group">
@@ -18,7 +18,8 @@
           </div>
           <div class="form-group">
             <span class="field-label" aria-hidden="true">{{ $t('dunning.text') }}</span>
-            <VariableTextInput :id="`dunning-text-${stage.stage}`" v-model="stage.text" :label="$t('dunning.text')" multiline />
+            <p v-if="!tenantWritable()">{{ stage.text }}</p>
+            <VariableTextInput v-else :id="`dunning-text-${stage.stage}`" v-model="stage.text" :label="$t('dunning.text')" multiline />
           </div>
         </fieldset>
         <p class="muted">
@@ -27,7 +28,7 @@
         </p>
         <p v-if="error" class="notice notice-error" role="alert">{{ error }}</p>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" :disabled="busy" data-testid="dunning-settings-save">{{ $t('common.save') }}</button>
+          <button type="submit" class="btn btn-primary" :disabled="!tenantWritable() || busy" data-testid="dunning-settings-save">{{ $t('common.save') }}</button>
         </div>
       </form>
     </div>
@@ -35,6 +36,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dunningService from '../../services/api/dunningService.ts'

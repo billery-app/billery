@@ -989,6 +989,11 @@ what is specific to the view (layout). A full-screen modal on phones sets `paddi
 
 ## Implementation notes
 
+- **Read-only companies (#174).** The membership selected by `activeTenantId` supplies the status
+  from `GET /api/me`. For CLOSED and SUSPENDED, App shows a persistent notice and
+  `tenantWritable()` blocks editing independently of role permissions. Members can still read,
+  download, send feedback and leave under the existing rules. The server checks each request.
+
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 

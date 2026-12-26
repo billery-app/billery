@@ -49,7 +49,7 @@
       </ul>
       <p v-else class="muted">{{ $t('team.noInvitations') }}</p>
 
-      <form class="invite" data-testid="invite-form" @submit.prevent="invite">
+      <form v-if="tenantWritable()" class="invite" data-testid="invite-form" @submit.prevent="invite">
         <div class="form-group invite-email">
           <label for="invite-email">{{ $t('team.email') }}</label>
           <input id="invite-email" v-model="email" class="form-control" type="email" autocomplete="off" :placeholder="$t('team.emailPlaceholder')" />
@@ -64,7 +64,7 @@
           {{ inviting ? $t('team.inviting') : $t('team.invite') }}
         </button>
       </form>
-      <p class="muted">
+      <p v-if="tenantWritable()" class="muted">
         {{ $t('team.inviteHint') }}
       </p>
 
@@ -80,7 +80,7 @@
       <p v-else class="muted">{{ $t('team.noEntries') }}</p>
     </div>
 
-    <div v-if="activeRole === 'OWNER'" class="card danger-zone">
+    <div v-if="tenantWritable() && activeRole === 'OWNER'" class="card danger-zone">
       <h3 class="team-heading">{{ $t('team.close') }}</h3>
       <p class="muted">
         {{ $t('team.closeHint') }}
@@ -94,7 +94,7 @@
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { formatDate, formatDateTime } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
-import { activeRole, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, session } from '../../services/platform/session.js'
 import teamService from '../../services/api/teamService.js'
 import { manageableRoles, roleLabel } from '../../utils/roles.ts'
 import { reasonText } from '../../services/platform/apiErrors.ts'
@@ -124,6 +124,7 @@ export default {
     await this.load()
   },
   methods: {
+    tenantWritable,
     inputValue,
     roleLabel,
     /** "19.11.2026" for an ISO timestamp. */
@@ -154,7 +155,7 @@ export default {
       return this.session.user && member.userId === this.session.user.id
     },
     canManage(role) {
-      return this.roles.includes(role)
+      return tenantWritable() && this.roles.includes(role)
     },
     async load() {
       await this.attempt(async () => {
