@@ -153,17 +153,23 @@ final class ImportArchive implements AutoCloseable {
       throw new BadRequestException(ErrorCode.COMPANY_IMPORT_NOT_AN_EXPORT.with());
     }
     int version = manifest.path("formatVersion").asInt(-1);
-    if (version != CompanyFormat.VERSION) {
+    java.util.Set<String> allowedTables = CompanyFormat.tableNamesForVersion(version);
+    if (allowedTables == null) {
       throw new BadRequestException(
           ErrorCode.COMPANY_IMPORT_UNKNOWN_VERSION.with(
               "version", version, "supported", CompanyFormat.VERSION));
     }
-    if (manifest.path("tables").size() > CompanyFormat.TABLES.size()
+    if (manifest.path("tables").size() > allowedTables.size()
         || manifest.path("files").size() > MAX_FILES) {
       throw damaged("more tables or files than an export holds", null);
     }
+    java.util.Set<String> seenTables = new java.util.HashSet<>();
     java.util.concurrent.atomic.AtomicLong total = new java.util.concurrent.atomic.AtomicLong();
     for (JsonNode table : manifest.path("tables")) {
+      String tableName = table.path("name").asText();
+      if (!allowedTables.contains(tableName) || !seenTables.add(tableName)) {
+        throw damaged("unexpected table " + tableName + " for format version " + version, null);
+      }
       verify(zip, table.path("file").asText(), table.path("sha256").asText(), MAX_TABLE, total);
     }
     long files = 0;

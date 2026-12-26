@@ -68,6 +68,20 @@
           <label for="owner-iban">{{ $t('ownerForm.iban') }}</label>
           <input id="owner-iban" v-model="form.iban" name="iban" autocomplete="off" />
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="owner-paymentTermDays">{{ $t('ownerForm.paymentTermDays') }}</label>
+            <input id="owner-paymentTermDays" v-model="form.paymentTermDays" type="number" min="0" step="1" />
+          </div>
+          <div class="form-group">
+            <label for="owner-cashDiscountPercent">{{ $t('ownerForm.cashDiscountPercent') }}</label>
+            <input id="owner-cashDiscountPercent" v-model="form.cashDiscountPercent" type="number" min="0" max="100" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label for="owner-cashDiscountDays">{{ $t('ownerForm.cashDiscountDays') }}</label>
+            <input id="owner-cashDiscountDays" v-model="form.cashDiscountDays" type="number" min="1" step="1" />
+          </div>
+        </div>
         <OwnerLogoField v-model="form.logoUrl" />
         <div class="form-group toggle-group">
           <label class="toggle-label">
@@ -94,6 +108,7 @@ import { useI18n } from 'vue-i18n'
 import ownerAPI from '../../services/api/ownerService.js'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { applyLogoToDefaultTemplates } from '../../utils/companyLogo.ts'
+import { optionalNumber } from '../../utils/documents/customerPresets.ts'
 import OwnerLogoField from './OwnerLogoField.vue'
 
 const { t } = useI18n()
@@ -132,7 +147,10 @@ const form = ref(/** @type {Record<string, any>} */ ({
   taxId: '',
   iban: '',
   isSmallBusiness: false,
-  logoUrl: ''
+  logoUrl: '',
+  paymentTermDays: '',
+  cashDiscountPercent: '',
+  cashDiscountDays: ''
 }))
 
 watch(() => props.visible, (newVal) => {
@@ -140,7 +158,14 @@ watch(() => props.visible, (newVal) => {
     if (props.owner) {
       // The API names the flag smallBusiness; the form (and the request) use isSmallBusiness.
       const { smallBusiness, ...owner } = props.owner
-      form.value = { ...owner, isSmallBusiness: Boolean(smallBusiness ?? owner.isSmallBusiness), logoUrl: owner.logoUrl || '' }
+      form.value = {
+        ...owner,
+        isSmallBusiness: Boolean(smallBusiness ?? owner.isSmallBusiness),
+        logoUrl: owner.logoUrl || '',
+        paymentTermDays: owner.paymentTermDays ?? '',
+        cashDiscountPercent: owner.cashDiscountPercent ?? '',
+        cashDiscountDays: owner.cashDiscountDays ?? ''
+      }
     } else {
       form.value = {
         firstName: '',
@@ -157,7 +182,10 @@ watch(() => props.visible, (newVal) => {
         taxId: '',
         iban: '',
         isSmallBusiness: false,
-        logoUrl: ''
+        logoUrl: '',
+        paymentTermDays: '',
+        cashDiscountPercent: '',
+        cashDiscountDays: ''
       }
     }
   }
@@ -169,12 +197,18 @@ function cancel() {
 
 async function submit() {
   const logoBefore = props.owner?.logoUrl || ''
+  const payload = {
+    ...form.value,
+    paymentTermDays: optionalNumber(form.value.paymentTermDays),
+    cashDiscountPercent: optionalNumber(form.value.cashDiscountPercent),
+    cashDiscountDays: optionalNumber(form.value.cashDiscountDays)
+  }
   try {
     if (isEditMode.value && props.owner) {
-      const response = await ownerAPI.updateOwner(props.owner.id, form.value)
+      const response = await ownerAPI.updateOwner(props.owner.id, payload)
       emit('updated', response.data)
     } else {
-      const response = await ownerAPI.createOwner(form.value)
+      const response = await ownerAPI.createOwner(payload)
       emit('created', response.data)
     }
     cancel()

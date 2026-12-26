@@ -71,6 +71,10 @@ export const VARIABLE_REGISTRY: readonly VariableDefinition[] = [
   variable('iban', VARIABLE_TYPES.STRING, 'Payment'),
   variable('bic', VARIABLE_TYPES.STRING, 'Payment'),
   variable('verwendungszweck', VARIABLE_TYPES.STRING, 'Payment'),
+  // Skonto (#142); empty when neither customer nor company configures one
+  variable('skonto_prozent', VARIABLE_TYPES.NUMBER, 'Payment'),
+  variable('skonto_tage', VARIABLE_TYPES.NUMBER, 'Payment'),
+  variable('skonto_frist', VARIABLE_TYPES.DATE, 'Payment'),
   // filled on payment reminders and dunning letters only (#70); empty on other documents
   variable('mahnstufe', VARIABLE_TYPES.STRING, 'Dunning'),
   variable('offener_betrag', VARIABLE_TYPES.NUMBER, 'Dunning'),

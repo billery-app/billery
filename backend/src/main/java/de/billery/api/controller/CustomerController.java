@@ -12,8 +12,11 @@ import de.billery.data.CustomerType;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceRepository;
 import java.util.Map;
+import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -31,11 +34,21 @@ public class CustomerController {
 
   private final CustomerRepository customerRepository;
   private final InvoiceRepository invoiceRepository;
+  private final TransactionTemplate transactions;
+
+  @Autowired
+  public CustomerController(
+      CustomerRepository customerRepository,
+      InvoiceRepository invoiceRepository,
+      TransactionTemplate transactions) {
+    this.customerRepository = customerRepository;
+    this.invoiceRepository = invoiceRepository;
+    this.transactions = transactions;
+  }
 
   public CustomerController(
       CustomerRepository customerRepository, InvoiceRepository invoiceRepository) {
-    this.customerRepository = customerRepository;
-    this.invoiceRepository = invoiceRepository;
+    this(customerRepository, invoiceRepository, null);
   }
 
   /**
@@ -87,7 +100,7 @@ public class CustomerController {
    */
   @PostMapping
   public Customer createCustomer(@RequestBody CustomerDto customerDto) {
-    return customerRepository.save(toCustomer(0, customerDto));
+    return inTransaction(() -> customerRepository.save(toCustomer(0, customerDto)));
   }
 
   /**
@@ -100,12 +113,16 @@ public class CustomerController {
   @PutMapping("/{id}")
   public ResponseEntity<Customer> updateCustomer(
       @PathVariable Integer id, @RequestBody CustomerDto customerDto) {
-    if (customerRepository.findById(id) == null) {
-      throw ApiException.notFound(RequestErrorCode.NOT_FOUND_CUSTOMER);
-    }
-    Customer updated = toCustomer(id, customerDto);
-    customerRepository.update(updated);
-    return ResponseEntity.ok(updated);
+    return ResponseEntity.ok(
+        inTransaction(
+            () -> {
+              if (customerRepository.findById(id) == null) {
+                throw ApiException.notFound(RequestErrorCode.NOT_FOUND_CUSTOMER);
+              }
+              Customer updated = toCustomer(id, customerDto);
+              customerRepository.update(updated);
+              return updated;
+            }));
   }
 
   /**
@@ -135,7 +152,7 @@ public class CustomerController {
    *
    * @throws BadRequestException (400) for a missing name or an unknown customer type
    */
-  private static Customer toCustomer(int id, CustomerDto dto) {
+  private Customer toCustomer(int id, CustomerDto dto) {
     CustomerType type = CustomerType.parse(dto.customerType());
     if (type == null) {
       throw new BadRequestException(CustomerErrorCode.CUSTOMER_TYPE_INVALID.with());
@@ -162,7 +179,12 @@ public class CustomerController {
     customer.setBuyerReference(dto.buyerReference());
     customer.setCustomerType(type);
     customer.setCompanyName(type == CustomerType.COMPANY ? dto.companyName().strip() : null);
+    CustomerPresetValidation.applyCustomerPresets(customer, dto, customerRepository);
     return customer;
+  }
+
+  private <T> T inTransaction(Supplier<T> work) {
+    return transactions != null ? transactions.execute(status -> work.get()) : work.get();
   }
 
   private static boolean isBlank(String value) {

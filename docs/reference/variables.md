@@ -69,8 +69,8 @@ party snapshot, #121), not today's.
 |----------|------------|-----------|
 | `kunde` | Kundenname | the company name of a company customer, `Vorname Nachname` of a person (#119) |
 | `kunde_ansprechpartner` | Kunde: Ansprechpartner | `Vorname Nachname` of a company's contact person; empty for a person or a company without one |
-| `kunde_strasse` | Kunde: Straße | `Straße Nr.`; without the number when it is 0 (none, e.g. a P.O. box) |
-| `kunde_plz_ort` | Kunde: PLZ/Ort | `PLZ Ort` |
+| `kunde_strasse` | Kunde: Straße | `Straße Nr.` (abweichende Rechnungsadresse, falls beim Kunden gepflegt, #142); without the number when it is 0 (none, e.g. a P.O. box) |
+| `kunde_plz_ort` | Kunde: PLZ/Ort | `PLZ Ort` (abweichende Rechnungsadresse, falls beim Kunden gepflegt, #142) |
 | `kunde_email` | Kunde: E-Mail | e-mail |
 | `kunde_telefon` | Kunde: Telefon | phone |
 
@@ -104,6 +104,14 @@ party snapshot, #121), not today's.
 |----------|------------|-----------|
 | `iban` | IBAN | the company's IBAN |
 | `verwendungszweck` | Verwendungszweck | the document number |
+| `skonto_prozent` | Skonto (%) | the document's cash-discount percentage (#142, e.g. `2` or `2,5`), frozen on issue from customer or company default; empty without Skonto (no fallback) |
+| `skonto_tage` | Skonto-Tage | the cash-discount period in days (#142, e.g. `10`); empty without Skonto |
+| `skonto_frist` | Skonto-Frist | cash-discount deadline (`rechnungsdatum` + `skonto_tage`, `TT.MM.JJJJ`, #142); empty without Skonto |
+
+Skonto is printed on the PDF **only** where a template places these variables
+(never appended outside the template). In XRechnung and ZUGFeRD (BT-20), an
+issued invoice with Skonto carries `#SKONTO#TAGE=…#PROZENT=…#` regardless of
+whether the template includes the variables; credit notes never carry Skonto.
 
 `bank_name` and `bic` are still accepted (older templates) but not
 offered: the company data has no bank name or BIC, so they always print

@@ -17,7 +17,7 @@ empty company (see *Import* below).
   failure on the way leaves the ZIP without its central directory; it never opens as a seemingly
   complete archive.
 
-## Layout (format version 1)
+## Layout (format version 2)
 
 ```
 manifest.json
@@ -30,7 +30,7 @@ files/<name>              uploaded files the data refer to
 | Field | Meaning |
 |---|---|
 | `format` | always `billery-company` |
-| `formatVersion` | `1`; an import refuses versions it does not know |
+| `formatVersion` | `2` (since #142, adds `customer_price` and preset columns); the import accepts versions `1` and `2` (a format `1` archive cannot list `customer_price`) and refuses unknown versions |
 | `appVersion` | the Billery version that wrote it (`dev` for a development build) |
 | `createdAt` | ISO instant |
 | `tables[]` | `name`, `file`, `rows`, `sha256` of the file |
@@ -44,7 +44,10 @@ documents stay complete, because issued documents print from their frozen HTML.
 The tables are listed parents before children, the order an import inserts them in
 (`CompanyFormat.TABLES`):
 
-1. `owner`, `customer`, `article`, `service`, `equipment`, `text_snippet` (including usage flags),
+1. `owner`, `customer` (including `preferred_template_id`, rewritten once `invoice_template` is
+   inserted; deleting a template clears it first), `article`, `service`, `customer_price` (#142;
+   format version 2; `customer_id`, `article_id` and `service_id` are rewritten like the other
+   references), `equipment`, `text_snippet` (including usage flags),
    `service_package`, `service_package_line` (#143; `package_id`, `parent_line_id`, `article_id`
    and `service_id` are rewritten like the other references),
    `unbilled_item` (unbilled work and

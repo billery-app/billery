@@ -184,13 +184,7 @@ public class XRechnungGenerator {
     }
     xml.close("cac:PaymentMeans");
     xml.open("cac:PaymentTerms");
-    xml.leaf(
-        "cbc:Note",
-        creditNote
-            ? "Gutschrift zur Stornierung, keine Zahlung fällig."
-            : blank(invoice.getDueDate())
-                ? "Zahlbar sofort ohne Abzug."
-                : "Zahlbar bis " + invoice.getDueDate() + " ohne Abzug.");
+    xml.leaf("cbc:Note", PaymentTerms.bt20(invoice, creditNote));
     xml.close("cac:PaymentTerms");
   }
 

@@ -1,5 +1,6 @@
 package de.billery.pdf;
 
+import de.billery.data.CashDiscount;
 import de.billery.data.Customer;
 import de.billery.data.Invoice;
 import de.billery.data.Owner;
@@ -117,22 +118,18 @@ final class TemplateVariables {
       result = result.replace("{{kunde}}", customer.getDisplayName());
       result = result.replace("{{client_name}}", customer.getDisplayName());
       result = result.replace("{{kunde_ansprechpartner}}", customer.getContactName());
-      result =
-          result.replace(
-              "{{kunde_strasse}}",
-              customer.getStreet() != null
-                  ? streetLine(customer.getStreet(), customer.getHouseNumber())
-                  : "");
-      result =
-          result.replace(
-              "{{client_address}}",
-              customer.getStreet() != null
-                  ? streetLine(customer.getStreet(), customer.getHouseNumber())
-                  : "");
+      String street =
+          customer.effectiveStreet() != null
+              ? streetLine(customer.effectiveStreet(), customer.effectiveHouseNumber())
+              : "";
+      result = result.replace("{{kunde_strasse}}", street);
+      result = result.replace("{{client_address}}", street);
       result =
           result.replace(
               "{{kunde_plz_ort}}",
-              nullToEmpty(customer.getPostalCode()) + " " + nullToEmpty(customer.getCity()));
+              nullToEmpty(customer.effectivePostalCode())
+                  + " "
+                  + nullToEmpty(customer.effectiveCity()));
       result = result.replace("{{kunde_email}}", nullToEmpty(customer.getEmail()));
       result = result.replace("{{client_email}}", nullToEmpty(customer.getEmail()));
       result = result.replace("{{kunde_telefon}}", nullToEmpty(customer.getPhone()));
@@ -180,6 +177,13 @@ final class TemplateVariables {
       } else {
         result = result.replace("{{kleinunternehmer_hinweis}}", "");
       }
+      CashDiscount skonto = CashDiscount.forRender(invoice, customer, owner);
+      result = result.replace("{{skonto_prozent}}", skonto != null ? skonto.formatPercent() : "");
+      result =
+          result.replace("{{skonto_tage}}", skonto != null ? String.valueOf(skonto.days()) : "");
+      result =
+          result.replace(
+              "{{skonto_frist}}", skonto != null ? skonto.deadline(invoice.getInvoiceDate()) : "");
     }
 
     if (owner != null) {

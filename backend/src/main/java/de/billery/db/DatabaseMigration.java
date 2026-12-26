@@ -50,9 +50,74 @@ public final class DatabaseMigration {
     addUnbilledItems();
     addTextSnippets();
     addServicePackages();
+    addCustomerPresets();
     execute(
         "add invoice.billing_snapshot",
         "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS billing_snapshot TEXT");
+  }
+
+  /** Customer presets (#142, PostgreSQL V16): defaults, presets, and customer catalog prices. */
+  static void addCustomerPresets() {
+    execute(
+        "add owner.payment_term_days",
+        "ALTER TABLE owner ADD COLUMN IF NOT EXISTS payment_term_days INT");
+    execute(
+        "add owner.cash_discount_percent",
+        "ALTER TABLE owner ADD COLUMN IF NOT EXISTS cash_discount_percent DECIMAL(5,2)");
+    execute(
+        "add owner.cash_discount_days",
+        "ALTER TABLE owner ADD COLUMN IF NOT EXISTS cash_discount_days INT");
+    execute(
+        "add customer.payment_term_days",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS payment_term_days INT");
+    execute(
+        "add customer.cash_discount_percent",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS cash_discount_percent DECIMAL(5,2)");
+    execute(
+        "add customer.cash_discount_days",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS cash_discount_days INT");
+    execute(
+        "add customer.discount_percent",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS discount_percent DECIMAL(5,2)");
+    execute(
+        "add customer.billing_street",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS billing_street VARCHAR(255)");
+    execute(
+        "add customer.billing_house_number",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS billing_house_number INT");
+    execute(
+        "add customer.billing_postal_code",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS billing_postal_code VARCHAR(20)");
+    execute(
+        "add customer.billing_city",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS billing_city VARCHAR(255)");
+    execute(
+        "add customer.preferred_template_id",
+        "ALTER TABLE customer ADD COLUMN IF NOT EXISTS preferred_template_id INT");
+    execute(
+        "add invoice.cash_discount_percent",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS cash_discount_percent DECIMAL(5,2)");
+    execute(
+        "add invoice.cash_discount_days",
+        "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS cash_discount_days INT");
+    execute(
+        "create customer_price",
+        """
+        CREATE TABLE IF NOT EXISTS customer_price (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            customer_id INT NOT NULL,
+            item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('ARTICLE', 'SERVICE')),
+            article_id INT,
+            service_id INT,
+            unit_price DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
+            FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE CASCADE,
+            FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE,
+            FOREIGN KEY (service_id) REFERENCES service(id) ON DELETE CASCADE,
+            CHECK ((item_type = 'ARTICLE' AND article_id IS NOT NULL AND service_id IS NULL)
+                OR (item_type = 'SERVICE' AND service_id IS NOT NULL AND article_id IS NULL)),
+            CONSTRAINT uq_customer_price_article UNIQUE (customer_id, article_id),
+            CONSTRAINT uq_customer_price_service UNIQUE (customer_id, service_id)
+        )""");
   }
 
   /** Service packages (#143, PostgreSQL V15); a line follows its package and catalog entry. */

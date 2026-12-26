@@ -76,9 +76,9 @@ public record PartySnapshot(Party seller, Party buyer) {
             : new Party(
                 customer.getDisplayName(),
                 customer.getContactName(),
-                streetLine(customer.getStreet(), customer.getHouseNumber()),
-                blank(customer.getPostalCode()),
-                blank(customer.getCity()),
+                streetLine(customer.effectiveStreet(), customer.effectiveHouseNumber()),
+                blank(customer.effectivePostalCode()),
+                blank(customer.effectiveCity()),
                 "DE",
                 blank(customer.getEmail()),
                 blank(customer.getPhone()),

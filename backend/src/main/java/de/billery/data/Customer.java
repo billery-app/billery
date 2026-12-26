@@ -20,6 +20,16 @@ public class Customer {
   private String buyerReference = "";
   private CustomerType customerType = CustomerType.PERSON;
   private String companyName;
+  private Integer paymentTermDays;
+  private java.math.BigDecimal cashDiscountPercent;
+  private Integer cashDiscountDays;
+  private java.math.BigDecimal discountPercent;
+  private String billingStreet = "";
+  private Integer billingHouseNumber;
+  private String billingPostalCode = "";
+  private String billingCity = "";
+  private Integer preferredTemplateId;
+  private java.util.List<CustomerPrice> itemPrices = java.util.List.of();
 
   /**
    * Constructs a new Customer with all properties including ID.
@@ -209,6 +219,116 @@ public class Customer {
 
   public void setCompanyName(String companyName) {
     this.companyName = companyName;
+  }
+
+  public Integer getPaymentTermDays() {
+    return paymentTermDays;
+  }
+
+  public void setPaymentTermDays(Integer paymentTermDays) {
+    this.paymentTermDays = paymentTermDays;
+  }
+
+  public java.math.BigDecimal getCashDiscountPercent() {
+    return cashDiscountPercent;
+  }
+
+  public void setCashDiscountPercent(java.math.BigDecimal cashDiscountPercent) {
+    this.cashDiscountPercent = cashDiscountPercent;
+  }
+
+  public Integer getCashDiscountDays() {
+    return cashDiscountDays;
+  }
+
+  public void setCashDiscountDays(Integer cashDiscountDays) {
+    this.cashDiscountDays = cashDiscountDays;
+  }
+
+  public java.math.BigDecimal getDiscountPercent() {
+    return discountPercent;
+  }
+
+  public void setDiscountPercent(java.math.BigDecimal discountPercent) {
+    this.discountPercent = discountPercent;
+  }
+
+  public String getBillingStreet() {
+    return billingStreet;
+  }
+
+  public void setBillingStreet(String billingStreet) {
+    this.billingStreet = billingStreet == null ? "" : billingStreet;
+  }
+
+  public Integer getBillingHouseNumber() {
+    return billingHouseNumber;
+  }
+
+  public void setBillingHouseNumber(Integer billingHouseNumber) {
+    this.billingHouseNumber = billingHouseNumber;
+  }
+
+  public String getBillingPostalCode() {
+    return billingPostalCode;
+  }
+
+  public void setBillingPostalCode(String billingPostalCode) {
+    this.billingPostalCode = billingPostalCode == null ? "" : billingPostalCode;
+  }
+
+  public String getBillingCity() {
+    return billingCity;
+  }
+
+  public void setBillingCity(String billingCity) {
+    this.billingCity = billingCity == null ? "" : billingCity;
+  }
+
+  public Integer getPreferredTemplateId() {
+    return preferredTemplateId;
+  }
+
+  public void setPreferredTemplateId(Integer preferredTemplateId) {
+    this.preferredTemplateId = preferredTemplateId;
+  }
+
+  public java.util.List<CustomerPrice> getItemPrices() {
+    return itemPrices;
+  }
+
+  public void setItemPrices(java.util.List<CustomerPrice> itemPrices) {
+    this.itemPrices = itemPrices == null ? java.util.List.of() : java.util.List.copyOf(itemPrices);
+  }
+
+  /** Whether an alternate billing address is configured for this customer (#142). */
+  public boolean hasBillingAddress() {
+    return !strip(billingStreet).isEmpty()
+        || !strip(billingPostalCode).isEmpty()
+        || !strip(billingCity).isEmpty();
+  }
+
+  /** Street used on invoices: the billing address when set, otherwise the customer address. */
+  public String effectiveStreet() {
+    return hasBillingAddress() ? billingStreet : street;
+  }
+
+  /** House number used on invoices: 0 when none. */
+  public int effectiveHouseNumber() {
+    if (hasBillingAddress()) {
+      return billingHouseNumber != null ? billingHouseNumber : 0;
+    }
+    return houseNumber;
+  }
+
+  /** Postal code used on invoices. */
+  public String effectivePostalCode() {
+    return hasBillingAddress() ? billingPostalCode : postalCode;
+  }
+
+  /** City used on invoices. */
+  public String effectiveCity() {
+    return hasBillingAddress() ? billingCity : city;
   }
 
   /**
