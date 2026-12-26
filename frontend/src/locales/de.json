@@ -1,4 +1,8 @@
 {
+  "tenantNotice": {
+    "closed": "Dieses Unternehmen ist geschlossen. Sie können Daten lesen und exportieren oder das Unternehmen verlassen.",
+    "suspended": "Dieses Unternehmen ist gesperrt. Sie können Daten lesen und exportieren oder das Unternehmen verlassen."
+  },
   "nav": {
     "main": "Hauptnavigation",
     "mainMobile": "Hauptnavigation mobil",

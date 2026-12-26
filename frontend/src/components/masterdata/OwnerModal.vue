@@ -4,81 +4,83 @@
       <h2>{{ title || (isEditMode ? $t('ownerForm.edit') : $t('owners.new')) }}</h2>
       <p v-if="intro" class="owner-intro" data-testid="owner-intro">{{ intro }}</p>
       <form @submit.prevent="submit">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="owner-firstName">{{ $t('form.firstName') }}</label>
-            <input id="owner-firstName" v-model="form.firstName" name="firstName" autocomplete="given-name" required />
+        <fieldset class="form-fields" :disabled="!tenantWritable()">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="owner-firstName">{{ $t('form.firstName') }}</label>
+              <input id="owner-firstName" v-model="form.firstName" name="firstName" autocomplete="given-name" required />
+            </div>
+            <div class="form-group">
+              <label for="owner-lastName">{{ $t('form.lastName') }}</label>
+              <input id="owner-lastName" v-model="form.lastName" name="lastName" autocomplete="family-name" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="owner-companyName">{{ $t('ownerForm.companyName') }}</label>
+              <input id="owner-companyName" v-model="form.companyName" name="companyName" autocomplete="organization" required />
+            </div>
+            <div class="form-group">
+              <label for="owner-companyType">{{ $t('ownerForm.companyType') }}</label>
+              <input id="owner-companyType" v-model="form.companyType" name="companyType" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="owner-street">{{ $t('form.street') }}</label>
+              <input id="owner-street" v-model="form.street" name="street" autocomplete="address-line1" @change="splitStreetAndNumber(form)" />
+            </div>
+            <div class="form-group small">
+              <label for="owner-houseNumber">{{ $t('form.houseNumber') }}</label>
+              <input id="owner-houseNumber" v-model="form.houseNumber" name="houseNumber" autocomplete="off" inputmode="numeric" type="number" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group small">
+              <label for="owner-postalCode">{{ $t('form.postalCode') }}</label>
+              <input id="owner-postalCode" v-model="form.postalCode" name="postalCode" autocomplete="postal-code" inputmode="numeric" />
+            </div>
+            <div class="form-group">
+              <label for="owner-city">{{ $t('form.city') }}</label>
+              <input id="owner-city" v-model="form.city" name="city" autocomplete="address-level2" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="owner-phone">{{ $t('customerDetail.phone') }}</label>
+              <input id="owner-phone" v-model="form.phone" name="phone" autocomplete="tel" type="tel" />
+            </div>
+            <div class="form-group">
+              <label for="owner-email">{{ $t('customerDetail.email') }}</label>
+              <input id="owner-email" v-model="form.email" name="email" autocomplete="email" type="email" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="owner-url">{{ $t('ownerForm.website') }}</label>
+              <input id="owner-url" v-model="form.url" name="url" autocomplete="url" inputmode="url" />
+            </div>
+            <div class="form-group">
+              <label for="owner-taxId">{{ $t('ownerForm.taxId') }}</label>
+              <input id="owner-taxId" v-model="form.taxId" name="taxId" autocomplete="off" />
+            </div>
           </div>
           <div class="form-group">
-            <label for="owner-lastName">{{ $t('form.lastName') }}</label>
-            <input id="owner-lastName" v-model="form.lastName" name="lastName" autocomplete="family-name" required />
+            <label for="owner-iban">{{ $t('ownerForm.iban') }}</label>
+            <input id="owner-iban" v-model="form.iban" name="iban" autocomplete="off" />
           </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="owner-companyName">{{ $t('ownerForm.companyName') }}</label>
-            <input id="owner-companyName" v-model="form.companyName" name="companyName" autocomplete="organization" required />
+          <OwnerLogoField v-model="form.logoUrl" />
+          <div class="form-group toggle-group">
+            <label class="toggle-label">
+              <input v-model="form.isSmallBusiness" type="checkbox" />
+              <span class="toggle-switch"></span>
+              {{ $t('ownerForm.smallBusiness') }}
+            </label>
           </div>
-          <div class="form-group">
-            <label for="owner-companyType">{{ $t('ownerForm.companyType') }}</label>
-            <input id="owner-companyType" v-model="form.companyType" name="companyType" autocomplete="off" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="owner-street">{{ $t('form.street') }}</label>
-            <input id="owner-street" v-model="form.street" name="street" autocomplete="address-line1" @change="splitStreetAndNumber(form)" />
-          </div>
-          <div class="form-group small">
-            <label for="owner-houseNumber">{{ $t('form.houseNumber') }}</label>
-            <input id="owner-houseNumber" v-model="form.houseNumber" name="houseNumber" autocomplete="off" inputmode="numeric" type="number" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group small">
-            <label for="owner-postalCode">{{ $t('form.postalCode') }}</label>
-            <input id="owner-postalCode" v-model="form.postalCode" name="postalCode" autocomplete="postal-code" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="owner-city">{{ $t('form.city') }}</label>
-            <input id="owner-city" v-model="form.city" name="city" autocomplete="address-level2" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="owner-phone">{{ $t('customerDetail.phone') }}</label>
-            <input id="owner-phone" v-model="form.phone" name="phone" autocomplete="tel" type="tel" />
-          </div>
-          <div class="form-group">
-            <label for="owner-email">{{ $t('customerDetail.email') }}</label>
-            <input id="owner-email" v-model="form.email" name="email" autocomplete="email" type="email" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="owner-url">{{ $t('ownerForm.website') }}</label>
-            <input id="owner-url" v-model="form.url" name="url" autocomplete="url" inputmode="url" />
-          </div>
-          <div class="form-group">
-            <label for="owner-taxId">{{ $t('ownerForm.taxId') }}</label>
-            <input id="owner-taxId" v-model="form.taxId" name="taxId" autocomplete="off" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="owner-iban">{{ $t('ownerForm.iban') }}</label>
-          <input id="owner-iban" v-model="form.iban" name="iban" autocomplete="off" />
-        </div>
-        <OwnerLogoField v-model="form.logoUrl" />
-        <div class="form-group toggle-group">
-          <label class="toggle-label">
-            <input v-model="form.isSmallBusiness" type="checkbox" />
-            <span class="toggle-switch"></span>
-            {{ $t('ownerForm.smallBusiness') }}
-          </label>
-        </div>
+        </fieldset>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary" data-tour="owner-form-save">{{ $t('common.save') }}</button>
-          <button v-if="isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', owner.id)">{{ $t('common.delete') }}</button>
+          <button v-if="tenantWritable()" type="submit" class="btn btn-primary" data-tour="owner-form-save">{{ $t('common.save') }}</button>
+          <button v-if="tenantWritable() && isEditMode && showDeleteAction" type="button" class="btn btn-danger" @click="emit('delete', owner.id)">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" data-testid="owner-cancel" @click="cancel">{{ cancelLabel || $t('common.cancel') }}</button>
         </div>
       </form>
@@ -87,6 +89,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { showToast } from '../../composables/useToast.ts'
 import { splitStreetAndNumber } from '../../utils/addressFields.ts'
 import { ref, watch, computed } from 'vue'

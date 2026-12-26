@@ -1,6 +1,6 @@
 <template>
   <button
-    v-if="open"
+    v-if="tenantWritable() && open"
     type="button"
     class="btn btn-small btn-success quick-pay"
     :disabled="busy"
@@ -13,6 +13,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import invoiceAPI from '../../services/api/invoiceService.js'

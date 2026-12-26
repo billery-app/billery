@@ -1,4 +1,4 @@
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
 import { hasChosenLanguage } from '../../services/platform/preferencesService.js'
 import ownerService from '../../services/api/ownerService.js'
 import { LANGUAGES } from '../../i18n/index.js'
@@ -57,7 +57,7 @@ function navigatorLanguages(): readonly string[] {
  */
 export async function shouldOfferOwner(api: OwnerList = ownerService): Promise<boolean> {
   if (session.status !== 'ready' || session.demo) return false
-  if (isSaas() && activeRole() === 'READER') return false
+  if (!tenantWritable() || (isSaas() && activeRole() === 'READER')) return false
   try {
     const { data } = await api.getOwners()
     return Array.isArray(data) && data.length === 0

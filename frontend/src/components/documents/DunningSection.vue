@@ -59,7 +59,7 @@ import invoiceAPI from '../../services/api/invoiceService.js'
 import { downloadBlob } from '../../utils/fileValidation.ts'
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/format.ts'
 import { isInvoiceOverdue, LAST_DUNNING_STAGE } from '../../utils/documents/documentStatus.ts'
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
 import CreateDunningModal from './CreateDunningModal.vue'
 import SendMailModal from './SendMailModal.vue'
 
@@ -91,7 +91,7 @@ const showCreate = ref(false)
 /** The dunning whose mail dialog is open, or null. */
 const mailId = ref(null)
 
-const readOnly = computed(() => isSaas() && activeRole() === 'READER')
+const readOnly = computed(() => !tenantWritable() || (isSaas() && activeRole() === 'READER'))
 const canSendMail = computed(() => !session.demo && !readOnly.value)
 const highestStage = computed(() =>
   dunnings.value.length ? Math.max(...dunnings.value.map(d => d.stage)) : null

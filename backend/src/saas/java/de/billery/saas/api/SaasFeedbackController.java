@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Authenticated feedback in Settings → Help, available to every role in an active tenant. */
+/** All members can contact support, including in read-only companies. */
 @RestController
 @Profile("saas")
 @RequestMapping("/api/feedback")

@@ -2,11 +2,11 @@
   <section class="card unbilled-panel" data-testid="unbilled-panel">
     <div class="panel-header">
       <h2>{{ $t('unbilled.title') }}</h2>
-      <button type="button" class="btn btn-secondary btn-small" data-testid="unbilled-add" @click="editing = {}">{{ $t('unbilled.add') }}</button>
+      <button v-if="tenantWritable()" type="button" class="btn btn-secondary btn-small" data-testid="unbilled-add" @click="editing = {}">{{ $t('unbilled.add') }}</button>
     </div>
     <p class="hint">{{ $t('unbilled.hint') }}</p>
     <div v-if="error" class="error" role="alert">{{ error }}</div>
-    <form class="timer-start" @submit.prevent="start">
+    <form v-if="tenantWritable()" class="timer-start" @submit.prevent="start">
       <select v-model="timerService" :aria-label="$t('unbilled.timerService')" data-testid="timer-service">
         <option :value="null">{{ $t('unbilled.timerFree') }}</option>
         <option v-for="entry in services" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
@@ -16,17 +16,17 @@
         {{ $t('unbilled.timerStart') }}
       </button>
     </form>
-    <UnbilledItemForm v-if="editing" :key="editing.id ?? 'new'" :item="editing" :customer-id="customerId" :articles="articles" :services="services" @cancel="editing = null" @saved="saved" />
+    <UnbilledItemForm v-if="tenantWritable() && editing" :key="editing.id ?? 'new'" :item="editing" :customer-id="customerId" :articles="articles" :services="services" @cancel="editing = null" @saved="saved" />
     <ul class="rows">
       <li v-for="row in running" :key="row.id" class="row running" data-testid="timer-running">
         <span class="row-name">⏱ {{ row.itemName }}</span>
         <span class="row-meta">{{ $t('unbilled.since', { time: formatDateTime(row.timerStartedAt) }) }}</span>
-        <button type="button" class="btn btn-primary btn-small" :disabled="busy" data-testid="timer-stop" @click="stop(row)">{{ $t('unbilled.timerStop') }}</button>
+        <button v-if="tenantWritable()" type="button" class="btn btn-primary btn-small" :disabled="busy" data-testid="timer-stop" @click="stop(row)">{{ $t('unbilled.timerStop') }}</button>
       </li>
       <li v-for="row in open" :key="row.id" class="row" data-testid="unbilled-row">
         <span class="row-name">{{ row.itemName }}</span>
         <span class="row-meta">{{ formatNumber(row.quantity) }} {{ row.unit }} × {{ formatCurrency(row.unitPrice) }} · {{ formatDate(row.workDate) }}</span>
-        <span class="row-actions">
+        <span v-if="tenantWritable()" class="row-actions">
           <button type="button" class="btn btn-secondary btn-small" @click="editing = row">{{ $t('common.edit') }}</button>
           <button type="button" class="btn btn-danger btn-small" :disabled="busy" data-testid="unbilled-delete" @click="remove(row)">{{ $t('common.delete') }}</button>
         </span>
@@ -40,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../../services/platform/session.js'
 /**
  * The customer card's unbilled work (offene Posten): running timers with their stop button, the
  * work ready to bill a page at a time, and noting new work by hand or by starting a timer. The

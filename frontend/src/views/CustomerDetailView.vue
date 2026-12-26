@@ -10,7 +10,7 @@
 
     <div v-if="customer && !loading" class="content">
       <CustomerInfoCard :customer="customer">
-        <div class="actions">
+        <div v-if="tenantWritable()" class="actions">
           <button class="btn btn-primary" @click="editCustomer">{{ $t('common.edit') }}</button>
           <button class="btn btn-success" @click="createDocument()">{{ $t('dashboard.quick.invoice') }}</button>
           <button class="btn btn-secondary" @click="createDocument('offer')">{{ $t('dashboard.quick.offer') }}</button>
@@ -101,6 +101,7 @@
 </template>
 
 <script lang="ts">
+import { tenantWritable } from '../services/platform/session.js'
 import { defineComponent } from 'vue'
 import type { Customer, InvoiceDto, InvoicePageDto } from '@/api/types.js'
 import type { CardTab } from '@/composables/useCustomerDocuments.ts'
@@ -176,6 +177,7 @@ export default defineComponent({
     this.loadData()
   },
   methods: {
+    tenantWritable,
     async loadData() {
       const id = this.customerId
       this.loading = true

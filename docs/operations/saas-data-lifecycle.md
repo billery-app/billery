@@ -73,7 +73,7 @@ enforced and tested.
 
 ### Feedback to the operator
 
-Every member of an active company can send feedback from Einstellungen → App & Hilfe → Hilfe. Billery adds no
+Members of active, closed and suspended companies can send feedback from Einstellungen → App & Hilfe → Hilfe. Billery adds no
 document or customer data. The form asks users to leave those details out of the free text.
 Only checking the reply box shares the verified address. Billery keeps no message in the database,
 logs or company export. Each delivery attempt reserves a timestamped slot for the account ID and
@@ -136,8 +136,8 @@ The export keeps working after a company was closed, until it is purged.
 
 1. The owner closes the company in the application (Einstellungen → Unternehmen & Konto → Team & Zugriff), or the
    operator suspends it ([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#closing-a-tenant)).
-2. From that moment the tenant is **read-only**: every write is refused, reading and exporting
-   work, nobody new can join. `tenant.closed_at` records the time.
+2. From that moment the tenant is **read-only**: members can read and export data, contact support
+   and leave under the usual rules. Nobody new can join. `tenant.closed_at` records the time.
 3. **Export window: 90 days** from `closed_at`. This is the project's default; write the period you
    promise into your terms and into the deployment record. During the window the operator can
    reopen the company on the owner's request.

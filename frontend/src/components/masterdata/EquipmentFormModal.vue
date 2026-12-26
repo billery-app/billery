@@ -3,45 +3,47 @@
     <div class="modal-panel modal-panel-lg">
       <h2>{{ form.id ? $t('catalog.editEquipmentTitle') : $t('catalog.newEquipment') }}</h2>
       <form @submit.prevent="save">
-        <div class="form-group">
-          <label>{{ $t('catalog.form.name') }}</label>
-          <input v-model="form.name" required />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.price') }}</label>
-          <input v-model="form.purchaseValue" type="number" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.purchaseDate') }}</label>
-          <input v-model="form.acquisitionDate" type="date" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.lifetime') }}</label>
-          <input v-model="form.expectedLifetimeMonths" type="number" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.monthlyCost') }}</label>
-          <input v-model="form.monthlyOperatingCost" type="number" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.residualValue') }}</label>
-          <input v-model="form.residualValue" type="number" step="0.01" />
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.status') }}</label>
-          <select v-model="form.status">
-            <option value="active">{{ $t('catalog.status.active') }}</option>
-            <option value="sold">{{ $t('catalog.status.sold') }}</option>
-            <option value="retired">{{ $t('catalog.status.retired') }}</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ $t('catalog.form.notes') }}</label>
-          <textarea v-model="form.notes"></textarea>
-        </div>
+        <fieldset class="form-fields" :disabled="!tenantWritable()">
+          <div class="form-group">
+            <label>{{ $t('catalog.form.name') }}</label>
+            <input v-model="form.name" required />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.price') }}</label>
+            <input v-model="form.purchaseValue" type="number" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.purchaseDate') }}</label>
+            <input v-model="form.acquisitionDate" type="date" />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.lifetime') }}</label>
+            <input v-model="form.expectedLifetimeMonths" type="number" />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.monthlyCost') }}</label>
+            <input v-model="form.monthlyOperatingCost" type="number" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.residualValue') }}</label>
+            <input v-model="form.residualValue" type="number" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.status') }}</label>
+            <select v-model="form.status">
+              <option value="active">{{ $t('catalog.status.active') }}</option>
+              <option value="sold">{{ $t('catalog.status.sold') }}</option>
+              <option value="retired">{{ $t('catalog.status.retired') }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ $t('catalog.form.notes') }}</label>
+            <textarea v-model="form.notes"></textarea>
+          </div>
+        </fieldset>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
-          <button v-if="form.id" type="button" class="btn btn-danger" @click="emit('delete', form.id)">{{ $t('common.delete') }}</button>
+          <button v-if="tenantWritable()" type="submit" class="btn btn-primary">{{ $t('common.save') }}</button>
+          <button v-if="tenantWritable() && form.id" type="button" class="btn btn-danger" @click="emit('delete', form.id)">{{ $t('common.delete') }}</button>
           <button type="button" class="btn btn-secondary" @click="emit('close')">{{ $t('common.cancel') }}</button>
         </div>
       </form>
@@ -50,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../../services/platform/session.js'
 /**
  * The edit form of one piece of equipment in the catalog (out of `ArticlesServicesView`, #84).
  * Saves itself; deleting is the view's (it asks first and reloads the list).

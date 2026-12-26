@@ -196,7 +196,7 @@
               data-testid="send-mail-button"
               @click="showSendMail = true"
             >{{ $t('view.mail') }}</button>
-            <button v-if="!isCreditNoteDoc && !doc.billingKind" type="button" class="btn btn-secondary" @click="openCloneForm">{{ $t('view.duplicate') }}</button>
+            <button v-if="tenantWritable() && !isCreditNoteDoc && !doc.billingKind" type="button" class="btn btn-secondary" @click="openCloneForm">{{ $t('view.duplicate') }}</button>
             <button v-if="listActions.edit && !doc.billingKind && !billingActive" type="button" class="btn btn-secondary" @click="emit('edit-request', doc)">{{ $t('common.edit') }}</button>
             <button v-if="listActions.restore" type="button" class="btn btn-secondary" @click="emit('restore-request', doc.id)">{{ $t('view.restore') }}</button>
           </div>
@@ -242,7 +242,7 @@ import DocumentHistory from './DocumentHistory.vue'
 import RecurringPlanModal from './RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { localToday } from '../../utils/dates.ts'
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
 
 const { t } = useI18n()
 
@@ -274,7 +274,7 @@ const emit = defineEmits([
 ])
 
 /** What the opening list allows for this document (edit, archive, restore, delete, convert). */
-const listActions = computed(() => props.listActions || {})
+const listActions = computed(() => tenantWritable() ? props.listActions || {} : { billing: props.listActions?.billing })
 
 const billingActive = ref(false)
 const statusUpdating = ref(false)
@@ -361,7 +361,7 @@ const nextStatuses = computed(() => {
  * Cancelling is not a next step but a rare, final one; it is in {@link menuActions}.
  */
 const lifecycleActions = computed(() => {
-  if (!doc.value) return []
+  if (!tenantWritable() || !doc.value) return []
   if (isInvoiceDoc.value) {
     if (isDraftDoc.value) return [{ key: 'issue', label: t('view.issue'), kind: 'step', run: issue }]
     if (isOpen.value) return [{ key: 'payment', label: t('view.recordPayment'), kind: 'step', run: openPaymentForm }]
@@ -405,14 +405,14 @@ const menuActions = computed(() => {
   if (!doc.value) return []
   const name = `${documentTypeLabel.value}_${doc.value.invoiceNumber || props.invoiceId}`
   const actions = ['docx', 'odt'].map(f => ({ key: f, label: t(`view.${f}`), danger: false, run: () => { exportWord(props.invoiceId, name, f) } }))
-  if (isInvoiceDoc.value) {
-    if (isIssuedInvoice.value && !isCancelledDoc.value) {
-      actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelInvoice })
-    }
-  } else if (nextStatuses.value.some(opt => opt.value === CANCELLED)) {
+  if (!tenantWritable()) return actions
+  const invoice = isInvoiceDoc.value
+  if (invoice && isIssuedInvoice.value && !isCancelledDoc.value) {
+    actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelInvoice })
+  } else if (!invoice && nextStatuses.value.some(opt => opt.value === CANCELLED)) {
     actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelOffer })
   }
-  if (!doc.value.billingKind && isInvoiceDoc.value && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
+  if (!doc.value.billingKind && invoice && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
     actions.push({ key: 'recurring', label: t('recurring.setUp'), danger: false, run: () => { showRecurring.value = true } })
   }
   if (listActions.value.archive) {
@@ -442,7 +442,7 @@ function resetFooter() {
 
 /** A reader may look at documents but not send them (SaaS); everybody else may. */
 // not for readers (SaaS) and not in the public demo, whose server refuses mail to customers
-const canSendMail = computed(() => !!doc.value && !session.demo && !(isSaas() && activeRole() === 'READER'))
+const canSendMail = computed(() => tenantWritable() && !!doc.value && !session.demo && !(isSaas() && activeRole() === 'READER'))
 
 /**
  * After a dispatch: reload the document (an invoice draft is issued now, an offer "Gesendet") and

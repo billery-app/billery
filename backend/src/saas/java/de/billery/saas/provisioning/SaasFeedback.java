@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Immediate delivery of feedback from a member of an active company. No feedback history or retry
+ * Immediate delivery of feedback from a verified company member. No feedback history or retry
  * queue. Only quota reservations survive the request, including failed delivery attempts.
  */
 @Service
@@ -48,13 +48,13 @@ public class SaasFeedback {
     quota.declare(QUOTA, "user", "tenant");
   }
 
-  /** The form is hidden for a closed or suspended tenant, even though GET remains allowed. */
+  /** Feedback remains available to verified members regardless of company status. */
   public boolean enabled() {
     return sender.enabled() && company(Permissions.tenant()).isPresent();
   }
 
   private Optional<String> company(int tenant) {
-    return jdbc.sql("SELECT name FROM tenant WHERE id = :id AND status = 'ACTIVE'")
+    return jdbc.sql("SELECT name FROM tenant WHERE id = :id")
         .param("id", tenant)
         .query(String.class)
         .optional();

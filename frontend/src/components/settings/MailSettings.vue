@@ -28,7 +28,7 @@
               </td>
               <td>{{ sender(account) }}</td>
               <td>{{ account.host }}:{{ account.port }} · {{ securityLabel(account.security) }}</td>
-              <td class="actions">
+              <td v-if="tenantWritable()" class="actions">
                 <button type="button" class="btn btn-secondary btn-small" :disabled="busy" @click="test(account)">{{ $t('mail.test') }}</button>
                 <button type="button" class="btn btn-secondary btn-small" :disabled="busy" @click="edit(account)">{{ $t('common.edit') }}</button>
                 <button v-if="!account.isDefault" type="button" class="btn btn-secondary btn-small" :disabled="busy" @click="makeDefault(account)">{{ $t('templates.makeDefault') }}</button>
@@ -40,7 +40,7 @@
       </div>
       <p v-else-if="loaded" class="muted" data-testid="no-mail-accounts">{{ $t('mail.noAccounts') }}</p>
 
-      <form v-if="!demo" class="account-form mail-dunning-form" data-testid="mail-account-form" @submit.prevent="save">
+      <form v-if="tenantWritable() && !demo" class="account-form mail-dunning-form" data-testid="mail-account-form" @submit.prevent="save">
         <h4 class="mail-subheading">{{ form.id ? $t('mail.editAccount', { name: form.originalName }) : $t('mail.newAccount') }}</h4>
         <div class="form-grid">
           <div class="form-group">
@@ -115,7 +115,7 @@
 import { askConfirm } from '../../composables/useConfirm.ts'
 import mailService from '../../services/api/mailService.js'
 import MailTemplateSettings from './MailTemplateSettings.vue'
-import { session } from '../../services/platform/session.js'
+import { tenantWritable, session } from '../../services/platform/session.js'
 
 /** How the account list names the encryption; NONE is translated (`mail.unencrypted`). */
 const SECURITY_LABELS = { STARTTLS: 'STARTTLS', SSL: 'SSL/TLS' }
@@ -171,6 +171,7 @@ export default {
     await this.load()
   },
   methods: {
+    tenantWritable,
     securityLabel(security) {
       return security === 'NONE' ? this.$t('mail.unencrypted') : SECURITY_LABELS[security] || security
     },

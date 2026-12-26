@@ -20,7 +20,7 @@
             <td>{{ [p.reference, p.notes].filter(Boolean).join(' – ') || '-' }}</td>
             <td>
               <button
-                v-if="!p.reversesPaymentId && !isReversed(p)"
+                v-if="tenantWritable() && !p.reversesPaymentId && !isReversed(p)"
                 class="btn btn-small btn-secondary"
                 :disabled="busy"
                 @click="emit('reverse', p)"
@@ -34,6 +34,7 @@
 </template>
 
 <script setup>
+import { tenantWritable } from '../../services/platform/session.js'
 import { formatCurrency, formatDate } from '../../utils/format.ts'
 
 /**

@@ -3,7 +3,7 @@
     <h1 class="nav-destination-page-title">{{ $t('customers.title') }}</h1>
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
-      <button class="btn btn-primary" data-tour="customer-new" @click="openCreateModal">{{ $t('customers.new') }}</button>
+      <button v-if="tenantWritable()" class="btn btn-primary" data-tour="customer-new" @click="openCreateModal">{{ $t('customers.new') }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('customers.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -57,6 +57,7 @@
 </template>
 
 <script>
+import { tenantWritable } from '../services/platform/session.js'
 import { askConfirm } from '../composables/useConfirm.ts'
 import { numberParam } from '../utils/route.ts'
 import { customerDisplayName } from '../utils/customerName.ts'
@@ -102,7 +103,7 @@ export default {
   mounted() {
     this.loadCustomers()
     window.addEventListener(TOUR_CLEANUP_EVENT, this.loadCustomers)
-    if (this.$route.query.create === 'true') {
+    if (tenantWritable() && this.$route.query.create === 'true') {
       this.openCreateModal()
     }
     const editId = numberParam(this.$route.query.edit)
@@ -115,6 +116,7 @@ export default {
     clearTimeout(this.searchTimer)
   },
   methods: {
+    tenantWritable,
     customerDisplayName,
     /** Loads the current page; a response of a superseded request is dropped. */
     async loadCustomers() {

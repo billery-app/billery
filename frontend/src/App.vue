@@ -55,6 +55,9 @@
         <a v-if="session.legal.privacyUrl" :href="session.legal.privacyUrl" target="_blank" rel="noopener noreferrer" data-testid="demo-privacy">{{ $t('legal.privacy') }}</a>
       </span>
     </div>
+    <div v-if="session.status === 'ready' && !tenantWritable()" class="demo-banner" role="status" data-testid="tenant-readonly-banner">
+      {{ tenantStatus() === 'CLOSED' ? $t('tenantNotice.closed') : $t('tenantNotice.suspended') }}
+    </div>
     <UpdateBanner v-if="session.mode !== 'saas' && !session.demo" />
     <RecurringDraftsBanner v-if="session.status === 'ready'" />
     <!-- SaaS: the owner accepts a new version of the operator's terms / AV-Vertrag (#36) -->
@@ -82,7 +85,7 @@
 import SpotlightSearch from './components/shell/SpotlightSearch.vue'
 import AccountMenu from './components/shell/AccountMenu.vue'
 import NoTenantNotice from './components/shell/NoTenantNotice.vue'
-import { session } from './services/platform/session.js'
+import { session, tenantStatus, tenantWritable } from './services/platform/session.js'
 import WelcomeLanguageDialog from './components/shell/WelcomeLanguageDialog.vue'
 import UpdateBanner from './components/shell/UpdateBanner.vue'
 import RecurringDraftsBanner from './components/shell/RecurringDraftsBanner.vue'
@@ -103,6 +106,8 @@ export default {
     return {
       showSearch: false,
       session,
+      tenantStatus,
+      tenantWritable,
       askLanguage: false,
       offerOwner: false,
       /** Resolves the wait for the language dialog. */
@@ -235,13 +240,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
   white-space: nowrap;
   border: 0;
 }
-/* position: relative keeps absolutely positioned content (a .visually-hidden column label) inside the
-   scroll box; without it such an element sat at the table's far edge and widened the whole page. */
-.table-scroll { position: relative; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
-.table-scroll:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.data-table tbody tr.clickable-row { cursor: pointer; }
-.data-table tbody tr.clickable-row:hover { background-color: var(--color-primary-soft); }
-.data-table tbody tr.clickable-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 
 /* The full navbar keeps its current layout until its links need more room. */
 @media (max-width: 1100px) {
