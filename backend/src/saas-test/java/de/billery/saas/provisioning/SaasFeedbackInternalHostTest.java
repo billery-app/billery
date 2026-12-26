@@ -127,6 +127,7 @@ class SaasFeedbackInternalHostTest {
     List<String> urls = new ArrayList<>(Arrays.asList(null, ""));
     urls.addAll(split("http://ntfy http://ntfy/ http://ntfy/a/b http://ntfy/a.b"));
     urls.addAll(split("http://ntfy/feedback?x=1 http://ntfy/feedback#f ftp://ntfy/feedback"));
+    // nosemgrep: javascript.lang.security.detect-insecure-websocket.detect-insecure-websocket
     urls.addAll(split("http://user@ntfy/feedback ws://ntfy/feedback http://ntfy:0/feedback"));
     urls.add("http://ntfy:70000/feedback");
     for (String url : urls) {
