@@ -39,7 +39,7 @@ import { useI18n } from 'vue-i18n'
 import companyExport, { isEncryptedExport } from '../../services/api/companyExportService.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { openTenant } from '../../services/platform/authService.js'
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { activeRole, isSaas, session, tenantWritable } from '../../services/platform/session.js'
 
 /** SaaS owners open the destination returned by the import (#172). */
 const props = withDefaults(
@@ -48,7 +48,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const allowed = computed(() => !isSaas() || activeRole() === 'OWNER')
+const allowed = computed(() => tenantWritable() && (!isSaas() || activeRole() === 'OWNER'))
 const acceptTerms = ref(false)
 const acceptDpa = ref(false)
 const accepted = computed(() => !isSaas() || (

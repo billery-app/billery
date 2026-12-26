@@ -14,7 +14,7 @@ import { reactive } from 'vue'
  * - `status`: `loading` while the sign-in runs, `ready` when the app may show its pages,
  *   `no-tenant` when the user is signed in but belongs to no tenant yet
  * - `user`: `{ id, email }` of the signed-in user (SaaS only)
- * - `memberships`: `[{ tenantId, tenantName, role }]` (SaaS only)
+ * - `memberships`: `[{ tenantId, tenantName, role, status }]` (SaaS only)
  * - `invitations`: open invitations addressed to the user, `[{ id, tenantId, tenantName, role }]`
  * - `activeTenantId`: the tenant every API call acts in (SaaS only)
  *
@@ -45,6 +45,16 @@ export const session = reactive({
 export function activeRole() {
   const membership = session.memberships.find(m => m.tenantId === session.activeTenantId)
   return membership ? membership.role : null
+}
+
+/** Status of the selected company. Older servers omit it and enforce writes themselves. */
+export function tenantStatus() {
+  return isSaas() ? session.memberships.find(m => m.tenantId === session.activeTenantId)?.status ?? 'ACTIVE' : 'ACTIVE'
+}
+
+/** Company-level permission, independent of the member's role. */
+export function tenantWritable() {
+  return tenantStatus() === 'ACTIVE'
 }
 
 /** Convenience for templates and guards. */

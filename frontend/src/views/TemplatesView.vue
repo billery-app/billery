@@ -2,14 +2,14 @@
   <div class="templates-view">
     <SettingsGroupHeader area-id="templates">
       <template #actions>
-        <button type="button" class="btn btn-secondary" data-testid="templates-tour" @click="startTemplateTour">
+        <button v-if="tenantWritable()" type="button" class="btn btn-secondary" data-testid="templates-tour" @click="startTemplateTour">
           {{ $t('templates.explain') }}
         </button>
         <label class="toggle">
           <input v-model="showDocumentSpecific" type="checkbox" @change="loadTemplates" />
           <span>{{ $t('templates.showDocumentSpecific') }}</span>
         </label>
-        <button class="btn btn-primary" data-tour="template-new" @click="showStartModal = true">
+        <button v-if="tenantWritable()" class="btn btn-primary" data-tour="template-new" @click="showStartModal = true">
           {{ $t('templates.new') }}
         </button>
       </template>
@@ -23,7 +23,7 @@
         data-tour="template-card"
         :class="{ 'is-default': template.isDefault, 'is-document-specific': template.documentSpecific }"
       >
-        <button type="button" class="thumb-button" :title="$t('templates.editNamed', { name: template.name })" @click="editTemplate(template)">
+        <button type="button" class="thumb-button" :disabled="!tenantWritable()" :title="tenantWritable() ? $t('templates.editNamed', { name: template.name }) : undefined" @click="editTemplate(template)">
           <TemplateThumbnail
             :blocks="template.blocks || []"
             :css-content="template.cssContent || ''"
@@ -49,11 +49,11 @@
         </div>
 
         <div class="template-actions">
-          <button class="btn btn-small btn-primary" data-tour="template-edit" :data-document-type="template.documentTypeId" @click="editTemplate(template)">
+          <button v-if="tenantWritable()" class="btn btn-small btn-primary" data-tour="template-edit" :data-document-type="template.documentTypeId" @click="editTemplate(template)">
             {{ $t('common.edit') }}
           </button>
           <button
-            v-if="!template.isDefault"
+            v-if="tenantWritable() && !template.isDefault"
             class="btn btn-small btn-secondary"
             @click="setAsDefault(template.id)"
           >
@@ -78,7 +78,7 @@
             ODT
           </button>
           <button
-            v-if="!template.isDefault"
+            v-if="tenantWritable() && !template.isDefault"
             class="btn btn-small btn-danger"
             @click="deleteTemplate(template.id)"
           >
@@ -90,7 +90,7 @@
 
     <div v-if="templates.length === 0 && !loading" class="empty-state">
       <p>{{ $t('templates.empty') }}</p>
-      <button class="btn btn-primary" @click="showStartModal = true">
+      <button v-if="tenantWritable()" class="btn btn-primary" @click="showStartModal = true">
         {{ $t('templates.createFirst') }}
       </button>
     </div>
@@ -120,9 +120,10 @@
 </template>
 
 <script>
+import { tenantWritable } from '../services/platform/session.js'
 import { showToast } from '../composables/useToast.ts'
 import { askConfirm } from '../composables/useConfirm.ts'
-import { formatDate as formatDateValue } from '../utils/format.ts'
+import { formatDate } from '../utils/format.ts'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDocumentTypeById } from '../data/documentTypes.ts'
@@ -228,8 +229,6 @@ export default {
 
     const getDocumentTypeName = (id) => getDocumentTypeById(id)?.label || t('templates.unknownType')
 
-    const formatDate = (dateString) => formatDateValue(dateString)
-
     const setAsDefault = async (templateId) => {
       try {
         await templateAPI.setTemplateAsDefault(templateId)
@@ -275,11 +274,10 @@ export default {
     onMounted(loadTemplates)
 
     const router = useRouter()
-    /** "Kurz erklärt": the tour through templates and editor (utils/tour/tour.js). */
-    const startTemplateTour = () => runTemplateTour(router)
-
     return {
-      startTemplateTour,
+      tenantWritable,
+      /** "Kurz erklärt": the tour through templates and editor. */
+      startTemplateTour: () => runTemplateTour(router),
       editingTemplate,
       showCreateEditor,
       showStartModal,

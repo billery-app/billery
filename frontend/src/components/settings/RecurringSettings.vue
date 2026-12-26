@@ -114,7 +114,7 @@ import invoiceService from '../../services/api/invoiceService.js'
 import RecurringPlanModal from '../documents/RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { showToast } from '../../composables/useToast.ts'
-import { activeRole, isSaas } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas } from '../../services/platform/session.js'
 import { formatDate } from '../../utils/format.ts'
 
 /**
@@ -135,7 +135,7 @@ const loaded = ref(false)
 const loadError = ref('')
 const busy = ref<number | null>(null)
 const showCreate = ref(false)
-const canWrite = computed(() => !isSaas() || activeRole() !== 'READER')
+const canWrite = computed(() => tenantWritable() && (!isSaas() || activeRole() !== 'READER'))
 
 async function loadPlans(): Promise<void> {
   loadError.value = ''

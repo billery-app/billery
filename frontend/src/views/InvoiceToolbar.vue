@@ -38,11 +38,12 @@
     <select v-model="selectedFilter" class="filter-select">
       <option v-for="opt in filterOptions" :key="opt.value" :value="opt.value" :title="opt.hint">{{ opt.label }}</option>
     </select>
-    <button v-if="!showArchived" class="btn btn-primary" data-tour="document-new" @click="emit('create')">{{ newButtonLabel }}</button>
+    <button v-if="tenantWritable() && !showArchived" class="btn btn-primary" data-tour="document-new" @click="emit('create')">{{ newButtonLabel }}</button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../services/platform/session.js'
 import { inputValue } from '../utils/dom.ts'
 
 /** The view owns filter values and handles tab changes, including resetting the status. */

@@ -163,9 +163,9 @@ UPDATE tenant SET status = 'SUSPENDED' WHERE id = 42;   -- e.g. unpaid, abuse; r
 UPDATE tenant SET status = 'ACTIVE', closed_at = NULL WHERE id = 42;   -- reopen
 ```
 
-A `CLOSED` or `SUSPENDED` tenant keeps all its data but is **read-only for the API**: every
-write answers 403, reading and the GoBD export (`GET /api/export/gobd`) still work, so the customer
-can export what they need. New members cannot join. The owner cannot reopen; only the operator can.
+A `CLOSED` or `SUSPENDED` tenant keeps all its data but is **read-only for the API**: changes to
+company data return 403. Reading, the GoBD export (`GET /api/export/gobd`) and feedback
+(`POST /api/feedback`) still work. Members can leave unless they are the last owner. New members cannot join. The owner cannot reopen; only the operator can.
 
 ## Removing the data
 

@@ -24,6 +24,7 @@
                   <input
                     :id="`prefix-${row.documentTypeId}`"
                     v-model="draft[id(row)]!.prefix"
+                    :disabled="!tenantWritable()"
                     class="form-control prefix-input"
                     maxlength="10"
                     autocomplete="off"
@@ -35,6 +36,7 @@
                 <td>
                   <input
                     v-model="draft[id(row)]!.pattern"
+                    :disabled="!tenantWritable()"
                     class="form-control pattern-input"
                     maxlength="40"
                     autocomplete="off"
@@ -47,6 +49,7 @@
                 <td>
                   <select
                     v-model="draft[id(row)]!.yearly"
+                    :disabled="!tenantWritable()"
                     class="form-control"
                     :aria-label="`${$t('numbers.counter')} ${typeLabel(row.documentTypeId)}`"
                     :data-testid="`yearly-${row.documentTypeId}`"
@@ -58,6 +61,7 @@
                 <td>
                   <input
                     v-model.number="draft[id(row)]!.next"
+                    :disabled="!tenantWritable()"
                     type="number"
                     class="form-control next-input"
                     min="1"
@@ -74,7 +78,7 @@
         <p v-if="clientProblem" class="notice notice-error" role="alert">{{ clientProblem }}</p>
         <p v-if="error" class="notice notice-error" role="alert" data-testid="prefix-error">{{ error }}</p>
         <div class="prefix-actions">
-          <button type="submit" class="btn btn-primary" :disabled="busy || !changes.length || !!clientProblem" data-testid="prefix-save">
+          <button type="submit" class="btn btn-primary" :disabled="!tenantWritable() || busy || !changes.length || !!clientProblem" data-testid="prefix-save">
             {{ $t('common.save') }}
           </button>
         </div>
@@ -84,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../../services/platform/session.js'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import numberSchemes, { type SchemeChange, type TypeScheme } from '../../services/api/numberSchemeService.ts'

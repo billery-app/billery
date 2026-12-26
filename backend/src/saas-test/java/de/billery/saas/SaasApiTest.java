@@ -101,6 +101,32 @@ class SaasApiTest extends SaasApiTestBase {
     assertEquals(0, me.json().get("memberships").size());
   }
 
+  /**
+   * The session data names the status of every company, so the app can show a closed or suspended
+   * company as read-only up front (#174).
+   */
+  @Test
+  void theSessionDataNamesTheStatusOfEachCompany() throws Exception {
+    String tom = token(idpA, "tom-status", "tom-status@example.com");
+    int tenant = signUp(tom, "Status GmbH");
+    for (String status : List.of("ACTIVE", "CLOSED", "SUSPENDED")) {
+      admin("UPDATE tenant SET status = '" + status + "' WHERE id = " + tenant);
+      Reply me = get("/api/me", tom, null);
+      assertEquals(200, me.status(), status);
+      JsonNode membership = null;
+      for (JsonNode candidate : me.json().get("memberships")) {
+        if (candidate.get("tenantId").asInt() == tenant) {
+          membership = candidate;
+        }
+      }
+      assertNotNull(membership, status);
+      assertEquals(tenant, membership.get("tenantId").asInt());
+      assertEquals("OWNER", membership.get("role").asText());
+      assertTrue(membership.hasNonNull("status"), status + ": " + membership);
+      assertEquals(status, membership.get("status").asText());
+    }
+  }
+
   @Test
   void aUserSeesOnlyTheTenantItNamesAndOnlyIfItIsAMember() throws Exception {
     String anna = token(idpA, "anna", "anna@example.com");

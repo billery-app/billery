@@ -8,7 +8,7 @@
         <a v-if="state.dpaUrl" :href="state.dpaUrl" target="_blank" rel="noopener noreferrer">{{ $t('legal.dpa') }} ({{ $t('legal.version', { version: state.dpaVersion }) }})</a>
       </span>
     </div>
-    <button type="button" class="btn btn-primary btn-small" :disabled="busy" data-testid="legal-notice-accept" @click="accept">
+    <button v-if="tenantWritable()" type="button" class="btn btn-primary btn-small" :disabled="busy" data-testid="legal-notice-accept" @click="accept">
       {{ $t('legalNotice.accept') }}
     </button>
     <p v-if="error" class="legal-notice-error" role="alert">{{ error }}</p>
@@ -17,7 +17,7 @@
 
 <script>
 import teamService from '../../services/api/teamService.js'
-import { activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
 
 /**
  * Asks the owner of the active company to accept a new version of the operator's terms or
@@ -44,6 +44,7 @@ export default {
     }
   },
   methods: {
+    tenantWritable,
     async accept() {
       this.busy = true
       this.error = ''

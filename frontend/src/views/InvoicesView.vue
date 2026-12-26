@@ -65,6 +65,7 @@
 </template>
 
 <script lang="ts">
+import { tenantWritable } from '../services/platform/session.js'
 import { defineComponent, type WatchStopHandle } from 'vue'
 import type { InvoiceDto, InvoicePageDto, ArticleDto, ServiceDto } from '@/api/types.js'
 import type { ConversionTarget } from '../utils/documents/documentConversion.ts'
@@ -227,7 +228,7 @@ export default defineComponent({
       if (type) this.documentTypeTab = type
       this.newDocumentType = this.tabToDocType(this.documentTypeTab)
 
-      if (this.$route.query.create === 'true') {
+      if (tenantWritable() && this.$route.query.create === 'true') {
         this.selectedCustomerId = numberParam(this.$route.query.customerId)
         this.openCreateModal()
       }
@@ -240,9 +241,8 @@ export default defineComponent({
       const year = numberParam(this.$route.query.year)
       if (year || param(this.$route.query.year) === 'all') this.selectedYear = year || ''
       const editId = numberParam(this.$route.query.edit)
-      if (editId) {
-        this.loadInvoiceForEdit(editId)
-      }
+      if (editId && tenantWritable()) this.loadInvoiceForEdit(editId)
+      else if (editId) this.loadInvoiceForView(editId)
       const viewId = numberParam(this.$route.query.view)
       if (viewId) {
         this.loadInvoiceForView(viewId)

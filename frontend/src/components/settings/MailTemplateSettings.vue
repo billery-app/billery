@@ -18,7 +18,9 @@
     <!-- chips instead of {{braces}}, like the template editor; the stored text keeps {{name}} -->
     <div class="form-group">
       <span class="field-label" aria-hidden="true">{{ $t('mail.subject') }}</span>
+      <p v-if="!tenantWritable()">{{ current.subject }}</p>
       <VariableTextInput
+        v-else
         id="mail-template-subject"
         :key="`subject-${activeKind}`"
         :model-value="current.subject"
@@ -28,7 +30,9 @@
     </div>
     <div class="form-group">
       <span class="field-label" aria-hidden="true">{{ $t('mail.text') }}</span>
+      <p v-if="!tenantWritable()">{{ current.text }}</p>
       <VariableTextInput
+        v-else
         id="mail-template-text"
         :key="`text-${activeKind}`"
         :model-value="current.text"
@@ -38,12 +42,13 @@
       />
     </div>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary" :disabled="busy">{{ $t('mail.saveTemplates') }}</button>
+      <button type="submit" class="btn btn-primary" :disabled="!tenantWritable() || busy">{{ $t('mail.saveTemplates') }}</button>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
+import { tenantWritable } from '../../services/platform/session.js'
 import { computed } from 'vue'
 import VariableTextInput from '../editor/VariableTextInput.vue'
 

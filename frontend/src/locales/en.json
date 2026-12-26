@@ -1,4 +1,8 @@
 {
+  "tenantNotice": {
+    "closed": "This company is closed. You can read and export data or leave the company.",
+    "suspended": "This company is suspended. You can read and export data or leave the company."
+  },
   "nav": {
     "main": "Main navigation",
     "mainMobile": "Main navigation (mobile)",

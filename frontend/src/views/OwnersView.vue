@@ -4,7 +4,7 @@
     <div class="filters">
       <input v-model="searchQuery" type="text" :placeholder="$t('common.search')" class="search-input" />
       <!-- One owner per company (the database refuses a second): offered only while there is none. -->
-      <button v-if="!loading && !owners.length" class="btn btn-primary" data-tour="owner-new" @click="openCreateModal">{{ $t('owners.new') }}</button>
+      <button v-if="tenantWritable() && !loading && !owners.length" class="btn btn-primary" data-tour="owner-new" @click="openCreateModal">{{ $t('owners.new') }}</button>
     </div>
     <div v-if="loading" class="loading">{{ $t('owners.loading') }}</div>
     <div v-if="error" class="error">{{ error }}</div>
@@ -54,6 +54,7 @@
 </template>
 
 <script>
+import { tenantWritable } from '../services/platform/session.js'
 import { askConfirm } from '../composables/useConfirm.ts'
 import ownerAPI from '../services/api/ownerService.js'
 import OwnerModal from '../components/masterdata/OwnerModal.vue'
@@ -96,6 +97,7 @@ export default {
     window.removeEventListener(TOUR_CLEANUP_EVENT, this.loadOwners)
   },
   methods: {
+    tenantWritable,
     async loadOwners() {
       this.loading = true
       try {
