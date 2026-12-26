@@ -2,6 +2,7 @@ package de.billery.saas.provisioning;
 
 import de.billery.api.error.UserMessage;
 import de.billery.data.InvoiceTemplate;
+import de.billery.portability.ImportDestination;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
@@ -26,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 @Profile("saas")
-public class TenantProvisioningService {
+public class TenantProvisioningService implements ImportDestination {
 
   /** The tenant that owns the seed data of the core migrations (the default templates). */
   static final int SEED_TENANT_ID = 1;
@@ -123,16 +124,43 @@ public class TenantProvisioningService {
    *     of the day is reached
    */
   public int createTenant(String name, String sourceIp, String termsVersion, String dpaVersion) {
+    return provision(name, new Signup(sourceIp, termsVersion, dpaVersion), true);
+  }
+
+  @Override
+  public int currentCompany() {
+    return Permissions.tenant();
+  }
+
+  /** Imported templates replace the defaults. Never read seed data on the import connection. */
+  @Override
+  public int createCompany(String name, Signup signup) {
+    int id = provision(name, signup, false);
+    switchStorage(id);
+    return id;
+  }
+
+  @Override
+  public void restoreCompany(int id) {
+    switchStorage(id);
+  }
+
+  /** Match storage to the transaction-local database tenant without losing the acting user. */
+  private static void switchStorage(int id) {
+    TenantContext.set(id, TenantContext.userId(), TenantContext.userEmail(), TenantContext.role());
+  }
+
+  private int provision(String name, Signup signup, boolean copyDefaults) {
     String clean = name == null ? "" : name.trim();
     if (clean.isEmpty() || clean.length() > 255) {
       throw new ApiError(HttpStatus.BAD_REQUEST, SaasErrorCode.TENANT_NAME_LENGTH.with());
     }
-    legal.requireAccepted(termsVersion, dpaVersion);
+    legal.requireAccepted(signup.termsVersion(), signup.dpaVersion());
     UUID user = Permissions.user();
-    List<InvoiceTemplate> defaults = seedTemplates();
+    List<InvoiceTemplate> defaults = copyDefaults ? seedTemplates() : List.of();
     return transactions.execute(
         status -> {
-          requireSignUpAllowed(user, sourceIp);
+          requireSignUpAllowed(user, signup.sourceIp());
           // Take the id first and act as the new tenant: rows are only visible and writable
           // for the active tenant, and the tenant row has to be visible to be returned.
           long id =

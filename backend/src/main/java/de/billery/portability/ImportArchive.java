@@ -137,8 +137,8 @@ final class ImportArchive implements AutoCloseable {
 
   /**
    * The manifest, after its format, version and every checksum it names were checked. The uploaded
-   * files together may not exceed {@code maxFiles}: the import stores them before its transaction,
-   * so a small archive of well-compressing files must not leave gigabytes behind.
+   * files together may not exceed {@code maxFiles}: the import stores them outside database
+   * control, so a small archive of well-compressing files must not leave gigabytes behind.
    */
   private static JsonNode checkedManifest(ZipFile zip, long maxFiles) throws IOException {
     ZipEntry entry = zip.getEntry("manifest.json");

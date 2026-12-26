@@ -35,16 +35,19 @@ export default {
   },
 
   /**
-   * Takes an export over into the active company, which must be empty (`POST /api/company/import`,
+   * Imports into an empty company, creating one in SaaS if necessary (`POST /api/company/import`,
    * the file itself as the body). The password of an encrypted export goes Base64-encoded in a
    * header, never in the address.
    * @param file - the export (`.zip` or the encrypted `.zip.enc`)
    * @param password - its password, empty for an unencrypted export
-   * @returns rows per table, missing files, skipped columns
+   * @param accepted current contract versions for SaaS provisioning
+   * @returns destination, rows per table, missing files, skipped columns
    */
-  async importFile(file: Blob, password = ''): Promise<ImportReport> {
+  async importFile(file: Blob, password = '', accepted?: { termsVersion?: string, dpaVersion?: string }): Promise<ImportReport> {
     const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' }
     if (password) headers['X-Billery-Password'] = utf8Base64(password)
+    if (accepted?.termsVersion) headers['X-Billery-Terms-Version'] = accepted.termsVersion
+    if (accepted?.dpaVersion) headers['X-Billery-Dpa-Version'] = accepted.dpaVersion
     const response = await apiClient.post('/company/import', file, { headers })
     return response.data
   }
@@ -52,6 +55,7 @@ export default {
 
 /** What an import did (the backend's `CompanyImportService.Report`). */
 export interface ImportReport {
+  tenantId: number
   rows: Record<string, number>
   missingFiles: number
   skippedColumns: string[]

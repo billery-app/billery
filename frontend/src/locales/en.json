@@ -2215,6 +2215,8 @@
     "passwordMismatch": "The passwords do not match."
   },
   "companyImport": {
+    "saasDescription": "If this company is empty, the export will be imported here. If it already contains data, Billery creates a new company and leaves this one unchanged.",
+    "saasConfirm": "Import the export now and open the imported company?",
     "heading": "Import company",
     "description": "Imports a company export into this company, for example when moving from the desktop app to a server or the cloud. This works only while this company is still empty (no company data, customers or documents).",
     "password": "Password of the export",

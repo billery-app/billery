@@ -2215,6 +2215,8 @@
     "passwordMismatch": "Die Passwörter stimmen nicht überein."
   },
   "companyImport": {
+    "saasDescription": "Ist diese Firma leer, wird der Export hier importiert. Enthält sie bereits Daten, legt Billery eine neue Firma an. Die bisherige Firma bleibt unverändert.",
+    "saasConfirm": "Export jetzt importieren und die importierte Firma öffnen?",
     "heading": "Firma importieren",
     "description": "Importiert einen Firmen-Export in diese Firma, zum Beispiel beim Umzug von der Desktop-App auf einen Server oder in die Cloud. Das geht nur, solange diese Firma noch leer ist (keine Firmendaten, Kunden, Dokumente).",
     "password": "Passwort des Exports",

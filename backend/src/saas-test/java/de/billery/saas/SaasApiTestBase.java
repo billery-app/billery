@@ -59,6 +59,13 @@ abstract class SaasApiTestBase {
    */
   static volatile java.util.Map<String, Integer> signUpLimits = java.util.Map.of();
 
+  /**
+   * Keeps the uploads of the next context in {@link #uploads} even when {@code S3_TEST_URL} is set,
+   * for tests that look at the stored files (#172). Read when the context starts, like {@link
+   * #signUpLimits}; a test class that sets it resets it in its {@code @AfterAll}.
+   */
+  static volatile boolean localFileStore = false;
+
   static java.nio.file.Path uploads;
 
   /** The key the company mail passwords are encrypted with in the suite (32 bytes, Base64). */
@@ -98,10 +105,12 @@ abstract class SaasApiTestBase {
     registry.add("billery.mail.allow-private-hosts", () -> "true");
     registry.add("billery.secrets.key", () -> SECRETS_KEY);
     registry.add("billery.files.dir", () -> uploads.toString());
+    // With S3_TEST_URL the SaaS API suite keeps its uploads in the object store, unless a test
+    // class looks at the files in the directory (localFileStore).
+    registry.add(
+        "billery.files.store", () -> S3TestStore.configured() && !localFileStore ? "s3" : "local");
     if (S3TestStore.configured()) {
-      // With S3_TEST_URL the whole SaaS API suite keeps its uploads in the object store.
       S3TestStore s3 = S3TestStore.CONFIGURED;
-      registry.add("billery.files.store", () -> "s3");
       registry.add("billery.files.s3.endpoint", s3::endpoint);
       registry.add("billery.files.s3.bucket", s3::bucket);
       registry.add("billery.files.s3.access-key", s3::accessKey);

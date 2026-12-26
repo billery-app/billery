@@ -126,8 +126,14 @@ when the export is complete. Neither direction holds more than one chunk in memo
   per table.
 - **Into what:** an empty company only, that is no company data, customers, catalog, equipment, text snippets, service packages,
   documents or mail accounts. The starter templates and number series of a new company are
-  replaced. Otherwise the answer is 409 `companyImport.notEmpty`. Merging into a company with data
-  is out of scope (#76).
+  replaced. Desktop and self-host return 409 `companyImport.notEmpty` for a populated company.
+  In SaaS an empty active company receives the data directly, without a sign-up. If it has
+  business data, the owner creates a separate company through the import (#172). The original
+  company stays unchanged. The app opens the returned `tenantId`.
+- **Contracts:** the SaaS dialog shows each configured agreement. For a new company send its
+  current version in `X-Billery-Terms-Version` or `X-Billery-Dpa-Version`, respectively.
+  Missing or outdated acceptance returns 400 `saas.legalAcceptanceRequired`. The usual ownership
+  limit (409) and daily user, IP and system limits (429) apply.
 
 The import runs in this order:
 
@@ -140,12 +146,17 @@ The import runs in this order:
 
    Refusals answer 400 with `companyImport.notAnExport`, `.unknownVersion`, `.passwordRequired`,
    `.wrongPassword` or `.damaged`.
-2. **Files:** every contained upload is stored in this installation's storage. Each address that
+2. **Destination:** before creating a company, read the first owner’s `company_name`, falling back
+   to first and last name, then “Importierte Firma”. Limit the name to 255 characters. A new
+   company also truncates oversized owner company names to fit the column. Provisioning, quota
+   claims, acceptance, imported rows and audit entries share one transaction. The new company
+   receives templates from the archive, so provisioning skips the seed templates.
+3. **Files:** every contained upload is stored in this installation's storage. Each address that
    named it, in any text value, is rewritten to the new address, the frozen HTML of issued documents
    included. That is the only change to them. The addresses of a file marked `missing` are removed:
    they named the old installation (in SaaS a signed URL of the old tenant), so nothing imported
    keeps pointing there.
-3. **Rows**, in one transaction (all or nothing), under the numbering lock, the emptiness checked
+4. **Rows**, in the same transaction, under the numbering lock, the emptiness checked
    again:
    - every row gets a new id, and references are rewritten (`CompanyFormat.REFERENCES`;
      `invoice_item.item_id` by `item_type`);
@@ -168,15 +179,15 @@ the business to keep the export file.
 **Limits:**
 - one table row (a JSON line) is read up to 16 MB and never buffered beyond that;
 - a table unpacks to at most 2 GB, a file to at most 16 MB, and all entries together to 4 GB;
-- the contained files together unpack to at most `COMPANY_IMPORT_MAX_BYTES`: they are stored before
-  the transaction, so a small archive of well-compressing files cannot leave more behind than an
+- the contained files together unpack to at most `COMPANY_IMPORT_MAX_BYTES`: they are stored outside
+  database control, so a small archive of well-compressing files cannot leave more behind than an
   upload of that size could;
 - an export lists at most 10 000 files;
 - every listed file address must be a real upload address (`CompanyFormat.UPLOAD_ADDRESS`), so the
   rewriting cannot touch anything else.
 Decimals written as JSON numbers stay exact (`BigDecimal`).
 
-The answer lists the rows per table, the files the export marked missing, and the skipped columns.
+The answer lists the destination `tenantId`, the rows per table, the files the export marked missing, and the skipped columns.
 When the import fails after storing files (a damaged reference, a failing commit), it deletes them
 again (`FileStorage.delete`, in SaaS only files of the active tenant): the rows were rolled back,
 nothing names the files, and they may hold personal data. A file that cannot be deleted is attached

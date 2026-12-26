@@ -15,8 +15,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -43,6 +46,13 @@ public class CompanyImportService {
   private final FileStorage storage;
   private final TransactionTemplate transactions;
   private final long maxBytes;
+  private ImportDestination destination = new ImportDestination() {};
+
+  /** SaaS supplies provisioning. Standalone imports keep the single-company policy. */
+  @Autowired(required = false)
+  void setDestination(ImportDestination destination) {
+    this.destination = destination;
+  }
 
   /**
    * @param rows writes the tables
@@ -72,9 +82,11 @@ public class CompanyImportService {
    *
    * @param rows rows written per table
    * @param missingFiles files the export named but did not contain
+   * @param tenantId the company to open after the import
    * @param skippedColumns columns of the export this installation does not have
    */
-  public record Report(Map<String, Integer> rows, int missingFiles, List<String> skippedColumns) {}
+  public record Report(
+      Map<String, Integer> rows, int missingFiles, List<String> skippedColumns, int tenantId) {}
 
   /**
    * Imports an export.
@@ -87,33 +99,72 @@ public class CompanyImportService {
    */
   @SuppressWarnings("PMD.UseVarargs") // a password, not a list of arguments
   public Report importCompany(InputStream body, char[] password) throws IOException {
+    return importCompany(
+        body, password, new ImportDestination.Signup(null, null, null), report -> {});
+  }
+
+  /** Validates before provisioning. Audit and provisioning share the row transaction. */
+  public Report importCompany(
+      InputStream body, char[] password, ImportDestination.Signup signup, Consumer<Report> audit)
+      throws IOException {
     try (ImportArchive archive = ImportArchive.receive(body, password, maxBytes)) {
-      requireEmpty();
-      Map<String, String> addresses =
-          new TreeMap<>(
-              Comparator.comparing(String::length)
-                  .reversed()
-                  .thenComparing(Comparator.naturalOrder()));
+      int original = destination.currentCompany();
+      String name = rows.isEmpty() ? null : companyName(archive);
       List<String> stored = new java.util.ArrayList<>();
       try {
-        int missing = storeFiles(archive, addresses, stored);
-        Report written =
-            transactions.execute(
-                status -> {
-                  try {
-                    return write(archive, addresses);
-                  } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                  }
-                });
-        return new Report(written.rows(), missing, written.skippedColumns());
-      } catch (IOException | RuntimeException e) {
+        return transactions.execute(
+            status -> {
+              int target = name == null ? original : destination.createCompany(name, signup);
+              try {
+                Map<String, String> addresses =
+                    new TreeMap<>(
+                        Comparator.comparing(String::length)
+                            .reversed()
+                            .thenComparing(Comparator.naturalOrder()));
+                int missing = storeFiles(archive, addresses, stored);
+                Report report = write(archive, addresses, missing, target, target != original);
+                audit.accept(report);
+                return report;
+              } catch (IOException e) {
+                throw new UncheckedIOException(e);
+              }
+            });
+      } catch (RuntimeException e) {
         discard(stored, e);
         throw e;
+      } finally {
+        destination.restoreCompany(original);
       }
     } catch (UncheckedIOException e) {
       throw new IOException(e.getCause().getMessage(), e);
     }
+  }
+
+  /** Use the first exported owner, including older exports without a company name. */
+  private static String companyName(ImportArchive archive) throws IOException {
+    String[] name = {null};
+    archive.eachRow(
+        "owner",
+        row -> {
+          if (name[0] == null) {
+            String company = Objects.toString(row.get("company_name"), "").strip();
+            String person =
+                Objects.toString(row.get("first_name"), "").strip()
+                    + " "
+                    + Objects.toString(row.get("last_name"), "").strip();
+            name[0] = company.isBlank() ? person.strip() : company;
+          }
+        });
+    return name[0] == null || name[0].isBlank() ? "Importierte Firma" : boundedName(name[0]);
+  }
+
+  /** Both the tenant and owner columns accept 255 characters. Keep surrogate pairs intact. */
+  private static String boundedName(String name) {
+    if (name.length() <= 255) {
+      return name;
+    }
+    return name.substring(0, Character.isHighSurrogate(name.charAt(254)) ? 254 : 255)
+        .stripTrailing();
   }
 
   private void requireEmpty() {
@@ -161,7 +212,13 @@ public class CompanyImportService {
     }
   }
 
-  private Report write(ImportArchive archive, Map<String, String> addresses) throws IOException {
+  private Report write(
+      ImportArchive archive,
+      Map<String, String> addresses,
+      int missing,
+      int tenantId,
+      boolean created)
+      throws IOException {
     settings.lockNumbering(); // one import (or numbering) at a time
     requireEmpty(); // again, under the lock
     rows.removeStarterData();
@@ -191,6 +248,11 @@ public class CompanyImportService {
               values.replaceAll(
                   (column, value) ->
                       value instanceof String text ? rewrite(text, addresses) : value);
+              if (created
+                  && "owner".equals(table.name())
+                  && values.get("company_name") instanceof String company) {
+                values.put("company_name", boundedName(company));
+              }
               int id = rows.insert(table, values);
               ids.inserted(table.name(), row.get("id"), id);
               count[0]++;
@@ -207,7 +269,7 @@ public class CompanyImportService {
     for (int document : ids.newIds("invoice")) {
       history.log(document, DocumentHistoryRepository.ACTION_IMPORTED, note);
     }
-    return new Report(counts, 0, List.copyOf(skipped));
+    return new Report(counts, missing, List.copyOf(skipped), tenantId);
   }
 
   /**

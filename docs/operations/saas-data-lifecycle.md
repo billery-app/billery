@@ -121,8 +121,12 @@ Every member of a tenant, whatever the role, can export in the application:
   [`../reference/company-export.md`](../reference/company-export.md), so the company can move to
   another installation. Mail passwords and the team data stay behind. Recorded in the administration
   log like the GoBD export (`COMPANY_EXPORT_REQUESTED`, `COMPANY_EXPORTED` / `_REFUSED`). Optionally
-  encrypted with a password. The owner of a new, empty company can import such an export
-  (`POST /api/company/import`, recorded as `COMPANY_IMPORTED`), from any installation. An import
+  encrypted with a password. An owner can import such an export
+  (`POST /api/company/import`, recorded as `COMPANY_IMPORTED`), from any installation.
+  An empty company receives it directly. Otherwise a new company is created for the owner,
+  named from the exported company or personal name when available. Only the destination records
+  the import, including `TENANT_CREATED` and any `LEGAL_ACCEPTED` for a new company.
+  Failed imports roll back the new company, membership, audit and sign-up counters. An import
   that fails deletes the files it had already stored in the tenant's storage, so no uploads without
   records stay behind.
 

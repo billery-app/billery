@@ -81,6 +81,18 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- MockMvc JSON assertions also run in the single-company build (#172). -->
+        <dependency>
+            <groupId>org.hamcrest</groupId>
+            <artifactId>hamcrest</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.jayway.jsonpath</groupId>
+            <artifactId>json-path</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Architecture rules (the core must not depend on the SaaS code) -->
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
