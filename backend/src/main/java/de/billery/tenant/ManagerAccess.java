@@ -1,10 +1,9 @@
 package de.billery.tenant;
 
 /**
- * Settings that only the people who run a company may change (its SMTP accounts), and what only its
- * owner may do (the company export). Self-host and desktop have one user, who may do everything
- * ({@link NoManagerAccess}); in SaaS the owners and administrators of the active company may
- * ({@code saas.provisioning.SaasManagerAccess}), the same group that manages the team.
+ * Owners and administrators manage SMTP accounts, mail templates, number schemes, dunning levels,
+ * the company profile and company templates. Only owners transfer or close a company and accept
+ * terms. Self-host and desktop grant every operation to their single user.
  */
 @FunctionalInterface
 public interface ManagerAccess {
@@ -24,6 +23,26 @@ public interface ManagerAccess {
    * @throws RuntimeException mapped to HTTP 403 when the role is not allowed
    */
   default void requireOwner() {
+    requireManager();
+  }
+
+  /** Whether to show connection details in the mail account list. */
+  default boolean canManageSettings() {
+    return true;
+  }
+
+  /** Requires permission to change company data including the IBAN and logo. */
+  default void requireCompanyProfile() {
+    requireManager();
+  }
+
+  /** Requires permission to manage shared templates and defaults. */
+  default void requireTemplates() {
+    requireManager();
+  }
+
+  /** Requires access to the GoBD archive before recording or preparing an export. */
+  default void requireGobdExport() {
     requireManager();
   }
 }

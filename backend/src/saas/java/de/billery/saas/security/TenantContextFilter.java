@@ -136,7 +136,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.ROLE_READ_ONLY.with());
       return;
     }
-    if (!feedback && !access.get().writable() && !Role.READER.allows(request.getMethod())) {
+    if (!feedback && !access.get().writable() && !Role.readMethod(request.getMethod())) {
       ErrorBody.write(
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.TENANT_READ_ONLY.with());
       return;

@@ -121,7 +121,7 @@ describe('SettingsView', () => {
 })
 
 describe('SettingsView in SaaS mode', () => {
-  it.each(['ACCOUNTANT', 'READER'])('renders 5 cards without mail and limits %s copy to own role and available actions', async role => {
+  it.each(['BOOKKEEPER', 'ACCOUNTANT'])('renders 5 cards without mail and limits %s copy to own role and available actions', async role => {
     saasAs(role)
     const wrapper = mountWithRouter()
     expect(wrapper.findAll('.settings-card').map(card => card.attributes('data-group'))).toEqual([
@@ -145,6 +145,29 @@ describe('SettingsView in SaaS mode', () => {
     expect(cardDescription(wrapper, 'documents')).toBe('Document layouts and text snippets')
     expect(cardDescription(wrapper, 'data')).toBe('GoBD export for tax audits')
     expect(cardDescription(wrapper, 'app')).toBe('Language and Help')
+    expect(items('data')).toEqual(['export'])
+  })
+
+  it('renders 4 cards for READER without the data card and without any text promising a GoBD export', async () => {
+    saasAs('READER')
+    const wrapper = mountWithRouter()
+    expect(wrapper.findAll('.settings-card').map(card => card.attributes('data-group'))).toEqual([
+      'company',
+      'documents',
+      'recurring',
+      'app'
+    ])
+    expect(wrapper.find('[data-testid="settings-group-data"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="settings-group-mail"]').exists()).toBe(false)
+    expect(group('data')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('GoBD')
+    expect(cardDescription(wrapper, 'company')).toBe('Firmendaten sowie Ihr Konto und Ihre Rolle')
+    expect(cardDescription(wrapper, 'documents')).toBe('Dokumentlayouts und Textbausteine')
+
+    applyLanguage('en')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="settings-group-data"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('GoBD')
   })
 
   it.each(['OWNER', 'ADMIN'])('renders 6 cards for %s and distinguishes own role from team role management in both languages', async role => {

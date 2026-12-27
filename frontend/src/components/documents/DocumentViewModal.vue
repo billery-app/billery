@@ -242,7 +242,8 @@ import DocumentHistory from './DocumentHistory.vue'
 import RecurringPlanModal from './RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { localToday } from '../../utils/dates.ts'
-import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, session } from '../../services/platform/session.js'
+import { canWrite } from '../../utils/roles.ts'
 
 const { t } = useI18n()
 
@@ -364,7 +365,7 @@ const lifecycleActions = computed(() => {
   if (!tenantWritable() || !doc.value) return []
   if (isInvoiceDoc.value) {
     if (isDraftDoc.value) return [{ key: 'issue', label: t('view.issue'), kind: 'step', run: issue }]
-    if (isOpen.value) return [{ key: 'payment', label: t('view.recordPayment'), kind: 'step', run: openPaymentForm }]
+    if (isOpen.value && canWrite()) return [{ key: 'payment', label: t('view.recordPayment'), kind: 'step', run: openPaymentForm }]
     return []
   }
   const actions = nextStatuses.value
@@ -406,13 +407,12 @@ const menuActions = computed(() => {
   const name = `${documentTypeLabel.value}_${doc.value.invoiceNumber || props.invoiceId}`
   const actions = ['docx', 'odt'].map(f => ({ key: f, label: t(`view.${f}`), danger: false, run: () => { exportWord(props.invoiceId, name, f) } }))
   if (!tenantWritable()) return actions
-  const invoice = isInvoiceDoc.value
-  if (invoice && isIssuedInvoice.value && !isCancelledDoc.value) {
+  if (isInvoiceDoc.value && isIssuedInvoice.value && !isCancelledDoc.value) {
     actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelInvoice })
-  } else if (!invoice && nextStatuses.value.some(opt => opt.value === CANCELLED)) {
+  } else if (!isInvoiceDoc.value && nextStatuses.value.some(opt => opt.value === CANCELLED)) {
     actions.push({ key: 'cancel', label: t('view.cancel'), danger: true, run: cancelOffer })
   }
-  if (!doc.value.billingKind && invoice && !isCancelledDoc.value && !(isSaas() && activeRole() === 'READER')) {
+  if (!doc.value.billingKind && isInvoiceDoc.value && !isCancelledDoc.value && canWrite()) {
     actions.push({ key: 'recurring', label: t('recurring.setUp'), danger: false, run: () => { showRecurring.value = true } })
   }
   if (listActions.value.archive) {
@@ -440,9 +440,9 @@ function resetFooter() {
   mailNotice.value = null
 }
 
-/** A reader may look at documents but not send them (SaaS); everybody else may. */
-// not for readers (SaaS) and not in the public demo, whose server refuses mail to customers
-const canSendMail = computed(() => tenantWritable() && !!doc.value && !session.demo && !(isSaas() && activeRole() === 'READER'))
+/** Sending a document requires write access and is disabled in the demo. */
+// not for read-only roles (SaaS) and not in the public demo, whose server refuses mail to customers
+const canSendMail = computed(() => tenantWritable() && !!doc.value && !session.demo && canWrite())
 
 /**
  * After a dispatch: reload the document (an invoice draft is issued now, an offer "Gesendet") and

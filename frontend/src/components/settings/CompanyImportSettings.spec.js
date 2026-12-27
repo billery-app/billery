@@ -75,4 +75,17 @@ describe('CompanyImportSettings (#17, #76)', () => {
     session.memberships = [{ tenantId: 1, role: 'ACCOUNTANT' }]
     expect(mount(CompanyImportSettings).find('[data-testid="company-import"]').exists()).toBe(false)
   })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', false],
+    ['BOOKKEEPER', false],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('is offered to SaaS %s only when the role owns the company (%s)', (role, offered) => {
+    session.mode = 'saas'
+    session.activeTenantId = 1
+    session.memberships = [{ tenantId: 1, role }]
+    expect(mount(CompanyImportSettings).find('[data-testid="company-import"]').exists()).toBe(offered)
+  })
 })

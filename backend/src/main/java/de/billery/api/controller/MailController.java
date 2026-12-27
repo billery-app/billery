@@ -22,9 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Einstellungen → E-Mail-Versand: the company's own SMTP accounts and the templates of the mails to
- * customers. Everyone in the company may read them (the send dialog lists the accounts; passwords
- * are never returned); changing them, and the test mail, is for the people who manage the company
- * ({@link ManagerAccess}: owners and administrators in SaaS).
+ * customers. Everyone sees sender identities for the send dialog. Only managers see connection
+ * details, change accounts and templates or send test mail. Passwords are never returned ({@link
+ * ManagerAccess}: owners and administrators in SaaS).
  */
 @RestController
 @RequestMapping("/api/mail")
@@ -83,11 +83,14 @@ public class MailController {
   }
 
   /**
-   * @return the company's accounts, default first, without passwords
+   * @return sender identities, default first, with SMTP details only for managers
    */
   @GetMapping("/accounts")
   public List<MailAccountService.AccountView> list() {
-    return accounts.list();
+    List<MailAccountService.AccountView> views = accounts.list();
+    return managers.canManageSettings()
+        ? views
+        : views.stream().map(MailAccountService.AccountView::senderOnly).toList();
   }
 
   /**

@@ -8,7 +8,10 @@ import de.billery.api.error.ErrorCode;
 import de.billery.api.error.RequestErrorCode;
 import de.billery.data.Owner;
 import de.billery.repository.OwnerRepository;
+import de.billery.tenant.ManagerAccess;
+import de.billery.tenant.NoManagerAccess;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +22,17 @@ public class OwnerController {
   /** The length of {@code owner.logo_url}. */
   private static final int MAX_LOGO_URL = 2048;
 
+  private final ManagerAccess managers;
   private final OwnerRepository ownerRepository;
 
   public OwnerController(OwnerRepository ownerRepository) {
+    this(ownerRepository, new NoManagerAccess());
+  }
+
+  /** Uses the access policy of the running application profile. */
+  @Autowired
+  public OwnerController(OwnerRepository ownerRepository, ManagerAccess managers) {
+    this.managers = managers;
     this.ownerRepository = ownerRepository;
   }
 
@@ -48,6 +59,7 @@ public class OwnerController {
    */
   @PostMapping
   public Owner createOwner(@RequestBody OwnerDto ownerDto) {
+    managers.requireCompanyProfile();
     if (ownerRepository.findOwner() != null) {
       throw new OwnerAlreadyExistsException();
     }
@@ -75,6 +87,7 @@ public class OwnerController {
   @PutMapping("/{id}")
   public ResponseEntity<Owner> updateOwner(
       @PathVariable Integer id, @RequestBody OwnerDto ownerDto) {
+    managers.requireCompanyProfile();
     Owner existing = ownerRepository.findById(id);
     if (existing == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_OWNER);
@@ -103,6 +116,7 @@ public class OwnerController {
 
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> deleteOwner(@PathVariable Integer id) {
+    managers.requireCompanyProfile();
     ownerRepository.delete(id);
     return ResponseEntity.ok().build();
   }

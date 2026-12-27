@@ -1,5 +1,6 @@
 package de.billery.mail;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.MailAccount;
@@ -53,14 +54,19 @@ public class MailAccountService {
   public record AccountView(
       int id,
       String name,
-      String host,
-      int port,
-      String security,
-      String username,
-      boolean hasPassword,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String host,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Integer port,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String security,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String username,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Boolean hasPassword,
       String fromAddress,
-      String fromName,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String fromName,
       boolean isDefault) {
+
+    /** Sender identity for the send dialog, without connection or credential metadata. */
+    public AccountView senderOnly() {
+      return new AccountView(id, name, null, null, null, null, null, fromAddress, null, isDefault);
+    }
 
     static AccountView from(MailAccount a) {
       return new AccountView(

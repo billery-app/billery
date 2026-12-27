@@ -13,20 +13,21 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import recurringPlans from '../../services/api/recurringPlanService.ts'
-import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, session } from '../../services/platform/session.js'
+import { canWrite } from '../../utils/roles.ts'
 
 /**
  * A narrow notice under the navigation when recurring plans created drafts nobody has looked at
  * yet (#71): "3 neue Rechnungsentwürfe aus Serien", a link to the invoice drafts and "Ausblenden".
  * Both mark the drafts as seen on the server, so the notice does not come back for them. Asked once
- * when the app starts; not for readers (SaaS), who cannot issue drafts.
+ * when the app starts; not for read-only roles (SaaS), who cannot issue drafts.
  */
 const props = withDefaults(defineProps<{ api?: typeof recurringPlans }>(), { api: () => recurringPlans })
 
 const count = ref(0)
 
 onMounted(async () => {
-  if (session.status !== 'ready' || (isSaas() && activeRole() === 'READER')) return
+  if (session.status !== 'ready' || !canWrite()) return
   try {
     const plans = await props.api.list()
     count.value = plans.reduce((sum, plan) => sum + plan.unseenDrafts, 0)

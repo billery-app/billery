@@ -80,7 +80,7 @@
       <p v-else class="muted">{{ $t('team.noEntries') }}</p>
     </div>
 
-    <div v-if="tenantWritable() && activeRole === 'OWNER'" class="card danger-zone">
+    <div v-if="tenantWritable() && canActAsOwner()" class="card danger-zone">
       <h3 class="team-heading">{{ $t('team.close') }}</h3>
       <p class="muted">
         {{ $t('team.closeHint') }}
@@ -96,7 +96,7 @@ import { formatDate, formatDateTime } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { tenantWritable, activeRole, session } from '../../services/platform/session.js'
 import teamService from '../../services/api/teamService.js'
-import { manageableRoles, roleLabel } from '../../utils/roles.ts'
+import { canActAsOwner, manageableRoles, roleLabel } from '../../utils/roles.ts'
 import { reasonText } from '../../services/platform/apiErrors.ts'
 
 /** The actions of the administration log (`TenantAuditLog`); their names are in the message files. */
@@ -126,6 +126,7 @@ export default {
   methods: {
     tenantWritable,
     inputValue,
+    canActAsOwner,
     roleLabel,
     /** "19.11.2026" for an ISO timestamp. */
     formatDate(value) {
@@ -144,12 +145,12 @@ export default {
       return AUDIT_ACTIONS.includes(action) ? this.$t(`team.audit.${action}`) : this.$t('team.audit.other')
     },
     /**
-     * The details as stored, with role keys shown by their German names.
+     * The details as stored, with role keys shown by their translated names.
      * @param {string} details - e.g. `tom@example.com: READER → ACCOUNTANT`
-     * @returns {string} - e.g. `tom@example.com: Nur lesen → Buchhaltung / Steuerberatung`
+     * @returns {string} - e.g. `tom@example.com: Leser → Steuerberatung`
      */
     auditDetails(details) {
-      return details.replace(/\b(OWNER|ADMIN|ACCOUNTANT|READER)\b/g, role => roleLabel(role))
+      return details.replace(/\b(OWNER|ADMIN|BOOKKEEPER|ACCOUNTANT|READER)\b/g, role => roleLabel(role))
     },
     isSelf(member) {
       return this.session.user && member.userId === this.session.user.id

@@ -17,7 +17,8 @@
 
 <script>
 import teamService from '../../services/api/teamService.js'
-import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, isSaas, session } from '../../services/platform/session.js'
+import { canActAsOwner } from '../../utils/roles.ts'
 
 /**
  * Asks the owner of the active company to accept a new version of the operator's terms or
@@ -36,7 +37,7 @@ export default {
     return { state: null, busy: false, error: '' }
   },
   async mounted() {
-    if (!isSaas() || session.status !== 'ready' || activeRole() !== 'OWNER') return
+    if (!isSaas() || session.status !== 'ready' || !canActAsOwner()) return
     try {
       this.state = await this.api.legalState()
     } catch {

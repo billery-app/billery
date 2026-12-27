@@ -2,12 +2,22 @@
 
 > **Audience:** whoever runs a self-hosted installation or uses the desktop app.
 > **Scope:** how you learn that a new version exists, and how to install it safely. SaaS is
-> updated by its operator and not covered here.
+> updated by its operator. The release notes below also cover SaaS.
 
 A new version can fix legal details (VAT, XRechnung, GoBD). Such a fix helps only once it is
 installed. The database is upgraded by the new version itself when it starts: Flyway on
 PostgreSQL, the H2 migrations in the desktop app. An upgraded database cannot be opened by the old
 version again, so **every update starts with a backup**.
+
+## Release notes for 0.7 — SaaS roles
+
+Migration V17 moves existing `ACCOUNTANT` memberships and open `ACCOUNTANT` invitations to
+`BOOKKEEPER` (Buchhaltung). Members keep their document work. Accepted invitations stay
+unchanged. This product migration writes no entries to `tenant_audit`.
+
+Only owners and administrators may now change the company profile and company templates.
+Readers lose the GoBD export. Owners should explicitly assign `ACCOUNTANT` (Steuerberatung)
+to tax advisers who need read access and the GoBD export.
 
 ## How Billery tells you
 
