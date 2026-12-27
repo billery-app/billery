@@ -85,7 +85,10 @@ describe('tax audit documents (#75)', () => {
     expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/2026-01-01_2026-12-31\.zip$/))
   })
 
-  it.each(['docx', 'odt'] as const)('downloads the Verfahrensdokumentation on its own as %s', async (format) => {
+  it.each([
+    ['docx', /\.docx$/],
+    ['odt', /\.odt$/]
+  ] as const)('downloads the Verfahrensdokumentation on its own as %s', async (format, fileName) => {
     const wrapper = render()
     await choose(wrapper, format)
     expect(wrapper.find(SINGLE).exists()).toBe(true)
@@ -97,7 +100,7 @@ describe('tax audit documents (#75)', () => {
       expect.objectContaining({ params: expect.objectContaining({ format }), responseType: 'blob' })
     )
     expect(apiClient.get).not.toHaveBeenCalledWith('/export/audit-package', expect.anything())
-    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(new RegExp(`\\.${format}$`)))
+    expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(fileName))
   })
 
   it('offers DOCX unless the user picks ODT', async () => {
