@@ -53,6 +53,21 @@ public class MemberService {
    */
   public List<Member> list() {
     Permissions.require(Capability.MANAGE_TEAM);
+    return members();
+  }
+
+  /**
+   * The members as named in the Verfahrensdokumentation (#75): who has access is part of it, so
+   * whoever may download the tax audit package reads them there without managing the team.
+   *
+   * @return the members ordered by address
+   */
+  List<Member> listForAudit() {
+    Permissions.require(Capability.EXPORT_AUDIT_PACKAGE);
+    return members();
+  }
+
+  private List<Member> members() {
     return jdbc.sql(
             "SELECT m.user_id, u.email, u.display_name, m.role FROM tenant_member m"
                 + " JOIN app_user u ON u.id = m.user_id WHERE m.tenant_id = :tenant"

@@ -126,10 +126,10 @@ Some of it disappears by itself within hours.
 | Access to backups, database, mail | at the providers | their audit logs |
 
 A GoBD event may also represent a tax audit package. The events do not distinguish
-the two. For a manager's export, include possible disclosure of team email addresses
+the two. Unless a BOOKKEEPER exported, include possible disclosure of team email addresses
 and roles, sender addresses, company and bank details in the assessment. A standalone
-procedure document download is an unlogged read. Only owners and admins can download
-the package or the standalone document.
+procedure document download is an unlogged read. Owners, admins and
+tax advisers can download the package, only owners and admins the standalone document.
 
 What cannot be reconstructed from the application: **who read what.** Sign-ins and GoBD exports
 are recorded, single reads (a document opened, a PDF downloaded, a list paged) are not: a member

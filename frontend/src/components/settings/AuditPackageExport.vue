@@ -10,7 +10,7 @@
             <option value="odt">{{ t('auditExport.odt') }}</option>
           </select>
         </label>
-        <button type="button" class="btn btn-outline" data-testid="procedure-doc-button" :disabled="busy" @click="run('procedure')">
+        <button v-if="singleAllowed" type="button" class="btn btn-outline" data-testid="procedure-doc-button" :disabled="busy" @click="run('procedure')">
           {{ t('auditExport.single') }}
         </button>
       </div>
@@ -39,12 +39,14 @@ import { downloadAudit, saveAudit, type AuditRequest } from '../../services/api/
 import { isCompleteZip } from '../../services/api/exportService.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../../services/platform/desktopApp.ts'
 import { localToday } from '../../utils/dates.ts'
-import { canManage } from '../../utils/roles.ts'
+import { canExportAuditPackage, canManage } from '../../utils/roles.ts'
 import { saveBlob } from '../../utils/saveDownload.ts'
 
 type Kind = 'audit' | 'procedure'
 const { t } = useI18n()
-const allowed = computed(canManage)
+const allowed = computed(canExportAuditPackage)
+/** The document on its own stays with the managers; the tax adviser gets it in the package. */
+const singleAllowed = computed(canManage)
 const today = new Date()
 const from = ref(today.getFullYear() + '-01-01')
 const to = ref(localToday(today))

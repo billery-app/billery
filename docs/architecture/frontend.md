@@ -235,7 +235,7 @@ Not in the demo (its language is shared by every visitor and it has its data); i
 language is asked per account and only managers are offered the company profile.
 
 `utils/roles.ts` maps memberships to capabilities. Components use `canWrite`, `canManage`,
-`canManageTeam`, `canEditProfile`, `canExportGobd` and `canActAsOwner`. BOOKKEEPER can
+`canManageTeam`, `canEditProfile`, `canExportGobd`, `canExportAuditPackage` and `canActAsOwner`. BOOKKEEPER can
 work on documents. ACCOUNTANT (tax adviser) and READER have read-only access and skip
 the automatic tour and recurring drafts banner. Only READER lacks the GoBD export and its
 settings route. Company transfer requires OWNER. Self-host and desktop grant all capabilities.
@@ -370,7 +370,8 @@ the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back
   (sender accounts and customer email templates, including one per reminder stage) and
   `DunningSettings` (deadlines, fees and letter text).
 - `AuditPackageExport` shares the GoBD tab. Local users and SaaS managers can save the
-  German working copy alone or in a ZIP with the GoBD archive and history. Both downloads
+  German working copy alone or in a ZIP with the GoBD archive and history. The tax adviser
+  sees only the ZIP, bookkeepers and readers neither. Both downloads
   check the ZIP end record. The desktop app uses the folder endpoints instead.
 - `ExportSettings` offers the GoBD export (`GobdExportSettings`). Only SaaS owners and local
   installations also see company transfers (#17, #76). `CompanyExportSettings` writes all data and

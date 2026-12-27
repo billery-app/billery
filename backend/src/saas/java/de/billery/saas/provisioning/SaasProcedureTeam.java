@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** Uses the same tenant and permission checks as the team screen. */
+/** The team of the active company, for everyone who may download the tax audit package. */
 @Component
 @Profile("saas")
 public class SaasProcedureTeam implements ProcedureTeam {
@@ -23,7 +23,7 @@ public class SaasProcedureTeam implements ProcedureTeam {
 
   @Override
   public List<String> members() {
-    return team.list().stream().map(m -> m.email() + " – " + m.role()).toList();
+    return team.listForAudit().stream().map(m -> m.email() + " – " + m.role()).toList();
   }
 
   @Override

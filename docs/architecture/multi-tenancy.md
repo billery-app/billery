@@ -147,8 +147,8 @@ policy, so a new table cannot be forgotten.
 | --- | --- | --- |
 | `OWNER` | Inhaber / Owner | All administrator rights plus company export, import, closure, acceptance of terms and data processing agreement, and assignment of every role |
 | `ADMIN` | Administrator / Administrator | All bookkeeping rights plus company profile (IBAN and logo), company templates, mail settings, numbering, dunning levels, team and audit log. May manage only the three roles below |
-| `BOOKKEEPER` | Buchhaltung / Bookkeeping | All tax adviser rights plus document work (including import, issue, dispatch, cancellation and individual layouts), uploads, customers, catalogue and bulk prices, snippets, unbilled items, payments, dunning and recurring plans |
-| `ACCOUNTANT` | Steuerberatung / Tax adviser | Read and download the GoBD export |
+| `BOOKKEEPER` | Buchhaltung / Bookkeeping | Read and download the GoBD export, but not the tax audit package, plus document work (including import, issue, dispatch, cancellation and individual layouts), uploads, customers, catalogue and bulk prices, snippets, unbilled items, payments, dunning and recurring plans |
+| `ACCOUNTANT` | Steuerberatung / Tax adviser | Read and download the GoBD export and the tax audit package (#75) |
 | `READER` | Leser / Reader | Read company data without the GoBD export |
 
 Only managers see SMTP details. Other members see sender identities. Template updates preserve
@@ -234,7 +234,8 @@ self-hosting is a provider switch as described above.
   the other tenant's ids (read, write, delete, export, PDF, XRechnung, GoBD export,
   search); all answers are 404/403 and no body contains foreign data.
 - **Role matrix (`SaasRoleMatrixTest`):** every endpoint is called by all five roles.
-  READ includes everyone, GOBD_EXPORT excludes readers, WRITE covers owners, administrators
+  READ includes everyone, GOBD_EXPORT excludes readers, AUDIT_PACKAGE
+  covers owners, administrators and tax advisers, WRITE covers owners, administrators
   and bookkeepers, MANAGERS covers owners and administrators, OWNER_ONLY covers owners.
   Feedback is available to all members. Allowed requests must avoid 401/403, denied requests
   must return 403. The guard fails on unlisted endpoints.

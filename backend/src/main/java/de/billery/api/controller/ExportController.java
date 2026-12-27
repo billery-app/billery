@@ -99,7 +99,7 @@ public class ExportController {
       @RequestParam(required = false) String format,
       HttpServletResponse response)
       throws IOException {
-    managers.requireManager();
+    managers.requireAuditPackage();
     stream(from, to, documents, ProcedureDocument.format(format), response);
   }
 

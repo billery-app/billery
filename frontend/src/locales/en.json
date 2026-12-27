@@ -2169,7 +2169,7 @@
       },
       "roles": {
         "q": "What does my role allow?",
-        "a": "Readers can view data. Tax advisers can also download the GoBD export. Bookkeeping adds document work, payments, customers, catalogue changes and individual document layouts. Administrators and owners also manage the company profile, shared templates, settings and team and can view the audit log. Only owners can assign every role, export, import or close the company and accept agreements."
+        "a": "Readers can view data. Tax advisers can also download the GoBD export and the tax audit package. Bookkeeping has the GoBD export and adds document work, payments, customers, catalogue changes and individual document layouts. Administrators and owners also manage the company profile, shared templates, settings and team and can view the audit log. Only owners can assign every role, export, import or close the company and accept agreements."
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",

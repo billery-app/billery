@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../services/platform/baseService.js'
+import { session } from '../../services/platform/session.js'
 import { saveBlob } from '../../utils/saveDownload.ts'
 import ExportSettings from './ExportSettings.vue'
 
@@ -65,6 +66,25 @@ describe('tax audit documents (#75)', () => {
     vi.mocked(apiClient.get).mockReset()
     vi.mocked(apiClient.post).mockReset()
     vi.mocked(saveBlob).mockReset()
+    session.mode = 'selfhost'
+    session.memberships = []
+    session.activeTenantId = null
+  })
+
+  it.each([
+    ['OWNER', true, true],
+    ['ADMIN', true, true],
+    ['BOOKKEEPER', false, false],
+    ['ACCOUNTANT', true, false],
+    ['READER', false, false]
+  ])('offers SaaS %s the package: %s, the Verfahrensdokumentation on its own: %s', (role, audit, single) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 1, tenantName: 'Eins', role }]
+    session.activeTenantId = 1
+    const wrapper = render()
+    expect(wrapper.find(PACKAGE).exists()).toBe(audit)
+    expect(wrapper.find(FORMAT).exists()).toBe(audit)
+    expect(wrapper.find(SINGLE).exists()).toBe(single)
   })
 
   it.each(['docx', 'odt'] as const)('downloads the audit package as %s for the chosen period', async (format) => {

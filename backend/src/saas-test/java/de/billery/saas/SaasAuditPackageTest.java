@@ -117,13 +117,17 @@ class SaasAuditPackageTest extends SaasApiTestBase {
   }
 
   private byte[] bytes(String path, String label) throws Exception {
+    return bytes(path, owner, label);
+  }
+
+  private byte[] bytes(String path, String token, String label) throws Exception {
     String origin = "http://localhost:" + port;
     HttpResponse<byte[]> response =
         HTTP.send(
             HttpRequest.newBuilder(URI.create(origin + path))
                 .timeout(Duration.ofSeconds(60))
                 .header("Origin", origin)
-                .header("Authorization", "Bearer " + owner)
+                .header("Authorization", "Bearer " + token)
                 .header("X-Tenant-Id", tenant.toString())
                 .GET()
                 .build(),
@@ -215,6 +219,38 @@ class SaasAuditPackageTest extends SaasApiTestBase {
       OfficeText.assertNoSecrets(secrets, OfficeText.deepEntries(single, 3, "Dokument"), label);
       OfficeText.assertNoSecrets(secrets, OfficeText.deepEntries(pack, 3, "Paket"), label);
     }
+  }
+
+  /**
+   * The tax adviser (#168) neither manages the team nor sees the mail accounts in full, but the
+   * document in their package must be the owner's, with every member and sender: a silently shorter
+   * list would be a wrong Verfahrensdokumentation.
+   */
+  @Test
+  void theTaxAdvisersPackageHoldsTheSameDocumentAsTheOwners() throws Exception {
+    ensureCompany();
+    String adviser = token(idpA, "audit-mira.s", "mira.s@nordlicht-team.example");
+    assertEquals(403, get("/api/tenant/members", adviser, tenant).status(), "kein Teamzugriff");
+    for (String format : new String[] {"docx", "odt"}) {
+      String path = PACKAGE + "&format=" + format;
+      List<String> expected = documentIn(bytes(path, "Paket Inhaber"), format);
+      for (String member : MEMBERS.keySet()) {
+        assertTrue(expected.stream().anyMatch(p -> p.contains(member)), "Mitglied im Dokument");
+      }
+      OfficeText.assertSameParagraphs(
+          expected,
+          documentIn(bytes(path, adviser, "Paket Steuerberatung"), format),
+          "Paket Inhaber gegen Steuerberatung " + format);
+    }
+  }
+
+  private static List<String> documentIn(byte[] pack, String format) throws Exception {
+    for (var entry : OfficeText.entries(pack, "Paket").entrySet()) {
+      if (entry.getKey().startsWith("Verfahrensdokumentation")) {
+        return OfficeText.paragraphs(format, entry.getValue());
+      }
+    }
+    throw new AssertionError("Verfahrensdokumentation im Paket " + format);
   }
 
   /** The secrets of the company and of the installation, by check id; short values are left out. */

@@ -17,7 +17,7 @@ unchanged. This product migration writes no entries to `tenant_audit`.
 
 Only owners and administrators may now change the company profile and company templates.
 Readers lose the GoBD export. Owners should explicitly assign `ACCOUNTANT` (Steuerberatung)
-to tax advisers who need read access and the GoBD export.
+to tax advisers who need read access, the GoBD export and the tax audit package.
 
 ## How Billery tells you
 

@@ -12,14 +12,15 @@ public enum Role {
   ADMIN(
       EDIT_DOCUMENTS,
       EXPORT_GOBD,
+      EXPORT_AUDIT_PACKAGE,
       MANAGE_COMPANY_PROFILE,
       MANAGE_TEMPLATES,
       MANAGE_SETTINGS,
       MANAGE_TEAM),
   /** Documents, their layouts, customers, catalogue, payments and GoBD export. */
   BOOKKEEPER(EDIT_DOCUMENTS, EXPORT_GOBD),
-  /** Tax advisers read company data and download the GoBD export. */
-  ACCOUNTANT(EXPORT_GOBD),
+  /** Tax advisers read company data and download the GoBD export and the tax audit package. */
+  ACCOUNTANT(EXPORT_GOBD, EXPORT_AUDIT_PACKAGE),
   /** Reads company data without bulk exports. */
   READER;
 
