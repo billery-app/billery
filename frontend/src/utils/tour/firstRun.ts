@@ -1,4 +1,5 @@
-import { tenantWritable, activeRole, isSaas, session } from '../../services/platform/session.js'
+import { tenantWritable, session } from '../../services/platform/session.js'
+import { canEditProfile } from '../roles.ts'
 import { hasChosenLanguage } from '../../services/platform/preferencesService.js'
 import ownerService from '../../services/api/ownerService.js'
 import { LANGUAGES } from '../../i18n/index.js'
@@ -15,7 +16,7 @@ import { LANGUAGES } from '../../i18n/index.js'
  *    company menu under Settings.
  *
  * The public demo does neither (it has its data, and its language is shared by every visitor);
- * in SaaS a reader, who may not write the company data, is not offered the form.
+ * in SaaS only company managers are offered the form.
  */
 
 /** The owner list, as far as the first start needs it (tests replace it). */
@@ -57,7 +58,7 @@ function navigatorLanguages(): readonly string[] {
  */
 export async function shouldOfferOwner(api: OwnerList = ownerService): Promise<boolean> {
   if (session.status !== 'ready' || session.demo) return false
-  if (!tenantWritable() || (isSaas() && activeRole() === 'READER')) return false
+  if (!tenantWritable() || !canEditProfile()) return false
   try {
     const { data } = await api.getOwners()
     return Array.isArray(data) && data.length === 0

@@ -51,16 +51,22 @@ describe('the company data offered after the tour', () => {
     expect(await shouldOfferOwner(owners([{ id: 1 }]))).toBe(false)
   })
 
-  it('are not offered when the owners cannot be read, in the demo, or to a SaaS reader', async () => {
+  it('are not offered when the owners cannot be read or in the demo', async () => {
     expect(await shouldOfferOwner(owners(new Error('500')))).toBe(false)
     session.demo = true
     expect(await shouldOfferOwner(owners([]))).toBe(false)
-    session.demo = false
+  })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', false],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('in SaaS are offered to %s only when it manages the company profile (%s)', async (role, offered) => {
     session.mode = 'saas'
     session.activeTenantId = 7
-    session.memberships = [{ tenantId: 7, tenantName: 'A', role: 'READER' }]
-    expect(await shouldOfferOwner(owners([]))).toBe(false)
-    session.memberships = [{ tenantId: 7, tenantName: 'A', role: 'ACCOUNTANT' }]
-    expect(await shouldOfferOwner(owners([]))).toBe(true)
+    session.memberships = [{ tenantId: 7, tenantName: 'A', role }]
+    expect(await shouldOfferOwner(owners([]))).toBe(offered)
   })
 })

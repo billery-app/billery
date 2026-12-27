@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import DunningSection from './DunningSection.vue'
 import { SENT } from '../../utils/documents/documentStatus.ts'
 import { localToday } from '../../utils/dates.ts'
+import { session } from '../../services/platform/session.js'
 
 vi.mock('../../services/api/invoiceService.js', () => ({
   default: { downloadInvoicePdf: vi.fn() }
@@ -35,7 +36,12 @@ async function mountSection(invoice, service) {
   return wrapper
 }
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+  session.mode = 'selfhost'
+  session.memberships = []
+  session.activeTenantId = null
+})
 
 describe('DunningSection', () => {
   it('lists the dunnings with stage, amounts and whether they were sent', async () => {
@@ -79,5 +85,21 @@ describe('DunningSection', () => {
     expect(request.dueDate > localToday()).toBe(true)
     expect(service.list).toHaveBeenCalledTimes(2)
     expect(wrapper.emitted('changed')).toHaveLength(1)
+  })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('offers SaaS %s a new dunning only when the role may write (%s)', async (role, writes) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 1, tenantName: 'Eins', role }]
+    session.activeTenantId = 1
+    const wrapper = await mountSection(overdue, api([reminder]))
+
+    expect(wrapper.find('[data-testid="dunning-row-0"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="dunning-open-create"]').exists()).toBe(writes)
   })
 })

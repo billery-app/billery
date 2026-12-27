@@ -47,13 +47,14 @@ public class InvitationMailer {
   private static final DateTimeFormatter GERMAN_DATE =
       DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMAN).withZone(ZoneId.of("Europe/Berlin"));
 
-  /** The role names shown to users, as in the app ({@code frontend/src/utils/roles.js}). */
+  /** The role names shown to users, as in the app ({@code frontend/src/utils/roles.ts}). */
   private static final Map<Role, String> ROLE_LABELS =
       Map.of(
-          Role.OWNER, "Inhaber",
+          Role.OWNER, "Inhaber / Owner",
           Role.ADMIN, "Administrator",
-          Role.ACCOUNTANT, "Buchhaltung / Steuerberatung",
-          Role.READER, "Nur lesen");
+          Role.BOOKKEEPER, "Buchhaltung / Bookkeeping",
+          Role.ACCOUNTANT, "Steuerberatung / Tax adviser",
+          Role.READER, "Leser / Reader");
 
   /** The hosts {@code BILLERY_PUBLIC_URL} may name with plain http. */
   @SuppressWarnings("PMD.AvoidUsingHardCodedIP") // the loopback address, not a deployment

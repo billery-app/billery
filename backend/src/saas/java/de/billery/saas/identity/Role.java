@@ -1,30 +1,51 @@
 package de.billery.saas.identity;
 
-/**
- * The role of a user in one tenant. Stored in {@code tenant_member.role}; never taken from an
- * identity provider's claims.
- */
+import static de.billery.saas.identity.Capability.*;
+
+import java.util.Set;
+
+/** Membership stored in tenant_member, independent of the identity provider's claims. */
 public enum Role {
-  /** Owns the tenant: everything, including members and deletion. */
-  OWNER,
-  /** Manages members and settings and works with all documents. */
-  ADMIN,
-  /** Works with the documents (a tax advisor's access). */
-  ACCOUNTANT,
-  /** Reads only. */
+  /** All operations including company transfer, closure and acceptance of terms. */
+  OWNER(Capability.values()),
+  /** All document work, GoBD export, team, audit log, settings, profile and company templates. */
+  ADMIN(
+      EDIT_DOCUMENTS,
+      EXPORT_GOBD,
+      MANAGE_COMPANY_PROFILE,
+      MANAGE_TEMPLATES,
+      MANAGE_SETTINGS,
+      MANAGE_TEAM),
+  /** Documents, their layouts, customers, catalogue, payments and GoBD export. */
+  BOOKKEEPER(EDIT_DOCUMENTS, EXPORT_GOBD),
+  /** Tax advisers read company data and download the GoBD export. */
+  ACCOUNTANT(EXPORT_GOBD),
+  /** Reads company data without bulk exports. */
   READER;
 
-  /**
-   * Tells whether this role may use an HTTP method on the tenant's data: a reader only reads (GET,
-   * HEAD, OPTIONS), every other role may also write.
-   *
-   * @param httpMethod the request method
-   * @return true if the request is allowed for this role
-   */
-  public boolean allows(String httpMethod) {
-    if (this != READER) {
-      return true;
-    }
-    return "GET".equals(httpMethod) || "HEAD".equals(httpMethod) || "OPTIONS".equals(httpMethod);
+  private final Set<Capability> grants;
+
+  Role(Capability... granted) {
+    grants = Set.of(granted);
+  }
+
+  /** The immutable grants for this membership. */
+  public Set<Capability> capabilities() {
+    return grants;
+  }
+
+  /** Whether the role grants the requested operation. */
+  public boolean has(Capability capability) {
+    return grants.contains(capability);
+  }
+
+  /** Methods available even when a company is closed. */
+  public static boolean readMethod(String method) {
+    return "GET".equals(method) || "HEAD".equals(method) || "OPTIONS".equals(method);
+  }
+
+  /** Coarse tenant filter check before operation-specific controller checks. */
+  public boolean allows(String method) {
+    return readMethod(method) || has(EDIT_DOCUMENTS);
   }
 }

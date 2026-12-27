@@ -82,7 +82,8 @@ import { useI18n } from 'vue-i18n'
 import type { components } from '../../api/schema.d.ts'
 import type { InvoiceDto } from '../../api/types.js'
 import { apiClient } from '../../services/platform/baseService.js'
-import { tenantWritable, activeRole, isSaas } from '../../services/platform/session.js'
+import { tenantWritable } from '../../services/platform/session.js'
+import { canWrite as mayWrite } from '../../utils/roles.ts'
 import { formatCurrency } from '../../utils/format.ts'
 import { formatRate } from '../../utils/documents/vat.ts'
 import { localToday } from '../../utils/dates.ts'
@@ -112,7 +113,7 @@ const selected = ref<number[]>([])
 const extras = ref<Schemas['Extra'][]>([])
 const advance = computed(() => mode.value === 'percent' || mode.value === 'fixed')
 const blocked = computed(() => mode.value === 'FINAL' && summary.value?.openAdvances)
-const canWrite = computed(() => tenantWritable() && !props.offer.archived && !(isSaas() && activeRole() === 'READER'))
+const canWrite = computed(() => tenantWritable() && !props.offer.archived && mayWrite())
 
 watch(mode, () => {
   value.value = undefined

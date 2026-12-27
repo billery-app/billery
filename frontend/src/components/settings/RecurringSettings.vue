@@ -114,7 +114,8 @@ import invoiceService from '../../services/api/invoiceService.js'
 import RecurringPlanModal from '../documents/RecurringPlanModal.vue'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { showToast } from '../../composables/useToast.ts'
-import { tenantWritable, activeRole, isSaas } from '../../services/platform/session.js'
+import { tenantWritable } from '../../services/platform/session.js'
+import { canWrite as mayWrite } from '../../utils/roles.ts'
 import { formatDate } from '../../utils/format.ts'
 
 /**
@@ -122,7 +123,7 @@ import { formatDate } from '../../utils/format.ts'
  * next date and end; create, pause, resume, change or delete it. Plans can be created here (picking
  * an existing invoice) or directly from an invoice in the document view ("Als Serie einrichten").
  * The drafts themselves come from the server's background job and are issued by hand. In SaaS a
- * reader only sees the list.
+ * read-only user only sees the list.
  */
 const props = withDefaults(
   defineProps<{ api?: typeof recurringPlans; invoicesApi?: typeof invoiceService }>(),
@@ -135,7 +136,7 @@ const loaded = ref(false)
 const loadError = ref('')
 const busy = ref<number | null>(null)
 const showCreate = ref(false)
-const canWrite = computed(() => tenantWritable() && (!isSaas() || activeRole() !== 'READER'))
+const canWrite = computed(() => tenantWritable() && mayWrite())
 
 async function loadPlans(): Promise<void> {
   loadError.value = ''

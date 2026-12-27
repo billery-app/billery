@@ -38,6 +38,8 @@ public enum SaasErrorCode implements MessageCode {
   NOT_SIGNED_IN("saas.notSignedIn", "Nicht angemeldet."),
   ROLE_NOT_ALLOWED("saas.roleNotAllowed", "Ihre Rolle darf das nicht."),
   ROLE_NOT_MANAGEABLE("saas.roleNotManageable", "Ihre Rolle darf die Rolle {role} nicht vergeben."),
+  GOBD_EXPORT_DENIED(
+      "saas.gobdExportDenied", "Ihre Rolle darf den GoBD-Export nicht herunterladen."),
   ROLE_READ_ONLY("saas.roleReadOnly", "Ihre Rolle darf in dieser Firma nur lesen."),
   ROLE_UNKNOWN("saas.roleUnknown", "Unbekannte Rolle: {role}"),
   SIGNUP_LIMIT_IP(

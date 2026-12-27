@@ -13,12 +13,15 @@ import de.billery.pdf.MissingConfigurationException;
 import de.billery.pdf.TemplateBasedPdfGenerator;
 import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
+import de.billery.tenant.ManagerAccess;
+import de.billery.tenant.NoManagerAccess;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +32,7 @@ public class InvoiceTemplateController {
 
   private static final Logger logger = Logger.getLogger(InvoiceTemplateController.class.getName());
 
+  private final ManagerAccess managers;
   private final InvoiceTemplateRepository templateRepository;
   private final InvoiceRepository invoiceRepository;
   private final TemplateBasedPdfGenerator pdfGenerator;
@@ -49,6 +53,18 @@ public class InvoiceTemplateController {
       InvoiceRepository invoiceRepository,
       TemplateBasedPdfGenerator pdfGenerator,
       TransactionTemplate transactions) {
+    this(templateRepository, invoiceRepository, pdfGenerator, transactions, new NoManagerAccess());
+  }
+
+  /** Uses the access policy of the running application profile. */
+  @Autowired
+  public InvoiceTemplateController(
+      InvoiceTemplateRepository templateRepository,
+      InvoiceRepository invoiceRepository,
+      TemplateBasedPdfGenerator pdfGenerator,
+      TransactionTemplate transactions,
+      ManagerAccess managers) {
+    this.managers = managers;
     this.transactions = transactions;
     this.templateRepository = templateRepository;
     this.invoiceRepository = invoiceRepository;
@@ -64,7 +80,7 @@ public class InvoiceTemplateController {
             : templateRepository.findAll();
     List<InvoiceTemplateDto> result = new ArrayList<>();
     for (InvoiceTemplate template : templates) {
-      result.add(convertToDto(template));
+      result.add(InvoiceTemplateDtoMapper.toDto(template));
     }
     return result;
   }
@@ -75,7 +91,7 @@ public class InvoiceTemplateController {
     if (template == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
-    return ResponseEntity.ok(convertToDto(template));
+    return ResponseEntity.ok(InvoiceTemplateDtoMapper.toDto(template));
   }
 
   @GetMapping("/by-type/{documentTypeId}")
@@ -84,7 +100,7 @@ public class InvoiceTemplateController {
     List<InvoiceTemplate> templates = templateRepository.findByDocumentTypeId(documentTypeId);
     List<InvoiceTemplateDto> result = new ArrayList<>();
     for (InvoiceTemplate template : templates) {
-      result.add(convertToDto(template));
+      result.add(InvoiceTemplateDtoMapper.toDto(template));
     }
     return result;
   }
@@ -96,16 +112,17 @@ public class InvoiceTemplateController {
     if (template == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
-    return ResponseEntity.ok(convertToDto(template));
+    return ResponseEntity.ok(InvoiceTemplateDtoMapper.toDto(template));
   }
 
   @PostMapping
   public ResponseEntity<InvoiceTemplateDto> createTemplate(@RequestBody InvoiceTemplateDto dto) {
+    managers.requireTemplates();
     return transactions.execute(status -> createTemplateInTransaction(dto));
   }
 
   private ResponseEntity<InvoiceTemplateDto> createTemplateInTransaction(InvoiceTemplateDto dto) {
-    InvoiceTemplate template = convertFromDto(dto);
+    InvoiceTemplate template = InvoiceTemplateDtoMapper.fromDto(dto);
 
     // If this is set as default, clear other defaults for this document type
     if (Boolean.TRUE.equals(dto.isDefault())) {
@@ -113,7 +130,7 @@ public class InvoiceTemplateController {
     }
 
     InvoiceTemplate saved = templateRepository.save(template);
-    return ResponseEntity.ok(convertToDto(saved));
+    return ResponseEntity.ok(InvoiceTemplateDtoMapper.toDto(saved));
   }
 
   @PutMapping("/{id}")
@@ -129,16 +146,23 @@ public class InvoiceTemplateController {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
     }
 
-    InvoiceTemplate template = convertFromDto(dto);
+    InvoiceTemplate template = InvoiceTemplateDtoMapper.fromDto(dto);
     template.setId(id);
+    // A PUT cannot change the scope of the stored template or promote a document layout.
+    template.setDocumentSpecific(existing.isDocumentSpecific());
+    if (existing.isDocumentSpecific()) {
+      template.setDefault(false);
+    } else {
+      managers.requireTemplates();
+    }
 
     // If this is set as default, clear other defaults for this document type
-    if (Boolean.TRUE.equals(dto.isDefault()) && !existing.isDefault()) {
+    if (template.isDefault() && !existing.isDefault()) {
       templateRepository.clearDefaultForDocumentType(template.getDocumentTypeId());
     }
 
     InvoiceTemplate updated = templateRepository.update(template);
-    return ResponseEntity.ok(convertToDto(updated));
+    return ResponseEntity.ok(InvoiceTemplateDtoMapper.toDto(updated));
   }
 
   @DeleteMapping("/{id}")
@@ -150,6 +174,9 @@ public class InvoiceTemplateController {
     InvoiceTemplate template = templateRepository.findById(id);
     if (template == null) {
       throw ApiException.notFound(RequestErrorCode.NOT_FOUND_TEMPLATE);
+    }
+    if (!template.isDocumentSpecific()) {
+      managers.requireTemplates();
     }
     // The override is not a foreign key, so a plain DELETE would leave
     // referencing invoices with a dangling integer in invoice.template_id.
@@ -174,6 +201,7 @@ public class InvoiceTemplateController {
 
   @PostMapping("/{id}/set-default")
   public ResponseEntity<Void> markAsDefault(@PathVariable Integer id) {
+    managers.requireTemplates();
     templateRepository.setAsDefault(id);
     return ResponseEntity.ok().build();
   }
@@ -271,7 +299,7 @@ public class InvoiceTemplateController {
     if (request == null || request.templateData() == null) {
       throw ApiException.badRequest(RequestErrorCode.PREVIEW_INCOMPLETE);
     }
-    InvoiceTemplate draft = convertFromDto(request.templateData());
+    InvoiceTemplate draft = InvoiceTemplateDtoMapper.fromDto(request.templateData());
     byte[] pdf = pdfGenerator.generateTemplatePreviewPdf(draft, request.invoiceId());
     return ResponseEntity.ok()
         .header("Content-Type", "application/pdf")
@@ -351,44 +379,5 @@ public class InvoiceTemplateController {
     } catch (IOException | MissingConfigurationException e) {
       logger.log(Level.WARNING, "Failed to regenerate snapshot for invoice " + document.getId(), e);
     }
-  }
-
-  private InvoiceTemplateDto convertToDto(InvoiceTemplate template) {
-    return new InvoiceTemplateDto(
-        template.getId(),
-        template.getName(),
-        template.getDocumentTypeId(),
-        template.getHtmlContent(),
-        template.getCssContent(),
-        template.getHeaderHtml(),
-        template.getFooterHtml(),
-        template.isDefault(),
-        template.getMarginTopMm(),
-        template.getMarginBottomMm(),
-        template.getMarginLeftMm(),
-        template.getMarginRightMm(),
-        template.getCreatedAt(),
-        template.getUpdatedAt(),
-        template.getBlocks(),
-        template.isDocumentSpecific());
-  }
-
-  private InvoiceTemplate convertFromDto(InvoiceTemplateDto dto) {
-    InvoiceTemplate template = new InvoiceTemplate();
-    template.setId(dto.id() != null ? dto.id() : 0);
-    template.setName(dto.name());
-    template.setDocumentTypeId(dto.documentTypeId() != null ? dto.documentTypeId() : 1);
-    template.setHtmlContent(dto.htmlContent());
-    template.setCssContent(dto.cssContent());
-    template.setHeaderHtml(dto.headerHtml());
-    template.setFooterHtml(dto.footerHtml());
-    template.setDefault(Boolean.TRUE.equals(dto.isDefault()));
-    template.setMarginTopMm(dto.marginTopMm() != null ? dto.marginTopMm() : 10);
-    template.setMarginBottomMm(dto.marginBottomMm() != null ? dto.marginBottomMm() : 10);
-    template.setMarginLeftMm(dto.marginLeftMm() != null ? dto.marginLeftMm() : 10);
-    template.setMarginRightMm(dto.marginRightMm() != null ? dto.marginRightMm() : 10);
-    template.setBlocks(dto.blocks());
-    template.setDocumentSpecific(Boolean.TRUE.equals(dto.documentSpecific()));
-    return template;
   }
 }

@@ -2,6 +2,7 @@ package de.billery.saas.provisioning;
 
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.identity.Role;
 import de.billery.saas.tenant.TenantContext;
 import java.util.UUID;
@@ -39,27 +40,18 @@ final class Permissions {
     return role;
   }
 
-  /** Requires one of the given roles. */
-  static void require(Role... allowed) {
-    Role actual = role();
-    for (Role role : allowed) {
-      if (role == actual) {
-        return;
-      }
+  /** Requires a capability of the active membership. */
+  static void require(Capability capability) {
+    if (!role().has(capability)) {
+      throw new ApiError(HttpStatus.FORBIDDEN, SaasErrorCode.ROLE_NOT_ALLOWED.with());
     }
-    throw new ApiError(HttpStatus.FORBIDDEN, SaasErrorCode.ROLE_NOT_ALLOWED.with());
   }
 
-  /**
-   * Tells whether the acting user may hand out, change or take away {@code target}: an owner may
-   * manage every role, an admin only accountants and readers.
-   */
+  /** Owners manage all roles. Other team managers may manage only non-managers. */
   static boolean mayManage(Role target) {
     Role actual = role();
-    if (actual == Role.OWNER) {
-      return true;
-    }
-    return actual == Role.ADMIN && (target == Role.ACCOUNTANT || target == Role.READER);
+    return actual.has(Capability.OWNER_ACTIONS)
+        || (actual.has(Capability.MANAGE_TEAM) && !target.has(Capability.MANAGE_TEAM));
   }
 
   /** Requires that the acting user may manage {@code target}. */

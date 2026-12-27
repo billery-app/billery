@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../services/platform/baseService.js'
 import OfferBilling from './OfferBilling.vue'
+import { session } from '../../services/platform/session.js'
+import { t } from '../../i18n/index.js'
 
 vi.mock('../../services/platform/baseService.js', () => ({
   apiClient: { get: vi.fn(), post: vi.fn() }
@@ -62,5 +64,31 @@ describe('billing an accepted offer', () => {
     await wrapper.get('.extra [type="number"]').setValue('15')
     await wrapper.get('form').trigger('submit')
     expect(apiClient.post.mock.calls[0][1]).toMatchObject({ kind: 'FINAL', positions: [], extras: [{ name: 'Nacharbeit', net: 15, rate: 19 }] })
+  })
+})
+
+describe('billing an accepted offer per SaaS role', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => {
+    session.mode = 'selfhost'
+    session.memberships = []
+    session.activeTenantId = null
+  })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('offers %s to bill the offer only when the role may write (%s)', async (role, writes) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 1, tenantName: 'Eins', role }]
+    session.activeTenantId = 1
+    const wrapper = await open()
+
+    expect(wrapper.find('.billing').exists()).toBe(true)
+    const start = wrapper.findAll('button').filter(button => button.text() === t('billing.start'))
+    expect(start).toHaveLength(writes ? 1 : 0)
   })
 })

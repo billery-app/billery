@@ -230,7 +230,13 @@ same transaction (refused and rolled back if that invoice was issued meanwhile).
    use the company menu in [settings](#settings-overview). The company name is required (the column is `NOT NULL`).
 
 Not in the demo (its language is shared by every visitor and it has its data); in SaaS the
-language is asked per account and the company data are not offered to a reader.
+language is asked per account and only managers are offered the company profile.
+
+`utils/roles.ts` maps memberships to capabilities. Components use `canWrite`, `canManage`,
+`canManageTeam`, `canEditProfile`, `canExportGobd` and `canActAsOwner`. BOOKKEEPER can
+work on documents. ACCOUNTANT (tax adviser) and READER have read-only access and skip
+the automatic tour and recurring drafts banner. Only READER lacks the GoBD export and its
+settings route. Company transfer requires OWNER. Self-host and desktop grant all capabilities.
 
 **Company logo (#94).** The owner form (`OwnerModal`, also in the first start) has a logo field
 (`OwnerLogoField.vue`: upload through `/api/upload` like the editor's Design → Logo, preview,
@@ -355,7 +361,7 @@ the email templates tab; `/settings/export?tab=company-export` and `?tab=company
 the transfer tabs for permitted roles. All settings screens share the "‹ Einstellungen" link to
 the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back"`).
 
-- `SnippetSettings` and `RecurringSettings` are read-only for readers (#144, #71). A recurring plan
+- `SnippetSettings` and `RecurringSettings` are read-only for tax advisers and readers (#144, #71). A recurring plan
   can also be created from an invoice via "Mehr" → "Als Serie einrichten" (`RecurringPlanModal`).
 - In SaaS, every role can view its own `AccountSettings`. Only owners and admins have
   `TeamSettings` and can manage company defaults in `NumberSchemeSettings` (#82), `MailSettings`
@@ -761,7 +767,7 @@ rows:
 | Group | Content | Source |
 |-------|---------|--------|
 | top row, the lifecycle strip (`.action-group-lifecycle`) | a caption and the next lifecycle step; the first button is the **only** `.btn-primary`, further status changes are secondary | `lifecycleActions`, `lifecycleCaption` |
-| row below, left (`.action-group-document`) | PDF, E-Rechnung (issued invoices, credit notes), Per E-Mail (not for a SaaS reader), Duplizieren, Bearbeiten, Wiederherstellen | template |
+| row below, left (`.action-group-document`) | PDF, E-Rechnung (issued invoices, credit notes), Per E-Mail (only for writing roles in SaaS), Duplizieren, Bearbeiten, Wiederherstellen | template |
 | row below, right (`.action-group-end`) | "Mehr" menu, Schließen | `menuActions` |
 
 - **Per E-Mail** opens `SendMailModal` (nested above the view, `--z-modal-nested`): sender
@@ -769,7 +775,7 @@ rows:
   subject and text from the company's template (editable), the PDF as attachment, optionally the
   XRechnung (disabled with the missing fields named), "Kopie an mich". An invoice draft shows
   "Ausstellen und senden" and is issued only after a `confirm()`. Without a mail account the
-  dialog links to Einstellungen → E-Mail-Versand → Absenderkonten (SaaS accountants are told to ask an
+  dialog links to Einstellungen → E-Mail-Versand → Absenderkonten (SaaS bookkeepers are told to ask an
   administrator). After sending, the view reloads the document (issued, or an offer now
   "Gesendet"), says where it went and emits `status-updated`; the history shows "Per E-Mail
   gesendet". Services: `services/api/mailService.js`.
@@ -1047,7 +1053,7 @@ wrong. Class and file names are current as of the move; the code is the referenc
   date comes from `SearchInvoice.dueDate`, as in the document list. Spotlight shows up to
   five hits per group and uses those same hits for arrow keys, Enter and clicks.
 
-- **Introductory tour and demo (#14).** `utils/tour/tour.js` (driver.js) leads through five stations, each opening its page by route (`?tab=` / `?type=`) and pointing at a `data-tour` element; keep those attributes when a view changes (`e2e/tour.spec.js` walks all stations). It starts by itself in the demo (`BILLERY_DEMO=true`, every browser session), in self-host / desktop once per installation and only without documents (`TourController`, `@Profile("!saas")`, `GET`/`PUT /api/tour`, `user_settings`), in SaaS once per user (`tourSeen` of `/api/preferences`, `app_user.tour_seen`, saas `V12`). Every way out of a tour goes through `startTour`'s `stop()`: driver.js reports `onDestroyed` only after a station's animation, so a quick skip went unrecorded. Einstellungen → App & Hilfe → Hilfe starts it again. **Interactive first steps (#78):** `utils/tour/guidedTour.ts` + `GuidedTourBar.vue`; its cleanup (`POST /api/tour/cleanup`) deletes only records the walkthrough created (`X-Billery-Tour` header on its POSTs, `tour/TourRecords`), never an id it is merely sent. There is also a second tour through templates and editor (`runTemplateTour`, also "Kurz erklärt" on `/templates`; it opens and closes the editor itself, and its logo station opens the tools drawer at the logo box). `DemoMode.refuse` blocks mail accounts, test mails and mail to customers in the demo. **Demo feedback (#60):** only with `BILLERY_DEMO=true` and `BILLERY_DEMO_FEEDBACK_NTFY`: `DemoFeedback.vue` (floating at the bottom right, in the header on a phone, hidden while the tour runs) posts to `POST /api/demo/feedback`, which forwards to ntfy at once (nothing stored: the demo has no mail and is reset nightly) under in-memory limits (5/h and 20/day per address, 30/h in total, every attempt counted, 2 000 characters, the body read by the controller itself and refused above 16 KiB before parsing, honeypot field); `GET` says `enabled`, `POST` is 404 outside the demo. **First start** (`utils/tour/firstRun.ts`, run by `App.vue`): while no language is stored `WelcomeLanguageDialog` asks for it (preselected from the browser), then the tour starts by its rules, and after it (`onFinished` of `runTour`, also after the templates tour it led to) `OwnerModal` offers the company data with "Später" when there is no owner; not in the demo, not for a SaaS reader. `e2e/global-setup.js` marks the tour as seen and stores German as the language so neither covers the screens of the other specs; `e2e/first-start.spec.js` tests the first start with `page.route` answers of a fresh installation. Details: `docs/architecture/frontend.md`, operating a demo: `docs/operations/demo.md`.
+- **Introductory tour and demo (#14).** `utils/tour/tour.js` (driver.js) leads through five stations, each opening its page by route (`?tab=` / `?type=`) and pointing at a `data-tour` element; keep those attributes when a view changes (`e2e/tour.spec.js` walks all stations). It starts by itself in the demo (`BILLERY_DEMO=true`, every browser session), in self-host / desktop once per installation and only without documents (`TourController`, `@Profile("!saas")`, `GET`/`PUT /api/tour`, `user_settings`), in SaaS once per user (`tourSeen` of `/api/preferences`, `app_user.tour_seen`, saas `V12`). Every way out of a tour goes through `startTour`'s `stop()`: driver.js reports `onDestroyed` only after a station's animation, so a quick skip went unrecorded. Einstellungen → App & Hilfe → Hilfe starts it again. **Interactive first steps (#78):** `utils/tour/guidedTour.ts` + `GuidedTourBar.vue`; its cleanup (`POST /api/tour/cleanup`) deletes only records the walkthrough created (`X-Billery-Tour` header on its POSTs, `tour/TourRecords`), never an id it is merely sent. There is also a second tour through templates and editor (`runTemplateTour`, also "Kurz erklärt" on `/templates`; it opens and closes the editor itself, and its logo station opens the tools drawer at the logo box). `DemoMode.refuse` blocks mail accounts, test mails and mail to customers in the demo. **Demo feedback (#60):** only with `BILLERY_DEMO=true` and `BILLERY_DEMO_FEEDBACK_NTFY`: `DemoFeedback.vue` (floating at the bottom right, in the header on a phone, hidden while the tour runs) posts to `POST /api/demo/feedback`, which forwards to ntfy at once (nothing stored: the demo has no mail and is reset nightly) under in-memory limits (5/h and 20/day per address, 30/h in total, every attempt counted, 2 000 characters, the body read by the controller itself and refused above 16 KiB before parsing, honeypot field); `GET` says `enabled`, `POST` is 404 outside the demo. **First start** (`utils/tour/firstRun.ts`, run by `App.vue`): while no language is stored `WelcomeLanguageDialog` asks for it (preselected from the browser), then the tour starts by its rules, and after it (`onFinished` of `runTour`, also after the templates tour it led to) `OwnerModal` offers the company data with "Später" when there is no owner; not in the demo, only for managers in SaaS. `e2e/global-setup.js` marks the tour as seen and stores German as the language so neither covers the screens of the other specs; `e2e/first-start.spec.js` tests the first start with `page.route` answers of a fresh installation. Details: `docs/architecture/frontend.md`, operating a demo: `docs/operations/demo.md`.
 
 - **SaaS feedback (#60).** In Einstellungen → App & Hilfe → Hilfe, `HelpSettings` mounts `SaasFeedback.vue`
   only in SaaS. For every role with a ready SaaS session, `App.vue` also mounts the form

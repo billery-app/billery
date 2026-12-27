@@ -180,3 +180,38 @@ describe('further settings in a closed or suspended company (#174)', () => {
     }
   })
 })
+
+describe('settings that check the role, per role in an active company (#168)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mailService.settings.mockResolvedValue({ passwordsStorable: true, restricted: false, templates: TEMPLATES })
+    mailService.accounts.mockResolvedValue([ACCOUNT])
+  })
+  afterEach(() => {
+    session.mode = 'selfhost'
+    session.status = 'loading'
+    session.activeTenantId = null
+    session.memberships = []
+    document.body.innerHTML = ''
+  })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('treats %s as a writing role only when it may write (%s)', async (role, writes) => {
+    enter('ACTIVE', role)
+    const label = `ACTIVE ${role}`
+    await checkSnippets(writes, label)
+    await checkRecurring(writes, label)
+    await checkBanners(writes, role, label)
+    const importer = await render(CompanyImportSettings, { api: { importFile: vi.fn() }, reload: vi.fn() })
+    expect(usable(importer, '[data-testid="company-import-file"]'), `${label}: company import`).toBe(role === 'OWNER')
+    importer.unmount()
+    const company = await render(CompanyExportSettings, { api: { download: vi.fn(), toFolder: vi.fn() } })
+    expect(usable(company, '[data-testid="company-export-button"]'), `${label}: company export`).toBe(role === 'OWNER')
+    company.unmount()
+  })
+})

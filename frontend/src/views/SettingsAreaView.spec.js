@@ -169,7 +169,7 @@ describe('SettingsAreaView', () => {
     expect(wrapper.findAll('h2').map(h => h.text())).not.toContain('Datensicherung')
   })
 
-  it.each(['ADMIN', 'ACCOUNTANT', 'READER'])('blocks company transfer queries for SaaS %s', async role => {
+  it.each(['ADMIN', 'BOOKKEEPER', 'ACCOUNTANT'])('blocks company transfer queries for SaaS %s', async role => {
     saasAs(role)
 
     for (const path of ['/settings/export?tab=company-export', '/settings/export?tab=company-import']) {
@@ -178,6 +178,19 @@ describe('SettingsAreaView', () => {
       expect(exportView.find('[data-testid="gobd-export"]').exists()).toBe(true)
       expect(exportView.find('[data-testid="company-export-button"]').exists()).toBe(false)
       expect(exportView.find('[data-testid="company-import"]').exists()).toBe(false)
+    }
+  })
+
+  it('shows a SaaS READER no GoBD export and no text promising one, also on a direct link', async () => {
+    saasAs('READER')
+
+    for (const path of ['/settings/export', '/settings/export?tab=company-export', '/settings/export?tab=company-import']) {
+      const { wrapper: exportView } = await open(path)
+      expect(exportView.find('[data-testid="gobd-export"]').exists()).toBe(false)
+      expect(exportView.find('[data-testid="export-section-gobd"]').exists()).toBe(false)
+      expect(exportView.find('[data-testid="company-export-button"]').exists()).toBe(false)
+      expect(exportView.find('[data-testid="company-import"]').exists()).toBe(false)
+      expect(exportView.text()).not.toContain('GoBD')
     }
   })
 

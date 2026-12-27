@@ -425,6 +425,37 @@ describe('DocumentViewModal — recurring invoices (#71)', () => {
   })
 })
 
+describe('DocumentViewModal — payment, mail and series per SaaS role', () => {
+  beforeEach(() => {
+    resetMocks()
+    session.demo = false
+  })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('offers %s recording a payment, sending by mail and a series only when the role may write (%s)', async (role, writes) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 5, tenantName: 'Fünf', role }]
+    session.activeTenantId = 5
+    try {
+      const wrapper = await open(INVOICE, SENT)
+      expect(steps(wrapper).includes('Zahlung erfassen')).toBe(writes)
+      expect(primaries(wrapper).includes('Zahlung erfassen')).toBe(writes)
+      expect(documentActions(wrapper).includes('Per E-Mail')).toBe(writes)
+      expect(wrapper.find('[data-testid="send-mail-button"]').exists()).toBe(writes)
+      expect((await menu(wrapper)).includes('Als Serie einrichten')).toBe(writes)
+    } finally {
+      session.mode = 'selfhost'
+      session.memberships = []
+      session.activeTenantId = null
+    }
+  })
+})
+
 describe('DocumentViewModal — history', () => {
   beforeEach(resetMocks)
 

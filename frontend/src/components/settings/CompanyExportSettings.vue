@@ -34,7 +34,7 @@ import { useI18n } from 'vue-i18n'
 import companyExport from '../../services/api/companyExportService.ts'
 import { isCompleteZip } from '../../services/api/exportService.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../../services/platform/desktopApp.ts'
-import { activeRole, isSaas } from '../../services/platform/session.js'
+import { canActAsOwner } from '../../utils/roles.ts'
 import { localToday } from '../../utils/dates.ts'
 import { saveBlob } from '../../utils/saveDownload.ts'
 
@@ -47,7 +47,7 @@ const props = withDefaults(defineProps<{ api?: typeof companyExport }>(), { api:
 
 const { t } = useI18n()
 const desktop = isDesktopApp()
-const allowed = computed(() => !isSaas() || activeRole() === 'OWNER')
+const allowed = computed(() => canActAsOwner())
 const exporting = ref(false)
 const error = ref('')
 const savedPath = ref('')

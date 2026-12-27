@@ -5,11 +5,14 @@ import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.export.ExportLimitException;
 import de.billery.export.GobdExportService;
+import de.billery.tenant.ManagerAccess;
+import de.billery.tenant.NoManagerAccess;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +26,7 @@ public class ExportController {
 
   private static final Logger LOGGER = Logger.getLogger(ExportController.class.getName());
 
+  private final ManagerAccess managers;
   private final GobdExportService gobdExportService;
   private final AuditTrail auditTrail;
 
@@ -34,6 +38,14 @@ public class ExportController {
    *     administration log)
    */
   public ExportController(GobdExportService gobdExportService, AuditTrail auditTrail) {
+    this(gobdExportService, auditTrail, new NoManagerAccess());
+  }
+
+  /** Uses the access policy of the running application profile. */
+  @Autowired
+  public ExportController(
+      GobdExportService gobdExportService, AuditTrail auditTrail, ManagerAccess managers) {
+    this.managers = managers;
     this.gobdExportService = gobdExportService;
     this.auditTrail = auditTrail;
   }
@@ -63,6 +75,7 @@ public class ExportController {
       @RequestParam(required = false, defaultValue = "true") boolean documents,
       HttpServletResponse response)
       throws IOException {
+    managers.requireGobdExport();
     LocalDate start = from != null ? from : LocalDate.now().withDayOfYear(1);
     LocalDate end = to != null ? to : LocalDate.now();
     if (start.isAfter(end)) {

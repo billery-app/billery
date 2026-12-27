@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AccountMenu from './AccountMenu.vue'
 import { session } from '../../services/platform/session.js'
+import { applyLanguage } from '../../i18n/index.js'
 import { openTenant, setActiveTenant, signOut } from '../../services/platform/authService.js'
 import teamService from '../../services/api/teamService.js'
 
@@ -103,15 +104,39 @@ describe('AccountMenu', () => {
     teamService.acceptInvitation.mockResolvedValue({ tenantId: 7 })
 
     const wrapper = mount(AccountMenu)
+    expect(wrapper.find('[data-testid="account-invitations"]').exists()).toBe(true)
     const entry = wrapper.get('[data-testid="account-invitations"]')
     expect(entry.text()).toContain('Sieben KG')
-    expect(entry.text()).toContain('Buchhaltung / Steuerberatung')
+    expect(entry.text()).toContain('Steuerberatung')
+    expect(entry.text()).not.toContain('Buchhaltung')
+    expect(entry.find('button').exists()).toBe(true)
     await entry.get('button').trigger('click')
     await Promise.resolve()
     await Promise.resolve()
 
     expect(teamService.acceptInvitation).toHaveBeenCalledWith('inv-1')
     expect(openTenant).toHaveBeenCalledWith(7)
+  })
+
+  it.each([
+    ['BOOKKEEPER', 'Buchhaltung', 'Bookkeeping'],
+    ['ACCOUNTANT', 'Steuerberatung', 'Tax adviser'],
+    ['READER', 'Leser', 'Reader']
+  ])('names the role %s of an invitation in German and English', async (role, german, english) => {
+    session.memberships = ONE
+    session.invitations = [{ id: 'inv-1', tenantId: 7, tenantName: 'Sieben KG', role }]
+
+    const wrapper = mount(AccountMenu)
+    expect(wrapper.find('[data-testid="account-invitations"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="account-invitations"]').text()).toContain(german)
+    applyLanguage('en')
+    try {
+      const englishMenu = mount(AccountMenu)
+      expect(englishMenu.find('[data-testid="account-invitations"]').exists()).toBe(true)
+      expect(englishMenu.get('[data-testid="account-invitations"]').text()).toContain(english)
+    } finally {
+      applyLanguage('de')
+    }
   })
 
   it('shows why accepting failed', async () => {

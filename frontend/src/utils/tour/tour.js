@@ -2,6 +2,7 @@ import { driver } from 'driver.js'
 import 'driver.js/dist/driver.css'
 import '../../styles/tour.css'
 import tourService from '../../services/tour/tourService.js'
+import { canWrite } from '../roles.ts'
 import { isSaas, session } from '../../services/platform/session.js'
 import preferencesApi from '../../services/platform/preferencesService.js'
 import { t } from '../../i18n/index.js'
@@ -277,6 +278,8 @@ function writeMarker(storage, key) {
  */
 export async function shouldStartTour({ sessionStore, api, prefs = preferencesApi }) {
   if (session.status !== 'ready') return false
+  // Before company selection only the account preference applies.
+  if (session.activeTenantId != null && !canWrite()) return false
   if (readMarker(sessionStore, SESSION_MARKER)) return false
   if (session.demo) return true
   try {

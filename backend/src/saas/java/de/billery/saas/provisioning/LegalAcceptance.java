@@ -2,7 +2,7 @@ package de.billery.saas.provisioning;
 
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
-import de.billery.saas.identity.Role;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.legal.LegalDocuments;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -87,7 +87,7 @@ public class LegalAcceptance {
     boolean required = documents.acceptanceRequired();
     state.put("required", required);
     state.put("pending", required && !acceptedCurrent());
-    state.put("mayAccept", Permissions.role() == Role.OWNER);
+    state.put("mayAccept", Permissions.role().has(Capability.OWNER_ACTIONS));
     state.put("termsUrl", documents.terms().url());
     state.put("termsVersion", documents.terms().version());
     state.put("dpaUrl", documents.dpa().url());
@@ -106,7 +106,7 @@ public class LegalAcceptance {
    * @throws ApiError 403 for anyone but an owner, 400 when the versions are not the current ones
    */
   public Map<String, Object> accept(String termsVersion, String dpaVersion) {
-    Permissions.require(Role.OWNER);
+    Permissions.require(Capability.OWNER_ACTIONS);
     requireAccepted(termsVersion, dpaVersion);
     if (documents.acceptanceRequired()) {
       transactions.executeWithoutResult(

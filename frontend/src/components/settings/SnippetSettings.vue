@@ -37,14 +37,15 @@ import { useI18n } from 'vue-i18n'
 import VariableTextInput from '../editor/VariableTextInput.vue'
 import SnippetList from '../snippets/SnippetList.vue'
 import snippets, { locations, type Snippet, type SnippetInput } from '../../services/api/snippetService.ts'
-import { tenantWritable, activeRole, isSaas } from '../../services/platform/session.js'
+import { tenantWritable } from '../../services/platform/session.js'
+import { canWrite as mayWrite } from '../../utils/roles.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
 import { showToast } from '../../composables/useToast.ts'
 import { unknownVariablesIn } from '../../utils/template/variableText.js'
 
 const { t } = useI18n()
 const list = useTemplateRef('list')
-const canWrite = computed(() => tenantWritable() && (!isSaas() || activeRole() !== 'READER'))
+const canWrite = computed(() => tenantWritable() && mayWrite())
 const draft = ref<SnippetInput | null>(null)
 const busy = ref(false)
 

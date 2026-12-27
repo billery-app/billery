@@ -1,7 +1,7 @@
 <template>
-  <div class="settings-view settings-area-view">
+  <div v-if="areaComponent" class="settings-view settings-area-view">
     <SettingsGroupHeader :area-id="activeAreaId" />
-    <component :is="areaComponent" v-if="areaComponent" v-bind="areaProps" />
+    <component :is="areaComponent" v-bind="areaProps" />
   </div>
 </template>
 
@@ -74,7 +74,8 @@ export default {
     },
     /** The component that shows the area's settings. */
     areaComponent() {
-      return COMPONENTS[this.$route.meta.area] || null
+      const area = /** @type {string} */ (this.$route.meta.area)
+      return findArea(area)?.available() ? COMPONENTS[area] : null
     }
   }
 }

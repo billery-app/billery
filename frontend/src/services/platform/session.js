@@ -40,7 +40,7 @@ export const session = reactive({
 
 /**
  * The signed-in user's role in the active tenant (SaaS), `null` otherwise.
- * @returns {string|null} - OWNER, ADMIN, ACCOUNTANT or READER
+ * @returns {string|null} - OWNER, ADMIN, BOOKKEEPER, ACCOUNTANT or READER
  */
 export function activeRole() {
   const membership = session.memberships.find(m => m.tenantId === session.activeTenantId)

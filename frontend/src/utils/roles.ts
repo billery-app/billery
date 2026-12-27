@@ -1,25 +1,52 @@
 import { t } from '../i18n/index.js'
+import { activeRole, isSaas } from '../services/platform/session.js'
 
-/** The tenant roles (see `Role` in the backend); their names are in the message files. */
-const ROLES = ['OWNER', 'ADMIN', 'ACCOUNTANT', 'READER']
+const management = [
+  'EDIT_DOCUMENTS', 'EXPORT_GOBD', 'MANAGE_COMPANY_PROFILE', 'MANAGE_TEMPLATES',
+  'MANAGE_SETTINGS', 'MANAGE_TEAM'
+] as const
+type Capability = typeof management[number] | 'OWNER_ACTIONS'
 
-/**
- * @param role OWNER, ADMIN, ACCOUNTANT or READER
- * @returns the label shown to users, in the interface language; an unknown role as it is
- */
+const grants = new Map<string, readonly Capability[]>([
+  ['OWNER', [...management, 'OWNER_ACTIONS']],
+  ['ADMIN', management],
+  ['BOOKKEEPER', ['EDIT_DOCUMENTS', 'EXPORT_GOBD']],
+  ['ACCOUNTANT', ['EXPORT_GOBD']],
+  ['READER', []]
+])
+
+/** Unknown memberships have no grants. The parity fixture also checks the backend mapping. */
+export function capabilitiesOf(role: string | null): readonly Capability[] {
+  return role ? grants.get(role) ?? [] : []
+}
+
+/** Show the stored code unchanged if a newer server introduces another role. */
 export function roleLabel(role: string): string {
-  return ROLES.includes(role) ? t(`roles.${role}`) : role
+  return grants.has(role) ? t(`roles.${role}`) : role
 }
 
-/**
- * The roles the acting role may hand out or change: an owner every role, an admin only
- * accountants and readers (the backend enforces the same rule).
- *
- * @param actingRole the role of the user who acts
- * @returns the roles they may assign
- */
+/** Team managers can assign subordinate roles. Owners can also appoint managers. */
 export function manageableRoles(actingRole: string | null): string[] {
-  if (actingRole === 'OWNER') return ['OWNER', 'ADMIN', 'ACCOUNTANT', 'READER']
-  if (actingRole === 'ADMIN') return ['ACCOUNTANT', 'READER']
-  return []
+  const capabilities = capabilitiesOf(actingRole)
+  if (!capabilities.includes('MANAGE_TEAM')) return []
+  return [...grants.keys()].filter(role =>
+    capabilities.includes('OWNER_ACTIONS') || !capabilitiesOf(role).includes('MANAGE_TEAM'))
 }
+
+/** Self-host and desktop have one unrestricted user. Tenant status is checked separately. */
+function has(capability: Capability): boolean {
+  return !isSaas() || capabilitiesOf(activeRole()).includes(capability)
+}
+
+/** Document and catalogue work including payments and dispatch. */
+export const canWrite = () => has('EDIT_DOCUMENTS')
+/** Company settings including SMTP accounts. */
+export const canManage = () => has('MANAGE_SETTINGS')
+/** Company profile including payment details. */
+export const canEditProfile = () => has('MANAGE_COMPANY_PROFILE')
+/** Members, invitations and audit log. */
+export const canManageTeam = () => has('MANAGE_TEAM')
+/** Period-based archive for a tax audit. */
+export const canExportGobd = () => has('EXPORT_GOBD')
+/** Company transfer, closure and acceptance of terms. */
+export const canActAsOwner = () => has('OWNER_ACTIONS')

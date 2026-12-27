@@ -17,11 +17,12 @@
 </template>
 
 <script>
+import { canExportGobd } from '../../../utils/roles.ts'
 import { isSaas, session } from '../../../services/platform/session.js'
 import { isDesktopApp, openProjectPage, PROJECT_URL } from '../../../services/platform/desktopApp.ts'
 
 /** Every question, in the order shown; `backup` only where the installation backs up itself. */
-const QUESTIONS = ['issue', 'correct', 'payment', 'logo', 'einvoice', 'export', 'backup', 'numbers']
+const QUESTIONS = ['issue', 'correct', 'payment', 'logo', 'einvoice', 'roles', 'export', 'backup', 'numbers']
 
 /**
  * Einstellungen → App & Hilfe → Hilfe → "Häufige Fragen" (#18): short answers to the main flows (issuing,
@@ -35,7 +36,11 @@ export default {
     questions() {
       // SaaS: the operator backs up; the demo is reset anyway
       const backsUp = !isSaas() && !session.demo
-      return QUESTIONS.filter(id => id !== 'backup' || backsUp)
+      return QUESTIONS.filter(id => {
+        if (id === 'roles') return isSaas()
+        if (id === 'export') return canExportGobd()
+        return id !== 'backup' || backsUp
+      })
     },
     links() {
       return [

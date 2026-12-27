@@ -140,4 +140,22 @@ describe('RecurringSettings (#71)', () => {
     expect(wrapper.find('select').exists()).toBe(false)
     expect(wrapper.get('[data-testid="recurring-row"]').text()).toContain('monatlich')
   })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('offers SaaS %s the controls of the plans only when the role may write (%s)', async (role, writes) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 5, role }]
+    session.activeTenantId = 5
+    const wrapper = await render({ list: vi.fn().mockResolvedValue([plan(1)]) })
+
+    expect(wrapper.find('[data-testid="recurring-row"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="recurring-new"]').exists()).toBe(writes)
+    expect(wrapper.find('[data-testid="recurring-toggle"]').exists()).toBe(writes)
+    expect(wrapper.find('[data-testid="recurring-delete"]').exists()).toBe(writes)
+  })
 })

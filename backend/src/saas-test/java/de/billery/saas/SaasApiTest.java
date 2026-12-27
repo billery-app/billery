@@ -11,6 +11,7 @@ import java.sql.DriverManager;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -455,6 +456,52 @@ class SaasApiTest extends SaasApiTestBase {
                 tenant,
                 "{\"email\":\"x@example.com\",\"role\":\"ACCOUNTANT\"}")
             .status());
+    // #168: an admin hands out bookkeeper, tax adviser and reader, never owner or admin.
+    for (String role : List.of("BOOKKEEPER", "READER")) {
+      Reply invited =
+          post(
+              "/api/tenant/invitations",
+              ada,
+              tenant,
+              "{\"email\":\""
+                  + role.toLowerCase(Locale.ROOT)
+                  + "@example.com\",\"role\":\""
+                  + role
+                  + "\"}");
+      assertEquals(201, invited.status(), role + ": " + invited.body());
+    }
+    for (String role : List.of("OWNER", "ADMIN")) {
+      Reply refused =
+          post(
+              "/api/tenant/invitations",
+              ada,
+              tenant,
+              "{\"email\":\"z-"
+                  + role.toLowerCase(Locale.ROOT)
+                  + "@example.com\",\"role\":\""
+                  + role
+                  + "\"}");
+      assertEquals(403, refused.status(), role + ": " + refused.body());
+      assertEquals("saas.roleNotManageable", refused.json().get("code").asText(), role);
+    }
+
+    // ... and changes a member to each of those roles, never to owner or admin.
+    String tim = token(idpA, "tim", "tim@example.com");
+    String timId = userId(tim);
+    member(timId, tenant, "READER");
+    for (String role : List.of("BOOKKEEPER", "ACCOUNTANT", "READER")) {
+      Reply changed =
+          call("PUT", "/api/tenant/members/" + timId, ada, tenant, "{\"role\":\"" + role + "\"}");
+      assertEquals(200, changed.status(), role + ": " + changed.body());
+      assertEquals(role, roleOf(owner, tenant, "tim@example.com"), "tim is now " + role);
+    }
+    for (String role : List.of("OWNER", "ADMIN")) {
+      Reply refused =
+          call("PUT", "/api/tenant/members/" + timId, ada, tenant, "{\"role\":\"" + role + "\"}");
+      assertEquals(403, refused.status(), role + ": " + refused.body());
+      assertEquals("saas.roleNotManageable", refused.json().get("code").asText(), role);
+    }
+    assertEquals("READER", roleOf(owner, tenant, "tim@example.com"), "unchanged by the refusals");
     assertEquals(
         400,
         post(
@@ -471,6 +518,44 @@ class SaasApiTest extends SaasApiTestBase {
                 tenant,
                 "{\"email\":\"y@example.com\",\"role\":\"BOSS\"}")
             .status());
+  }
+
+  /** The role of a member, as the member list of the team settings shows it. */
+  private String roleOf(String ownerToken, int tenant, String email) throws Exception {
+    for (JsonNode member : get("/api/tenant/members", ownerToken, tenant).json()) {
+      if (email.equals(member.get("email").asText())) {
+        return member.get("role").asText();
+      }
+    }
+    return fail("no member " + email);
+  }
+
+  /** An invited bookkeeper (#168) accepts and works with the documents at once. */
+  @Test
+  void anInvitedBookkeeperAcceptsAndWritesButDoesNotManage() throws Exception {
+    String owner = token(idpA, "bea-owner", "bea-owner@example.com");
+    int tenant = signUp(owner, "Bea GmbH");
+    Reply invited =
+        post(
+            "/api/tenant/invitations",
+            owner,
+            tenant,
+            "{\"email\":\"bea@example.com\",\"role\":\"BOOKKEEPER\"}");
+    assertEquals(201, invited.status(), invited.body());
+    String bea = token(idpA, "bea", "bea@example.com");
+    JsonNode open = get("/api/me", bea, null).json().get("invitations");
+    assertEquals(1, open.size(), open.toString());
+    assertEquals("BOOKKEEPER", open.get(0).get("role").asText());
+    assertEquals(
+        200,
+        post("/api/invitations/" + open.get(0).get("id").asText() + "/accept", bea, null, null)
+            .status());
+    assertEquals("BOOKKEEPER", roleOf(owner, tenant, "bea@example.com"));
+    assertEquals(
+        200,
+        post("/api/customers", bea, tenant, "{\"firstName\":\"x\",\"lastName\":\"y\"}").status(),
+        "a bookkeeper writes");
+    assertEquals(403, get("/api/tenant/members", bea, tenant).status(), "but manages nobody");
   }
 
   @Test

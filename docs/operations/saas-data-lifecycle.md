@@ -37,7 +37,7 @@
 | Recurring invoices | per plan: the source invoice, interval, dates and a counter of unseen drafts (`recurring_plan`); no personal data beyond the reference to the invoice. The hourly job creates drafts in the company's own context and learns only which companies have a due plan (`recurring_due_tenants`) | the database, tenant data; deleted with the plan, its source draft or the company (`purge_tenant`) |
 | Text snippets | Company-wide names, free-form text (possibly personal data), placeholder names and usage flags | `text_snippet` is part of the company export. Users with write access can delete snippets. Tenant purge removes the catalog. Copies in documents and sent mail follow their own retention rules. |
 | Unbilled work and time tracking | per row: the customer, what was done or delivered (name, description, unit, quantity, price, VAT rate), the day, and while a timer runs its start time (`unbilled_item`); not who noted it. A billed row stays referenced by its invoice line | the database, tenant data; deleted by the user while open, with its customer, or with the company (`purge_tenant`); a billed row loses only the reference of its line when it goes (`ON DELETE SET NULL`), the invoice keeps its own copy of the values |
-| A company's mail accounts | name, mail server, port, login, sender address and name, the password **encrypted** (AES-256-GCM, key `BILLERY_SECRETS_KEY` outside the database and its backups) (`mail_account`) | the database, tenant data; deleted with the account or the company |
+| A company's mail accounts | name, mail server, port, login, sender address and name, the password **encrypted** (AES-256-GCM, key `BILLERY_SECRETS_KEY` outside the database and its backups) (`mail_account`). OWNER and ADMIN see the full view without passwords. All other roles receive only `id`, `name`, `fromAddress` and `isDefault` | the database, tenant data; deleted with the account or the company |
 | Mails to customers | recipients, subject, the document's PDF (and XRechnung) | sent through the **company's own** SMTP account; the application stores only the dispatch in the document's history (`document_history` `MAIL_SENT`: recipients, subject, account, attachment names, not the text; for a dunning letter also `DUNNING_SENT` on the invoice) and a counter per company for the daily limit (`daily_quota`) |
 | Payment reminders and dunning letters (#70) | that a customer is in arrears with an invoice: the stage, open amount, fee, deadline and the letter text as sent (an `invoice` row of type 7), the customer's address frozen in it | the database, tenant data; immutable like an issued invoice, deleted with the company (`purge_tenant`) |
 | Abuse limits | how often an account and company submitted feedback, how often a user, a source IP (SHA-256 hash) and the whole system signed up or sent invitation mails, and how many mails each company sent to customers, in the last 24 hours | `daily_quota` in the database; rows go when their 24-hour window has passed |
@@ -54,7 +54,7 @@ What the application reads from a token is listed in
 
 | Who | What | How | Trace |
 |-----|------|-----|-------|
-| Members of a tenant | that tenant's data, by role: a reader only reads, the team and the log are for owners and administrators | the application; every request checks the membership in the database | `document_history` (who changed which document), `tenant_audit` (team changes). **Reading and exporting leave no trace** |
+| Members of a tenant | that tenant's data, by role: OWNER, ADMIN and BOOKKEEPER write documents, ACCOUNTANT and READER only read. Only OWNER and ADMIN manage the team and see the log | the application; every request checks the membership in the database | `document_history` (who changed which document), `tenant_audit` (team changes). Individual reads are unlogged. GoBD and company exports are logged in `tenant_audit` |
 | The application's database login (`billery_login`) | only the rows of the tenant of the current request | row-level security (it is not the owner; `AppRoleGuard`) | none needed |
 | The operator with access to the host or to the database as `billery_owner` / `billery_admin` | **everything of every tenant:** database, uploaded files, logs, local backups | shell, `psql` | none in the application. Keep your own record (below) |
 | Whoever holds the private backup key | every backup, so every tenant | `restore.sh` | none |
@@ -105,9 +105,9 @@ The software cannot limit or log what someone with database access does, so the 
 
 ## Getting the data out
 
-Every member of a tenant, whatever the role, can export in the application:
+All members can download individual documents. Archive access depends on the active role.
 
-- **GoBD export** (`GET /api/export/gobd`, a period of up to about ten years): a ZIP with the
+- **GoBD export** (OWNER, ADMIN, BOOKKEEPER and ACCOUNTANT only, excluding READER, `GET /api/export/gobd`, a period of up to about ten years): a ZIP with the
   tables `belege.csv`, `positionen.csv`, `zahlungen.csv`, `historie.csv`, `kunden.csv`, the
   description `index.xml` (GDPdU) and, when chosen, the PDF and the XRechnung of every document.
   The ZIP is streamed while it is produced. One export holds at most 10 000 documents, 5 000 when
@@ -116,7 +116,7 @@ Every member of a tenant, whatever the role, can export in the application:
   company are its contact person (#119).
 - Each document as **PDF** and each invoice as **XRechnung**. For a company customer the
   XRechnung also names its contact person (BT-56), as the documents do.
-- **Company export** (owner only, `GET /api/company/export`, #17 / #76): every table of the company
+- **Company export** (OWNER only, `GET /api/company/export`, #17 / #76): every table of the company
   as JSON Lines plus the uploaded files it refers to, in the documented format
   [`../reference/company-export.md`](../reference/company-export.md), so the company can move to
   another installation. Mail passwords and the team data stay behind. Recorded in the administration
@@ -136,7 +136,7 @@ The export keeps working after a company was closed, until it is purged.
 
 1. The owner closes the company in the application (Einstellungen → Unternehmen & Konto → Team & Zugriff), or the
    operator suspends it ([`saas-tenant-lifecycle.md`](./saas-tenant-lifecycle.md#closing-a-tenant)).
-2. From that moment the tenant is **read-only**: members can read and export data, contact support
+2. From that moment the tenant is **read-only**: members can read and use exports permitted by their role, contact support
    and leave under the usual rules. Nobody new can join. `tenant.closed_at` records the time.
 3. **Export window: 90 days** from `closed_at`. This is the project's default; write the period you
    promise into your terms and into the deployment record. During the window the operator can

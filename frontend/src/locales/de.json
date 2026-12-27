@@ -1,7 +1,7 @@
 {
   "tenantNotice": {
-    "closed": "Dieses Unternehmen ist geschlossen. Sie können Daten lesen und exportieren oder das Unternehmen verlassen.",
-    "suspended": "Dieses Unternehmen ist gesperrt. Sie können Daten lesen und exportieren oder das Unternehmen verlassen."
+    "closed": "Dieses Unternehmen ist geschlossen. Sie können Daten lesen oder das Unternehmen verlassen. Exporte hängen von Ihrer Rolle ab.",
+    "suspended": "Dieses Unternehmen ist gesperrt. Sie können Daten lesen oder das Unternehmen verlassen. Exporte hängen von Ihrer Rolle ab."
   },
   "nav": {
     "main": "Hauptnavigation",
@@ -669,8 +669,9 @@
   "roles": {
     "OWNER": "Inhaber",
     "ADMIN": "Administrator",
-    "ACCOUNTANT": "Buchhaltung / Steuerberatung",
-    "READER": "Nur lesen"
+    "BOOKKEEPER": "Buchhaltung",
+    "ACCOUNTANT": "Steuerberatung",
+    "READER": "Leser"
   },
   "account": {
     "signedInAs": "Angemeldet als",
@@ -1921,6 +1922,7 @@
       "noRole": "Sie haben in dieser Firma keine Rolle.",
       "notMember": "Sie sind nicht Mitglied dieser Firma.",
       "notSignedIn": "Nicht angemeldet.",
+      "gobdExportDenied": "Ihre Rolle darf den GoBD-Export nicht herunterladen.",
       "roleNotAllowed": "Ihre Rolle darf das nicht.",
       "roleNotManageable": "Ihre Rolle darf die Rolle {role} nicht vergeben.",
       "roleReadOnly": "Ihre Rolle darf in dieser Firma nur lesen.",
@@ -2155,6 +2157,10 @@
       "einvoice": {
         "q": "Kann Billery E-Rechnungen (XRechnung, ZUGFeRD)?",
         "a": "Ja. Ausgestellte Rechnungen erhalten als PDF eine eingebettete XRechnung (ZUGFeRD), und in der Rechnungsansicht laden Sie die XRechnung auch als XML-Datei herunter. Fehlen dafür Angaben, etwa bei den Firmen- oder Kundendaten, nennt Billery sie."
+      },
+      "roles": {
+        "q": "Was darf ich mit meiner Rolle?",
+        "a": "Leser können Daten ansehen. Die Steuerberatung kann zusätzlich den GoBD-Export herunterladen. Die Buchhaltung bearbeitet außerdem Dokumente, Zahlungen, Kunden und Katalog sowie das Layout einzelner Dokumente. Administrator und Inhaber verwalten auch Firmenprofil, Firmenvorlagen, Einstellungen und Team und sehen das Protokoll. Nur der Inhaber darf alle Rollen vergeben, die Firma exportieren, importieren oder schließen und Verträgen zustimmen."
       },
       "export": {
         "q": "Was bekommt das Finanzamt oder meine Steuerberatung?",
