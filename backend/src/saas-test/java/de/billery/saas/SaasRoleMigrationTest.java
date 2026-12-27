@@ -95,9 +95,10 @@ class SaasRoleMigrationTest {
             "open-accountant@example.com", "BOOKKEEPER",
             "open-reader@example.com", "READER",
             "open-admin@example.com", "ADMIN",
-            "accepted-accountant@example.com", "ACCOUNTANT"),
+            "accepted-accountant@example.com", "ACCOUNTANT",
+            "expired-accountant@example.com", "ACCOUNTANT"),
         rows("SELECT email, role FROM tenant_invitation WHERE tenant_id = 2"),
-        "invitations: open accountants are bookkeepers, an accepted one stays as it was");
+        "invitations: open accountants are bookkeepers, accepted and expired ones stay as they were");
     assertEquals(
         Map.of("accepted-accountant@example.com", "2026-11-02 10:00:00"),
         rows(
@@ -183,7 +184,11 @@ class SaasRoleMigrationTest {
             + " (2, 'accepted-accountant@example.com', 'ACCOUNTANT', '"
             + OWNER
             + "',"
-            + " TIMESTAMP '2026-11-02 10:00:00')");
+            + " TIMESTAMP '2026-11-02 10:00:00')",
+        "INSERT INTO tenant_invitation (tenant_id, email, role, invited_by, created_at, expires_at)"
+            + " VALUES (2, 'expired-accountant@example.com', 'ACCOUNTANT', '"
+            + OWNER
+            + "', TIMESTAMP '2026-01-01 10:00:00', TIMESTAMP '2026-01-15 10:00:00')");
   }
 
   private static Flyway flyway(String location, String table, String baseline, String target) {

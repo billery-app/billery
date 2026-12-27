@@ -20,6 +20,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -163,6 +164,18 @@ abstract class SaasApiTestBase {
 
   Reply call(String method, String path, String token, Integer tenant, String body)
       throws IOException, InterruptedException {
+    return call(method, path, token, tenant, body, Map.of());
+  }
+
+  /** Like the call above, with further request headers. */
+  Reply call(
+      String method,
+      String path,
+      String token,
+      Integer tenant,
+      String body,
+      Map<String, String> headers)
+      throws IOException, InterruptedException {
     String origin = "http://localhost:" + port;
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create(origin + path))
@@ -175,6 +188,7 @@ abstract class SaasApiTestBase {
     if (tenant != null) {
       request.header("X-Tenant-Id", tenant.toString());
     }
+    headers.forEach(request::header);
     request.method(
         method,
         body == null

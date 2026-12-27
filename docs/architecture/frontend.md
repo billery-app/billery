@@ -212,7 +212,9 @@ notes the id of the record such a create request answers with (`tour/TourRecords
 `user_settings` row `tour_record:<kind>:<id>` each), and the cleanup ignores every other id it is sent,
 so it never deletes what the normal endpoints would refuse (an accepted offer, someone's customer). The
 walkthrough's offer goes only as a draft, or after its conversion together with its invoice draft in the
-same transaction (refused and rolled back if that invoice was issued meanwhile).
+same transaction (refused and rolled back if that invoice was issued meanwhile). The company profile goes
+only for a user who may manage it (SaaS: owner and administrator); for anyone else the whole cleanup is
+refused with 403 and nothing is deleted.
 
 **First start.** `App.vue` runs `firstRun()` once the router is ready, in this order
 (`utils/tour/firstRun.ts`):

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -259,6 +260,50 @@ class SaasBookkeeperTest extends SaasApiTestBase {
     expect(200, call("PUT", "/api/owners/" + profile, admin, tenant, COMPANY));
     expect(200, call("DELETE", "/api/owners/" + profile, admin, tenant, null));
     ownerId = expect(200, post("/api/owners", admin, tenant, COMPANY)).get("id").asInt();
+  }
+
+  /**
+   * The cleanup of the interactive first steps deletes what they created, the company profile too.
+   * It must not be a way around the role: only who manages the profile removes it.
+   */
+  @Test
+  void theTourCleanupDeletesTheCompanyProfileOnlyForAManager() throws Exception {
+    String founder = token(idpA, "bk-tour-owner", "bk-tour-owner@example.com");
+    int company = signUp(founder, "Tour GmbH");
+    String books = token(idpA, "bk-tour-books", "bk-tour-books@example.com");
+    member(userId(books), company, "BOOKKEEPER");
+    Map<String, String> tour = Map.of("X-Billery-Tour", "1");
+    int profile =
+        expect(200, call("POST", "/api/owners", founder, company, COMPANY, tour)).get("id").asInt();
+    int customer =
+        expect(200, call("POST", "/api/customers", books, company, customerJson(), tour))
+            .get("id")
+            .asInt();
+
+    refused(
+        post(
+            "/api/tour/cleanup",
+            books,
+            company,
+            "{\"customerId\":" + customer + ",\"ownerId\":" + profile + "}"),
+        "cleanup with the company profile");
+    assertEquals(
+        "DE02120300000000202051",
+        get("/api/owners/primary", founder, company).json().path("iban").asText(),
+        "the company profile is still there");
+    assertEquals(
+        200,
+        get("/api/customers/" + customer, founder, company).status(),
+        "a refused cleanup deletes nothing");
+
+    JsonNode own =
+        expect(200, post("/api/tour/cleanup", books, company, "{\"customerId\":" + customer + "}"));
+    assertTrue(own.get("customer").asBoolean(), "a bookkeeper removes the practice customer");
+
+    JsonNode managed =
+        expect(200, post("/api/tour/cleanup", founder, company, "{\"ownerId\":" + profile + "}"));
+    assertTrue(managed.get("owner").asBoolean(), "a manager removes the practice profile");
+    assertEquals(0, expect(200, get("/api/owners", founder, company)).size(), "no profile left");
   }
 
   // ---- helpers ---------------------------------------------------------------------------
