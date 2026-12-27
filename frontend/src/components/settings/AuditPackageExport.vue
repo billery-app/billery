@@ -38,13 +38,13 @@ import { useI18n } from 'vue-i18n'
 import { downloadAudit, saveAudit, type AuditRequest } from '../../services/api/auditExport.ts'
 import { isCompleteZip } from '../../services/api/exportService.js'
 import { isDesktopApp, pickFolder, showInFolder } from '../../services/platform/desktopApp.ts'
-import { activeRole, isSaas } from '../../services/platform/session.js'
 import { localToday } from '../../utils/dates.ts'
+import { canManage } from '../../utils/roles.ts'
 import { saveBlob } from '../../utils/saveDownload.ts'
 
 type Kind = 'audit' | 'procedure'
 const { t } = useI18n()
-const allowed = computed(() => !isSaas() || activeRole() === 'OWNER' || activeRole() === 'ADMIN')
+const allowed = computed(canManage)
 const today = new Date()
 const from = ref(today.getFullYear() + '-01-01')
 const to = ref(localToday(today))

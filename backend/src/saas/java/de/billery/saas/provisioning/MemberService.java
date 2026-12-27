@@ -2,6 +2,7 @@ package de.billery.saas.provisioning;
 
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.identity.Role;
 import java.util.List;
 import java.util.UUID;
@@ -13,8 +14,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Members of the active tenant and their roles. An owner manages every role, an admin only
- * accountants and readers; anyone may leave; the last owner can neither leave, be demoted nor be
- * removed, so a tenant is never left without one.
+ * bookkeepers, tax advisers and readers; anyone may leave; the last owner can neither leave, be
+ * demoted nor be removed, so a tenant is never left without one.
  */
 @Service
 @Profile("saas")
@@ -51,7 +52,7 @@ public class MemberService {
    * @return the members ordered by address
    */
   public List<Member> list() {
-    Permissions.require(Role.OWNER, Role.ADMIN);
+    Permissions.require(Capability.MANAGE_TEAM);
     return jdbc.sql(
             "SELECT m.user_id, u.email, u.display_name, m.role FROM tenant_member m"
                 + " JOIN app_user u ON u.id = m.user_id WHERE m.tenant_id = :tenant"
@@ -76,7 +77,7 @@ public class MemberService {
    *     non-member, 409 if this would leave the tenant without an owner
    */
   public void changeRole(UUID target, Role newRole) {
-    Permissions.require(Role.OWNER, Role.ADMIN);
+    Permissions.require(Capability.MANAGE_TEAM);
     transactions.executeWithoutResult(
         status -> {
           Role current = lockedRoleOf(target);
@@ -109,7 +110,7 @@ public class MemberService {
   public void remove(UUID target) {
     boolean self = target.equals(Permissions.user());
     if (!self) {
-      Permissions.require(Role.OWNER, Role.ADMIN);
+      Permissions.require(Capability.MANAGE_TEAM);
     }
     transactions.executeWithoutResult(
         status -> {

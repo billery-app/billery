@@ -2,6 +2,7 @@ package de.billery.saas.provisioning;
 
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.identity.Role;
 import de.billery.saas.tenant.TenantContext;
 import java.time.Instant;
@@ -118,7 +119,7 @@ public class InvitationService {
    * @return the invitations, oldest first
    */
   public List<Invitation> openInvitations() {
-    Permissions.require(Role.OWNER, Role.ADMIN);
+    Permissions.require(Capability.MANAGE_TEAM);
     return jdbc.sql(
             "SELECT id, email, role, created_at, expires_at FROM tenant_invitation"
                 + " WHERE tenant_id = :tenant AND accepted_at IS NULL AND expires_at > CURRENT_TIMESTAMP"
@@ -135,7 +136,7 @@ public class InvitationService {
    * @throws ApiError 404 if there is no such open invitation, 403 if its role may not be managed
    */
   public void revoke(UUID id) {
-    Permissions.require(Role.OWNER, Role.ADMIN);
+    Permissions.require(Capability.MANAGE_TEAM);
     int tenant = Permissions.tenant();
     transactions.executeWithoutResult(
         status -> {

@@ -23,6 +23,7 @@ import de.billery.db.TestDatabase;
 import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
+import de.billery.tenant.NoManagerAccess;
 import de.billery.tour.TourCleanupService;
 import de.billery.tour.TourRecords;
 import java.math.BigDecimal;
@@ -59,7 +60,8 @@ class TourCleanupControllerTest {
             TestWiring.customerRepository(),
             TestWiring.ownerRepository(),
             TestWiring.transactions(),
-            records);
+            records,
+            new NoManagerAccess());
     cleanupController = new TourCleanupController(service);
     invoiceController = TestWiring.invoiceController();
   }

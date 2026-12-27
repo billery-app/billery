@@ -332,6 +332,25 @@ describe('shouldStartTour', () => {
     expect(server.state).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('SaaS: starts for %s only when the role may write (%s)', async (role, starts) => {
+    session.mode = 'saas'
+    session.activeTenantId = 7
+    session.memberships = [{ tenantId: 7, tenantName: 'A', role }]
+    try {
+      const unseen = { get: vi.fn().mockResolvedValue({ language: 'de', tourSeen: false }) }
+      expect(await shouldStartTour({ sessionStore: memoryStore(), api: api(), prefs: unseen })).toBe(starts)
+    } finally {
+      session.memberships = []
+      session.activeTenantId = null
+    }
+  })
+
   it('not before the app is ready (sign-in, a user without a company)', async () => {
     session.status = 'no-tenant'
     expect(await shouldStartTour({ sessionStore: memoryStore(), api: api() })).toBe(false)

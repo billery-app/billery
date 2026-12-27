@@ -37,7 +37,7 @@ jobs:
           sudo mv gitleaks /usr/local/bin/
 
       - name: Run Gitleaks
-        run: gitleaks detect --verbose --redact
+        run: gitleaks detect --verbose --redact --log-opts="--full-history HEAD"
         env:
           GITHUB_TOKEN: ${{ secrets.GITLEAKS_CI }}
           GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

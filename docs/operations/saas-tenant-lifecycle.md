@@ -120,9 +120,9 @@ If the account is disabled or setup fails, resolve the reported problem, withdra
 and invite the address again
 ([`saas-identity-provider.md`](./saas-identity-provider.md#closed-registration-accounts-for-invited-addresses-zitadel)).
 
-Who may do what: an owner manages every role, an admin only accountants and readers (hand out,
+Who may do what: an owner manages every role, an admin only bookkeepers, tax advisers and readers (hand out,
 change, remove). Anyone may leave a tenant. The last owner can neither leave, be demoted nor be
-removed. Readers only read; accountants, admins and owners also write.
+removed. Tax advisers and readers only read. Owners, administrators and bookkeepers write documents. Only owners and administrators manage company settings, the profile and shared templates.
 
 ## Mail to customers
 
@@ -164,7 +164,7 @@ UPDATE tenant SET status = 'ACTIVE', closed_at = NULL WHERE id = 42;   -- reopen
 ```
 
 A `CLOSED` or `SUSPENDED` tenant keeps all its data but is **read-only for the API**: changes to
-company data return 403. Reading, the GoBD export (`GET /api/export/gobd`) and feedback
+company data return 403. Reading, the GoBD export for all roles except READER (`GET /api/export/gobd`) and feedback
 (`POST /api/feedback`) still work. Members can leave unless they are the last owner. New members cannot join. The owner cannot reopen; only the operator can.
 
 ## Removing the data

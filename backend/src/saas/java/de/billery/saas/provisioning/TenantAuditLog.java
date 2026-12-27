@@ -1,6 +1,6 @@
 package de.billery.saas.provisioning;
 
-import de.billery.saas.identity.Role;
+import de.billery.saas.identity.Capability;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -116,7 +116,7 @@ public class TenantAuditLog {
    * @return at most {@value #MAX_ENTRIES} entries, newest first
    */
   public List<Entry> list() {
-    Permissions.require(Role.OWNER, Role.ADMIN);
+    Permissions.require(Capability.MANAGE_TEAM);
     return jdbc.sql(
             "SELECT a.id, a.occurred_at, a.action, a.details,"
                 + " COALESCE(NULLIF(u.display_name, ''), u.email) AS actor"

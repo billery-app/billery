@@ -1,7 +1,7 @@
 {
   "tenantNotice": {
-    "closed": "This company is closed. You can read and export data or leave the company.",
-    "suspended": "This company is suspended. You can read and export data or leave the company."
+    "closed": "This company is closed. You can read data or leave the company. Export access depends on your role.",
+    "suspended": "This company is suspended. You can read data or leave the company. Export access depends on your role."
   },
   "nav": {
     "main": "Main navigation",
@@ -669,8 +669,9 @@
   "roles": {
     "OWNER": "Owner",
     "ADMIN": "Administrator",
-    "ACCOUNTANT": "Accounting / tax adviser",
-    "READER": "Read only"
+    "BOOKKEEPER": "Bookkeeping",
+    "ACCOUNTANT": "Tax adviser",
+    "READER": "Reader"
   },
   "account": {
     "signedInAs": "Signed in as",
@@ -1930,6 +1931,7 @@
       "noRole": "You have no role in this company.",
       "notMember": "You are not a member of this company.",
       "notSignedIn": "Not signed in.",
+      "gobdExportDenied": "Your role cannot download the GoBD export.",
       "roleNotAllowed": "Your role is not allowed to do this.",
       "roleNotManageable": "Your role may not manage the role {role}.",
       "roleReadOnly": "Your role may only read in this company.",
@@ -2164,6 +2166,10 @@
       "einvoice": {
         "q": "Does Billery create e-invoices (XRechnung, ZUGFeRD)?",
         "a": "Yes. Issued invoices get an embedded XRechnung in their PDF (ZUGFeRD), and in the invoice view you can also download the XRechnung as an XML file. If details are missing for it, for example in the company or customer data, Billery names them."
+      },
+      "roles": {
+        "q": "What does my role allow?",
+        "a": "Readers can view data. Tax advisers can also download the GoBD export. Bookkeeping adds document work, payments, customers, catalogue changes and individual document layouts. Administrators and owners also manage the company profile, shared templates, settings and team and can view the audit log. Only owners can assign every role, export, import or close the company and accept agreements."
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",

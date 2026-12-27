@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TeamSettings from './TeamSettings.vue'
 import { session } from '../../services/platform/session.js'
+import { applyLanguage } from '../../i18n/index.js'
 import teamService from '../../services/api/teamService.js'
 
 vi.mock('../../services/api/teamService.js', () => ({
@@ -59,15 +60,93 @@ describe('TeamSettings as an owner', () => {
     teamService.invite.mockResolvedValue({})
     const wrapper = await mounted()
 
+    expect(wrapper.find('select[aria-label="Rolle der Einladung"]').exists()).toBe(true)
     const options = wrapper.get('select[aria-label="Rolle der Einladung"]').findAll('option')
-    expect(options.map(o => o.element.value)).toEqual(['OWNER', 'ADMIN', 'ACCOUNTANT', 'READER'])
+    expect(options.map(o => o.element.value)).toEqual(['OWNER', 'ADMIN', 'BOOKKEEPER', 'ACCOUNTANT', 'READER'])
+    expect(options.map(o => o.text())).toEqual(['Inhaber', 'Administrator', 'Buchhaltung', 'Steuerberatung', 'Leser'])
 
+    expect(wrapper.find('[data-testid="invite-form"] input').exists()).toBe(true)
     await wrapper.get('[data-testid="invite-form"] input').setValue('  bob@example.com ')
-    await wrapper.get('select[aria-label="Rolle der Einladung"]').setValue('ACCOUNTANT')
+    await wrapper.get('select[aria-label="Rolle der Einladung"]').setValue('BOOKKEEPER')
+    expect(wrapper.find('[data-testid="invite-form"]').exists()).toBe(true)
     await wrapper.get('[data-testid="invite-form"]').trigger('submit')
     await flushPromises()
 
-    expect(teamService.invite).toHaveBeenCalledWith('bob@example.com', 'ACCOUNTANT')
+    expect(teamService.invite).toHaveBeenCalledWith('bob@example.com', 'BOOKKEEPER')
+  })
+
+  it('shows the five role names of members and invitations in German and English', async () => {
+    teamService.members.mockResolvedValue([
+      ...MEMBERS,
+      { userId: 'u3', email: 'books@example.com', displayName: null, role: 'BOOKKEEPER' },
+      { userId: 'u4', email: 'tax@example.com', displayName: null, role: 'ACCOUNTANT' }
+    ])
+    teamService.invitations.mockResolvedValue([
+      { id: 'inv-b', email: 'new-books@example.com', role: 'BOOKKEEPER', expiresAt: '2026-12-01T00:00:00Z' },
+      { id: 'inv-a', email: 'new-tax@example.com', role: 'ACCOUNTANT', expiresAt: '2026-12-01T00:00:00Z' }
+    ])
+    const wrapper = await mounted()
+
+    for (const [email, label] of [['books@example.com', 'Buchhaltung'], ['tax@example.com', 'Steuerberatung'], ['reader@example.com', 'Leser']]) {
+      const select = `select[aria-label="Rolle von ${email}"]`
+      expect(wrapper.find(select).exists()).toBe(true)
+      const chosen = wrapper.get(select).findAll('option').find(o => o.element.selected)
+      expect(chosen?.text()).toBe(label)
+    }
+    expect(wrapper.find('.invitations').exists()).toBe(true)
+    const invitations = wrapper.get('.invitations').text()
+    expect(invitations).toContain('Buchhaltung')
+    expect(invitations).toContain('Steuerberatung')
+    expect(invitations).not.toContain('Buchhaltung / Steuerberatung')
+
+    applyLanguage('en')
+    try {
+      const english = await mounted()
+      expect(english.find('select[aria-label="Role of the invitation"]').exists()).toBe(true)
+      const labels = english.get('select[aria-label="Role of the invitation"]').findAll('option').map(o => o.text())
+      expect(labels).toEqual(['Owner', 'Administrator', 'Bookkeeping', 'Tax adviser', 'Reader'])
+    } finally {
+      applyLanguage('de')
+    }
+  })
+
+  it('shows each of the five role names at its member in German and in English', async () => {
+    teamService.members.mockResolvedValue([
+      { userId: 'me', email: 'owner@example.com', displayName: 'Olga', role: 'OWNER' },
+      { userId: 'u1', email: 'admin@example.com', displayName: null, role: 'ADMIN' },
+      { userId: 'u3', email: 'books@example.com', displayName: null, role: 'BOOKKEEPER' },
+      { userId: 'u4', email: 'tax@example.com', displayName: null, role: 'ACCOUNTANT' },
+      { userId: 'u2', email: 'reader@example.com', displayName: null, role: 'READER' }
+    ])
+    /** The role name shown in the role cell of one member row: selected option or badge. */
+    const roleAt = (wrapper, email) => {
+      const cell = `[data-testid="member-${email}"] .role-cell`
+      expect(wrapper.find(cell).exists(), cell).toBe(true)
+      const select = wrapper.find(`${cell} select`)
+      if (select.exists()) {
+        const chosen = select.findAll('option').find(o => o.element.selected)
+        expect(chosen, `${cell} selected option`).toBeDefined()
+        return chosen?.text()
+      }
+      expect(wrapper.find(`${cell} .badge`).exists(), `${cell} .badge`).toBe(true)
+      return wrapper.get(`${cell} .badge`).text()
+    }
+    const expected = {
+      de: { 'owner@example.com': 'Inhaber', 'admin@example.com': 'Administrator', 'books@example.com': 'Buchhaltung', 'tax@example.com': 'Steuerberatung', 'reader@example.com': 'Leser' },
+      en: { 'owner@example.com': 'Owner', 'admin@example.com': 'Administrator', 'books@example.com': 'Bookkeeping', 'tax@example.com': 'Tax adviser', 'reader@example.com': 'Reader' }
+    }
+
+    try {
+      for (const language of ['de', 'en']) {
+        applyLanguage(language)
+        const wrapper = await mounted()
+        for (const [email, label] of Object.entries(expected[language])) {
+          expect(roleAt(wrapper, email), `${language} ${email}`).toBe(label)
+        }
+      }
+    } finally {
+      applyLanguage('de')
+    }
   })
 
   it('confirms that the invitation mail went out', async () => {
@@ -189,7 +268,7 @@ describe('TeamSettings as an owner', () => {
 describe('TeamSettings as an admin', () => {
   beforeEach(() => signedInAs('ADMIN'))
 
-  it('may only hand out and change accountant and reader and cannot close the company', async () => {
+  it('may only hand out and change bookkeeper, tax adviser and reader and cannot close the company', async () => {
     teamService.members.mockResolvedValue([
       { userId: 'me', email: 'owner@example.com', displayName: null, role: 'ADMIN' },
       { userId: 'boss', email: 'boss@example.com', displayName: null, role: 'OWNER' },
@@ -197,8 +276,9 @@ describe('TeamSettings as an admin', () => {
     ])
     const wrapper = await mounted()
 
+    expect(wrapper.find('select[aria-label="Rolle der Einladung"]').exists()).toBe(true)
     const options = wrapper.get('select[aria-label="Rolle der Einladung"]').findAll('option')
-    expect(options.map(o => o.element.value)).toEqual(['ACCOUNTANT', 'READER'])
+    expect(options.map(o => o.element.value)).toEqual(['BOOKKEEPER', 'ACCOUNTANT', 'READER'])
     expect(wrapper.find('select[aria-label="Rolle von boss@example.com"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="member-boss@example.com"] button').exists()).toBe(false)
     expect(wrapper.find('.danger-button').exists()).toBe(false)
@@ -209,18 +289,68 @@ describe('TeamSettings administration log', () => {
   it('shows who did what, with German labels and role names', async () => {
     signedInAs('OWNER')
     teamService.auditLog.mockResolvedValue([
-      { id: 2, occurredAt: '2026-11-10T13:05:00Z', action: 'ROLE_CHANGED', details: 'tom@example.com: READER → ACCOUNTANT', actor: 'Tina' },
+      { id: 3, occurredAt: '2026-11-10T13:10:00Z', action: 'ROLE_CHANGED', details: 'eva@example.com: BOOKKEEPER → ACCOUNTANT', actor: 'Tina' },
+      { id: 2, occurredAt: '2026-11-10T13:05:00Z', action: 'ROLE_CHANGED', details: 'tom@example.com: READER → BOOKKEEPER', actor: 'Tina' },
       { id: 1, occurredAt: '2026-11-10T13:00:00Z', action: 'SOMETHING_NEW', details: null, actor: null }
     ])
     const wrapper = await mounted()
 
+    expect(wrapper.find('[data-testid="audit-log"]').exists()).toBe(true)
     const entries = wrapper.findAll('[data-testid="audit-log"] li')
-    expect(entries).toHaveLength(2)
-    expect(entries[0].get('.audit-action').text()).toBe('Rolle geändert')
-    expect(entries[0].get('.audit-details').text()).toBe('tom@example.com: Nur lesen → Buchhaltung / Steuerberatung')
-    expect(entries[0].get('.audit-actor').text()).toBe('Tina')
-    expect(entries[1].get('.audit-action').text()).toBe('Sonstige Änderung')
-    expect(entries[1].find('.audit-details').exists()).toBe(false)
+    expect(entries).toHaveLength(3)
+    expect(entries[0].find('.audit-details').exists()).toBe(true)
+    expect(entries[0].get('.audit-details').text()).toBe('eva@example.com: Buchhaltung → Steuerberatung')
+    expect(entries[1].find('.audit-action').exists()).toBe(true)
+    expect(entries[1].get('.audit-action').text()).toBe('Rolle geändert')
+    expect(entries[1].find('.audit-details').exists()).toBe(true)
+    expect(entries[1].get('.audit-details').text()).toBe('tom@example.com: Leser → Buchhaltung')
+    expect(entries[1].find('.audit-actor').exists()).toBe(true)
+    expect(entries[1].get('.audit-actor').text()).toBe('Tina')
+    expect(entries[2].find('.audit-action').exists()).toBe(true)
+    expect(entries[2].get('.audit-action').text()).toBe('Sonstige Änderung')
+    expect(entries[2].find('.audit-details').exists()).toBe(false)
+
+    applyLanguage('en')
+    try {
+      const english = await mounted()
+      expect(english.find('[data-testid="audit-log"] li .audit-details').exists()).toBe(true)
+      expect(english.get('[data-testid="audit-log"] li .audit-details').text()).toBe('eva@example.com: Bookkeeping → Tax adviser')
+    } finally {
+      applyLanguage('de')
+    }
+  })
+
+  it.each([
+    ['de', [
+      'a@example.com: Inhaber → Administrator',
+      'b@example.com: Buchhaltung → Steuerberatung',
+      'c@example.com: Leser → Inhaber'
+    ]],
+    ['en', [
+      'a@example.com: Owner → Administrator',
+      'b@example.com: Bookkeeping → Tax adviser',
+      'c@example.com: Reader → Owner'
+    ]]
+  ])('names all five roles in the log details (%s)', async (language, expected) => {
+    signedInAs('OWNER')
+    teamService.auditLog.mockResolvedValue([
+      { id: 3, occurredAt: '2026-11-10T13:10:00Z', action: 'ROLE_CHANGED', details: 'a@example.com: OWNER → ADMIN', actor: 'Tina' },
+      { id: 2, occurredAt: '2026-11-10T13:05:00Z', action: 'ROLE_CHANGED', details: 'b@example.com: BOOKKEEPER → ACCOUNTANT', actor: 'Tina' },
+      { id: 1, occurredAt: '2026-11-10T13:00:00Z', action: 'ROLE_CHANGED', details: 'c@example.com: READER → OWNER', actor: 'Tina' }
+    ])
+    applyLanguage(language)
+    try {
+      const wrapper = await mounted()
+      expect(wrapper.find('[data-testid="audit-log"]').exists()).toBe(true)
+      const entries = wrapper.findAll('[data-testid="audit-log"] li')
+      expect(entries).toHaveLength(expected.length)
+      expected.forEach((text, index) => {
+        expect(entries[index].find('.audit-details').exists()).toBe(true)
+        expect(entries[index].get('.audit-details').text()).toBe(text)
+      })
+    } finally {
+      applyLanguage('de')
+    }
   })
 
   it('says when there is nothing yet', async () => {

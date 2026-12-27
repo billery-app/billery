@@ -50,7 +50,7 @@ export default {
 
   /**
    * @param {string} userId
-   * @param {string} role - OWNER, ADMIN, ACCOUNTANT or READER
+   * @param {string} role - OWNER, ADMIN, BOOKKEEPER, ACCOUNTANT or READER
    * @returns {Promise<import('axios').AxiosResponse<void>>}
    */
   changeRole(userId, role) {

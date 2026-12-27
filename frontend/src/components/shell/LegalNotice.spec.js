@@ -71,4 +71,12 @@ describe('LegalNotice (#36)', () => {
     await render(selfhost)
     expect(selfhost.legalState).not.toHaveBeenCalled()
   })
+
+  it.each(['ADMIN', 'BOOKKEEPER', 'ACCOUNTANT', 'READER'])('never asks SaaS %s to accept new terms', async role => {
+    owner(role)
+    const service = api(PENDING)
+    const wrapper = await render(service)
+    expect(service.legalState).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="legal-notice"]').exists()).toBe(false)
+  })
 })

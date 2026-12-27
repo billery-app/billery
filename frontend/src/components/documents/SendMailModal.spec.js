@@ -134,4 +134,19 @@ describe('SendMailModal', () => {
     expect(wrapper.find('[data-testid="no-account"]').text()).toContain('Administrator')
     expect(wrapper.find('[data-testid="no-account"] a').exists()).toBe(false)
   })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', false],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('links SaaS %s to the mail settings only when the role manages them (%s)', async (role, manages) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 1, tenantName: 'Eins', role }]
+    session.activeTenantId = 1
+    const wrapper = await open({ accounts: [] })
+    expect(wrapper.find('[data-testid="no-account"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="no-account"] a').exists()).toBe(manages)
+  })
 })

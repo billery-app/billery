@@ -9,7 +9,7 @@
       <template v-if="draft && !loading">
         <div v-if="!draft.accounts.length" class="form-notice notice-warning" data-testid="no-account">
           {{ $t('sendMail.noAccount') }}
-          <router-link v-if="canManage" to="/settings/mail" @click="close">{{ $t('sendMail.setUp') }}</router-link>
+          <router-link v-if="canManage()" to="/settings/mail" @click="close">{{ $t('sendMail.setUp') }}</router-link>
           <span v-else>{{ $t('sendMail.askOwner') }}</span>
         </div>
 
@@ -78,7 +78,7 @@ import { computed, ref, watch } from 'vue'
 import mailService, { splitAddresses } from '../../services/api/mailService.js'
 import SnippetPicker from '../snippets/SnippetPicker.vue'
 import VariableTextInput from '../editor/VariableTextInput.vue'
-import { activeRole, isSaas } from '../../services/platform/session.js'
+import { canManage } from '../../utils/roles.ts'
 
 const { t } = useI18n()
 
@@ -104,9 +104,6 @@ const form = ref(emptyForm())
 function emptyForm() {
   return { accountId: null, to: '', cc: '', subject: '', text: '', attachXRechnung: false, copyToSelf: false }
 }
-
-/** Whether the user may set up a mail account (self-host: always; SaaS: owners and admins). */
-const canManage = computed(() => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole()))
 
 const attachmentLabel = computed(() =>
   draft.value.needsIssue ? t('sendMail.draftAttachment') : draft.value.attachmentName

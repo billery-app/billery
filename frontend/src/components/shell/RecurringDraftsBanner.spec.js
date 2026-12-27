@@ -51,4 +51,20 @@ describe('RecurringDraftsBanner (#71)', () => {
     await render(api)
     expect(api.list).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', true],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('asks for the drafts of SaaS %s only when the role may write (%s)', async (role, asks) => {
+    session.mode = 'saas'
+    session.memberships = [{ tenantId: 5, role }]
+    session.activeTenantId = 5
+    const api = { list: vi.fn().mockResolvedValue([{ unseenDrafts: 2 }]), markSeen: vi.fn().mockResolvedValue() }
+    const wrapper = await render(api)
+    expect(api.list).toHaveBeenCalledTimes(asks ? 1 : 0)
+    expect(wrapper.find('[data-testid="recurring-banner"]').exists()).toBe(asks)
+  })
 })

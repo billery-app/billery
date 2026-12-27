@@ -82,6 +82,7 @@ public class ExportController {
       @RequestParam(required = false, defaultValue = "true") boolean documents,
       HttpServletResponse response)
       throws IOException {
+    managers.requireGobdExport();
     stream(from, to, documents, null, response);
   }
 

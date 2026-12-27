@@ -1,0 +1,18 @@
+{
+  "comment": "SaaS roles and their capabilities (#168). Read by RoleTest (backend, Role#capabilities) and utils/roles.spec.ts (frontend, capabilitiesOf / manageableRoles): both mappings must say exactly this.",
+  "roles": ["OWNER", "ADMIN", "BOOKKEEPER", "ACCOUNTANT", "READER"],
+  "capabilities": {
+    "OWNER": ["EDIT_DOCUMENTS", "EXPORT_GOBD", "MANAGE_COMPANY_PROFILE", "MANAGE_TEMPLATES", "MANAGE_SETTINGS", "MANAGE_TEAM", "OWNER_ACTIONS"],
+    "ADMIN": ["EDIT_DOCUMENTS", "EXPORT_GOBD", "MANAGE_COMPANY_PROFILE", "MANAGE_TEMPLATES", "MANAGE_SETTINGS", "MANAGE_TEAM"],
+    "BOOKKEEPER": ["EDIT_DOCUMENTS", "EXPORT_GOBD"],
+    "ACCOUNTANT": ["EXPORT_GOBD"],
+    "READER": []
+  },
+  "manageable": {
+    "OWNER": ["OWNER", "ADMIN", "BOOKKEEPER", "ACCOUNTANT", "READER"],
+    "ADMIN": ["BOOKKEEPER", "ACCOUNTANT", "READER"],
+    "BOOKKEEPER": [],
+    "ACCOUNTANT": [],
+    "READER": []
+  }
+}

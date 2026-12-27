@@ -5,6 +5,7 @@ import de.billery.data.InvoiceTemplate;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.saas.api.ApiError;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.identity.Role;
 import de.billery.saas.tenant.TenantContext;
 import java.util.List;
@@ -215,7 +216,7 @@ public class TenantProvisioningService {
    * @throws ApiError 403 for anyone but an owner, 409 if the tenant is not active
    */
   public void closeTenant() {
-    Permissions.require(Role.OWNER);
+    Permissions.require(Capability.OWNER_ACTIONS);
     transactions.executeWithoutResult(
         status -> {
           int updated =

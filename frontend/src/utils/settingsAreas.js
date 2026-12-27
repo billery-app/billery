@@ -1,4 +1,5 @@
-import { activeRole, isSaas, session } from '../services/platform/session.js'
+import { isSaas, session } from '../services/platform/session.js'
+import { canManage, canManageTeam, canActAsOwner, canExportGobd } from './roles.ts'
 import { currentLanguage, t } from '../i18n/index.js'
 import company from '../assets/settings/company.svg'
 import documents from '../assets/settings/documents.svg'
@@ -7,9 +8,6 @@ import mail from '../assets/settings/mail.svg'
 import data from '../assets/settings/data.svg'
 import app from '../assets/settings/app.svg'
 
-/** Only company administrators set defaults. Only owners transfer a SaaS company. */
-const canManageDefaults = () => !isSaas() || ['OWNER', 'ADMIN'].includes(activeRole())
-const canTransfer = () => !isSaas() || activeRole() === 'OWNER'
 const hasLegal = () => !!(session.legal.imprintUrl || session.legal.privacyUrl || session.legal.termsUrl || session.legal.dpaUrl)
 
 /**
@@ -52,23 +50,23 @@ export const SETTINGS_GROUPS = [
     get title() { return isSaas() ? t('settings.groups.company') : t('settings.areas.owners.title') },
     get description() {
       if (!isSaas()) return t('settings.areas.owners.description')
-      return canManageDefaults() ? t('settings.groups.team') : t('settings.groups.account')
+      return canManageTeam() ? t('settings.groups.team') : t('settings.groups.account')
     },
     areas: [
       entry('owners', '/owners'),
       entry('account', '/settings/account', isSaas),
-      entry('team', '/settings/team', () => isSaas() && canManageDefaults())
+      entry('team', '/settings/team', () => isSaas() && canManageTeam())
     ]
   },
   {
     id: 'documents', icon: documents,
     get title() { return t('settings.areas.templates.title') },
-    get description() { return canManageDefaults() ? t('settings.groups.documents') : t('settings.groups.layouts') },
+    get description() { return canManage() ? t('settings.groups.documents') : t('settings.groups.layouts') },
     areas: [
       entry('templates', '/templates'),
       entry('snippets'),
-      entry('numbers', '/settings/numbers', canManageDefaults),
-      entry('reminders', '/settings/reminders', canManageDefaults)
+      entry('numbers', '/settings/numbers', canManage),
+      entry('reminders', '/settings/reminders', canManage)
     ]
   },
   {
@@ -84,8 +82,8 @@ export const SETTINGS_GROUPS = [
     get title() { return t('settings.groups.mail') },
     get description() { return t('settings.areas.mail.description') },
     areas: [
-      entry('mail', '/settings/mail', canManageDefaults),
-      entry('mailTemplates', '/settings/mail?tab=templates', canManageDefaults)
+      entry('mail', '/settings/mail', canManage),
+      entry('mailTemplates', '/settings/mail?tab=templates', canManage)
     ]
   },
   {
@@ -93,12 +91,12 @@ export const SETTINGS_GROUPS = [
     get title() { return t('settings.areas.export.title') },
     get description() {
       if (session.desktop) return t('settings.groups.backups')
-      return canTransfer() ? t('settings.areas.export.description') : t('settings.areas.export.auditOnly')
+      return canActAsOwner() ? t('settings.areas.export.description') : t('settings.areas.export.auditOnly')
     },
     areas: [
-      entry('export'),
-      entry('companyExport', '/settings/export?tab=company-export', canTransfer),
-      entry('companyImport', '/settings/export?tab=company-import', canTransfer),
+      entry('export', '/settings/export', canExportGobd),
+      entry('companyExport', '/settings/export?tab=company-export', canActAsOwner),
+      entry('companyImport', '/settings/export?tab=company-import', canActAsOwner),
       entry('backup', '/settings/backup', () => session.desktop)
     ]
   },

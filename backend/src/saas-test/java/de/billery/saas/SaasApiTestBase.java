@@ -20,6 +20,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -163,6 +164,18 @@ abstract class SaasApiTestBase {
 
   Reply call(String method, String path, String token, Integer tenant, String body)
       throws IOException, InterruptedException {
+    return call(method, path, token, tenant, body, Map.of());
+  }
+
+  /** Like the call above, with further request headers. */
+  Reply call(
+      String method,
+      String path,
+      String token,
+      Integer tenant,
+      String body,
+      Map<String, String> headers)
+      throws IOException, InterruptedException {
     String origin = "http://localhost:" + port;
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create(origin + path))
@@ -175,6 +188,7 @@ abstract class SaasApiTestBase {
     if (tenant != null) {
       request.header("X-Tenant-Id", tenant.toString());
     }
+    headers.forEach(request::header);
     request.method(
         method,
         body == null
@@ -267,5 +281,36 @@ abstract class SaasApiTestBase {
       }
     }
     return fail("no member " + email);
+  }
+
+  /** A real DOCX as the document import expects it (multipart, field {@code file}). */
+  Reply importDocument(String token, int tenant) throws Exception {
+    byte[] docx =
+        de.billery.template.SectionFiles.docx(
+            List.of(
+                new de.billery.template.DocumentConversionService.DocumentSection(
+                    "Fußzeile", List.of("Text: Vielen Dank, {{kunde}}!"))));
+    String boundary = "----billery" + System.nanoTime();
+    String origin = "http://localhost:" + port;
+    java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+    body.write(
+        ("--"
+                + boundary
+                + "\r\nContent-Disposition: form-data; name=\"file\";"
+                + " filename=\"Brief.docx\"\r\nContent-Type: application/vnd.openxmlformats-officedocument"
+                + ".wordprocessingml.document\r\n\r\n")
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    body.write(docx);
+    body.write(("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    HttpRequest request =
+        HttpRequest.newBuilder(URI.create(origin + "/api/documents/import"))
+            .header("Origin", origin)
+            .header("Authorization", "Bearer " + token)
+            .header("X-Tenant-Id", Integer.toString(tenant))
+            .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+            .build();
+    HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+    return new Reply(response.statusCode(), response.body());
   }
 }

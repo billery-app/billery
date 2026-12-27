@@ -15,6 +15,7 @@ import de.billery.repository.InvoiceRepository;
 import de.billery.repository.InvoiceTemplateRepository;
 import de.billery.repository.OwnerRepository;
 import de.billery.repository.ServiceRepository;
+import de.billery.tenant.ManagerAccess;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -31,6 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>An offer that has already been converted into an <em>issued</em> invoice can never be
  *       deleted (HTTP 409).
  *   <li>A customer is only deleted when no documents remain for it.
+ *   <li>The company profile goes only for a user who manages it ({@link ManagerAccess}, HTTP 403).
  * </ul>
  */
 @Service
@@ -45,6 +47,7 @@ public class TourCleanupService {
   private final OwnerRepository ownerRepository;
   private final TransactionTemplate transactions;
   private final TourRecords records;
+  private final ManagerAccess managers;
 
   /**
    * Creates the cleanup service.
@@ -58,6 +61,7 @@ public class TourCleanupService {
    * @param ownerRepository company owners
    * @param transactions runs cleanup atomically
    * @param records what the walkthrough created; nothing else is ever deleted
+   * @param managers decides who may delete the company profile
    */
   public TourCleanupService(
       InvoiceRepository invoiceRepository,
@@ -68,7 +72,8 @@ public class TourCleanupService {
       CustomerRepository customerRepository,
       OwnerRepository ownerRepository,
       TransactionTemplate transactions,
-      TourRecords records) {
+      TourRecords records,
+      ManagerAccess managers) {
     this.invoiceRepository = invoiceRepository;
     this.historyRepository = historyRepository;
     this.templateRepository = templateRepository;
@@ -78,6 +83,7 @@ public class TourCleanupService {
     this.ownerRepository = ownerRepository;
     this.transactions = transactions;
     this.records = records;
+    this.managers = managers;
   }
 
   /**
@@ -87,6 +93,8 @@ public class TourCleanupService {
    * @return which records were deleted
    * @throws DocumentStateException if any requested document is an issued bookkeeping record or an
    *     offer linked to an issued invoice
+   * @throws RuntimeException mapped to HTTP 403, with nothing deleted, if the company profile is
+   *     requested by a user who may not manage it
    */
   public TourCleanupResult cleanup(TourCleanupRequest request) {
     if (request == null) {
@@ -157,6 +165,7 @@ public class TourCleanupService {
     boolean ownerDeleted = false;
     if (records.contains(TourRecords.Kind.OWNER, request.ownerId())
         && ownerRepository.findById(request.ownerId()) != null) {
+      managers.requireCompanyProfile(); // a refusal rolls the whole cleanup back
       ownerRepository.delete(request.ownerId());
       records.forget(TourRecords.Kind.OWNER, request.ownerId());
       ownerDeleted = true;

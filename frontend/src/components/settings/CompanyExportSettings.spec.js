@@ -79,4 +79,17 @@ describe('CompanyExportSettings (#17, #76)', () => {
     session.memberships = [{ tenantId: 1, role: 'OWNER' }]
     expect(mount(CompanyExportSettings).find('[data-testid="company-export"]').exists()).toBe(true)
   })
+
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', false],
+    ['BOOKKEEPER', false],
+    ['ACCOUNTANT', false],
+    ['READER', false]
+  ])('is offered to SaaS %s only when the role owns the company (%s)', (role, offered) => {
+    session.mode = 'saas'
+    session.activeTenantId = 1
+    session.memberships = [{ tenantId: 1, role }]
+    expect(mount(CompanyExportSettings).find('[data-testid="company-export"]').exists()).toBe(offered)
+  })
 })

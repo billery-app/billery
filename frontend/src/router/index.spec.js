@@ -49,15 +49,18 @@ describe('createAppRouter', () => {
       expect(router.currentRoute.value.path).toBe('/settings')
     })
 
-    it.each(['OWNER', 'ADMIN', 'ACCOUNTANT', 'READER'])('preserves direct links for SaaS %s', async role => {
+    it.each(['OWNER', 'ADMIN', 'BOOKKEEPER', 'ACCOUNTANT', 'READER'])('preserves direct links for SaaS %s', async role => {
       session.mode = 'saas'
       session.activeTenantId = 1
       session.memberships = [{ tenantId: 1, tenantName: 'Eins GmbH', role }]
       const router = createAppRouter()
-      for (const id of ['account', 'language', 'help', 'recurring', 'snippets', 'export']) {
+      for (const id of ['account', 'language', 'help', 'recurring', 'snippets']) {
         await router.push(`/settings/${id}`)
         expect(router.currentRoute.value.path).toBe(`/settings/${id}`)
       }
+      // The GoBD export (the whole company) is for every role but a reader.
+      await router.push('/settings/export')
+      expect(router.currentRoute.value.path).toBe(role === 'READER' ? '/settings' : '/settings/export')
       for (const id of ['team', 'mail', 'numbers', 'reminders']) {
         await router.push(`/settings/${id}`)
         expect(router.currentRoute.value.path).toBe(['OWNER', 'ADMIN'].includes(role) ? `/settings/${id}` : '/settings')

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AccountSettings from './AccountSettings.vue'
 import { session } from '../../services/platform/session.js'
+import { applyLanguage } from '../../i18n/index.js'
 import { openTenant, setActiveTenant } from '../../services/platform/authService.js'
 import teamService from '../../services/api/teamService.js'
 import { visibleGroups } from '../../utils/settingsAreas.js'
@@ -67,6 +68,30 @@ describe('AccountSettings', () => {
     expect(wrapper.find('.other-companies').exists()).toBe(false)
   })
 
+  it.each([
+    ['OWNER', 'Inhaber', 'Owner'],
+    ['ADMIN', 'Administrator', 'Administrator'],
+    ['BOOKKEEPER', 'Buchhaltung', 'Bookkeeping'],
+    ['ACCOUNTANT', 'Steuerberatung', 'Tax adviser'],
+    ['READER', 'Leser', 'Reader']
+  ])('names the membership role %s in German and English', (role, german, english) => {
+    session.memberships = [
+      { tenantId: 1, tenantName: 'Eins GmbH', role: 'OWNER' },
+      { tenantId: 2, tenantName: 'Zwei AG', role }
+    ]
+    const wrapper = mount(AccountSettings)
+    expect(wrapper.find('.other-companies').exists()).toBe(true)
+    expect(wrapper.get('.other-companies').text()).toContain(german)
+    applyLanguage('en')
+    try {
+      const englishView = mount(AccountSettings)
+      expect(englishView.find('.other-companies').exists()).toBe(true)
+      expect(englishView.get('.other-companies').text()).toContain(english)
+    } finally {
+      applyLanguage('de')
+    }
+  })
+
   it('lists the other companies and switches to one', async () => {
     session.memberships = [
       { tenantId: 1, tenantName: 'Eins GmbH', role: 'OWNER' },
@@ -74,9 +99,12 @@ describe('AccountSettings', () => {
     ]
 
     const wrapper = mount(AccountSettings)
+    expect(wrapper.find('.other-companies').exists()).toBe(true)
     const other = wrapper.get('.other-companies')
     expect(other.text()).toContain('Zwei AG')
-    expect(other.text()).toContain('Nur lesen')
+    expect(other.text()).toContain('Leser')
+    expect(other.text()).not.toContain('Nur lesen')
+    expect(other.find('button').exists()).toBe(true)
     expect(other.text()).not.toContain('Eins GmbH')
     await other.get('button').trigger('click')
 
