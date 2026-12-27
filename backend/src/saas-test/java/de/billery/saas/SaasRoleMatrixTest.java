@@ -229,6 +229,13 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           "POST /api/company/export",
           "POST /api/company/import");
 
+  /**
+   * The tax audit documents (#75): the package and the Verfahrensdokumentation carry the whole
+   * company's data and its settings, so only owners and administrators get them.
+   */
+  private static final Set<String> AUDIT =
+      Set.of("GET /api/export/audit-package", "GET /api/export/procedure-documentation");
+
   /** Endpoints that act for the signed-in user alone: no tenant, so no role. */
   private static final Set<String> NO_ROLE =
       Set.of(
@@ -267,6 +274,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
     WRITE.forEach(endpoint -> table.put(endpoint, WRITERS));
     TEAM.forEach(endpoint -> table.put(endpoint, MANAGERS));
     OWNER_ONLY.forEach(endpoint -> table.put(endpoint, OWNER));
+    AUDIT.forEach(endpoint -> table.put(endpoint, MANAGERS));
     return table;
   }
 
@@ -301,7 +309,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
             + String.join("\n", missing));
     assertTrue(
         stale.isEmpty(), "listed here but not in the application:\n" + String.join("\n", stale));
-    int listed = 1 + READ.size() + WRITE.size() + TEAM.size() + OWNER_ONLY.size();
+    int listed = 1 + READ.size() + WRITE.size() + TEAM.size() + OWNER_ONLY.size() + AUDIT.size();
     assertEquals(listed, table().size(), "an endpoint is listed in two groups");
   }
 
@@ -320,7 +328,12 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
           allowedCells++;
           if (reply.status() == 401 || reply.status() == 403) {
             problems.add(
-                who + " is refused on " + endpoint + ": " + reply.status() + " " + reply.body());
+                who
+                    + " is refused on "
+                    + endpoint
+                    + ": "
+                    + reply.status()
+                    + bodyOf(endpoint, reply));
           }
         } else {
           deniedCells++;
@@ -331,8 +344,7 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
                     + endpoint
                     + " but got "
                     + reply.status()
-                    + " "
-                    + reply.body());
+                    + bodyOf(endpoint, reply));
           }
         }
         reopenTenant();
@@ -405,11 +417,51 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
     }
   }
 
+  /** The answer for a message, never for the audit endpoints: their body is the company's data. */
+  private static String bodyOf(String endpoint, Reply reply) {
+    return AUDIT.contains(endpoint) ? "" : " " + reply.body();
+  }
+
+  /**
+   * #75: the package (also with {@code documents=false}) and the Verfahrensdokumentation, as DOCX
+   * by default and in both formats, for owners and administrators; accountants and readers get
+   * exactly 403. Messages name role, endpoint and status, never the answer.
+   */
+  @Test
+  void onlyOwnersAndAdministratorsGetTheTaxAuditDocuments() throws Exception {
+    ensureUsers();
+    assertTrue(MANAGERS.equals(table().get("GET /api/export/audit-package")), "Paket-Regel");
+    assertTrue(
+        MANAGERS.equals(table().get("GET /api/export/procedure-documentation")),
+        "Verfahrensdokumentation-Regel");
+    List<String> problems = new ArrayList<>();
+    for (String format : new String[] {"", "&format=docx", "&format=odt"}) {
+      List<String> paths =
+          List.of(
+              "/api/export/audit-package?from=2026-01-01&to=2026-12-31&documents=false" + format,
+              "/api/export/procedure-documentation?x=1" + format);
+      for (String path : paths) {
+        String endpoint = path.substring(0, path.indexOf('?')) + " " + format;
+        for (Who who : Who.values()) {
+          int status = get(path, tokens.get(who), TENANT).status();
+          boolean manager = MANAGERS.contains(who);
+          if (manager && status != 200) {
+            problems.add(who + " " + endpoint + ": " + status + " statt 200");
+          }
+          if (!manager && status != 403) {
+            problems.add(who + " " + endpoint + ": " + status + " statt 403");
+          }
+        }
+      }
+    }
+    assertTrue(problems.isEmpty(), String.join("\n", problems));
+  }
+
   // ---- requests --------------------------------------------------------------------------
 
   private Reply send(String endpoint, String token) throws Exception {
     String[] parts = endpoint.split(" ", 2);
-    return call(parts[0], path(parts[1]), token, TENANT, body(endpoint));
+    return call(parts[0], path(parts[1]) + query(endpoint), token, TENANT, body(endpoint));
   }
 
   /**
@@ -422,6 +474,13 @@ class SaasRoleMatrixTest extends SaasApiTestBase {
         .replace("{userId}", uuid)
         .replace("/api/tenant/invitations/{id}", "/api/tenant/invitations/" + uuid)
         .replaceAll("\\{[A-Za-z]+\\}", "0");
+  }
+
+  /** Query parameters an endpoint needs to answer at all. */
+  private static String query(String endpoint) {
+    return "GET /api/export/audit-package".equals(endpoint)
+        ? "?from=2026-01-01&to=2026-12-31&documents=false"
+        : "";
   }
 
   /** A minimal body where the service reads it before the role check. */

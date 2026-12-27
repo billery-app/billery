@@ -361,6 +361,9 @@ the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back
   `TeamSettings` and can manage company defaults in `NumberSchemeSettings` (#82), `MailSettings`
   (sender accounts and customer email templates, including one per reminder stage) and
   `DunningSettings` (deadlines, fees and letter text).
+- `AuditPackageExport` shares the GoBD tab. Local users and SaaS managers can save the
+  German working copy alone or in a ZIP with the GoBD archive and history. Both downloads
+  check the ZIP end record. The desktop app uses the folder endpoints instead.
 - `ExportSettings` offers the GoBD export (`GobdExportSettings`). Only SaaS owners and local
   installations also see company transfers (#17, #76). `CompanyExportSettings` writes all data and
   files in the [company export format](../reference/company-export.md), optionally encrypted,

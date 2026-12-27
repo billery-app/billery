@@ -10,6 +10,24 @@
 Technische Details für Entwickler stehen in
 [`architecture/data-model.md`](../architecture/data-model.md#invoice-lifecycle-gobd).
 
+## Arbeitskopie und Prüfungspaket
+
+Unter **Einstellungen → Daten & Export → GoBD-Export** wählen Sie DOCX (Standard)
+oder ODT. Mit **Nur Verfahrensdokumentation speichern** erhalten Sie eine bearbeitbare
+Arbeitskopie. Für **Unterlagen für die Betriebsprüfung** wählen Sie zusätzlich den
+Zeitraum nach Belegdatum und entscheiden, ob PDF und E-Rechnung beiliegen sollen.
+Das ZIP enthält den GoBD-Export als eigenes ZIP, das Änderungsprotokoll der
+ausgewählten Belege als CSV und dieselbe Arbeitskopie.
+
+Die Angaben zu Firma, Nummernkreisen, Absenderadressen und Betrieb entsprechen dem
+Stand beim Export, auch für frühere Prüfzeiträume. Die Desktop-App ergänzt
+Sicherungseinstellungen. In SaaS enthält die Datei auch die E-Mail-Adressen und
+Rollen des Teams. Dort dürfen nur Inhaber und Administratoren beide Funktionen
+nutzen. Prüfen Sie vor der Weitergabe insbesondere Bank- und Personendaten.
+Vergleichen Sie den Stand mit dem Prüfzeitraum, ergänzen Sie alle mit
+„[Bitte ergänzen …]“ markierten Stellen aus Teil 2 und fehlende Stammdaten,
+und unterschreiben Sie die fertige Dokumentation. Tragen Sie keine Passwörter ein.
+
 ## Teil 1 – Software
 
 ### 1. Belegarten

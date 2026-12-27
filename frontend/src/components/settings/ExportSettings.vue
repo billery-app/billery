@@ -2,6 +2,7 @@
   <div class="export-settings">
     <div v-show="section === 'all' || section === 'gobd'" data-testid="export-section-gobd">
       <GobdExportSettings />
+      <AuditPackageExport />
     </div>
     <div v-show="section === 'all' || section === 'company-export'" data-testid="export-section-company-export">
       <CompanyExportSettings />
@@ -14,6 +15,7 @@
 
 <script setup lang="ts">
 import GobdExportSettings from './GobdExportSettings.vue'
+import AuditPackageExport from './AuditPackageExport.vue'
 import CompanyExportSettings from './CompanyExportSettings.vue'
 import CompanyImportSettings from './CompanyImportSettings.vue'
 

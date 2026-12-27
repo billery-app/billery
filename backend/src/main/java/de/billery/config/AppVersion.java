@@ -21,6 +21,11 @@ public class AppVersion {
     this.value = version == null || version.isBlank() ? "dev" : version.trim();
   }
 
+  /** The version when running without a Spring environment. */
+  public static AppVersion current() {
+    return new AppVersion(System.getProperty("billery.app-version"));
+  }
+
   /**
    * @return the version, {@code dev} for a build that is not a release
    */

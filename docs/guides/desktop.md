@@ -3,6 +3,13 @@
 How to build the installers of the desktop app (`app-desktop/`) and work on it. Installing and
 using the app: [`app-desktop/README.md`](../../app-desktop/README.md).
 
+The GoBD tab in Daten & Export also saves an editable German procedure document
+or a complete tax audit package. Choose DOCX or ODT and a destination folder.
+`DesktopExportController` accepts the window token on `POST /api/desktop/export/procedure-documentation`
+and `POST /api/desktop/export/audit-package`. Both use `ExportFolder` to avoid overwriting
+an existing copy. The document includes the backup folder, retention count, backup on
+exit and encryption status. It omits passwords and key material.
+
 ## What you need
 
 Only for building: these are compilers and development headers, not needed to run the app.

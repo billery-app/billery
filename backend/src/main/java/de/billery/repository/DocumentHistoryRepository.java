@@ -140,6 +140,18 @@ public class DocumentHistoryRepository extends BaseRepository {
                 .list());
   }
 
+  /** Counts imported documents once even after multiple transfers. */
+  public int importedCount() {
+    return run(
+        "count imported documents",
+        () ->
+            jdbc.sql(
+                    "SELECT COUNT(DISTINCT invoice_id) FROM document_history WHERE action = :action")
+                .param("action", ACTION_IMPORTED)
+                .query(Integer.class)
+                .single());
+  }
+
   /**
    * Removes the entries of a draft that is about to be deleted ({@code document_history.invoice_id}
    * has no cascade). Must only be called for drafts.

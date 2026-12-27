@@ -694,6 +694,15 @@
     "acceptTerms": "Ich akzeptiere die {terms} (Fassung {version}).",
     "acceptDpa": "Ich schließe den {dpa} (Fassung {version}) ab."
   },
+  "auditExport": {
+    "heading": "Verfahrensdokumentation und Prüfungspaket",
+    "title": "Unterlagen für die Betriebsprüfung",
+    "description": "Das ZIP enthält den GoBD-Export, das Änderungsprotokoll und die Verfahrensdokumentation mit den aktuellen Einstellungen. Bitte die markierten Angaben ergänzen, das Dokument prüfen und unterschreiben.",
+    "format": "Dokumentformat",
+    "single": "Nur Verfahrensdokumentation speichern",
+    "docx": "DOCX",
+    "odt": "ODT"
+  },
   "gobd": {
     "description": "Alle ausgestellten Rechnungen und Stornorechnungen eines Zeitraums mit Positionen, Zahlungen und Änderungsprotokoll als ZIP – für die Betriebsprüfung (§ 147 Abs. 6 AO) oder die Steuerberatung. Enthält CSV-Dateien mit Beschreibung (index.xml).",
     "from": "Von",

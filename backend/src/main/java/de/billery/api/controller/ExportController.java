@@ -5,11 +5,16 @@ import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.export.ExportLimitException;
 import de.billery.export.GobdExportService;
+import de.billery.export.ProcedureDocument;
+import de.billery.export.ProcedureDocumentation;
+import de.billery.tenant.ManagerAccess;
+import de.billery.tenant.NoManagerAccess;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +30,8 @@ public class ExportController {
 
   private final GobdExportService gobdExportService;
   private final AuditTrail auditTrail;
+  private final ManagerAccess managers;
+  private final ProcedureDocumentation procedures;
 
   /**
    * Creates the controller.
@@ -34,6 +41,18 @@ public class ExportController {
    *     administration log)
    */
   public ExportController(GobdExportService gobdExportService, AuditTrail auditTrail) {
+    this(gobdExportService, auditTrail, new NoManagerAccess(), ProcedureDocumentation.local(false));
+  }
+
+  /** Injects the active company's access policy and documentation sources. */
+  @Autowired
+  public ExportController(
+      GobdExportService gobdExportService,
+      AuditTrail auditTrail,
+      ManagerAccess managers,
+      ProcedureDocumentation procedures) {
+    this.managers = managers;
+    this.procedures = procedures;
     this.gobdExportService = gobdExportService;
     this.auditTrail = auditTrail;
   }
@@ -63,6 +82,41 @@ public class ExportController {
       @RequestParam(required = false, defaultValue = "true") boolean documents,
       HttpServletResponse response)
       throws IOException {
+    stream(from, to, documents, null, response);
+  }
+
+  /**
+   * Streams the package on the tenant-bound request thread. The single prepared export keeps the
+   * snapshot open across the nested GoBD ZIP, settings and history. The size and time guards cut
+   * off the outer archive on failure, so no partial package looks complete.
+   */
+  @GetMapping("/audit-package")
+  public void auditPackage(
+      @RequestParam(required = false) LocalDate from,
+      @RequestParam(required = false) LocalDate to,
+      @RequestParam(defaultValue = "true") boolean documents,
+      @RequestParam(required = false) String format,
+      HttpServletResponse response)
+      throws IOException {
+    managers.requireManager();
+    stream(from, to, documents, ProcedureDocument.format(format), response);
+  }
+
+  /** Downloads the current editable working copy independently of a reporting period. */
+  @GetMapping("/procedure-documentation")
+  public void procedure(@RequestParam(required = false) String format, HttpServletResponse response)
+      throws IOException {
+    managers.requireManager();
+    ProcedureDocument doc = procedures.generate(format, gobdExportService.limits());
+    response.setContentType(doc.mediaType());
+    response.setHeader(
+        HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.filename() + "\"");
+    response.getOutputStream().write(doc.content());
+  }
+
+  private void stream(
+      LocalDate from, LocalDate to, boolean documents, String format, HttpServletResponse response)
+      throws IOException {
     LocalDate start = from != null ? from : LocalDate.now().withDayOfYear(1);
     LocalDate end = to != null ? to : LocalDate.now();
     if (start.isAfter(end)) {
@@ -83,11 +137,17 @@ public class ExportController {
     boolean complete = false;
     String problem = "abgebrochen";
     try (export) {
-      String filename = "GoBD-Export_" + start + "_" + end + ".zip";
+      String filename =
+          (format == null ? "GoBD-Export_" : "Betriebspruefung_") + start + "_" + end + ".zip";
       response.setContentType("application/zip");
       response.setHeader(
           HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"");
-      export.writeTo(response.getOutputStream());
+      if (format == null) {
+        export.writeTo(response.getOutputStream());
+      } else {
+        export.writePackage(
+            response.getOutputStream(), procedures.generate(format, gobdExportService.limits()));
+      }
       complete = true;
     } catch (ExportLimitException e) {
       problem = e.getMessage();

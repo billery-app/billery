@@ -47,6 +47,12 @@ public class ExportRuns {
     this.transactionManager = transactions.getTransactionManager();
   }
 
+  /** Combines document and run limits for the procedure documentation. */
+  ExportLimits limits(int documents, int withFiles, int days) {
+    return new ExportLimits(
+        documents, withFiles, maxOutputBytes, days, maxConcurrentExports, maxDuration.toMinutes());
+  }
+
   /**
    * Sets the shared limits (from {@code export.*}, see {@code GobdExportService#configureLimits}).
    *
