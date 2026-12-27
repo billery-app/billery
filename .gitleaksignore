@@ -12,3 +12,9 @@ c077e040db570458fdaed38b50e2e894b6140feb:backend/src/saas-test/java/de/billery/s
 c077e040db570458fdaed38b50e2e894b6140feb:backend/src/saas-test/java/de/billery/saas/db/ManagedDatabaseTest.java:hashicorp-tf-password:47
 # The name of a request header ("X-Billery-Password"), not a password; renamed to UNLOCK_HEADER since (PR #101):
 093ca9da2e7a945aa726fe02a01d7ac955317f58:backend/src/main/java/de/billery/api/controller/CompanyImportController.java:hashicorp-tf-password:30
+# Made-up values in the tests of the tax audit package (#75, PR #180); the tests check that such values
+# never reach an export or a message:
+2f5b32a76bf05dd2a202b02ee3245550db48f4c9:backend/src/test/java/de/billery/desktop/DesktopProcedureExportTest.java:generic-api-key:49
+2f5b32a76bf05dd2a202b02ee3245550db48f4c9:backend/src/test/java/de/billery/export/ProcedureFixture.java:generic-api-key:41
+2f5b32a76bf05dd2a202b02ee3245550db48f4c9:backend/src/test/java/de/billery/export/OfficeTextTest.java:generic-api-key:27
+2f5b32a76bf05dd2a202b02ee3245550db48f4c9:frontend/src/components/settings/AuditPackageExport.spec.ts:generic-api-key:29
