@@ -182,6 +182,8 @@ export async function initAuth({ http = axios } = {}) {
     return neverResolves()
   }
   await loadMemberships(http)
+  session.activeTenantId = chooseTenant(session.memberships, readStoredTenant())
+  session.status = session.activeTenantId == null ? 'no-tenant' : 'ready'
   return session
 }
 
@@ -234,7 +236,7 @@ function forgetRetry() {
 }
 
 /**
- * Reads `/api/me` and chooses the active tenant.
+ * Refreshes account data from `/api/me` without changing the tenant of the current tab.
  * @param {{get: Function}} [http] - axios or a test double
  */
 async function loadMemberships(http = axios) {
@@ -242,8 +244,6 @@ async function loadMemberships(http = axios) {
   session.user = { id: me.userId, email: me.email }
   session.memberships = me.memberships
   session.invitations = me.invitations || []
-  session.activeTenantId = chooseTenant(me.memberships, readStoredTenant())
-  session.status = session.activeTenantId == null ? 'no-tenant' : 'ready'
 }
 
 /**
@@ -337,17 +337,14 @@ export async function renewAfterUnauthorized() {
 }
 
 /**
- * The backend answered 403 on a tenant request. If the user has meanwhile lost the tenant, forget
- * the stored choice and reload so that another tenant (or the "no access" notice) is shown. Once
- * per page load, so that a persistent 403 cannot cause a reload loop.
+ * Refresh memberships on the first 403 per page load. Keep the tab's tenant ID even if access
+ * was lost so requests from the old page cannot reach another tenant while the page reloads.
  */
 export async function handleForbidden() {
   if (forbiddenHandled || !isSaas()) return
   forbiddenHandled = true
   const previous = session.activeTenantId
   await loadMemberships()
-  // loadMemberships picks an active tenant again; what matters is whether the one that was
-  // refused is still the user's.
   if (!session.memberships.some(m => m.tenantId === previous)) {
     reloadPage()
   }

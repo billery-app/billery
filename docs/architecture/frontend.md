@@ -420,7 +420,10 @@ provider (`issuer`, `clientId`, `scope`, `audience`), and `services/platform/aut
    SAMEORIGIN`; every other page keeps `'none'` / `DENY`). A **401** triggers one silent
    renewal and one repeat of the call; if the renewal fails the browser is sent to sign in
    again, and a second 401 after the renewal is reported instead of looping. A **403**
-   re-reads the tenants once per page load and reloads if the user lost the active one;
+   refreshes memberships, roles and company status once per page load. The tab keeps its
+   tenant ID and leaves the shared `localStorage` choice untouched. If membership was lost,
+   the tab reloads once. Until the old page goes away, requests still carry its original
+   tenant ID. Only the new page selects a tenant as in step 2;
 4. lets a user **without a tenant** accept an invitation or create a company (`NoTenantNotice`, `teamService`, then `openTenant` stores the new tenant and reloads), lets a user **with** a tenant accept further invitations under "Einladungen" in `AccountMenu`, and lets owners and admins manage members, invitations and the closing of the tenant in Settings (`TeamSettings`, built from the shared classes `.settings-section` / `.section-title`, `.card`, `.data-table`, `.form-control`, `.btn`; the offered roles follow the acting role, the backend enforces the same rules); after an invitation it says whether the mail went out and, if not, how to tell the person;
 5. switches tenants in `AccountMenu` or Einstellungen → Unternehmen & Konto → Konto (`setActiveTenant`): the choice is
    stored and the page reloads, so nothing of the previous tenant stays on screen;
