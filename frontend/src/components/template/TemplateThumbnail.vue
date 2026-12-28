@@ -71,8 +71,9 @@ export default {
       return styleElement(css)
     },
     bodyHtml() {
-      const ctx = buildPreviewContext({ documentTypeId: this.documentTypeId })
-      return composePageHtml(normalizeBlocks(this.blocks), block => renderBlockPreview(block, ctx))
+      const blocks = normalizeBlocks(this.blocks)
+      const ctx = buildPreviewContext({ documentTypeId: this.documentTypeId, blocks })
+      return composePageHtml(blocks, block => renderBlockPreview(block, ctx))
     }
   },
   mounted() {

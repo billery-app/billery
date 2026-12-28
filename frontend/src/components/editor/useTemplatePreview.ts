@@ -33,6 +33,7 @@ export function useTemplatePreview(
   const previewContext = computed(() =>
     buildPreviewContext({
       owner: owner.value,
+      blocks: form.value.blocks,
       liveData: liveData() && previewMode.value === 'live' ? liveData() : null,
       documentTypeId: form.value.documentTypeId
     })

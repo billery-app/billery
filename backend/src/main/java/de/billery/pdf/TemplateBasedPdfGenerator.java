@@ -135,11 +135,11 @@ public class TemplateBasedPdfGenerator {
     Dunning dunning = dunnings.view(stored);
     Invoice doc = DunningRendering.renderCopy(dunning, stored);
     doc.setComputedTaxAmount(vat.tax());
+    Owner owner = CreditNoteRendering.seller(stored, getOwner());
+    DocumentIban.forMail(owner, stored, templateRepository);
     String resolved = DunningRendering.resolve(dunning, text);
     return TemplateVariables.replace(
-        resolved,
-        new TemplateVariables.VariableContext(
-            CreditNoteRendering.seller(stored, getOwner()), customer, doc));
+        resolved, new TemplateVariables.VariableContext(owner, customer, doc));
   }
 
   /**
@@ -171,7 +171,7 @@ public class TemplateBasedPdfGenerator {
    * @return the XHTML document
    */
   public String generateTemplatePreviewHtml(InvoiceTemplate draft, Integer invoiceId) {
-    if (!hasValidBlocks(draft)) {
+    if (!InvoiceTemplateRepository.hasValidBlocks(draft)) {
       throw new MissingConfigurationException(ErrorCode.TEMPLATE_NO_BLOCKS.with());
     }
     InvoiceTemplate template = draft;
@@ -218,53 +218,12 @@ public class TemplateBasedPdfGenerator {
         return loadTemplateForInvoice(cancelled);
       }
     }
-    Integer templateId = invoice.getTemplateId();
-    if (templateId != null) {
-      InvoiceTemplate override = templateRepository.findById(templateId);
-      if (override != null && hasValidBlocks(override)) {
-        return override;
-      }
-      LOGGER.warning(
-          () ->
-              "Unavailable template "
-                  + templateId
-                  + " for invoice "
-                  + invoice.getId()
-                  + ", using default");
+    InvoiceTemplate selected = templateRepository.findForDocument(invoice);
+    if (selected == null) {
+      throw new MissingConfigurationException(
+          ErrorCode.TEMPLATE_MISSING_FOR_TYPE.with("type", invoice.getDocumentTypeId()));
     }
-    // Series documents share the configured invoice design, including on upgraded installations.
-    return getTemplateForDocumentType(
-        invoice.getBilling() == null ? invoice.getDocumentTypeId() : DocumentType.INVOICE);
-  }
-
-  private InvoiceTemplate getTemplateForDocumentType(Integer documentTypeId) {
-    List<InvoiceTemplate> templates = templateRepository.findByDocumentTypeId(documentTypeId);
-
-    for (InvoiceTemplate template : templates) {
-      if (template.isDefault() && hasValidBlocks(template)) {
-        return template;
-      }
-    }
-
-    for (InvoiceTemplate template : templates) {
-      if (hasValidBlocks(template)) {
-        return template;
-      }
-    }
-
-    if (!templates.isEmpty() && hasValidBlocks(templates.get(0))) {
-      return templates.get(0);
-    }
-
-    throw new MissingConfigurationException(
-        ErrorCode.TEMPLATE_MISSING_FOR_TYPE.with("type", documentTypeId));
-  }
-
-  private boolean hasValidBlocks(InvoiceTemplate template) {
-    return template.getBlocks() != null
-        && !template.getBlocks().isEmpty()
-        && !"[]".equals(template.getBlocks())
-        && !"null".equals(template.getBlocks());
+    return selected;
   }
 
   /**
@@ -284,9 +243,41 @@ public class TemplateBasedPdfGenerator {
       Customer customer,
       Owner owner,
       List<InvoiceItem> items) {
+    List<Map<String, Object>> blocks = blockPreparation.prepare(template, invoice);
+    DocumentIban.forPage(owner, invoice, blocks);
+    return renderPage(template, blocks, invoice, customer, owner, items);
+  }
+
+  /**
+   * Renders a template for its DOCX / ODT export: every field is printed as entered, because the
+   * import reads it back. The payment block keeps its own IBAN field.
+   *
+   * @param template the template with marked fields
+   * @param invoice the sample document
+   * @param customer the sample buyer
+   * @param owner the company, may be {@code null}
+   * @param items the sample line items
+   * @return the XHTML document
+   */
+  String generateExportHtml(
+      InvoiceTemplate template,
+      Invoice invoice,
+      Customer customer,
+      Owner owner,
+      List<InvoiceItem> items) {
+    return renderPage(
+        template, blockPreparation.prepare(template, invoice), invoice, customer, owner, items);
+  }
+
+  private String renderPage(
+      InvoiceTemplate template,
+      List<Map<String, Object>> blocks,
+      Invoice invoice,
+      Customer customer,
+      Owner owner,
+      List<InvoiceItem> items) {
 
     String cssContent = template.getCssContent() != null ? template.getCssContent() : "";
-    List<Map<String, Object>> blocks = blockPreparation.prepare(template, invoice);
     // One VAT computation per render; the items are already negated for a credit note.
     VatBreakdown vat = VatCalculator.receivable(invoice, items);
     invoice.setComputedTaxAmount(vat.tax());

@@ -6,6 +6,8 @@ package de.billery.api.error;
  * for the operator, is in {@code docs/reference/error-responses.md}.
  */
 public enum RequestErrorCode implements MessageCode {
+  INVOICE_IBAN_CONFLICT("invoice.ibanConflict", "In allen Zahlungsblöcken dieselbe IBAN angeben."),
+  INVOICE_IBAN_INVALID("invoice.ibanInvalid", "Im Zahlungsblock eine gültige IBAN angeben."),
   BILLING_SOURCE("billing.source", "Bitte ein angenommenes Angebot für die Abrechnung öffnen."),
   BILLING_LOCKED(
       "billing.locked", "Bitte diesen Auftrag über die Abrechnung im Angebot verwalten."),

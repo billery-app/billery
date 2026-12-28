@@ -16,7 +16,7 @@ import java.util.logging.Logger;
 final class TemplateBlockPreparation {
   private static final Logger LOGGER = Logger.getLogger(TemplateBasedPdfGenerator.class.getName());
 
-  private final ObjectMapper objectMapper = new ObjectMapper();
+  private static final ObjectMapper JSON = new ObjectMapper();
   private final DocumentStrategyRegistry strategies;
 
   TemplateBlockPreparation(DocumentStrategyRegistry strategies) {
@@ -83,13 +83,14 @@ final class TemplateBlockPreparation {
     }
   }
 
-  private List<Map<String, Object>> parseBlocks(String blocksJson) {
+  /** Reads the same payment fields for issue checks and rendering. */
+  static List<Map<String, Object>> parseBlocks(String blocksJson) {
     if (blocksJson == null || blocksJson.isEmpty()) {
       return new ArrayList<>();
     }
 
     try {
-      return objectMapper.readValue(blocksJson, new TypeReference<>() {});
+      return JSON.readValue(blocksJson, new TypeReference<>() {});
     } catch (Exception e) {
       LOGGER.warning("Error parsing blocks JSON: " + e.getMessage());
       return new ArrayList<>();

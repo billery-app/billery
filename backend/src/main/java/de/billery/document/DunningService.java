@@ -5,6 +5,7 @@ import de.billery.api.error.BadRequestException;
 import de.billery.api.error.DunningErrorCode;
 import de.billery.data.Dunning;
 import de.billery.data.Invoice;
+import de.billery.data.Owner;
 import de.billery.data.PartySnapshot;
 import de.billery.pdf.GermanFormat;
 import de.billery.pdf.TemplateBasedPdfGenerator;
@@ -146,13 +147,17 @@ public class DunningService {
                 fee,
                 open));
     Invoice letter = invoices.findById(id);
+    Owner seller = owners.findOwner();
+    PartySnapshot original = PartySnapshot.fromJson(invoice.getPartySnapshot());
+    if (seller != null && original != null && original.seller() != null) {
+      seller.setIban(original.seller().iban());
+    }
+    snapshots.freezeParties(
+        letter, PartySnapshot.capture(seller, customers.findById(invoice.getCustomerId())));
     // The text the customer reads is stored as it is printed (GoBD), not as a template.
     String resolved = generator.resolvePlainText(text, letter);
     dunnings.updateNotes(id, resolved);
     letter.setNotes(resolved);
-    snapshots.freezeParties(
-        letter,
-        PartySnapshot.capture(owners.findOwner(), customers.findById(invoice.getCustomerId())));
     snapshots.freezeSnapshot(letter);
 
     Dunning dunning = dunnings.findById(id);

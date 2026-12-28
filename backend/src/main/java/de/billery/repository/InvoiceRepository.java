@@ -3,6 +3,7 @@ package de.billery.repository;
 import static de.billery.db.DatabaseUtils.emptyToNull;
 
 import de.billery.data.Invoice;
+import de.billery.data.InvoiceTemplate;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
@@ -38,6 +39,11 @@ public class InvoiceRepository extends BaseRepository {
   static final RowMapper<Invoice> INVOICE_MAPPER = InvoiceRow::read;
 
   private final JdbcClient jdbc;
+
+  /** Loads the layout for a draft e-invoice check on the same connection. */
+  public InvoiceTemplate findDraftTemplate(Invoice invoice) {
+    return new InvoiceTemplateRepository(jdbc).findForDocument(invoice);
+  }
 
   /**
    * Creates the repository.

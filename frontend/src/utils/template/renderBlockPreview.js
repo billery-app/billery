@@ -30,6 +30,10 @@ function resolveDeep(value, values) {
 export function renderBlockPreview(block, ctx) {
   const blockType = getBlockByType(block.type)
   if (!blockType) return ''
-  const data = escapeBlockData(resolveDeep(block.data || {}, ctx.variables || {}))
+  // Use the same normalized account as the footer, including for an empty field.
+  const fields = block.type === 'payment'
+    ? { ...block.data, iban: '{{iban}}' }
+    : block.data
+  const data = escapeBlockData(resolveDeep(fields || {}, ctx.variables || {}))
   return blockType.render(data, block.config || {}, ctx)
 }

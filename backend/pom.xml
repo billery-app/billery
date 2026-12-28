@@ -175,6 +175,13 @@
             <version>0.13.0</version>
         </dependency>
 
+        <!-- Payment block IBAN format and check digits -->
+        <dependency>
+            <groupId>commons-validator</groupId>
+            <artifactId>commons-validator</artifactId>
+            <version>1.10.1</version>
+        </dependency>
+
         <!-- Apache Commons IO for file operations -->
         <dependency>
             <groupId>commons-io</groupId>
