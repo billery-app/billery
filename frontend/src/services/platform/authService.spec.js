@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   authHeaders,
   buildSettings,
@@ -16,7 +16,7 @@ import {
   signOut,
   TENANT_KEY
 } from './authService.js'
-import { session } from './session.js'
+import { activeRole, session, tenantStatus } from './session.js'
 
 const OIDC = {
   issuer: 'https://idp.test',
@@ -352,6 +352,82 @@ describe('errors from the backend', () => {
 
     expect(reload).toHaveBeenCalledTimes(1)
     spy.mockRestore()
+  })
+})
+
+describe('a 403 while another tab has opened another company (#184)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  /** The answers of `/me` after the 403, served through the default axios client. */
+  async function meAfterForbidden(memberships) {
+    const axios = (await import('axios')).default
+    return vi.spyOn(axios, 'get').mockResolvedValue({ data: { userId: 'u-1', email: 'anna@example.com', memberships } })
+  }
+
+  /** Watches every write of `localStorage` from now on; `writes()` lists those that touch the stored company. */
+  function watchStoredTenant() {
+    const spies = ['setItem', 'removeItem', 'clear'].map(name => vi.spyOn(Storage.prototype, name))
+    const [setItem, removeItem, clear] = spies
+    const onLocal = spy => spy.mock.calls.filter((_, i) => spy.mock.contexts[i] === window.localStorage)
+    return {
+      writes: () => [
+        ...onLocal(setItem).filter(([key]) => key === TENANT_KEY).map(args => ['setItem', ...args]),
+        ...onLocal(removeItem).filter(([key]) => key === TENANT_KEY).map(args => ['removeItem', ...args]),
+        ...onLocal(clear).map(() => ['clear'])
+      ]
+    }
+  }
+
+  it('keeps the tab in its company and applies its refreshed role and status', async () => {
+    await initAuth({ http: fakeHttp({ memberships: TWO }) })
+    expect(session.activeTenantId).toBe(1)
+    window.localStorage.setItem(TENANT_KEY, '2') // the other tab switched to company 2
+    await meAfterForbidden([
+      { tenantId: 1, tenantName: 'Eins GmbH', role: 'ACCOUNTANT', status: 'SUSPENDED' },
+      { tenantId: 2, tenantName: 'Zwei AG', role: 'ADMIN', status: 'ACTIVE' }
+    ])
+    const storage = watchStoredTenant()
+
+    await handleForbidden()
+    const writes = storage.writes()
+
+    expect(session.activeTenantId).toBe(1)
+    expect((await authHeaders())['X-Tenant-Id']).toBe('1')
+    expect(activeRole()).toBe('ACCOUNTANT')
+    expect(tenantStatus()).toBe('SUSPENDED')
+    expect(reload).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(TENANT_KEY)).toBe('2')
+    expect(writes).toEqual([])
+  })
+
+  it('reloads exactly once on a lost membership and never sends the other company meanwhile', async () => {
+    await initAuth({ http: fakeHttp({ memberships: TWO }) })
+    window.localStorage.setItem(TENANT_KEY, '2')
+    await meAfterForbidden([TWO[1]])
+    const storage = watchStoredTenant()
+
+    await handleForbidden()
+    expect((await authHeaders())['X-Tenant-Id']).not.toBe('2')
+    await handleForbidden()
+    const writes = storage.writes()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect((await authHeaders())['X-Tenant-Id']).not.toBe('2')
+    expect(session.activeTenantId).not.toBe(2)
+    expect(writes).toEqual([])
+  })
+
+  it('still lets the user switch the company on purpose after such a 403', async () => {
+    await initAuth({ http: fakeHttp({ memberships: TWO }) })
+    window.localStorage.setItem(TENANT_KEY, '2')
+    await meAfterForbidden(TWO)
+    await handleForbidden()
+
+    setActiveTenant(2)
+
+    expect(window.localStorage.getItem(TENANT_KEY)).toBe('2')
+    expect(session.activeTenantId).toBe(2)
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })
 

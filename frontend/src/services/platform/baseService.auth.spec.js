@@ -1,5 +1,5 @@
-import { AxiosError } from 'axios'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import axios, { AxiosError } from 'axios'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from './baseService.js'
 import { configureForTests, initAuth, resetForTests } from './authService.js'
 
@@ -23,6 +23,11 @@ function http(mode) {
 
 function ok(config) {
   return { data: { ok: true }, status: 200, statusText: 'OK', headers: {}, config }
+}
+
+function forbidden(config) {
+  const response = { data: { code: 'FORBIDDEN' }, status: 403, statusText: 'Forbidden', headers: {}, config }
+  return Promise.reject(new AxiosError('403', 'ERR_BAD_REQUEST', config, null, response))
 }
 
 function unauthorized(config) {
@@ -96,5 +101,72 @@ describe('apiClient in SaaS mode', () => {
 
     apiClient.get('/customers').catch(() => {}) // the page leaves; the call never settles
     await vi.waitFor(() => expect(manager.signinRedirect).toHaveBeenCalled())
+  })
+})
+
+describe('apiClient after a 403 while another tab opened another company (#184)', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  let reload
+
+  beforeEach(async () => {
+    reload = vi.fn()
+    configureForTests({ reload })
+    await initAuth({ http: http('saas') })
+    window.localStorage.setItem('billery.tenant', '8') // the other tab switched to company 8
+  })
+
+  /** What `/me` answers after the 403 (handleForbidden reads it through the default client). */
+  function meAnswers(memberships) {
+    return vi.spyOn(axios, 'get').mockResolvedValue({ data: { userId: 'u', email: 'a@b.de', memberships } })
+  }
+
+  /** Watches every write of `localStorage` from now on; `writes()` lists those that touch the stored company. */
+  function watchStoredTenant() {
+    const spies = ['setItem', 'removeItem', 'clear'].map(name => vi.spyOn(Storage.prototype, name))
+    const [setItem, removeItem, clear] = spies
+    const onLocal = spy => spy.mock.calls.filter((_, i) => spy.mock.contexts[i] === window.localStorage)
+    return {
+      writes: () => [
+        ...onLocal(setItem).filter(([key]) => key === 'billery.tenant').map(args => ['setItem', ...args]),
+        ...onLocal(removeItem).filter(([key]) => key === 'billery.tenant').map(args => ['removeItem', ...args]),
+        ...onLocal(clear).map(() => ['clear'])
+      ]
+    }
+  }
+
+  it('sends the next write to the same company again', async () => {
+    meAnswers([
+      { tenantId: 7, tenantName: 'Sieben', role: 'READER', status: 'ACTIVE' },
+      { tenantId: 8, tenantName: 'Acht', role: 'ADMIN', status: 'ACTIVE' }
+    ])
+    adapter.mockImplementationOnce(config => forbidden(config))
+    const storage = watchStoredTenant()
+
+    await expect(apiClient.post('/customers', { name: 'Neu' })).rejects.toMatchObject({ response: { status: 403 } })
+    await apiClient.post('/customers', { name: 'Neu' })
+    const writes = storage.writes()
+
+    expect(adapter).toHaveBeenCalledTimes(2)
+    expect(adapter.mock.calls[0][0].headers.get('X-Tenant-Id')).toBe('7')
+    expect(adapter.mock.calls[1][0].headers.get('X-Tenant-Id')).toBe('7')
+    expect(reload).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem('billery.tenant')).toBe('8')
+    expect(writes).toEqual([])
+  })
+
+  it('reloads once on a lost membership and sends no request to the other company before', async () => {
+    meAnswers([{ tenantId: 8, tenantName: 'Acht', role: 'ADMIN', status: 'ACTIVE' }])
+    adapter.mockImplementation(config => forbidden(config))
+    const storage = watchStoredTenant()
+
+    await expect(apiClient.post('/customers', {})).rejects.toMatchObject({ response: { status: 403 } })
+    await expect(apiClient.post('/customers', {})).rejects.toMatchObject({ response: { status: 403 } })
+    const writes = storage.writes()
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    const tenants = adapter.mock.calls.map(([config]) => config.headers.get('X-Tenant-Id'))
+    expect(tenants).not.toContain('8')
+    expect(writes).toEqual([])
   })
 })
