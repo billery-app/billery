@@ -79,7 +79,7 @@ for invoice PDF generation. The method:
    helper first honours `invoice.templateId` (per-document override; see
    [`template-system.md > Per-document layout override`](./template-system.md#per-document-layout-override));
    if the override is null, missing, or has no usable block JSON, it
-   falls back to `getTemplateForDocumentType(documentTypeId)`. The
+   uses the type default via `InvoiceTemplateRepository.findForDocument`. The
    picker prefers `is_default = 1` templates that have valid blocks;
    falls back to any template with valid blocks; throws if no block
    template is found (the "no hardcoded fallbacks" rule from
@@ -543,6 +543,21 @@ limit.
 
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
+
+- **Payment account.** `DocumentIban` reads the payment block of the selected
+  layout for the draft page, mail and missing-data check. A missing block,
+  blank field or `{{ iban }}` uses the company IBAN without extra validation.
+  Before assigning a number, `InvoiceLifecycleService` removes spaces and
+  uppercases literal IBANs. Apache Commons Validator checks country format
+  and check digits. Invalid or conflicting accounts stop issue with
+  `invoice.ibanInvalid` or `invoice.ibanConflict`. The chosen seller IBAN in
+  `PartySnapshot` supplies the payment line, all `{{iban}}` placeholders,
+  customer mail, ZUGFeRD CII and XRechnung UBL. Cancellations and dunning
+  letters inherit it. Issued documents keep their existing snapshots even
+  when the layout or profile changes. An issued invoice from before the party
+  snapshot keeps printing its payment field as entered. Offers and cost
+  calculations are never issued: page and mail read their layout. Drafts
+  still have no XRechnung.
 
 - **Mail to customers (#13).** Two kinds of SMTP accounts, never mixed: the operator's system account (`MAIL_*`, `SmtpMailProvider`) sends only system mails (invitations); a company sends its documents only through **its own** accounts (`mail_account`, Einstellungen → E-Mail-Versand → Absenderkonten, `MailController`; `CompanyMailSender`), no fallback. Passwords are encrypted by `mail.CredentialCipher` (AES-256-GCM, key `BILLERY_SECRETS_KEY` or the desktop key file, the tenant as AAD), never returned (`hasPassword`), and must be re-entered when server, port, security or login change. `MailHostPolicy` (profile `saas`): only public addresses, ports 25 / 465 / 587 / 2525, encryption, checked on save and by a guarded socket factory at connect time; **the factory is put into the JavaMail session after `buildMailer()`**, because Simple Java Mail's `withProperty` stringifies values and JavaMail then silently ignores them (`MailHostPolicyTest` would turn red). `DocumentMailService` (`GET`/`POST /api/invoices/{id}/mail`): template from `MailTemplateService` (`user_settings` `mail_<kind>_*`), variables via `TemplateBasedPdfGenerator.resolvePlainText`, attachment `DocumentPdfService.pdf` (+ optional XRechnung), an invoice draft only issued with `issue: true` (the SPA confirms), limit claimed first (`CustomerMailLimit`; SaaS `CustomerMailQuota`, `tenant.mail_daily_limit` set by the operator, the app role may update only `status`/`closed_at` of `tenant`), then `MAIL_SENT` in `document_history` and `DRAFT → SENT` for offers / cost calculations; a failed delivery records nothing; sent-but-not-recorded is logged as a pair (`versendet` / `vermerkt`, ERROR + `billery_mail_dispatch_unrecorded_total` when storing fails, `MailNotRecordedException` → 500 "nicht erneut senden"). Managing accounts and templates is `ManagerAccess.requireManager()` (SaaS: owner/admin, TEAM group in `SaasRoleMatrixTest`), sending is WRITE. `billery_mails_total{kind,outcome,reason}` (`MailMetrics`) and the alerts `BillerySystemMailFailing` / `BilleryCompanyMailsFailing` / `BilleryMailDispatchUnrecorded`. SaaS tests reach the fake SMTP server through `billery.mail.allow-private-hosts=true` (`SaasApiTestBase`, never in production). Details: `docs/architecture/document-pipeline.md > Mail subsystem`.
 

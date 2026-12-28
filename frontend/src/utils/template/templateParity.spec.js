@@ -50,19 +50,47 @@ function itemDtos(items) {
   }))
 }
 
+/** Renders one case's block with the shared document data, as the editor preview does. */
+function renderCase(context, testCase) {
+  const invoice = { ...context.invoice, ...(testCase.invoice || {}) }
+  const { variables, totals } = buildPreviewVariables({ invoice, customer: context.customer })
+  const ctx = buildPreviewContext({
+    owner: context.owner,
+    liveData: { variables, totals, items: buildLineItemsData(itemDtos(context.items)) },
+    documentTypeId: invoice.documentTypeId
+  })
+  const [block] = normalizeBlocks([testCase.block])
+  return renderBlockPreview(block, ctx)
+}
+
+/** A payment block whose only filled fields are the method and the given IBAN field. */
+function paymentCase(iban) {
+  return {
+    block: {
+      type: 'payment',
+      data: { paymentMethod: 'Überweisung', bankName: '', iban, bic: '', reference: '' },
+      config: { showBic: true }
+    }
+  }
+}
+
 describe('renderer parity with the PDF (template-parity/cases.json)', () => {
   const { context } = fixture
 
+  // #189: an empty IBAN field stands for {{iban}}, like in TemplateParityTest.
+  it('payment block with an empty IBAN field prints the same IBAN line as {{iban}}', () => {
+    const withVariable = visibleText(renderCase(context, paymentCase('{{iban}}')))
+    const withEmptyField = visibleText(renderCase(context, paymentCase('')))
+
+    expect(withEmptyField).toBe(withVariable)
+    expect(withEmptyField).toContain('IBAN: DE02 1203 0000 0000 2020 51')
+    for (const absent of ['Bank:', 'BIC', 'Verwendungszweck']) {
+      expect(withEmptyField, `in: ${withEmptyField}`).not.toContain(absent)
+    }
+  })
+
   it.each(fixture.cases.map(c => [c.name, c]))('%s', (name, testCase) => {
-    const invoice = { ...context.invoice, ...(testCase.invoice || {}) }
-    const { variables, totals } = buildPreviewVariables({ invoice, customer: context.customer })
-    const ctx = buildPreviewContext({
-      owner: context.owner,
-      liveData: { variables, totals, items: buildLineItemsData(itemDtos(context.items)) },
-      documentTypeId: invoice.documentTypeId
-    })
-    const [block] = normalizeBlocks([testCase.block])
-    const html = renderBlockPreview(block, ctx)
+    const html = renderCase(context, testCase)
     const text = visibleText(html)
     const styles = normalizeSizes(html)
 

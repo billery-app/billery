@@ -1842,6 +1842,8 @@
       "alreadyIssued": "Die Rechnung wurde bereits ausgestellt.",
       "dateMissing": "Bitte ein Rechnungsdatum angeben.",
       "exemptionReasonMissing": "Bitte den Grund der Steuerbefreiung angeben (z. B. \"gemäß § 4 Nr. 14 UStG\").",
+      "ibanConflict": "In allen Zahlungsblöcken dieselbe IBAN angeben.",
+      "ibanInvalid": "Im Zahlungsblock eine gültige IBAN angeben.",
       "issueNotDraft": "Nur Rechnungsentwürfe können ausgestellt werden.",
       "issuedLocked": "Ausgestellte Rechnungen können nicht mehr geändert werden. Bitte stornieren und eine korrigierte Rechnung erstellen.",
       "layoutLocked": "Das Layout einer ausgestellten Rechnung kann nicht mehr geändert werden.",

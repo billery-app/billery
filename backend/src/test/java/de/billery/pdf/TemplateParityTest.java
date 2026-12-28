@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
@@ -38,10 +39,7 @@ class TemplateParityTest {
 
   @TestFactory
   Stream<DynamicTest> everyCaseRendersLikeTheEditorPreview() throws Exception {
-    JsonNode fixture;
-    try (InputStream in = getClass().getResourceAsStream("/template-parity/cases.json")) {
-      fixture = JSON.readTree(in);
-    }
+    JsonNode fixture = fixture();
     JsonNode context = fixture.get("context");
     List<DynamicTest> tests = new ArrayList<>();
     for (JsonNode testCase : fixture.get("cases")) {
@@ -52,7 +50,66 @@ class TemplateParityTest {
     return tests.stream();
   }
 
+  /**
+   * An empty IBAN field stands for {@code {{iban}}} (#189): the payment block prints the same IBAN
+   * line as one holding the variable, and the other empty fields stay unprinted.
+   */
+  @Test
+  void emptyIbanFieldPrintsTheSameIbanLineAsTheIbanVariable() throws Exception {
+    JsonNode context = fixture().get("context");
+    String withVariable = visibleText(renderBody(context, paymentCase("{{iban}}")));
+    String withEmptyField = visibleText(renderBody(context, paymentCase("")));
+
+    assertEquals(withVariable, withEmptyField);
+    assertTrue(
+        withEmptyField.contains("IBAN: DE02 1203 0000 0000 2020 51"),
+        "missing profile IBAN in: " + withEmptyField);
+    for (String absent : List.of("Bank:", "BIC", "Verwendungszweck")) {
+      assertFalse(
+          withEmptyField.contains(absent), "unexpected '" + absent + "' in: " + withEmptyField);
+    }
+  }
+
+  /** A payment block whose only filled fields are the method and the given IBAN field. */
+  private static JsonNode paymentCase(String iban) throws Exception {
+    return JSON.readTree(
+        """
+        {"block": {"type": "payment",
+                   "data": {"paymentMethod": "Überweisung", "bankName": "", "iban": "%s",
+                            "bic": "", "reference": ""},
+                   "config": {"showBic": true}}}
+        """
+            .formatted(iban));
+  }
+
+  private static JsonNode fixture() throws Exception {
+    try (InputStream in =
+        TemplateParityTest.class.getResourceAsStream("/template-parity/cases.json")) {
+      return JSON.readTree(in);
+    }
+  }
+
   private void assertCase(JsonNode context, JsonNode testCase) throws Exception {
+    String body = renderBody(context, testCase);
+    String text = visibleText(body);
+    String styles = normalizeSizes(body);
+
+    for (JsonNode expected : testCase.path("expectText")) {
+      assertTrue(
+          text.contains(expected.asText()), "missing text '" + expected.asText() + "' in: " + text);
+    }
+    for (JsonNode absent : testCase.path("expectAbsent")) {
+      assertFalse(
+          text.contains(absent.asText()), "unexpected text '" + absent.asText() + "' in: " + text);
+    }
+    for (JsonNode style : testCase.path("expectStyle")) {
+      assertTrue(
+          styles.contains(style.asText()), "missing style '" + style.asText() + "' in: " + styles);
+    }
+  }
+
+  /** The rendered {@code <body>} of the case's single block with the shared document data. */
+  private String renderBody(JsonNode context, JsonNode testCase) throws Exception {
     ObjectNode invoiceData = context.get("invoice").deepCopy();
     if (testCase.has("invoice")) {
       invoiceData.setAll((ObjectNode) testCase.get("invoice"));
@@ -73,22 +130,7 @@ class TemplateParityTest {
             customer(context.get("customer")),
             owner(context.get("owner")),
             items(context.get("items")));
-    String body = html.substring(html.indexOf("<body>"));
-    String text = visibleText(body);
-    String styles = normalizeSizes(body);
-
-    for (JsonNode expected : testCase.path("expectText")) {
-      assertTrue(
-          text.contains(expected.asText()), "missing text '" + expected.asText() + "' in: " + text);
-    }
-    for (JsonNode absent : testCase.path("expectAbsent")) {
-      assertFalse(
-          text.contains(absent.asText()), "unexpected text '" + absent.asText() + "' in: " + text);
-    }
-    for (JsonNode style : testCase.path("expectStyle")) {
-      assertTrue(
-          styles.contains(style.asText()), "missing style '" + style.asText() + "' in: " + styles);
-    }
+    return html.substring(html.indexOf("<body>"));
   }
 
   /** Text a reader sees: tags removed, entities decoded, whitespace collapsed. */

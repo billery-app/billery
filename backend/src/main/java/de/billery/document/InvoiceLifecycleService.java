@@ -3,9 +3,11 @@ package de.billery.document;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
+import de.billery.data.Owner;
 import de.billery.data.PartySnapshot;
 import de.billery.data.Payment;
 import de.billery.numbering.DocumentNumberService;
+import de.billery.pdf.DocumentIban;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.DocumentHistoryRepository;
 import de.billery.repository.InvoiceItemRepository;
@@ -144,6 +146,8 @@ public class InvoiceLifecycleService {
         invoiceItems.findByInvoiceId(id),
         () -> customerRepository.findById(invoice.getCustomerId()));
 
+    Owner seller = ownerRepository.findOwner();
+    DocumentIban.apply(seller, templateRepository.findForDocument(invoice), true);
     String number = invoice.getDocumentNumber();
     if (number == null || number.isEmpty()) {
       LocalDate date = LocalDate.parse(invoice.getInvoiceDate());
@@ -156,8 +160,7 @@ public class InvoiceLifecycleService {
     invoice.setDocumentStatusId(DocumentStatus.SENT);
     snapshots.freezeParties(
         invoice,
-        PartySnapshot.capture(
-            ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId())));
+        PartySnapshot.capture(seller, customerRepository.findById(invoice.getCustomerId())));
     BillingLifecycle.settle(
         invoiceRepository,
         historyRepository,

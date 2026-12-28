@@ -3,11 +3,13 @@ package de.billery.einvoice;
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
+import de.billery.data.Owner;
 import de.billery.data.PartySnapshot;
 import de.billery.document.DocumentNotFoundException;
 import de.billery.document.DocumentStateException;
 import de.billery.document.DocumentStatus;
 import de.billery.document.DocumentType;
+import de.billery.pdf.DocumentIban;
 import de.billery.repository.CustomerRepository;
 import de.billery.repository.InvoiceItemRepository;
 import de.billery.repository.InvoiceRepository;
@@ -143,7 +145,10 @@ public class EInvoiceService {
     if (frozen != null) {
       return frozen;
     }
-    return PartySnapshot.capture(
-        ownerRepository.findOwner(), customerRepository.findById(invoice.getCustomerId()));
+    Owner seller = ownerRepository.findOwner();
+    if (invoice.getDocumentStatusId() == DocumentStatus.DRAFT) {
+      DocumentIban.apply(seller, invoiceRepository.findDraftTemplate(invoice), false);
+    }
+    return PartySnapshot.capture(seller, customerRepository.findById(invoice.getCustomerId()));
   }
 }

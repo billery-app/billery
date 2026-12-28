@@ -1,5 +1,5 @@
 import { SAMPLE_DATA } from './templatePreview.js'
-import { formatCurrency, type PreviewItem, type PreviewTotals, type RenderContext } from './blockRegistry.ts'
+import { type Block, formatCurrency, type PreviewItem, type PreviewTotals, type RenderContext } from './blockRegistry.ts'
 import { legalNote } from '../documents/vat.ts'
 import type { InvoiceDto, Owner } from '../../api/types.js'
 
@@ -121,10 +121,12 @@ export function ownerVariables(owner: Owner | null | undefined): Record<string, 
 
 /**
  * Builds the preview context.
+ * @param params.blocks - Layout whose payment account applies to all placeholders
  * @param params.owner - Company data; without it the sample company is shown
  * @param params.liveData - Real document data (`variables`, `items`, `totals`)
  */
-export function buildPreviewContext({ owner = null, liveData = null, documentTypeId = 1 }: {
+export function buildPreviewContext({ owner = null, liveData = null, documentTypeId = 1, blocks = [] }: {
+  blocks?: Block[]
   owner?: Owner | null
   liveData?: LiveData | null
   documentTypeId?: number
@@ -133,6 +135,12 @@ export function buildPreviewContext({ owner = null, liveData = null, documentTyp
   const live = liveData && liveData.variables ? liveData.variables : {}
   // Live variables set to '' mean "this document has no value": keep them empty.
   const variables = formatVariables({ ...sample, ...ownerVariables(owner), ...live })
+  // Mirror DocumentIban for page-wide placeholders without changing the saved layout.
+  for (const block of blocks) {
+    if (block.type !== 'payment') continue
+    const field = String(block.data?.iban ?? '').trim()
+    if (field && !/^\{\{\s*iban\s*\}\}$/.test(field)) variables.iban = field.replaceAll(' ', '').toUpperCase()
+  }
   return {
     variables,
     items: liveData && Array.isArray(liveData.items) ? liveData.items : SAMPLE_ITEMS,

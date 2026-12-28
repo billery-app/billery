@@ -1842,6 +1842,8 @@
       "alreadyIssued": "The invoice has already been issued.",
       "dateMissing": "Please enter an invoice date.",
       "exemptionReasonMissing": "Please enter the reason for the tax exemption (e.g. \"gemäß § 4 Nr. 14 UStG\", printed on the invoice).",
+      "ibanConflict": "Enter the same IBAN in all payment blocks.",
+      "ibanInvalid": "Enter a valid IBAN in the payment block or leave the field blank to use the company IBAN.",
       "issueNotDraft": "Only invoice drafts can be issued.",
       "issuedLocked": "Issued invoices cannot be changed any more. Please cancel and create a corrected invoice.",
       "layoutLocked": "The layout of an issued invoice cannot be changed any more.",

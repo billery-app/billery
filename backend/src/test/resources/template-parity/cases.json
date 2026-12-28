@@ -127,6 +127,13 @@
       "expectAbsent": ["BIC", "Bank:"]
     },
     {
+      "name": "payment with an empty IBAN field prints the profile IBAN",
+      "block": { "type": "payment", "data": { "paymentMethod": "Überweisung", "bankName": "", "iban": "", "bic": "", "reference": "" },
+                 "config": { "showBic": true } },
+      "expectText": ["Zahlungsart: Überweisung", "IBAN: DE02 1203 0000 0000 2020 51"],
+      "expectAbsent": ["Bank:", "BIC", "Verwendungszweck"]
+    },
+    {
       "name": "footer can use customer data",
       "block": { "type": "footer", "data": { "text": "Danke, {{kunde}}!", "website": "{{website}}", "registrationNumber": "HRB 1", "taxNumber": "" },
                  "config": { "layout": "left" } },

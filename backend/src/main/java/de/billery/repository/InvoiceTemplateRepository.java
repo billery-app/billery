@@ -1,6 +1,8 @@
 package de.billery.repository;
 
+import de.billery.data.Invoice;
 import de.billery.data.InvoiceTemplate;
+import de.billery.document.DocumentType;
 import java.util.List;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,6 +45,43 @@ public class InvoiceTemplateRepository extends BaseRepository {
       };
 
   private final JdbcClient jdbc;
+
+  /** Selects the same usable override or type default for rendering and payment data. */
+  public InvoiceTemplate findForDocument(Invoice invoice) {
+    if (invoice.getTemplateId() != null) {
+      InvoiceTemplate override = findById(invoice.getTemplateId());
+      if (override != null && hasValidBlocks(override)) {
+        return override;
+      }
+      java.util.logging.Logger.getLogger(InvoiceTemplateRepository.class.getName())
+          .warning(
+              () ->
+                  "Unavailable template "
+                      + invoice.getTemplateId()
+                      + " for invoice "
+                      + invoice.getId()
+                      + ", using default");
+    }
+    int type = invoice.getBilling() == null ? invoice.getDocumentTypeId() : DocumentType.INVOICE;
+    InvoiceTemplate first = null;
+    for (InvoiceTemplate template : findByDocumentTypeId(type)) {
+      if (hasValidBlocks(template)) {
+        if (template.isDefault()) {
+          return template;
+        }
+        if (first == null) {
+          first = template;
+        }
+      }
+    }
+    return first;
+  }
+
+  /** Whether a saved or preview template has a nonempty block list. */
+  public static boolean hasValidBlocks(InvoiceTemplate template) {
+    String blocks = template.getBlocks();
+    return blocks != null && !blocks.isEmpty() && !"[]".equals(blocks) && !"null".equals(blocks);
+  }
 
   /**
    * Creates the repository.

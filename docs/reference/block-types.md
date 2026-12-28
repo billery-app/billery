@@ -175,7 +175,13 @@ total row is 3 pt larger and uses the font color.
 |---------|-------|------|---------|
 | `showBic` | BIC anzeigen | toggle | `true` |
 
-Empty fields are not printed. Format defaults: 10.5 pt, `#1f2937`.
+The one exception to omitting empty fields is `iban`. Leaving it blank has
+the same effect as `{{iban}}` or `{{ iban }}` in the preview and PDF. Both
+use the company IBAN and omit the line if the profile has none. Entering
+another IBAN selects it for the whole document, including the footer,
+customer mail and electronic invoice. Bank name and BIC remain independent.
+
+Format defaults: 10.5 pt, `#1f2937`.
 
 ---
 
