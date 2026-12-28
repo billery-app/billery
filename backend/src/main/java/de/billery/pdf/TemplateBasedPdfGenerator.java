@@ -171,7 +171,7 @@ public class TemplateBasedPdfGenerator {
    * @return the XHTML document
    */
   public String generateTemplatePreviewHtml(InvoiceTemplate draft, Integer invoiceId) {
-    if (!InvoiceTemplateRepository.hasValidBlocks(draft)) {
+    if (!draft.hasValidBlocks()) {
       throw new MissingConfigurationException(ErrorCode.TEMPLATE_NO_BLOCKS.with());
     }
     InvoiceTemplate template = draft;

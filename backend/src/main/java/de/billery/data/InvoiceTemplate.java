@@ -195,6 +195,11 @@ public class InvoiceTemplate {
     this.defaultFlag = isDefault ? 1 : 0;
   }
 
+  /** Whether the template has block content for rendering or copying into the editor. */
+  public boolean hasValidBlocks() {
+    return blocks != null && !blocks.isEmpty() && !"[]".equals(blocks) && !"null".equals(blocks);
+  }
+
   public String getBlocks() {
     return blocks;
   }

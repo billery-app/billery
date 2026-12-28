@@ -125,7 +125,8 @@ public class InvoiceTemplateController {
     InvoiceTemplate template = InvoiceTemplateDtoMapper.fromDto(dto);
 
     // If this is set as default, clear other defaults for this document type
-    if (Boolean.TRUE.equals(dto.isDefault())) {
+    if (template.isDefault()) {
+      requireCompanyTemplate(template);
       templateRepository.clearDefaultForDocumentType(template.getDocumentTypeId());
     }
 
@@ -202,8 +203,22 @@ public class InvoiceTemplateController {
   @PostMapping("/{id}/set-default")
   public ResponseEntity<Void> markAsDefault(@PathVariable Integer id) {
     managers.requireTemplates();
-    templateRepository.setAsDefault(id);
+    transactions.executeWithoutResult(
+        status -> {
+          InvoiceTemplate template = templateRepository.findById(id);
+          if (template != null) {
+            requireCompanyTemplate(template);
+            templateRepository.setAsDefault(template);
+          }
+        });
     return ResponseEntity.ok().build();
+  }
+
+  /** Reject document layouts before clearing the current company default. */
+  private static void requireCompanyTemplate(InvoiceTemplate template) {
+    if (template.isDocumentSpecific()) {
+      throw ApiException.badRequest(RequestErrorCode.TEMPLATE_DEFAULT_SCOPE);
+    }
   }
 
   /**

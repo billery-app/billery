@@ -2051,6 +2051,7 @@
       "statusMissing": "Please give a status.",
       "statusUnsupported": "This status cannot be set for this document.",
       "switchMissing": "Please say whether to switch it on or off.",
+      "templateDefaultScope": "Only a company template can be set as the default.",
       "templateSourceMissing": "The template to copy from does not exist.",
       "mediaType": "The format of the request is not supported.",
       "snippetInvalid": "Enter a name (up to 120 characters), text and at least one location.",

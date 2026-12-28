@@ -21,7 +21,7 @@
         :key="template.id"
         class="template-card"
         data-tour="template-card"
-        :class="{ 'is-default': template.isDefault, 'is-document-specific': template.documentSpecific }"
+        :class="{ 'is-default': template.isDefault && !template.documentSpecific, 'is-document-specific': template.documentSpecific }"
       >
         <button type="button" class="thumb-button" :disabled="!tenantWritable()" :title="tenantWritable() ? $t('templates.editNamed', { name: template.name }) : undefined" @click="editTemplate(template)">
           <TemplateThumbnail
@@ -34,7 +34,7 @@
         </button>
         <div class="template-header">
           <h3>{{ template.name }}</h3>
-          <span v-if="template.isDefault" class="default-badge">{{ $t('templates.default') }}</span>
+          <span v-if="template.isDefault && !template.documentSpecific" class="default-badge">{{ $t('templates.default') }}</span>
           <span v-if="template.documentSpecific" class="document-specific-badge">{{ $t('templates.documentSpecific') }}</span>
           <span class="document-type">{{ getDocumentTypeName(template.documentTypeId) }}</span>
         </div>
@@ -53,7 +53,7 @@
             {{ $t('common.edit') }}
           </button>
           <button
-            v-if="tenantWritable() && !template.isDefault"
+            v-if="tenantWritable() && !template.isDefault && !template.documentSpecific"
             class="btn btn-small btn-secondary"
             @click="setAsDefault(template.id)"
           >

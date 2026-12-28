@@ -80,9 +80,9 @@ for invoice PDF generation. The method:
    [`template-system.md > Per-document layout override`](./template-system.md#per-document-layout-override));
    if the override is null, missing, or has no usable block JSON, it
    uses the type default via `InvoiceTemplateRepository.findForDocument`. The
-   picker prefers `is_default = 1` templates that have valid blocks;
-   falls back to any template with valid blocks; throws if no block
-   template is found (the "no hardcoded fallbacks" rule from
+   picker considers only company templates with valid blocks, preferring
+   the default and then ordering by name and ID. The generator throws
+   if no usable template is found (the "no hardcoded fallbacks" rule from
    [`template-system.md`](./template-system.md)).
 3. Calls `generateHtmlFromBlocks(template, invoice, customer, owner, items)`
    to produce an HTML string. Before VAT calculation, `TemplateBlockPreparation`
