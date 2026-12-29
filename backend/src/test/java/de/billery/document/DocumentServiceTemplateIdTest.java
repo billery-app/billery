@@ -20,7 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Verifies the per-document template override is persisted on save/update and inherited on clone.
+ * Verifies the per-document template override is persisted on save/update and that a clone gets its
+ * own copy of it (#185).
  */
 @TestDatabase
 class DocumentServiceTemplateIdTest {
@@ -55,7 +56,7 @@ class DocumentServiceTemplateIdTest {
   }
 
   @Test
-  void cloneInheritsTemplateIdFromSource() {
+  void cloneGetsItsOwnCopyOfTheSourceTemplate() {
     InvoiceTemplate override = new InvoiceTemplate();
     override.setName("Override");
     override.setDocumentTypeId(1);
@@ -63,6 +64,7 @@ class DocumentServiceTemplateIdTest {
     override.setDefault(false);
     override.setDocumentSpecific(true);
     templateRepository.save(override);
+    String overrideBlocks = templateRepository.findById(override.getId()).getBlocks();
 
     Invoice source = new Invoice();
     source.setCustomerId(customerId);
@@ -73,16 +75,27 @@ class DocumentServiceTemplateIdTest {
 
     Invoice clone = documentService.cloneDocument(source.getId(), new HashMap<>());
     assertNotNull(clone);
-    assertEquals(
+    assertNotNull(clone.getTemplateId(), "the clone keeps a per-document layout");
+    assertNotEquals(
         override.getId(),
         clone.getTemplateId(),
-        "the clone should inherit the source's per-document template override");
+        "the clone gets its own copy, not the source's per-document template");
 
     Invoice reloaded = invoiceRepository.findById(clone.getId());
+    assertNotNull(reloaded, "the clone row exists");
+    assertEquals(
+        clone.getTemplateId(),
+        reloaded.getTemplateId(),
+        "the clone's own template_id is persisted on the clone row");
+    InvoiceTemplate copy = templateRepository.findById(reloaded.getTemplateId());
+    assertNotNull(copy, "the clone's template row exists");
+    assertTrue(copy.isDocumentSpecific(), "the copy is document-specific");
+    assertEquals(overrideBlocks, copy.getBlocks(), "the copy has the source's content");
     assertEquals(
         override.getId(),
-        reloaded.getTemplateId(),
-        "the inherited template_id should be persisted on the clone row");
+        invoiceRepository.findById(source.getId()).getTemplateId(),
+        "the source keeps its own template");
+    assertEquals(overrideBlocks, templateRepository.findById(override.getId()).getBlocks());
   }
 
   @Test

@@ -50,6 +50,7 @@ public final class DatabaseMigration {
     addUnbilledItems();
     addTextSnippets();
     addServicePackages();
+    DocumentLayoutMigration.splitSharedLayouts();
     execute(
         "add invoice.billing_snapshot",
         "ALTER TABLE invoice ADD COLUMN IF NOT EXISTS billing_snapshot TEXT");

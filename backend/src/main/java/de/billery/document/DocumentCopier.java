@@ -15,7 +15,7 @@ import java.util.function.UnaryOperator;
  * Copies a document with its item tree into a new draft (out of {@link DocumentService}, #71): the
  * "Duplizieren" of the document view and the drafts of recurring invoices. A copy of an invoice
  * type gets no number until it is issued; other types reserve the next number of their series;
- * credit notes cannot be copied. The copy keeps the source's per-document template, takes the tax
+ * credit notes cannot be copied. The copy duplicates the source's private layout, takes the tax
  * treatment a new draft gets today (§ 19 UStG follows the company data) and starts its own version
  * group. Runs inside the caller's transaction.
  */
@@ -120,8 +120,9 @@ final class DocumentCopier {
     if (sameType) {
       clone.setCostCalculationBasis(source.getCostCalculationBasis());
       clone.setTermsAndConditions(source.getTermsAndConditions());
-      // The per-document template override is shared, not duplicated; it belongs to its type.
-      clone.setTemplateId(source.getTemplateId());
+      if (source.getTemplateId() != null) {
+        clone.setTemplateId(invoiceRepository.copyLayout(source.getTemplateId()));
+      }
     }
     clone.setTaxTreatment(treatment.name());
     clone.setTaxExemptionReason(source.getTaxExemptionReason());
