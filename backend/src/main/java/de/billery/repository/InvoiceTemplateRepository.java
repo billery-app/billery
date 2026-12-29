@@ -216,6 +216,44 @@ public class InvoiceTemplateRepository extends BaseRepository {
         });
   }
 
+  /** Copies all stored layout fields verbatim. Company templates keep their existing id. */
+  public int copyForDocument(int id) {
+    return run(
+        "copy document layout",
+        () -> {
+          KeyHolder keys = new GeneratedKeyHolder();
+          int inserted =
+              jdbc.sql(
+                      """
+                      INSERT INTO invoice_template (
+                          name, document_type_id, template_format, html_content, binary_content,
+                          file_name, css_content, header_html, footer_html, margin_top_mm,
+                          margin_bottom_mm, margin_left_mm, margin_right_mm, blocks, is_document_specific)
+                      SELECT name, document_type_id, template_format, html_content, binary_content,
+                             file_name, css_content, header_html, footer_html, margin_top_mm,
+                             margin_bottom_mm, margin_left_mm, margin_right_mm, blocks, is_document_specific
+                      FROM invoice_template WHERE id = :id AND is_document_specific = 1
+                      """)
+                  .param("id", id)
+                  .update(keys);
+          return inserted == 0 ? id : generatedId(keys);
+        });
+  }
+
+  /** Removes a private layout only after its last document has gone. */
+  public void deleteUnusedOverride(int id) {
+    run(
+        "delete unused document layout",
+        () ->
+            jdbc.sql(
+                    """
+                    DELETE FROM invoice_template WHERE id = :id AND is_document_specific = 1
+                    AND NOT EXISTS (SELECT 1 FROM invoice WHERE template_id = :id)
+                    """)
+                .param("id", id)
+                .update());
+  }
+
   /**
    * Overwrites every column of an existing template, identified by its id.
    *

@@ -2,7 +2,6 @@ package de.billery.document;
 
 import de.billery.api.error.ErrorCode;
 import de.billery.data.Invoice;
-import de.billery.data.InvoiceTemplate;
 import de.billery.data.Owner;
 import de.billery.data.PartySnapshot;
 import de.billery.data.Payment;
@@ -371,11 +370,7 @@ public class InvoiceLifecycleService {
           invoiceRepository.delete(id);
           Integer templateId = invoice.getTemplateId();
           if (templateId != null) {
-            InvoiceTemplate template = templateRepository.findById(templateId);
-            // Only per-document clones die with their document; a global template is left alone.
-            if (template != null && template.isDocumentSpecific()) {
-              templateRepository.delete(templateId);
-            }
+            templateRepository.deleteUnusedOverride(templateId);
           }
           return null;
         });

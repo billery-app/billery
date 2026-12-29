@@ -40,6 +40,11 @@ public class InvoiceRepository extends BaseRepository {
 
   private final JdbcClient jdbc;
 
+  /** Copies a private layout in the document transaction, retaining a company template by id. */
+  public int copyLayout(int templateId) {
+    return new InvoiceTemplateRepository(jdbc).copyForDocument(templateId);
+  }
+
   /** Loads the layout for a draft e-invoice check on the same connection. */
   public InvoiceTemplate findDraftTemplate(Invoice invoice) {
     return new InvoiceTemplateRepository(jdbc).findForDocument(invoice);
