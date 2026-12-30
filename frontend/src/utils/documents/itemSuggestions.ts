@@ -1,4 +1,5 @@
 import type { components } from '../../api/schema'
+import type { CatalogPriceResolver } from './customerPresets.ts'
 
 export type CatalogArticle = components['schemas']['ArticleDto']
 export type CatalogService = components['schemas']['ServiceDto']
@@ -86,7 +87,7 @@ export function collectDocumentItemKeys(
   return acc
 }
 
-function toArticleSuggestion(article: CatalogArticle): ItemSuggestion | null {
+function toArticleSuggestion(article: CatalogArticle, priceFor?: CatalogPriceResolver): ItemSuggestion | null {
   const id = toPositiveId(article.id)
   if (id === null) return null
   return {
@@ -95,13 +96,13 @@ function toArticleSuggestion(article: CatalogArticle): ItemSuggestion | null {
     itemId: id,
     name: article.name || '',
     description: article.description || '',
-    unitPrice: Number(article.salesPrice ?? 0),
+    unitPrice: priceFor ? priceFor('article', id, article.salesPrice) : Number(article.salesPrice ?? 0),
     unit: article.unit || 'Stk',
     taxRate: Number(article.taxRate ?? 19)
   }
 }
 
-function toServiceSuggestion(service: CatalogService): ItemSuggestion | null {
+function toServiceSuggestion(service: CatalogService, priceFor?: CatalogPriceResolver): ItemSuggestion | null {
   const id = toPositiveId(service.id)
   if (id === null) return null
   return {
@@ -110,7 +111,7 @@ function toServiceSuggestion(service: CatalogService): ItemSuggestion | null {
     itemId: id,
     name: service.name || '',
     description: service.description || '',
-    unitPrice: Number(service.hourlyRate ?? 0),
+    unitPrice: priceFor ? priceFor('service', id, service.hourlyRate) : Number(service.hourlyRate ?? 0),
     unit: service.unit || 'Std',
     taxRate: Number(service.taxRate ?? 19)
   }
@@ -130,7 +131,8 @@ export function suggestionsForItem(
   services: readonly CatalogService[],
   allItems: readonly DocumentItemLike[],
   dismissedKeys?: ReadonlySet<string> | readonly string[],
-  companions: readonly Companion[] = []
+  companions: readonly Companion[] = [],
+  priceFor?: CatalogPriceResolver
 ): ItemSuggestion[] {
   const type = normalizeItemType(item?.itemType)
   const id = toPositiveId(item?.itemId)
@@ -139,14 +141,14 @@ export function suggestionsForItem(
   const present = collectDocumentItemKeys(allItems)
   const dismissed =
     dismissedKeys instanceof Set ? dismissedKeys : new Set(dismissedKeys || [])
-  const results = [...linkedSuggestions(type, id, articles, services, present, dismissed)]
+  const results = [...linkedSuggestions(type, id, articles, services, present, dismissed, priceFor)]
   // what usually comes along on the invoices (the reminder of a forgotten line)
   for (const companion of companions) {
     if (companion.forKey !== suggestionKey(type, id)) continue
     const companionId = toPositiveId(companion.itemId)
     const article = companion.itemType === 'article' ? articles.find(a => toPositiveId(a.id) === companionId) : undefined
     const service = companion.itemType === 'service' ? services.find(s => toPositiveId(s.id) === companionId) : undefined
-    const suggestion = article ? toArticleSuggestion(article) : service ? toServiceSuggestion(service) : null
+    const suggestion = article ? toArticleSuggestion(article, priceFor) : service ? toServiceSuggestion(service, priceFor) : null
     if (!suggestion || present.has(suggestion.key) || dismissed.has(suggestion.key) || results.some(r => r.key === suggestion.key)) continue
     results.push({ ...suggestion, usage: { together: Number(companion.together), total: Number(companion.total) } })
   }
@@ -160,7 +162,8 @@ function linkedSuggestions(
   articles: readonly CatalogArticle[],
   services: readonly CatalogService[],
   present: ReadonlySet<string>,
-  dismissed: ReadonlySet<string>
+  dismissed: ReadonlySet<string>,
+  priceFor?: CatalogPriceResolver
 ): ItemSuggestion[] {
   const results: ItemSuggestion[] = []
 
@@ -169,7 +172,7 @@ function linkedSuggestions(
     const linkedArticleId = toPositiveId(service?.articleId)
     if (linkedArticleId !== null) {
       const article = articles.find(a => toPositiveId(a.id) === linkedArticleId)
-      const suggestion = article ? toArticleSuggestion(article) : null
+      const suggestion = article ? toArticleSuggestion(article, priceFor) : null
       if (suggestion && !present.has(suggestion.key) && !dismissed.has(suggestion.key)) {
         results.push(suggestion)
       }
@@ -179,7 +182,7 @@ function linkedSuggestions(
 
   for (const service of services) {
     if (toPositiveId(service.articleId) !== id) continue
-    const suggestion = toServiceSuggestion(service)
+    const suggestion = toServiceSuggestion(service, priceFor)
     if (suggestion && !present.has(suggestion.key) && !dismissed.has(suggestion.key)) {
       results.push(suggestion)
     }
@@ -252,8 +255,12 @@ export function partitionCatalogByIds<T extends { id?: number }>(
 export function buildLineItemFromSuggestion(
   suggestion: ItemSuggestion,
   key: string,
-  parentItemId: number | null = null
+  parentItemId: number | null = null,
+  priceFor?: CatalogPriceResolver
 ): DocumentLineItem {
+  const unitPrice = priceFor
+    ? priceFor(suggestion.itemType, suggestion.itemId, suggestion.unitPrice)
+    : suggestion.unitPrice
   return {
     _key: key,
     itemType: suggestion.itemType,
@@ -261,10 +268,10 @@ export function buildLineItemFromSuggestion(
     itemName: suggestion.name,
     itemDescription: suggestion.description,
     quantity: 1,
-    unitPrice: suggestion.unitPrice,
+    unitPrice,
     unit: suggestion.unit,
     taxRate: suggestion.taxRate,
-    totalPrice: suggestion.unitPrice,
+    totalPrice: unitPrice,
     parentItemId,
     children: []
   }

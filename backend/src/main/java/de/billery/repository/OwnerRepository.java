@@ -56,6 +56,9 @@ public class OwnerRepository extends BaseRepository {
                 nullToEmpty(rs.getString("iban")),
                 rs.getBoolean("is_small_business"));
         owner.setLogoUrl(nullToEmpty(rs.getString("logo_url")));
+        owner.setPaymentTermDays(rs.getObject("payment_term_days", Integer.class));
+        owner.setCashDiscountPercent(rs.getBigDecimal("cash_discount_percent"));
+        owner.setCashDiscountDays(rs.getObject("cash_discount_days", Integer.class));
         return owner;
       };
 
@@ -110,10 +113,12 @@ public class OwnerRepository extends BaseRepository {
                         INSERT INTO owner (first_name, last_name, company_name, company_type,
                                            owner_postal_code, owner_city, owner_street,
                                            owner_house_number, phone, email, url, tax_id, iban,
-                                           is_small_business, logo_url)
+                                           is_small_business, logo_url, payment_term_days,
+                                           cash_discount_percent, cash_discount_days)
                         VALUES (:firstName, :lastName, :companyName, :companyType, :postalCode,
                                 :city, :street, :houseNumber, :phone, :email, :url, :taxId, :iban,
-                                :smallBusiness, :logoUrl)
+                                :smallBusiness, :logoUrl, :paymentTermDays,
+                                :cashDiscountPercent, :cashDiscountDays)
                         """),
                   owner)
               .update(keys);
@@ -142,7 +147,10 @@ public class OwnerRepository extends BaseRepository {
                                          phone = :phone, email = :email, url = :url,
                                          tax_id = :taxId, iban = :iban,
                                          is_small_business = :smallBusiness,
-                                         logo_url = :logoUrl
+                                         logo_url = :logoUrl,
+                                         payment_term_days = :paymentTermDays,
+                                         cash_discount_percent = :cashDiscountPercent,
+                                         cash_discount_days = :cashDiscountDays
                         WHERE id = :id
                         """),
                     owner)
@@ -194,6 +202,9 @@ public class OwnerRepository extends BaseRepository {
         .param("taxId", emptyToNull(owner.getTaxId()))
         .param("iban", emptyToNull(owner.getIban()))
         .param("smallBusiness", owner.isSmallBusiness())
-        .param("logoUrl", emptyToNull(owner.getLogoUrl()));
+        .param("logoUrl", emptyToNull(owner.getLogoUrl()))
+        .param("paymentTermDays", owner.getPaymentTermDays())
+        .param("cashDiscountPercent", owner.getCashDiscountPercent())
+        .param("cashDiscountDays", owner.getCashDiscountDays());
   }
 }

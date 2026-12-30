@@ -89,7 +89,7 @@ class CompanyExportTest {
     Map<String, byte[]> zip = export();
     JsonNode manifest = JSON.readTree(zip.get("manifest.json"));
     assertEquals("billery-company", manifest.get("format").asText());
-    assertEquals(1, manifest.get("formatVersion").asInt());
+    assertEquals(2, manifest.get("formatVersion").asInt(), "customer_price (#142) is format 2");
     assertEquals("1.2.3", manifest.get("appVersion").asText());
 
     List<String> tables = new ArrayList<>();

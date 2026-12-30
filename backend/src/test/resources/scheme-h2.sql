@@ -24,7 +24,11 @@ CREATE TABLE IF NOT EXISTS owner (
     iban VARCHAR(255),
     is_small_business BOOLEAN DEFAULT FALSE,
     note TEXT,
-    logo_url VARCHAR(2048)
+    logo_url VARCHAR(2048),
+    -- Company defaults of the customer presets (#142): payment term and Skonto; NULL for none.
+    payment_term_days INT,
+    cash_discount_percent DECIMAL(5,2),
+    cash_discount_days INT
 );
 
 -- Kunden
@@ -46,6 +50,18 @@ CREATE TABLE IF NOT EXISTS customer (
     note TEXT,
     -- XRechnung BT-10 Käuferreferenz, e.g. the Leitweg-ID of a public-sector customer.
     buyer_reference VARCHAR(255),
+    -- Customer presets (#142); NULL falls back to the company default (owner).
+    payment_term_days INT,
+    cash_discount_percent DECIMAL(5,2),
+    cash_discount_days INT,
+    -- Customer-wide discount; excludes customer prices (customer_price), never both.
+    discount_percent DECIMAL(5,2),
+    -- A different billing address; NULL for none.
+    billing_street VARCHAR(255),
+    billing_house_number INT,
+    billing_postal_code VARCHAR(20),
+    billing_city VARCHAR(255),
+    preferred_template_id INT,
     CONSTRAINT chk_customer_type CHECK (
         (customer_type = 'PERSON' AND first_name IS NOT NULL AND last_name IS NOT NULL)
         OR (customer_type = 'COMPANY' AND company_name IS NOT NULL))
@@ -175,6 +191,10 @@ CREATE TABLE IF NOT EXISTS invoice (
     dunning_stage SMALLINT NULL,
     dunning_fee DECIMAL(10,2) NULL,
     dunning_open_amount DECIMAL(10,2) NULL,
+    -- Skonto of the document (#142), taken from the customer or the company default; frozen once
+    -- the invoice is issued. NULL for none.
+    cash_discount_percent DECIMAL(5,2) NULL,
+    cash_discount_days INT NULL,
     -- RESTRICT: issued documents must be retained, so their customer cannot be deleted.
     FOREIGN KEY (customer_id) REFERENCES customer(id),
     FOREIGN KEY (cancels_invoice_id) REFERENCES invoice(id),
@@ -454,4 +474,22 @@ CREATE TABLE IF NOT EXISTS service_package_line (
         OR (item_type = 'SERVICE' AND service_id IS NOT NULL AND article_id IS NULL)
         OR (item_type = 'CUSTOM' AND article_id IS NULL AND service_id IS NULL
             AND parent_line_id IS NOT NULL))
+);
+
+-- Customer prices (#142): the price of one catalog article or service for one customer. A customer
+-- has these or a discount (customer.discount_percent), never both.
+CREATE TABLE IF NOT EXISTS customer_price (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('ARTICLE', 'SERVICE')),
+    article_id INT,
+    service_id INT,
+    unit_price DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
+    FOREIGN KEY (customer_id) REFERENCES customer(id) ON DELETE CASCADE,
+    FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE,
+    FOREIGN KEY (service_id) REFERENCES service(id) ON DELETE CASCADE,
+    CHECK ((item_type = 'ARTICLE' AND article_id IS NOT NULL AND service_id IS NULL)
+        OR (item_type = 'SERVICE' AND service_id IS NOT NULL AND article_id IS NULL)),
+    CONSTRAINT uq_customer_price_article UNIQUE (customer_id, article_id),
+    CONSTRAINT uq_customer_price_service UNIQUE (customer_id, service_id)
 );

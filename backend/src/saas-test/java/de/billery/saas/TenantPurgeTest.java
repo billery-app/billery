@@ -280,6 +280,35 @@ class TenantPurgeTest {
             + ", '2026-01-06', -1, "
             + (t * 100 + 1)
             + ")");
+    // Only once the schema has the customer prices: without them the fixture still loads, and
+    // customerPricesAreATenantTable fails with an assertion instead of prepare() with an error.
+    if (hasCustomerPrices()) {
+      admin(
+          // customer prices (#142): one on the article, one on the service
+          "INSERT INTO customer_price (tenant_id, customer_id, item_type, article_id, unit_price)"
+              + " VALUES ("
+              + t
+              + ", "
+              + (t * 100)
+              + ", 'ARTICLE', "
+              + (t * 100)
+              + ", 0.80)",
+          "INSERT INTO customer_price (tenant_id, customer_id, item_type, service_id, unit_price)"
+              + " SELECT "
+              + t
+              + ", "
+              + (t * 100)
+              + ", 'SERVICE', id, 0.90 FROM service WHERE tenant_id = "
+              + t);
+    }
+  }
+
+  /** Whether the schema has {@code customer_price} with its tenant column (#142). */
+  private static boolean hasCustomerPrices() throws SQLException {
+    return count(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public'"
+                + " AND table_name = 'customer_price' AND column_name = 'tenant_id'")
+        > 0;
   }
 
   private static int rows(int tenant) throws SQLException {
@@ -315,6 +344,16 @@ class TenantPurgeTest {
     }
     assertEquals(
         List.of(), empty, "tenant tables without fixture rows (add them to populate()): " + empty);
+  }
+
+  @Test
+  void customerPricesAreATenantTable() throws SQLException {
+    assertTrue(
+        tenantTables().contains("customer_price"),
+        "customer_price (#142) is a tenant table with tenant_id: " + tenantTables());
+    assertTrue(
+        count("SELECT COUNT(*) FROM customer_price WHERE tenant_id = 6") >= 2,
+        "the fixture has customer prices to purge");
   }
 
   @Test

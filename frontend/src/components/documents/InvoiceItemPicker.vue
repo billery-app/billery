@@ -77,8 +77,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { formatCurrency } from '../../utils/format.ts'
+import { CATALOG_PRICE } from '../../utils/documents/customerPresets.ts'
 import type { TreeItem } from '../../utils/documents/itemTree.ts'
 import { linkedCatalogIds, partitionCatalogByIds, type CatalogArticle, type CatalogService, type DocumentItemLike } from '../../utils/documents/itemSuggestions.ts'
 
@@ -92,6 +93,7 @@ const props = defineProps<{
   dismissedSuggestions: string[]
 }>()
 const emit = defineEmits<{ add: [child: TreeItem], close: [] }>()
+const resolvePrice = inject(CATALOG_PRICE, null)
 
 const childArticleGroups = computed(() =>
   partitionCatalogByIds(
@@ -126,13 +128,14 @@ type Choice = ['article', CatalogArticle | null] | ['service', CatalogService | 
 /** Catalog additions clear both previews. Free text only hides the picker. */
 function addCatalogChild(...[itemType, entry]: Choice) {
   if (!entry) return
+  const base = itemType === 'article' ? entry.salesPrice : entry.hourlyRate
   emit('add', {
     itemType,
     itemId: entry.id,
     itemName: entry.name,
     itemDescription: entry.description,
     quantity: 1,
-    unitPrice: itemType === 'article' ? entry.salesPrice : entry.hourlyRate,
+    unitPrice: resolvePrice ? resolvePrice(itemType, entry.id, base) : base,
     unit: entry.unit || (itemType === 'article' ? 'Stk' : 'Std'),
     taxRate: Number(entry.taxRate ?? 19),
     totalPrice: 0

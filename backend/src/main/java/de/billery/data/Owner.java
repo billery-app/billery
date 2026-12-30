@@ -36,6 +36,10 @@ public class Owner {
    */
   private String logoUrl = "";
 
+  private Integer paymentTermDays;
+  private java.math.BigDecimal cashDiscountPercent;
+  private Integer cashDiscountDays;
+
   /**
    * Creates a new Owner with all business information.
    *
@@ -221,5 +225,38 @@ public class Owner {
    */
   public void setLogoUrl(String logoUrl) {
     this.logoUrl = logoUrl == null ? "" : logoUrl;
+  }
+
+  /**
+   * @return default payment term in days, or {@code null} for none
+   */
+  public Integer getPaymentTermDays() {
+    return paymentTermDays;
+  }
+
+  public void setPaymentTermDays(Integer paymentTermDays) {
+    this.paymentTermDays = paymentTermDays;
+  }
+
+  /**
+   * @return default cash discount (Skonto) percentage, or {@code null} for none
+   */
+  public java.math.BigDecimal getCashDiscountPercent() {
+    return cashDiscountPercent;
+  }
+
+  public void setCashDiscountPercent(java.math.BigDecimal cashDiscountPercent) {
+    this.cashDiscountPercent = cashDiscountPercent;
+  }
+
+  /**
+   * @return default cash discount (Skonto) days, or {@code null} for none
+   */
+  public Integer getCashDiscountDays() {
+    return cashDiscountDays;
+  }
+
+  public void setCashDiscountDays(Integer cashDiscountDays) {
+    this.cashDiscountDays = cashDiscountDays;
   }
 }

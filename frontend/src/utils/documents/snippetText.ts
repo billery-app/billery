@@ -1,6 +1,7 @@
 import type { InjectionKey } from 'vue'
 import type { Customer, InvoiceDto, Owner } from '../../api/types.js'
-import { deadlineKind } from '../../data/documentTypes.ts'
+import { deadlineKind, isInvoice } from '../../data/documentTypes.ts'
+import { effectiveCashDiscount } from './customerPresets.ts'
 import { buildPreviewVariables } from '../template/invoiceVariables.ts'
 import { formatVariables, ownerVariables } from '../template/previewData.ts'
 import { VARIABLE_REGISTRY } from '../template/variableRegistry.ts'
@@ -17,9 +18,11 @@ export function documentSnippetValues(form: InvoiceDto, customer: Customer | nul
   vat: VatTotals): Record<string, unknown> {
   const treatment = owner?.smallBusiness ? SMALL_BUSINESS : form.taxTreatment
   const deadline = deadlineKind(form.documentTypeId)
+  const matchedCustomer = customer && Number(customer.id) === Number(form.customerId) ? customer : null
+  const skonto = isInvoice(form.documentTypeId) ? effectiveCashDiscount(matchedCustomer, owner) : null
   const { variables } = buildPreviewVariables({
     // When switching drafts the previous customer can still be present during the new lookup.
-    customer: customer?.id === form.customerId ? customer : null,
+    customer: matchedCustomer,
     invoice: {
       // The printed draft number is German in every interface language (variables.md).
       invoiceNumber: form.invoiceNumber || 'ENTWURF',
@@ -32,7 +35,9 @@ export function documentSnippetValues(form: InvoiceDto, customer: Customer | nul
       netAmount: vat.net,
       grossAmount: vat.gross,
       taxAmount: vat.tax,
-      taxRate: chargesVat(treatment) ? 19 : 0
+      taxRate: chargesVat(treatment) ? 19 : 0,
+      cashDiscountPercent: skonto?.percent ?? undefined,
+      cashDiscountDays: skonto?.days ?? undefined
     }
   })
   const values = formatVariables({

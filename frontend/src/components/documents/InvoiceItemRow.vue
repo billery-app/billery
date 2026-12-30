@@ -111,6 +111,7 @@ import SnippetPicker from '../snippets/SnippetPicker.vue'
 import AmountInput from './AmountInput.vue'
 import LastPriceHint from './LastPriceHint.vue'
 import { COMPANIONS } from '../../composables/useCompanions.ts'
+import { CATALOG_PRICE } from '../../utils/documents/customerPresets.ts'
 import { formatCurrency } from '../../utils/format.ts'
 import { inputValue } from '../../utils/dom.ts'
 import { addChildItem, insertItemAfter, lineTotalOf, numberOrText, removeItemAt, setItemField } from '../../utils/documents/itemTree.ts'
@@ -152,8 +153,12 @@ const emit = defineEmits<{ 'dismiss-suggestion': [key: string] }>()
 const effectiveAllItems = computed(() => (Array.isArray(props.allItems) ? props.allItems : props.parentArray))
 
 const companions = inject(COMPANIONS, null)
+const resolvePrice = inject(CATALOG_PRICE, null)
 const rowSuggestions = computed(() =>
-  suggestionsForItem(props.item, props.articles, props.services, effectiveAllItems.value, props.dismissedSuggestions, companions?.value)
+  suggestionsForItem(
+    props.item, props.articles, props.services, effectiveAllItems.value,
+    props.dismissedSuggestions, companions?.value, resolvePrice ?? undefined
+  )
 )
 
 const canHaveChildren = computed(() => props.depth + 1 < props.maxDepth)
