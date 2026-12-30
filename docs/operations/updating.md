@@ -9,11 +9,37 @@ installed. The database is upgraded by the new version itself when it starts: Fl
 PostgreSQL, the H2 migrations in the desktop app. An upgraded database cannot be opened by the old
 version again, so **every update starts with a backup**.
 
-## Release notes for 0.7 — SaaS roles
+## Release notes for 0.6.1
 
-Migration V17 moves existing `ACCOUNTANT` memberships and open `ACCOUNTANT` invitations to
-`BOOKKEEPER` (Buchhaltung). Members keep their document work. Accepted invitations stay
-unchanged. This product migration writes no entries to `tenant_audit`.
+### Self-hosted and desktop
+
+**Back up before upgrading from 0.6.0.** At first startup, PostgreSQL migration V16 or the
+desktop H2 migration separates private layouts that existing documents shared. Issued
+document snapshots stay unchanged.
+
+- Copies and recurring drafts now get independent copies of document-specific layouts.
+  Editing one no longer changes another document (#193).
+- Only company templates can serve as defaults for a document type (#192).
+- The invoice PDF, email and electronic invoice use the same IBAN (#191). If the layout's
+  payment block specifies an IBAN, it takes precedence. Billery uses the company IBAN if
+  the block is missing, the field is blank or it contains `{{iban}}`.
+- This release updates Spring Boot and embedded Tomcat, along with Alpine packages in
+  the self-hosted frontend container (#166).
+
+### SaaS and demo
+
+- SaaS now offers a feedback badge across the app, like the demo (#175). SaaS operators
+  can allow HTTP feedback delivery to one configured internal ntfy host (#177). Closed
+  or suspended companies appear as read-only and still accept feedback (#178).
+- SaaS users can create additional companies (#179). After an HTTP 403 response, each
+  browser tab keeps its selected company if the user still has access (#190).
+
+### SaaS roles (#181)
+
+Migration V17 moves existing `ACCOUNTANT` memberships to `BOOKKEEPER` (Buchhaltung).
+Members keep their document work. For `ACCOUNTANT` invitations, the migration changes only
+pending invitations that have not expired. Accepted and expired invitations stay unchanged.
+This product migration writes no entries to `tenant_audit`.
 
 Only owners and administrators may now change the company profile and company templates.
 Readers lose the GoBD export. Owners should explicitly assign `ACCOUNTANT` (Steuerberatung)
