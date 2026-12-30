@@ -18,7 +18,7 @@
     "api:types": "openapi-typescript ../backend/target/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
-    "axios": "^1.21.1",
+    "axios": "^1.23.0",
     "driver.js": "1.14.0",
     "oidc-client-ts": "^3.5.0",
     "uuid": "^14.0.3",
