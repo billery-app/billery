@@ -50,7 +50,7 @@ public class InvoiceTemplateRepository extends BaseRepository {
   public InvoiceTemplate findForDocument(Invoice invoice) {
     if (invoice.getTemplateId() != null) {
       InvoiceTemplate override = findById(invoice.getTemplateId());
-      if (override != null && hasValidBlocks(override)) {
+      if (override != null && override.hasValidBlocks()) {
         return override;
       }
       java.util.logging.Logger.getLogger(InvoiceTemplateRepository.class.getName())
@@ -63,24 +63,7 @@ public class InvoiceTemplateRepository extends BaseRepository {
                       + ", using default");
     }
     int type = invoice.getBilling() == null ? invoice.getDocumentTypeId() : DocumentType.INVOICE;
-    InvoiceTemplate first = null;
-    for (InvoiceTemplate template : findByDocumentTypeId(type)) {
-      if (hasValidBlocks(template)) {
-        if (template.isDefault()) {
-          return template;
-        }
-        if (first == null) {
-          first = template;
-        }
-      }
-    }
-    return first;
-  }
-
-  /** Whether a saved or preview template has a nonempty block list. */
-  public static boolean hasValidBlocks(InvoiceTemplate template) {
-    String blocks = template.getBlocks();
-    return blocks != null && !blocks.isEmpty() && !"[]".equals(blocks) && !"null".equals(blocks);
+    return findDefaultByDocumentTypeId(type);
   }
 
   /**
@@ -144,29 +127,24 @@ public class InvoiceTemplateRepository extends BaseRepository {
                 + " ORDER BY is_default DESC, name"
             : "SELECT * FROM invoice_template WHERE document_type_id = :type"
                 + " AND is_document_specific = 0"
-                + " ORDER BY is_default DESC, name";
+                + " ORDER BY is_default DESC, name, id";
     return run(
         "findByDocumentTypeId templates",
         () -> jdbc.sql(sql).param("type", documentTypeId).query(TEMPLATE_MAPPER).list());
   }
 
   /**
-   * Returns the default template of a document type.
+   * Selects the same usable company template for the editor and PDF, even if a legacy document
+   * layout holds the default flag.
    *
    * @param documentTypeId the document type id
-   * @return the default template, or null if the type has none
+   * @return the first usable company template (default first, then by name), or null
    */
   public InvoiceTemplate findDefaultByDocumentTypeId(int documentTypeId) {
-    return run(
-        "findDefaultByDocumentTypeId",
-        () ->
-            jdbc.sql(
-                    "SELECT * FROM invoice_template WHERE document_type_id = :type"
-                        + " AND is_default = 1 LIMIT 1")
-                .param("type", documentTypeId)
-                .query(TEMPLATE_MAPPER)
-                .optional()
-                .orElse(null));
+    return findByDocumentTypeId(documentTypeId).stream()
+        .filter(InvoiceTemplate::hasValidBlocks)
+        .findFirst()
+        .orElse(null);
   }
 
   /**
@@ -320,24 +298,17 @@ public class InvoiceTemplateRepository extends BaseRepository {
   }
 
   /**
-   * Makes a template the default of its document type, clearing the flag on the others. Does
-   * nothing if the template does not exist. Callers that need both updates to be atomic run this
-   * inside a transaction.
+   * Promotes a validated company template within the caller's transaction.
    *
-   * @param id the template id
+   * @param template the company template to promote
    */
-  public void setAsDefault(int id) {
-    InvoiceTemplate template = findById(id);
-    if (template == null) {
-      return;
-    }
-
+  public void setAsDefault(InvoiceTemplate template) {
     clearDefaultForDocumentType(template.getDocumentTypeId());
     run(
         "setAsDefault",
         () ->
             jdbc.sql("UPDATE invoice_template SET is_default = 1 WHERE id = :id")
-                .param("id", id)
+                .param("id", template.getId())
                 .update());
   }
 

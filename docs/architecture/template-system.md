@@ -160,8 +160,8 @@ the payment line disappears and neither XML format names an account.
 
 The consequences:
 
-- `InvoiceTemplateRepository.findForDocument` walks the
-  templates and looks for the first one with valid blocks. It does
+- `InvoiceTemplateRepository.findForDocument` checks the override, then calls
+  `findDefaultByDocumentTypeId` for a company template with valid blocks. It does
   **not** fall back to inline HTML. If no block template is found, the
   PDF generation fails with an exception.
 - Block renderers (frontend and backend) render a field only if it has
@@ -257,8 +257,9 @@ for users who don't need it.
 ### Render path
 
 `TemplateBasedPdfGenerator.loadTemplateForInvoice(Invoice)` (package
-`de.billery.pdf`) is the single entry point. If
-`invoice.templateId != null`, it loads that template directly; if the
+`de.billery.pdf`) resolves credit notes through the cancelled invoice and delegates
+template selection to `InvoiceTemplateRepository.findForDocument`, also used
+for payment data. The repository checks `invoice.templateId` first. If the referenced
 template is missing or has no usable block JSON, it logs a warning and
 falls back to the type-default picker. The picker also handles documents
 without an override. Both live PDF generation (`generatePdfInvoice`)
@@ -368,7 +369,7 @@ explicit cleanup both directions of the lifecycle leak rows:
   controller first calls `InvoiceRepository.nullTemplateIdForTemplate(id)`,
   which sets `template_id = NULL` on every invoice that referenced the
   template. The renderer then falls back to the type default at PDF
-  time (with a warning from `loadTemplateForInvoice`). The number of
+  time. The number of
   affected invoices is logged.
 - **Deleting a document via `DELETE /api/invoices/{id}`** — the
   lifecycle service deletes the draft, then removes its private layout
@@ -386,8 +387,9 @@ per-document clones. A "Dokument-spezifische Vorlagen anzeigen" toggle
 sends `?includeDocumentSpecific=true` to reveal them, each tagged with
 an orange "Dokument-spezifisch" badge in the grid
 (`frontend/src/views/TemplatesView.vue`). Per-document
-clones can be edited, deleted, or re-marked-as-default just like global
-templates — they're real `invoice_template` rows.
+clones can be edited or deleted. Only company templates offer "Als Standard".
+Creating a document layout as default or promoting one returns HTTP 400
+(`request.templateDefaultScope`) and preserves the company default.
 
 ### PDF download path and snapshot
 
@@ -416,12 +418,14 @@ is correct: XRechnung is a fixed-schema data format, not a layout.
 
 ## Implementation notes
 
+- **Company defaults (#186)** — The editor, cloning without an explicit source and PDF rendering use `InvoiceTemplateRepository.findDefaultByDocumentTypeId`. It skips document layouts even when legacy data marks one as default. Among company templates with block content, it prefers the default, then sorts by name and ID. Reading leaves legacy flags unchanged.
+
 Details moved here from `AGENTS.md`, which keeps only the rules an agent would otherwise get
 wrong. Class and file names are current as of the move; the code is the reference.
 
 - **Per-document template override** — `invoice.template_id` (nullable) lets a single document override the type-default template. Resolved by `TemplateBasedPdfGenerator.loadTemplateForInvoice` at render time; a missing or empty override falls back to the type default with a warning. Saved-time `rendered_html` snapshots are regenerated through the same helper, so the snapshot stays consistent. The clone flow is **deferred to editor save**: `DocumentLayoutSection.openCustomize` only loads a template to populate the editor as a draft (the existing clone when the document has one; otherwise the type default or the saved template chosen in the picker, which saving copies and never changes); the clone row + `template_id` association + snapshot regeneration only happen on `onCustomTemplateSaved` via the `POST /api/templates/from-document/{documentId}` endpoint, which accepts an optional `templateData` body to apply the editor's draft in a single call. Cancelling the editor (or closing it via the dirty-state dialog's "Abbrechen" / "Verwerfen" buttons) leaves the document and the database untouched — no orphan row, no half-applied `template_id`. The PDF download endpoint (`InvoiceController.downloadInvoicePdf`) prefers fresh generation over the save-time snapshot when the invoice has a `template_id` — the snapshot's purpose (freezing the document at save time) is the wrong invariant for per-document overrides, where the user wants the latest version of the override template. Per-document clones are tagged with `invoice_template.is_document_specific = 1` and hidden from `GET /api/templates` by default; `GET /api/templates/by-type/{id}` always excludes them so the document modal's picker never offers another document's clone. The document modal's "Layout" section is `DocumentLayoutSection.vue` (picker, "Anpassen…" and the template editor dialog); the per-document clones surface in the `/templates` view only when the "Dokument-spezifische Vorlagen anzeigen" toggle is on. `DocumentCopier` duplicates private layouts for same-type copies and recurring drafts while retaining references to company templates (see [Clone inheritance](#clone-inheritance)). XRechnung reads the seller IBAN frozen from the selected layout at issue. The SPA's "Layout" section has two confirmation guards to prevent accidentally discarding a per-document override: clicking the "Standardvorlage für diesen Dokumenttyp" radio on a document that already has an override asks for confirmation (`DocumentLayoutSection.onLayoutModeDefault`); the `submit()` method also catches every other path that could silently null `templateId` (Guard D in `DocumentModal.submit`, a safety net for stale modal resets, dropdown deselects, etc.). The backend has no opinion — it just persists what the SPA sends. **Editor edits to the override are persisted by the SPA, not the editor itself**: `TemplateEditor` only emits a `save` event with the edited form; `DocumentLayoutSection.onCustomTemplateSaved` is responsible for forwarding it. The handler dispatches on `editingIsNewOverride`: when the document had no override yet, the handler calls `templateAPI.cloneForDocument(invoice.id, sourceId, savedTemplate)` (single round trip: the server creates the clone, applies the editor's content, persists `template_id`, regenerates the snapshot); when the document already had an override, the handler calls `templateAPI.updateTemplate(form.value.templateId, savedTemplate)` and the editor's edits land on the existing clone. The editor's local form has no `id` field; the URL path parameter is the source of truth. Forgetting the `updateTemplate` call is a silent no-op — the clone's `blocks` / `cssContent` stay byte-for-byte equal to the source, and the PDF keeps rendering the global look. This was the 2026-06-20 bug. **The editor's form must round-trip the `documentSpecific` flag** (carried in `templateData`); the controller's `convertFromDto` would otherwise default a missing flag to `false` and silently demote a per-document clone to a global one on the first save. This is verified by `TemplateEditor.spec.js > emits documentSpecific in the save payload` and `DocumentLayoutSection.spec.ts > saving writes the editor form into the copy`.
 
-- **Per-document override cleanup** — Deleting a template via `DELETE /api/templates/{id}` nulls `invoice.template_id` on every referencing invoice (`InvoiceRepository.nullTemplateIdForTemplate`), so the renderer falls back to the type default at PDF time (with a warning logged by `loadTemplateForInvoice`). Deleting a document via `DELETE /api/invoices/{id}` cleans up the document's per-document clone row (if any) — the lifecycle service only deletes unreferenced `invoice_template` rows where `is_document_specific = 1`, so a global template that happens to be referenced is left alone. Net effect: no orphan clone rows after document delete, no dangling `template_id` integers after template delete.
+- **Per-document override cleanup** — Deleting a template via `DELETE /api/templates/{id}` nulls `invoice.template_id` on every referencing invoice (`InvoiceRepository.nullTemplateIdForTemplate`), so the renderer falls back to the type default at PDF time. Deleting a document via `DELETE /api/invoices/{id}` cleans up the document's per-document clone row (if any) — the lifecycle service only deletes unreferenced `invoice_template` rows where `is_document_specific = 1`, so a global template that happens to be referenced is left alone. Net effect: no orphan clone rows after document delete, no dangling `template_id` integers after template delete.
 
 - **Live preview in the per-document editor** — `DocumentLayoutSection.openCustomize` builds a `liveData` object (`variables`, `totals` with the server's `vatGroups` and the legal note, `items` with per-line `taxRate`, `invoiceId`) via `buildPreviewVariables` / `buildLineItemsData` in `utils/template/invoiceVariables.ts` and passes it as the `:live-data` prop on `TemplateEditor`. It only enters the preview context (`utils/template/previewData.ts > buildPreviewContext`: sample → owner → live); the saved `blocks` JSON is never mutated with the real-document values, so per-document clones don't leak their source's data into the stored template. With `liveData` the editor hides the document-type select and the "Standard" checkbox.
 

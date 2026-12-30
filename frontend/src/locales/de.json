@@ -2051,6 +2051,7 @@
       "statusMissing": "Bitte einen Status angeben.",
       "statusUnsupported": "Dieser Status kann für dieses Dokument nicht gesetzt werden.",
       "switchMissing": "Bitte angeben, ob es an- oder ausgeschaltet werden soll.",
+      "templateDefaultScope": "Nur eine Firmenvorlage kann als Standard festgelegt werden.",
       "templateSourceMissing": "Die Vorlage, von der kopiert werden soll, gibt es nicht.",
       "mediaType": "Das Format der Anfrage wird nicht unterstützt.",
       "snippetInvalid": "Bitte einen Namen (maximal 120 Zeichen), Text und mindestens einen Einsatzort angeben.",

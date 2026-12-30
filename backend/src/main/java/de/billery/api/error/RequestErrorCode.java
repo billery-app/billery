@@ -104,6 +104,9 @@ public enum RequestErrorCode implements MessageCode {
       "Der Dateispeicher ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen."),
   SWITCH_MISSING(
       "request.switchMissing", "Bitte angeben, ob es an- oder ausgeschaltet werden soll."),
+  TEMPLATE_DEFAULT_SCOPE(
+      "request.templateDefaultScope",
+      "Nur eine Firmenvorlage kann als Standard festgelegt werden."),
   TEMPLATE_SOURCE_MISSING(
       "request.templateSourceMissing", "Die Vorlage, von der kopiert werden soll, gibt es nicht."),
   UNEXPECTED(
