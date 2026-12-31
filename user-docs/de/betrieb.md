@@ -20,6 +20,8 @@ Laden Sie das Installationspaket für Ihr Betriebssystem herunter, führen Sie e
 
 Laden Sie als Inhaber oder Administrator Personen über die Teamverwaltung ein. Wählen Sie die Rolle nach Aufgabe.
 
+Nach 14 Tagen läuft die Einladung ab und verschwindet aus der Liste. Sie können dieselbe Adresse dann erneut einladen und die Rolle neu wählen.
+
 - **Leser** sehen Daten ein.
 - **Steuerberatung** kann zusätzlich den GoBD-Export herunterladen.
 - **Buchhaltung** bearbeitet auch Belege, Zahlungen, Kunden, Katalog und einzelne Beleglayouts.

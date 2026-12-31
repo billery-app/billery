@@ -162,7 +162,7 @@ closed.
 | Accounts that belong to no company any more | at the same run, if older than 30 days and not referenced by another company's log | the cleanup statement (operator) |
 | The same data in backups | when the last backup from before the purge expires: 14 backups on the server (two weeks with one run per night) and 30 days at the storage by default (`KEEP`, `BACKUP_S3_KEEP_DAYS`) | `backup.sh` |
 | Logs | after 30 days (files) or 50 MB of console output | Logback, Docker |
-| Open invitations | they stop working after 14 days; the row stays until an administrator revokes it or the tenant is purged | members, `purge_tenant` |
+| Open invitations | expire after 14 days. Revocation, a new invitation after expiry or tenant purge removes the row | members, `purge_tenant` |
 | Sign-ins (`sign_in_log`) | after 90 days, and with the tenant (`purge_tenant`); **not** with the account: an account with sign-ins is kept as an (anonymised) placeholder until they expire, so the evidence of a takeover outlives the account | the backend calls `prune_sign_in_log()` every hour as a scheduled task, whether or not it serves requests; the 90 days are fixed in that database function, the application cannot choose them or delete rows itself; `check.sh` warns if rows older than 91 days remain |
 | The account at the identity provider | never by the application | the user or the operator, at the provider |
 

@@ -93,6 +93,13 @@ public class InvitationService {
     }
     return transactions.execute(
         status -> {
+          // The unique index also covers expired invitations. Let it arbitrate concurrent inserts.
+          jdbc.sql(
+                  "DELETE FROM tenant_invitation WHERE tenant_id = :tenant AND lower(email) = :email"
+                      + " AND accepted_at IS NULL AND expires_at <= CURRENT_TIMESTAMP")
+              .param("tenant", tenant)
+              .param("email", address)
+              .update();
           Invitation invitation;
           try {
             invitation =
