@@ -72,6 +72,7 @@ import type { components } from '../../api/schema'
 import TemplateEditor from '../editor/TemplateEditor.vue'
 import { showToast } from '../../composables/useToast.ts'
 import { askConfirm } from '../../composables/useConfirm.ts'
+import invoiceAPI from '../../services/api/invoiceService.js'
 import customerAPI from '../../services/api/customerService.js'
 import templateAPI from '../../services/api/templateService.js'
 import { buildPreviewVariables, buildLineItemsData } from '../../utils/template/invoiceVariables.ts'
@@ -205,8 +206,13 @@ async function livePreviewData(invoice: Invoice): Promise<LiveData> {
     }
   }
   const { variables, totals } = buildPreviewVariables({ invoice, customer, owner: props.owner ?? null })
-  // `totals` carries the `PreviewTotals` of `totalsFromInvoice`, merged in by buildPreviewVariables
+  // Keep the encoded account with the image so edits can invalidate it immediately.
+  const transfer = invoice.id
+    ? await invoiceAPI.getGiroCode(invoice.id).then(({ data }) => data).catch(() => undefined)
+    : undefined
   return {
+    giroCode: transfer?.iban ? transfer.image ?? undefined : undefined,
+    giroIban: transfer?.iban,
     variables,
     totals: totals as unknown as PreviewTotals,
     items: buildLineItemsData(invoice.items),

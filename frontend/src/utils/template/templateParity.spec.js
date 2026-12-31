@@ -50,17 +50,30 @@ function itemDtos(items) {
   }))
 }
 
-/** Renders one case's block with the shared document data, as the editor preview does. */
-function renderCase(context, testCase) {
+/**
+ * Renders one case's block with the shared document data, as the editor preview does, with the
+ * case's `invoice` and `owner` overrides.
+ * @param {object} context - the shared document data of cases.json
+ * @param {object} testCase - one case
+ * @param {string | null} [giroCode] - the GiroCode image Java delivered for this document, if any
+ * @returns {string} the block's preview HTML
+ */
+function renderCase(context, testCase, giroCode = null) {
   const invoice = { ...context.invoice, ...(testCase.invoice || {}) }
   const { variables, totals } = buildPreviewVariables({ invoice, customer: context.customer })
+  const liveData = { variables, totals, items: buildLineItemsData(itemDtos(context.items)) }
   const ctx = buildPreviewContext({
-    owner: context.owner,
-    liveData: { variables, totals, items: buildLineItemsData(itemDtos(context.items)) },
+    owner: { ...context.owner, ...(testCase.owner || {}) },
+    liveData: giroCode ? { ...liveData, giroCode } : liveData,
     documentTypeId: invoice.documentTypeId
   })
   const [block] = normalizeBlocks([testCase.block])
   return renderBlockPreview(block, ctx)
+}
+
+/** The `<img>` tags of preview HTML whose class list has `giro-code`. */
+function giroImages(html) {
+  return (html.match(/<img\b[^>]*>/g) || []).filter(tag => /\bclass="[^"]*\bgiro-code\b[^"]*"/.test(tag))
 }
 
 /** A payment block whose only filled fields are the method and the given IBAN field. */
@@ -97,5 +110,36 @@ describe('renderer parity with the PDF (template-parity/cases.json)', () => {
     for (const expected of testCase.expectText || []) expect(text, `in: ${text}`).toContain(expected)
     for (const absent of testCase.expectAbsent || []) expect(text, `in: ${text}`).not.toContain(absent)
     for (const style of testCase.expectStyle || []) expect(styles, `in: ${styles}`).toContain(style)
+  })
+})
+
+/**
+ * GiroCode (#141): the QR image is drawn only by Java (`TemplateParityTest` decodes it); the preview
+ * shows the image Java delivered for the document as the same `<img class="giro-code">`. Java
+ * delivers none for an offer, a credit note or without IBAN, so those cases get none here either;
+ * a block with the option off must hide even a delivered image.
+ */
+describe('GiroCode parity with the PDF (template-parity/cases.json, #141)', () => {
+  const { context } = fixture
+  /** Stands for the PNG `GET /api/invoices/{id}/girocode` answers; never drawn in JS. */
+  const fromJava = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  const giroCases = fixture.cases.filter(c => c.expectGiroCode || c.expectNoGiroCode)
+
+  it('the fixture has GiroCode cases on both sides', () => {
+    expect(giroCases.filter(c => c.expectGiroCode).length).toBeGreaterThanOrEqual(3)
+    expect(giroCases.filter(c => c.expectNoGiroCode).length).toBeGreaterThanOrEqual(5)
+  })
+
+  it.each(giroCases.map(c => [c.name, c]))('%s', (name, testCase) => {
+    const optionOff = testCase.block.config.showGiroCode !== true
+    const delivered = testCase.expectGiroCode || optionOff ? fromJava : null
+    const images = giroImages(renderCase(context, testCase, delivered))
+
+    if (testCase.expectGiroCode) {
+      expect(images, 'one GiroCode image in the payment block').toHaveLength(1)
+      expect(images[0]).toContain(`src="${fromJava}"`)
+    } else {
+      expect(images, 'no GiroCode image').toEqual([])
+    }
   })
 })

@@ -25,7 +25,8 @@ vi.mock('../../services/api/invoiceService.js', () => ({
     getNextInvoiceNumber: vi.fn(() => Promise.resolve({ data: 'AN-2026-001' })),
     createInvoice: vi.fn(() => Promise.resolve({ data: { id: 99 } })),
     updateInvoice: vi.fn(() => Promise.resolve({ data: { id: 7 } })),
-    reviseDocument: vi.fn(() => Promise.resolve({ data: { id: 8 } }))
+    reviseDocument: vi.fn(() => Promise.resolve({ data: { id: 8 } })),
+    getGiroCode: vi.fn(() => Promise.resolve({ data: { image: null } }))
   }
 }))
 vi.mock('../../services/api/templateService.js', () => ({
