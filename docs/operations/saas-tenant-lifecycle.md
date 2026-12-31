@@ -114,7 +114,8 @@ inviting user is told that nobody was mailed. The mail carries no token: the inv
 with that address and accepts, on the welcome page if they have no company yet, otherwise under
 "Einladungen" in the account menu (`POST /api/invitations/{id}/accept`).
 Only the **verified** address stored with their user matches, never an unverified claim of a token.
-An invitation lapses after 14 days; there is at most one open invitation per address and tenant.
+Each tenant can have one open invitation per address. After 14 days it expires and you can invite
+the address again with any role you may assign. The same mail limits apply.
 For closed registration an optional adapter can prepare the account before Billery sends mail.
 If the account is disabled or setup fails, resolve the reported problem, withdraw the invitation
 and invite the address again

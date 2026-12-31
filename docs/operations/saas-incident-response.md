@@ -116,7 +116,7 @@ Some of it disappears by itself within hours.
 | Console output of the containers | 5 × 10 MB each, under load a few hours | `docker compose logs --no-color --timestamps > incident/compose.log` |
 | Log files of the backend | 30 days, at most 1 GB | `docker cp billery-saas-backend:/app/logs incident/logs` |
 | State of the database and the files | changes with every request | `./backup.sh`, then copy the two files of that run out of the backup directory: the rotation (`KEEP`) would delete them |
-| Team changes | until the tenant is purged | `tenant_audit` (query below) |
+| Team changes | until the tenant is purged | `tenant_audit` keeps both invitations when a new one replaces an expired one (query below) |
 | Changes to documents | until the tenant is purged | `document_history` (query below); progress billing stores the offer link and prior payment details on the invoice itself. A dunning letter (#70) is an `invoice` row of type 7 with its own entries, and its creation and dispatch also stand on the dunned invoice (`DUNNING_CREATED`, `DUNNING_SENT`) |
 | Text snippets | until deleted or the tenant is purged | `text_snippet` holds the current text and permitted fields. There is no edit history or link to individual insertions. Check document snapshots and sent mail separately for copies. |
 | Customer presets | until changed, deleted or purged with the tenant | Check `customer` and `customer_price` for alternate billing addresses, payment terms, cash discounts, template selection and negotiated prices or discounts. Check issued documents for frozen addresses and terms. |
