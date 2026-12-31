@@ -2194,7 +2194,7 @@
       },
       "logo": {
         "q": "How does my logo get onto the invoice?",
-        "a": "Under Settings → Document templates → Templates & layouts, open the template and upload the logo in the editor under “Tools → Design”. The logo belongs to the template: for offers and other document types, upload it to their template the same way."
+        "a": "Upload your logo in Company details. After saving, confirm that you want to use it in all default templates. To override the logo for one template, open that template in the editor and upload a different logo under “Tools → Design”."
       },
       "einvoice": {
         "q": "Does Billery create e-invoices (XRechnung, ZUGFeRD)?",
@@ -2210,7 +2210,8 @@
       },
       "backup": {
         "q": "How do I back up my data?",
-        "a": "Under Settings → Data & export → Backup: in the desktop app automatically on exit and with “Back up now”, encrypted if you like. On your own server installation, whoever runs the server makes the backups (see the documentation)."
+        "desktop": "Go to Settings → Data & export → Backup to set up automatic backups on exit or select “Back up now” to create a backup immediately. You can also encrypt your backups.",
+        "selfhost": "Your server operator is responsible for server backups. Under Settings → Data & export → Export company, you can download a copy of your company data to take to another installation. This copy does not replace a server backup."
       },
       "numbers": {
         "q": "Can I change the prefix of my invoice numbers?",
@@ -2218,7 +2219,6 @@
       }
     },
     "links": {
-      "docs": "Billery documentation (GitHub)",
       "procedure": "Template for your procedure documentation"
     }
   },

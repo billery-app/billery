@@ -9,6 +9,7 @@ afterEach(() => {
   session.mode = 'selfhost'
   session.demo = false
   session.version = ''
+  session.desktop = false
   delete window.__TAURI__
 })
 
@@ -99,13 +100,36 @@ describe('HelpFaq (#18)', () => {
     expect(ids(mount(HelpFaq))).toContain('faq-issue')
   })
 
-  it('links the documentation and the Verfahrensdokumentation template', async () => {
+  it('links the Verfahrensdokumentation template but not the developer index (#198)', async () => {
     const wrapper = mount(HelpFaq)
+    expect(wrapper.find('[data-testid="faq-link-docs"]').exists()).toBe(false)
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).not.toContain(
+      'https://github.com/billery-app/billery/blob/main/docs/README.md'
+    )
+    expect(wrapper.find('[data-testid="faq-link-procedure"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="faq-link-procedure"]').attributes('href')).toBe(
       'https://github.com/billery-app/billery/blob/main/docs/operations/verfahrensdokumentation.md'
     )
     const openUrl = desktopWindow()
-    await mount(HelpFaq).get('[data-testid="faq-link-docs"]').trigger('click')
-    expect(openUrl).toHaveBeenCalledWith('https://github.com/billery-app/billery/blob/main/docs/README.md')
+    await mount(HelpFaq).get('[data-testid="faq-link-procedure"]').trigger('click')
+    expect(openUrl).toHaveBeenCalledWith('https://github.com/billery-app/billery/blob/main/docs/operations/verfahrensdokumentation.md')
+  })
+
+  it('answers the backup question per mode: the desktop app and a self-host server differ (#198)', () => {
+    const backupAnswer = () => {
+      const wrapper = mount(HelpFaq)
+      expect(wrapper.find('[data-testid="faq-backup"]').exists()).toBe(true)
+      return wrapper.get('[data-testid="faq-backup"] p').text()
+    }
+    session.mode = 'selfhost'
+    session.demo = false
+    session.desktop = false
+    const selfHost = backupAnswer()
+    session.desktop = true
+    desktopWindow()
+    const desktop = backupAnswer()
+    expect(desktop).not.toBe('')
+    expect(selfHost).not.toBe('')
+    expect(selfHost).not.toBe(desktop)
   })
 })

@@ -380,8 +380,10 @@ the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back
   Updates (`UpdateSettings`, #54)
   controls update checks and compares installed and latest releases on self-host and desktop,
   with "Jetzt aktualisieren" on supported desktop builds. The demo has no update checks.
-- `HelpSettings` includes tours, support and FAQs with documentation links and the
-  Verfahrensdokumentation template (`help/HelpFaq.vue`, `faq.*`). "Über diese Version"
+- `HelpSettings` includes tours, support and FAQs with a link to the Verfahrensdokumentation
+  template (`help/HelpFaq.vue`, `faq.*`). The logo answer covers company defaults and individual
+  template overrides. The backup answer uses `session.desktop` to distinguish local backups
+  from operator backups and company export on self-host. SaaS and demo hide this question. "Über diese Version"
   (`help/AboutVersion.vue`, #18) gives version, mode, AGPL licence and source link.
   `help/ThirdPartyLicenses.vue` loads third-party licences on request from `GET /api/about/licenses`
   (the JAR's CycloneDX SBOM via `about/ThirdPartyLicenses`, empty after an offline Maven build)

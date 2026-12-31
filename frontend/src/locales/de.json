@@ -2194,7 +2194,7 @@
       },
       "logo": {
         "q": "Wie kommt mein Logo auf die Rechnung?",
-        "a": "Unter Einstellungen → Dokumentvorlagen → Vorlagen & Layouts öffnen Sie die Vorlage und laden das Logo im Editor unter „Werkzeuge → Design“ hoch. Das Logo gehört zur Vorlage: Für Angebote und andere Dokumenttypen laden Sie es in deren Vorlage ebenso hoch."
+        "a": "Laden Sie Ihr Logo in den Firmendaten hoch. Bestätigen Sie nach dem Speichern, dass Sie es in alle Standardvorlagen übernehmen möchten. Für ein abweichendes Logo öffnen Sie die einzelne Vorlage im Editor und laden unter „Werkzeuge → Design“ ein anderes Logo hoch."
       },
       "einvoice": {
         "q": "Kann Billery E-Rechnungen (XRechnung, ZUGFeRD)?",
@@ -2210,7 +2210,8 @@
       },
       "backup": {
         "q": "Wie sichere ich meine Daten?",
-        "a": "Unter Einstellungen → Daten & Export → Datensicherung: in der Desktop-App automatisch beim Beenden und mit „Jetzt sichern“, auf Wunsch verschlüsselt. Bei einer eigenen Server-Installation sichert, wer den Server betreibt (siehe Dokumentation)."
+        "desktop": "Unter Einstellungen → Daten & Export → Datensicherung können Sie automatische Sicherungen beim Beenden einrichten oder mit „Jetzt sichern“ sofort eine Sicherung erstellen. Auf Wunsch können Sie die Sicherungen verschlüsseln.",
+        "selfhost": "Für die Serversicherung ist der Betreiber Ihres Servers zuständig. Unter Einstellungen → Daten & Export → Firma exportieren können Sie eine Kopie Ihrer Firmendaten herunterladen und in eine andere Installation übertragen. Diese Kopie ersetzt keine Serversicherung."
       },
       "numbers": {
         "q": "Kann ich das Kürzel meiner Rechnungsnummern ändern?",
@@ -2218,7 +2219,6 @@
       }
     },
     "links": {
-      "docs": "Dokumentation von Billery (GitHub)",
       "procedure": "Vorlage für Ihre Verfahrensdokumentation"
     }
   },
