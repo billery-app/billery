@@ -25,7 +25,8 @@ import java.util.Set;
 final class CustomerPresetValidation {
 
   private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-  private static final int MAX_PERCENT_DECIMALS = 2;
+  private static final BigDecimal PRICE_LIMIT = new BigDecimal("100000000");
+  private static final int MAX_DECIMALS = 2;
 
   private CustomerPresetValidation() {}
 
@@ -151,9 +152,10 @@ final class CustomerPresetValidation {
   }
 
   private static boolean hasMoreThanTwoDecimals(BigDecimal value) {
-    return value.stripTrailingZeros().scale() > MAX_PERCENT_DECIMALS;
+    return value.stripTrailingZeros().scale() > MAX_DECIMALS;
   }
 
+  /** Rejects prices that cannot be stored exactly in DECIMAL(10,2). */
   private static List<CustomerPrice> normalizePrices(List<CustomerPrice> raw) {
     List<CustomerPrice> result = new ArrayList<>(raw.size());
     Set<String> seen = new HashSet<>();
@@ -165,6 +167,8 @@ final class CustomerPresetValidation {
       if ((!"article".equals(type) && !"service".equals(type))
           || price.itemId() <= 0
           || price.unitPrice().signum() < 0
+          || price.unitPrice().compareTo(PRICE_LIMIT) >= 0
+          || hasMoreThanTwoDecimals(price.unitPrice())
           || !seen.add(type + ":" + price.itemId())) {
         throw new BadRequestException(CustomerErrorCode.CUSTOMER_PRESET_INVALID.with());
       }
