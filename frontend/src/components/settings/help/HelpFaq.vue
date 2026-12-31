@@ -19,14 +19,14 @@
 <script>
 import { canExportGobd } from '../../../utils/roles.ts'
 import { isSaas, session } from '../../../services/platform/session.js'
-import { isDesktopApp, openProjectPage, PROJECT_URL } from '../../../services/platform/desktopApp.ts'
+import { isDesktopApp, openHelpPage } from '../../../services/platform/desktopApp.ts'
 
 /** Every question, in the order shown; `backup` only where the installation backs up itself. */
 const QUESTIONS = ['issue', 'correct', 'payment', 'logo', 'einvoice', 'roles', 'export', 'backup', 'numbers']
 
 /**
  * Einstellungen → App & Hilfe → Hilfe → "Häufige Fragen" (#18): short answers to the main flows (issuing,
- * correcting, payments, logo, e-invoice, GoBD export, backup, numbering) and a link to the
+ * correcting, payments, logo, e-invoice, GoBD export, backup, numbering) and links to the user guide and
  * Verfahrensdokumentation template.
  */
 export default {
@@ -43,7 +43,8 @@ export default {
     },
     links() {
       return [
-        { id: 'procedure', url: `${PROJECT_URL}/blob/main/docs/operations/verfahrensdokumentation.md` }
+        { id: 'guide', url: 'https://billery.de/hilfe/' },
+        { id: 'procedure', url: 'https://billery.de/hilfe/verfahrensdokumentation/' }
       ]
     }
   },
@@ -57,7 +58,7 @@ export default {
     async openInApp(event, url) {
       if (isDesktopApp()) {
         event.preventDefault()
-        await openProjectPage(url)
+        await openHelpPage(url)
       }
     }
   }

@@ -68,7 +68,23 @@ export async function openMail(url: string): Promise<boolean> {
   return true
 }
 
-/** The project's pages on GitHub: the only web addresses the desktop window may open. */
+/** Open only canonical URLs within the two help trees allowed by app-pages.json. */
+export async function openHelpPage(url: string): Promise<boolean> {
+  const opener = tauri()?.opener
+  if (!opener?.openUrl) return false
+  let page: URL
+  try {
+    page = new URL(url)
+  } catch {
+    return false
+  }
+  if (page.origin !== 'https://billery.de' || page.username || page.password) return false
+  if (!page.pathname.startsWith('/hilfe/') && !page.pathname.startsWith('/en/help/')) return false
+  await opener.openUrl(page.href)
+  return true
+}
+
+/** The project's pages on GitHub. */
 export const PROJECT_URL = 'https://github.com/billery-app/billery'
 
 /**

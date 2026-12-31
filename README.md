@@ -178,6 +178,9 @@ The Tauri window starts on a bundled loading page (`app-desktop/splash/`) and sw
 
 ## Documentation
 
+The [user guide](https://billery.de/hilfe/) is sourced from [`user-docs/`](./user-docs/).
+Update the relevant articles in the same PR as any user-facing change.
+
 Developer and operator documentation lives in [`docs/`](./docs/):
 
 - [`docs/README.md`](./docs/README.md) — index of the documentation tree
