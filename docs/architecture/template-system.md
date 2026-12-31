@@ -416,7 +416,41 @@ the invoice, its items and the frozen seller / buyer data and does **not**
 consult the block template, so the override has no effect on the XML output. That
 is correct: XRechnung is a fixed-schema data format, not a layout.
 
+## GiroCode for SEPA transfers
+
+Enable **Show GiroCode** in the payment block to print a scannable EUR transfer.
+The option defaults to off, including on templates saved before it existed.
+The beneficiary comes from the seller. The IBAN follows DocumentIban, including layout literals and the frozen seller account. The block supplies the
+optional BIC. The reference is the invoice number. Invoices, partial invoices
+and final invoices use the outstanding balance after payments. Dunning letters
+use the current principal of the original invoice plus this and all earlier fees. Reversals count toward net payments. Paid or cancelled invoices suppress the transfer even if fees remain. Missing company
+details, a missing number, a non-positive balance or an unsupported document
+type leave the code out. Sample previews never generate a transfer.
+The IBAN must have a SEPA country prefix and a valid checksum. A supplied
+BIC must have the standard eight or eleven characters.
+
+The issued PDF retains the payment data frozen at issue. Later payments affect only live previews. Changing the company account leaves the issued account frozen. Before releasing a
+change to this format, scan an invoice and a dunning letter in two banking apps
+and compare recipient, IBAN, amount and reference with the documents.
+
 ## Implementation notes
+- **GiroCode (#141)**. The payment setting is `showGiroCode`. Java encodes EPC
+  version 002 in UTF-8 with ZXing Core 3.5.3 (Apache-2.0, backend runtime
+  dependency included in the Maven SBOM). The maximum payload is 331 bytes.
+  Java decodes the rendered PNG with automatic finder detection. If detection
+  fails, it tries the standard QR masks with unchanged data and error correction
+  level M. If none round-trips the payload, the image is omitted.
+  `DocumentPage` wraps the rendered blocks, including the embedded PNG, in
+  the XHTML saved at issue. For the editor, `GET /api/invoices/{id}/girocode`
+  returns `image` as a PNG data URI or null. Each image comes with its encoded IBAN. The SPA hides the image whenever the displayed account differs. The BIC comes from the effective
+  saved template. Unsaved BIC edits take effect on the next load after saving.
+  The SPA only displays this image in live mode with the option enabled.
+  Failure to load the image leaves the editor usable.
+  Both renderers keep the 30 mm image beside the payment details in one table row.
+  Template export and PDF preview without a document explicitly use sample mode,
+  which suppresses transfers even when the company has a real IBAN. Amounts
+  with fractional cents are omitted to avoid rounding a transfer.
+
 
 - **Company defaults (#186)** — The editor, cloning without an explicit source and PDF rendering use `InvoiceTemplateRepository.findDefaultByDocumentTypeId`. It skips document layouts even when legacy data marks one as default. Among company templates with block content, it prefers the default, then sorts by name and ID. Reading leaves legacy flags unchanged.
 

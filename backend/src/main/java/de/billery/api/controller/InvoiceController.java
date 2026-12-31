@@ -223,12 +223,17 @@ public class InvoiceController {
     return ResponseEntity.ok(statisticsService.generateStatistics(startDate, endDate));
   }
 
+  /** Live transfer for the editor, including payments since the document was issued. */
+  @GetMapping("/{id}/girocode")
+  public ResponseEntity<Map<String, String>> giroCode(@PathVariable Integer id) {
+    return ResponseEntity.ok()
+        .header("Cache-Control", "no-store")
+        .body(documentPdfService.giroCode(requireDocument(id)));
+  }
+
   @GetMapping("/{id}")
   public ResponseEntity<InvoiceDto> getInvoice(@PathVariable Integer id) {
-    Invoice invoice = invoiceRepository.findById(id);
-    if (invoice == null) {
-      throw new DocumentNotFoundException(id);
-    }
+    Invoice invoice = requireDocument(id);
     return ResponseEntity.ok(dtos.one(invoice));
   }
 
@@ -295,10 +300,7 @@ public class InvoiceController {
     if (newStatus == null) {
       throw ApiException.badRequest(RequestErrorCode.STATUS_MISSING);
     }
-    Invoice invoice = invoiceRepository.findById(id);
-    if (invoice == null) {
-      throw new DocumentNotFoundException(id);
-    }
+    Invoice invoice = requireDocument(id);
     DocumentTypeStrategy strategy = registry.getStrategy(invoice.getDocumentTypeId());
     int current = invoice.getDocumentStatusId();
     boolean quote =

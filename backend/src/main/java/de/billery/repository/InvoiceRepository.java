@@ -39,6 +39,7 @@ public class InvoiceRepository extends BaseRepository {
   static final RowMapper<Invoice> INVOICE_MAPPER = InvoiceRow::read;
 
   private final JdbcClient jdbc;
+  private final PaymentRepository payments;
 
   /** Copies a private layout in the document transaction, retaining a company template by id. */
   public int copyLayout(int templateId) {
@@ -58,6 +59,12 @@ public class InvoiceRepository extends BaseRepository {
   public InvoiceRepository(JdbcClient jdbc) {
     super();
     this.jdbc = jdbc;
+    this.payments = new PaymentRepository(jdbc);
+  }
+
+  /** Net payments including reversals, read on the same connection as the document. */
+  public java.math.BigDecimal paidAmount(int id) {
+    return payments.sumByInvoiceId(id);
   }
 
   /**
