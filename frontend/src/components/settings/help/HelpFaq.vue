@@ -4,7 +4,7 @@
     <div class="faq-list">
       <details v-for="id in questions" :key="id" class="faq-item" :data-testid="`faq-${id}`">
         <summary>{{ $t(`faq.items.${id}.q`) }}</summary>
-        <p>{{ $t(`faq.items.${id}.a`) }}</p>
+        <p>{{ $t(answerKey(id)) }}</p>
       </details>
     </div>
     <h3 class="help-heading">{{ $t('faq.docsHeading') }}</h3>
@@ -26,9 +26,8 @@ const QUESTIONS = ['issue', 'correct', 'payment', 'logo', 'einvoice', 'roles', '
 
 /**
  * Einstellungen → App & Hilfe → Hilfe → "Häufige Fragen" (#18): short answers to the main flows (issuing,
- * correcting, payments, logo, e-invoice, GoBD export, backup, numbering), and the links to the
- * project's documentation and the template of the Verfahrensdokumentation. The answers are message
- * texts (`faq.items.*`, both languages); the details stay in `docs/`, which the links open.
+ * correcting, payments, logo, e-invoice, GoBD export, backup, numbering) and a link to the
+ * Verfahrensdokumentation template.
  */
 export default {
   name: 'HelpFaq',
@@ -44,12 +43,16 @@ export default {
     },
     links() {
       return [
-        { id: 'docs', url: `${PROJECT_URL}/blob/main/docs/README.md` },
         { id: 'procedure', url: `${PROJECT_URL}/blob/main/docs/operations/verfahrensdokumentation.md` }
       ]
     }
   },
   methods: {
+    /** Only the desktop app offers backup settings. Self-host users rely on the operator. */
+    answerKey(id) {
+      if (id === 'backup') return session.desktop ? 'faq.items.backup.desktop' : 'faq.items.backup.selfhost'
+      return `faq.items.${id}.a`
+    },
     /** The desktop window opens no link that leaves the app; the opener plugin does. */
     async openInApp(event, url) {
       if (isDesktopApp()) {
