@@ -98,6 +98,10 @@ class ZugferdTest {
               "/*/*[local-name()='DueDate']",
               "//*[local-name()='DueDateDateTime']/*"),
           new Field(
+              "BT-20 payment terms",
+              "/*/*[local-name()='PaymentTerms']/*[local-name()='Note']",
+              "//*[local-name()='SpecifiedTradePaymentTerms']/*[local-name()='Description']"),
+          new Field(
               "BT-10 buyer reference",
               "/*/*[local-name()='BuyerReference']",
               "//*[local-name()='BuyerReference']"),
@@ -245,7 +249,15 @@ class ZugferdTest {
     TestFixtures.saveDefaultTemplates(BLOCKS);
     controller = TestWiring.invoiceController();
     customers = TestWiring.customerController();
-    customerId = customers.createCustomer(customer("DE123456789", "04011000-12345-67")).getId();
+    // Skonto (#142) until the customer becomes a company below: BT-20 in the XRechnung syntax
+    // (#SKONTO#TAGE=…#PROZENT=…#) goes through the field comparison and the KoSIT validator.
+    customerId =
+        customers
+            .createCustomer(
+                PresetJson.customer(
+                    customer("DE123456789", "04011000-12345-67"),
+                    Map.of("cashDiscountPercent", new BigDecimal("2"), "cashDiscountDays", 10)))
+            .getId();
     saveOwner(false, "030 123456");
   }
 
@@ -277,6 +289,18 @@ class ZugferdTest {
     for (Field field : FIELDS) {
       assertTrue(covered.contains(field.term()), field.term() + " was never present in any case");
     }
+  }
+
+  /** The customer's Skonto (#142) is in BT-20 of both syntaxes, in the XRechnung syntax. */
+  @Test
+  void theSkontoOfTheCustomerIsInThePaymentTermsOfBothXmls() throws Exception {
+    int id = issue(create(dto(List.of(item("Beratung", 1, 100, "Std", 19)))).id()).id();
+
+    List<String> ubl = values(parse(xrechnung(id)), field("BT-20 payment terms").ubl());
+    List<String> cii =
+        values(parse(attachedXml(pdf(id)).orElseThrow()), field("BT-20 payment terms").cii());
+    assertEquals(ubl, cii);
+    assertTrue(String.join("\n", ubl).contains("#SKONTO#TAGE=10#PROZENT=2.00#"), ubl.toString());
   }
 
   @Test

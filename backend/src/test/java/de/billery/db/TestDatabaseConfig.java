@@ -156,6 +156,7 @@ public class TestDatabaseConfig {
       "TRUNCATE TABLE invoice_item",
       "TRUNCATE TABLE service_package_line",
       "TRUNCATE TABLE service_package",
+      "TRUNCATE TABLE customer_price",
       "TRUNCATE TABLE text_snippet",
       "TRUNCATE TABLE unbilled_item",
       "TRUNCATE TABLE invoice_period",

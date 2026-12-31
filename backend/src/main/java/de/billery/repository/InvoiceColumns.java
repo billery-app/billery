@@ -45,6 +45,12 @@ final class InvoiceColumns {
         .param("templateId", invoice.getTemplateId())
         .param("taxTreatment", invoice.getTaxTreatment())
         .param("taxExemptionReason", emptyToNull(invoice.getTaxExemptionReason()))
-        .param("offerValidUntil", dateOrNull(invoice.getOfferValidUntil()));
+        .param("offerValidUntil", dateOrNull(invoice.getOfferValidUntil()))
+        .param(
+            "cashDiscountPercent",
+            invoice.getCashDiscount() == null ? null : invoice.getCashDiscount().percent())
+        .param(
+            "cashDiscountDays",
+            invoice.getCashDiscount() == null ? null : invoice.getCashDiscount().days());
   }
 }

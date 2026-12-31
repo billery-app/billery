@@ -36,6 +36,10 @@ export const SAMPLE_DATA = {
   iban: 'DE89 3704 0044 0532 0130 00',
   bic: 'COBADEFFXXX',
   verwendungszweck: 'RE-2025-001',
+  skonto_prozent: '2',
+  skonto_tage: '10',
+  skonto_frist: '25.01.2025',
+  skonto_hinweis: 'Bei Zahlung bis 25.01.2025 gewähren wir 2 % Skonto.',
 
   // payment reminders and dunning letters (#70)
   mahnstufe: '1. Mahnung',

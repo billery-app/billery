@@ -92,6 +92,7 @@ import type { PreviewTotals } from '../../utils/template/blockRegistry.ts'
 type Template = components['schemas']['InvoiceTemplateDto']
 type Invoice = components['schemas']['InvoiceDto']
 type Customer = components['schemas']['Customer']
+type Owner = components['schemas']['Owner']
 
 
 const props = defineProps<{
@@ -101,6 +102,8 @@ const props = defineProps<{
   document: Invoice | null
   /** The chosen customer, if already loaded, for the editor's preview. */
   customer?: Customer | null
+  /** The company master data, for draft Skonto preview. */
+  owner?: Owner | null
 }>()
 
 /** The template of this document; null for the type default. */
@@ -201,7 +204,7 @@ async function livePreviewData(invoice: Invoice): Promise<LiveData> {
       console.warn('Failed to load customer for live preview:', e)
     }
   }
-  const { variables, totals } = buildPreviewVariables({ invoice, customer })
+  const { variables, totals } = buildPreviewVariables({ invoice, customer, owner: props.owner ?? null })
   // `totals` carries the `PreviewTotals` of `totalsFromInvoice`, merged in by buildPreviewVariables
   return {
     variables,

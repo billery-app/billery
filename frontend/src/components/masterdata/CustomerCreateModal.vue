@@ -72,6 +72,15 @@
             <label for="customer-note">{{ $t('customerDetail.note') }}</label>
             <textarea id="customer-note" v-model="form.note" name="note" autocomplete="off"></textarea>
           </div>
+          <CustomerPresetsSection
+            v-model:form="form"
+            :price-rows="priceRows"
+            :articles="articles"
+            :services="services"
+            :templates="templates"
+            @add-price="addPriceRow"
+            @remove-price="removePriceRow"
+          />
         </fieldset>
         <div class="form-actions">
           <button v-if="tenantWritable()" type="submit" class="btn btn-primary" data-tour="customer-form-save">{{ $t('common.save') }}</button>
@@ -91,6 +100,10 @@ import { splitStreetAndNumber } from '../../utils/addressFields.ts'
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import customerAPI from '../../services/api/customerService.js'
+import articleAPI from '../../services/api/articleService.js'
+import templateAPI from '../../services/api/templateService.js'
+import { cashDiscountModeOf, hasAnyBillingField, optionalNumber } from '../../utils/documents/customerPresets.ts'
+import CustomerPresetsSection from './CustomerPresetsSection.vue'
 
 const { t } = useI18n()
 
@@ -123,19 +136,70 @@ function emptyForm() {
     email: '',
     taxId: '',
     note: '',
-    buyerReference: ''
+    buyerReference: '',
+    paymentTermDays: '',
+    cashDiscountMode: 'company',
+    cashDiscountPercent: '',
+    cashDiscountDays: '',
+    discountPercent: '',
+    billingStreet: '',
+    billingHouseNumber: '',
+    billingPostalCode: '',
+    billingCity: '',
+    preferredTemplateId: ''
   }
 }
 
 const form = ref(/** @type {Record<string, any>} */ (emptyForm()))
+const priceRows = ref(/** @type {Array<{ key: string, unitPrice: string | number }>} */ ([]))
+const articles = ref(/** @type {Array<Record<string, any>>} */ ([]))
+const services = ref(/** @type {Array<Record<string, any>>} */ ([]))
+const templates = ref(/** @type {Array<Record<string, any>>} */ ([]))
 
 /** Person or company (#119); the names are a company's optional contact person. */
 const CUSTOMER_TYPES = ['PERSON', 'COMPANY']
 const company = computed(() => form.value.customerType === 'COMPANY')
 
+async function loadPresetOptions() {
+  const [a, s, tpls] = await Promise.allSettled([
+    articleAPI.getArticles(),
+    articleAPI.getServices(),
+    templateAPI.getTemplates()
+  ])
+  articles.value = a.status === 'fulfilled' ? (a.value.data || []) : []
+  services.value = s.status === 'fulfilled' ? (s.value.data || []) : []
+  templates.value = tpls.status === 'fulfilled' ? (tpls.value.data || []) : []
+}
+
+function addPriceRow() { priceRows.value.push({ key: '', unitPrice: '' }) }
+function removePriceRow(index) { priceRows.value.splice(index, 1) }
+
 watch(() => props.visible, (newVal) => {
   if (newVal) {
-    form.value = props.customer ? { ...emptyForm(), ...props.customer } : emptyForm()
+    const src = props.customer
+    if (src) {
+      const mode = cashDiscountModeOf(src)
+      form.value = {
+        ...emptyForm(),
+        ...src,
+        paymentTermDays: src.paymentTermDays ?? '',
+        cashDiscountMode: mode,
+        cashDiscountPercent: mode === 'own' ? (src.cashDiscountPercent ?? '') : '',
+        cashDiscountDays: mode === 'own' ? (src.cashDiscountDays ?? '') : '',
+        discountPercent: src.discountPercent ?? '',
+        billingStreet: src.billingStreet ?? '',
+        billingHouseNumber: src.billingHouseNumber ?? '',
+        billingPostalCode: src.billingPostalCode ?? '',
+        billingCity: src.billingCity ?? '',
+        preferredTemplateId: src.preferredTemplateId ?? ''
+      }
+    } else {
+      form.value = emptyForm()
+    }
+    priceRows.value = Array.isArray(src?.itemPrices)
+      ? src.itemPrices.map(p => ({ key: `${String(p.itemType).toLowerCase()}:${p.itemId}`, unitPrice: p.unitPrice }))
+      : []
+    void loadPresetOptions()
   }
 })
 
@@ -143,19 +207,67 @@ function cancel() {
   emit('update:visible', false)
 }
 
+function parsePriceRows() {
+  const items = []
+  for (const row of priceRows.value) {
+    const [itemType, rawId] = String(row.key || '').split(':')
+    const itemId = Number(rawId)
+    const unitPrice = optionalNumber(row.unitPrice)
+    if ((itemType !== 'article' && itemType !== 'service') || !itemId || unitPrice === null || unitPrice < 0) {
+      return null
+    }
+    items.push({ itemType, itemId, unitPrice })
+  }
+  return items
+}
+
+function buildPayload(itemPrices) {
+  const { cashDiscountMode, ...rest } = form.value
+  const cashDiscountPercent = cashDiscountMode === 'none'
+    ? 0
+    : cashDiscountMode === 'own'
+      ? optionalNumber(form.value.cashDiscountPercent)
+      : null
+  const cashDiscountDays = cashDiscountMode === 'own'
+    ? optionalNumber(form.value.cashDiscountDays)
+    : null
+  return {
+    ...rest,
+    paymentTermDays: optionalNumber(form.value.paymentTermDays),
+    cashDiscountPercent,
+    cashDiscountDays,
+    discountPercent: optionalNumber(form.value.discountPercent),
+    billingHouseNumber: optionalNumber(form.value.billingHouseNumber),
+    preferredTemplateId: optionalNumber(form.value.preferredTemplateId),
+    itemPrices
+  }
+}
+
 async function submit() {
+  if (hasAnyBillingField(form.value)
+    && (!String(form.value.billingPostalCode ?? '').trim() || !String(form.value.billingCity ?? '').trim())) {
+    showToast(t('errors.customer.billingAddressIncomplete'), { kind: 'error' })
+    return
+  }
+  const itemPrices = parsePriceRows()
+  if (itemPrices === null) {
+    showToast(t('customerForm.incompleteItemPrice'), { kind: 'error' })
+    return
+  }
+  const payload = buildPayload(itemPrices)
   try {
     if (isEditMode.value && props.customer) {
-      const response = await customerAPI.updateCustomer(props.customer.id, form.value)
+      const response = await customerAPI.updateCustomer(props.customer.id, payload)
       emit('updated', response.data)
     } else {
-      const response = await customerAPI.createCustomer(form.value)
+      const response = await customerAPI.createCustomer(payload)
       emit('created', response.data)
     }
     cancel()
   } catch (error) {
     console.error('Failed to save customer:', error)
-    showToast(t('customerForm.saveFailed', { reason: /** @type {Error} */ (error).message }), { kind: 'error' })
+    const reason = error?.response?.data?.message || /** @type {Error} */ (error).message
+    showToast(t('customerForm.saveFailed', { reason }), { kind: 'error' })
   }
 }
 </script>

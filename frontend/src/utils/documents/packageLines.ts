@@ -4,6 +4,7 @@
  * on the lines points back at the package, so they are edited, removed and saved like any other.
  */
 import type { TreeItem } from './itemTree.ts'
+import type { CatalogPriceResolver } from './customerPresets.ts'
 import { newItemKey } from './formItems.ts'
 import { centsToEuros, lineTotalCents } from './money.ts'
 
@@ -23,12 +24,15 @@ export interface PackageLineLike {
 }
 
 /** The lines a package inserts, top-level lines with their sub-items. */
-export function packageLines(lines: readonly PackageLineLike[] | null | undefined): TreeItem[] {
-  return (lines ?? []).map(line => packageLine(line, 19))
+export function packageLines(
+  lines: readonly PackageLineLike[] | null | undefined,
+  priceFor?: CatalogPriceResolver
+): TreeItem[] {
+  return (lines ?? []).map(line => packageLine(line, 19, priceFor))
 }
 
 /** A note is its heading (`itemName`) and takes the VAT rate of its parent, like one added in the editor. */
-function packageLine(line: PackageLineLike, parentRate: number): TreeItem {
+function packageLine(line: PackageLineLike, parentRate: number, priceFor?: CatalogPriceResolver): TreeItem {
   const kind = (line.itemType ?? '').toLowerCase()
   if (kind === 'custom') {
     return {
@@ -45,7 +49,12 @@ function packageLine(line: PackageLineLike, parentRate: number): TreeItem {
     }
   }
   const taxRate = Number(line.taxRate ?? 19)
-  const ownPrice = line.unitPrice !== null && line.unitPrice !== undefined
+  const ownPrice = line.unitPrice !== null && line.unitPrice !== undefined && line.unitPrice !== ''
+  const unitPrice = ownPrice
+    ? Number(line.unitPrice)
+    : priceFor && (kind === 'article' || kind === 'service')
+      ? priceFor(kind, line.itemId, line.catalogPrice)
+      : Number(line.catalogPrice ?? 0)
   return {
     _key: newItemKey(),
     itemType: kind,
@@ -53,10 +62,10 @@ function packageLine(line: PackageLineLike, parentRate: number): TreeItem {
     itemName: line.itemName ?? '',
     itemDescription: line.itemDescription ?? '',
     quantity: Number(line.quantity ?? 1),
-    unitPrice: Number((ownPrice ? line.unitPrice : line.catalogPrice) ?? 0),
+    unitPrice,
     unit: line.unit || (kind === 'article' ? 'Stk' : 'Std'),
     taxRate,
-    children: (line.children ?? []).map(child => packageLine(child, taxRate))
+    children: (line.children ?? []).map(child => packageLine(child, taxRate, priceFor))
   }
 }
 

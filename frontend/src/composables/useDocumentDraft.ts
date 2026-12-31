@@ -36,6 +36,8 @@ export interface DocumentDraftController {
   captureSave: (generation: number, getGeneration: () => number, isVisible: () => boolean) => () => SaveOutcome
   /** Move the open form's unsaved edits to the slot of the document it now edits. */
   moveToCurrentSlot: () => void
+  /** Apply automatic preset updates without treating them as user input. */
+  applyAutomatic: (applyChanges: () => void) => void
   /** Flush pending work and stop using the current slot. */
   pause: () => void
 }
@@ -65,6 +67,7 @@ export interface DocumentDraftOptions {
 export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftController {
   let activeKey: string | null = null
   let baselineJson: string | null = null
+  let ownedSnapshotJson: string | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
 
@@ -116,16 +119,20 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
   function save(key: string, json: string): void {
     try {
       const data: unknown = JSON.parse(json)
-      if (writeDocumentDraft(key, data)) baselineJson = json
+      if (writeDocumentDraft(key, data)) {
+        baselineJson = json
+        ownedSnapshotJson = json
+      }
     } catch {
       // A non-serializable form value is not recoverable; normal form submission still works.
     }
   }
 
-  function start(key: string | null): void {
+  function start(key: string | null, restoredJson: string | null = null): void {
     pause()
     activeKey = key
     baselineJson = key === null ? null : jsonSnapshot()
+    ownedSnapshotJson = key === null ? null : restoredJson
   }
 
   function currentKey(): string | null {
@@ -159,6 +166,7 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     const saved = stored ? normalizeDocumentFormDraft(stored.data) : null
     if (stored && !saved && key) removeDocumentDraft(key)
 
+    let restoredJson: string | null = null
     if (stored && saved && key) {
       const choice = await askConfirmChoice({
         message: options.translate('docForm.localDraftAvailable', { when: formatDateTime(stored.savedAt) }),
@@ -173,10 +181,12 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
         // that typing into the still empty form cannot silently overwrite it.
         return offerRecovery(isCurrent)
       }
-      if (choice === 'confirm') apply(saved)
-      else if (choice === 'cancel') removeDocumentDraft(key)
+      if (choice === 'confirm') {
+        apply(saved)
+        restoredJson = jsonSnapshot()
+      } else if (choice === 'cancel') removeDocumentDraft(key)
     }
-    if (!disposed && isCurrent()) start(key)
+    if (!disposed && isCurrent()) start(key, restoredJson)
   }
 
   function schedule(): void {
@@ -201,25 +211,36 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     if (key !== null && currentJson !== null && currentJson !== baselineJson) save(key, currentJson)
   }
 
-  /** Removes the active slot's draft if this form wrote it; another window's draft stays. */
+  /** Removes the active slot's draft if this form owns it; another window's draft stays. */
   function removeOwnSnapshot(): void {
-    if (activeKey !== null && baselineJson !== null && matchesStoredSnapshot(activeKey, baselineJson)) {
+    if (activeKey !== null && ownedSnapshotJson !== null && matchesStoredSnapshot(activeKey, ownedSnapshotJson)) {
       removeDocumentDraft(activeKey)
     }
   }
 
+  function applyAutomatic(applyChanges: () => void): void {
+    const clean = activeKey !== null && baselineJson !== null && jsonSnapshot() === baselineJson
+    applyChanges()
+    if (clean) baselineJson = jsonSnapshot()
+  }
+
   function captureSave(generation: number, getGeneration: () => number, isVisible: () => boolean): () => SaveOutcome {
     const key = getKey()
+    const priorOwnedJson = ownedSnapshotJson
     flush()
     const savedJson = jsonSnapshot()
+    const submittedOwnedJson = ownedSnapshotJson ?? priorOwnedJson
     return () => {
       const sameSlotIsOpen = !disposed && isVisible() && getKey() === key
       const sameFormIsOpen = savedJson === null || jsonSnapshot() === savedJson
       const outcome = generation !== getGeneration() || !sameSlotIsOpen ? 'left' : sameFormIsOpen ? 'saved' : 'edited'
 
-      // The response belongs to this submitted snapshot, not merely to the slot. A later editor
-      // may have written a newer draft under the same key while this request was in flight.
-      if (key !== null && savedJson !== null && matchesStoredSnapshot(key, savedJson)) {
+      // The response belongs to this submitted snapshot (or the restored draft it completed), not
+      // merely to the slot. A later editor may have written a newer draft while this request ran.
+      if (key !== null && (
+        (savedJson !== null && matchesStoredSnapshot(key, savedJson)) ||
+        (submittedOwnedJson !== null && matchesStoredSnapshot(key, submittedOwnedJson))
+      )) {
         removeDocumentDraft(key)
       }
       if (outcome === 'saved' && key !== null && key === activeKey) {
@@ -228,6 +249,7 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
         removeOwnSnapshot()
         activeKey = null
         baselineJson = null
+        ownedSnapshotJson = null
       }
       return outcome
     }
@@ -239,6 +261,7 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     if (activeKey !== key) removeOwnSnapshot()
     activeKey = key
     baselineJson = null
+    ownedSnapshotJson = null
     flush()
   }
 
@@ -246,6 +269,7 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     flush()
     activeKey = null
     baselineJson = null
+    ownedSnapshotJson = null
   }
 
   watch(
@@ -257,7 +281,7 @@ export function useDocumentDraft(options: DocumentDraftOptions): DocumentDraftCo
     disposed = true
     pause()
   })
-  return { offerRecovery, schedule, flush, captureSave, moveToCurrentSlot, pause }
+  return { offerRecovery, schedule, flush, captureSave, moveToCurrentSlot, applyAutomatic, pause }
 }
 
 function sameStoredDraft(

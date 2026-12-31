@@ -14,8 +14,18 @@
 
 import { totalsFromInvoice } from './previewData.ts'
 import type { PreviewItem } from './blockRegistry.ts'
-import type { Customer, InvoiceDto, InvoiceItemDto } from '../../api/types.js'
+import type { Customer, InvoiceDto, InvoiceItemDto, Owner } from '../../api/types.js'
+import { isInvoice } from '../../data/documentTypes.ts'
+import { isDraft } from '../documents/documentStatus.ts'
 import { customerContactName, customerDisplayName } from '../customerName.ts'
+import {
+  addDaysIso,
+  effectiveCashDiscount,
+  formatSkontoNotice,
+  formatSkontoPercent,
+  hasBillingAddress,
+  optionalNumber
+} from '../documents/customerPresets.ts'
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('de-DE', {
   day: '2-digit',
@@ -53,15 +63,20 @@ function safe(value: unknown): string {
 
 function streetAndNumber(customer: Customer | null): string {
   if (!customer) return ''
-  const street = safe(customer.street)
+  const useBilling = hasBillingAddress(customer)
+  const street = safe(useBilling ? customer.billingStreet : customer.street)
+  const rawHouse = useBilling ? customer.billingHouseNumber : customer.houseNumber
   // as TemplateVariables.streetLine: a house number of 0 (or none) means none
-  const house = Number(customer.houseNumber) > 0 ? ` ${customer.houseNumber}` : ''
+  const house = Number(rawHouse) > 0 ? ` ${rawHouse}` : ''
   return `${street}${house}`
 }
 
 function postalCodeAndCity(customer: Customer | null): string {
   if (!customer) return ''
-  return `${safe(customer.postalCode)} ${safe(customer.city)}`
+  const useBilling = hasBillingAddress(customer)
+  const zip = safe(useBilling ? customer.billingPostalCode : customer.postalCode)
+  const city = safe(useBilling ? customer.billingCity : customer.city)
+  return `${zip} ${city}`
 }
 
 function formatPeriod(workStart: unknown, workEnd: unknown): string {
@@ -99,9 +114,10 @@ function formatPeriod(workStart: unknown, workEnd: unknown): string {
  *     the `totals` block reads directly (its renderer doesn't use {{...}}
  *     substitution). Merged on top of the block's data at render time.
  */
-export function buildPreviewVariables({ invoice = null, customer = null }: {
+export function buildPreviewVariables({ invoice = null, customer = null, owner = null }: {
   invoice?: InvoiceDto | null
   customer?: Customer | null
+  owner?: Owner | null
 } = {}): { variables: Record<string, string | number>, totals: Record<string, unknown> } {
   const variables: Record<string, string | number> = {}
   const totals: Record<string, unknown> = {}
@@ -174,10 +190,30 @@ export function buildPreviewVariables({ invoice = null, customer = null }: {
     // VatCalculator, legal note from the tax treatment.
     Object.assign(totals, totalsFromInvoice(invoice))
 
-    // --- payment (just the reference) ---
+    // --- payment (just the reference and optional Skonto) ---
     // Bank fields (bank_name, bic) stay as SAMPLE_DATA fallbacks because
     // Owner has no source for them today.
     variables.verwendungszweck = number
+    const frozenPercent = optionalNumber(invoice.cashDiscountPercent)
+    const frozenDays = optionalNumber(invoice.cashDiscountDays)
+    const skonto = frozenPercent !== null && frozenDays !== null && frozenPercent > 0 && frozenDays > 0
+      ? { percent: frozenPercent, days: frozenDays }
+      : isInvoice(invoice.documentTypeId) && isDraft(invoice.documentStatusId)
+        ? effectiveCashDiscount(customer, owner)
+        : null
+    if (skonto) {
+      variables.skonto_prozent = formatSkontoPercent(skonto.percent)
+      variables.skonto_tage = String(skonto.days)
+      const deadlineIso = invoice.invoiceDate ? addDaysIso(String(invoice.invoiceDate), skonto.days) : ''
+      const deadline = formatDateForPreview(deadlineIso)
+      variables.skonto_frist = deadline
+      variables.skonto_hinweis = formatSkontoNotice(skonto.percent, deadline)
+    } else {
+      variables.skonto_prozent = ''
+      variables.skonto_tage = ''
+      variables.skonto_frist = ''
+      variables.skonto_hinweis = ''
+    }
   } else {
     // No invoice: leave German/English aliases empty so SAMPLE_DATA wins.
     variables.rechnungsnummer = ''
@@ -202,6 +238,10 @@ export function buildPreviewVariables({ invoice = null, customer = null }: {
     variables.waehrung = ''
     variables.currency = ''
     variables.verwendungszweck = ''
+    variables.skonto_prozent = ''
+    variables.skonto_tage = ''
+    variables.skonto_frist = ''
+    variables.skonto_hinweis = ''
   }
 
   return { variables, totals }

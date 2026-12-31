@@ -42,6 +42,9 @@ final class InvoiceRow {
     invoice.setTaxExemptionReason(rs.getString("tax_exemption_reason"));
     invoice.setPartySnapshot(rs.getString("party_snapshot"));
     invoice.setBilling(BillingSnapshot.fromJson(rs.getString("billing_snapshot")));
+    invoice.setCashDiscount(
+        rs.getBigDecimal("cash_discount_percent"),
+        rs.getObject("cash_discount_days", Integer.class));
     return invoice;
   }
 }

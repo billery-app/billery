@@ -81,6 +81,7 @@ public class OwnerController {
             ownerDto.iban(),
             ownerDto.smallBusiness());
     owner.setLogoUrl(logoUrl(ownerDto.logoUrl()));
+    CustomerPresetValidation.applyOwnerDefaults(owner, ownerDto);
     return ownerRepository.save(owner);
   }
 
@@ -110,6 +111,7 @@ public class OwnerController {
             ownerDto.iban(),
             ownerDto.smallBusiness());
     updated.setLogoUrl(logoUrl(ownerDto.logoUrl()));
+    CustomerPresetValidation.applyOwnerDefaults(updated, ownerDto);
     ownerRepository.update(updated);
     return ResponseEntity.ok(updated);
   }
