@@ -8,8 +8,9 @@ empty company (see *Import* below).
   - Browser: `GET /api/company/export`; encrypted with a password: `POST /api/company/export` with
     `{"password": "…"}` (the password travels in the body, never in the address).
   - Desktop app: `POST /api/desktop/export/company` into a chosen folder.
-- **Who:** in SaaS the owner of the company only (`ManagerAccess.requireOwner`). Every export is
-  recorded in the company's administration log before any data leaves (`COMPANY_EXPORT_REQUESTED`,
+- **Who:** in SaaS the owner of the company only (`ManagerAccess.requireOwner`). Owners can
+  export with or without a password even when the company is closed or suspended. The company's
+  administration log records every export before any data leaves (`COMPANY_EXPORT_REQUESTED`,
   then `COMPANY_EXPORTED` or `COMPANY_EXPORT_REFUSED`).
 - **How:** one consistent database state (read-only `REPEATABLE READ` snapshot), streamed. It shares
   the slots and limits of the GoBD export (`ExportRuns`, `EXPORT_MAX_OUTPUT_BYTES`,

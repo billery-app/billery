@@ -2,6 +2,7 @@ package de.billery.saas.security;
 
 import de.billery.api.error.ErrorBody;
 import de.billery.saas.api.SaasErrorCode;
+import de.billery.saas.identity.Capability;
 import de.billery.saas.identity.IdentityException;
 import de.billery.saas.identity.IdentityRepository;
 import de.billery.saas.identity.IdentityService;
@@ -136,7 +137,10 @@ public class TenantContextFilter extends OncePerRequestFilter {
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.ROLE_READ_ONLY.with());
       return;
     }
-    if (!feedback && !access.get().writable() && !Role.readMethod(request.getMethod())) {
+    if (!feedback
+        && !access.get().writable()
+        && !Role.readMethod(request.getMethod())
+        && !isOwnerExport(request, role)) {
       ErrorBody.write(
           response, HttpServletResponse.SC_FORBIDDEN, SaasErrorCode.TENANT_READ_ONLY.with());
       return;
@@ -144,6 +148,13 @@ public class TenantContextFilter extends OncePerRequestFilter {
     // Restore the checked tenant scope for dispatch; proceed() clears it after the request chain.
     TenantContext.set(tenant.get(), userId, email, role);
     proceed(request, response, chain);
+  }
+
+  /** The encrypted company export reads data and uses POST to keep the password out of the URL. */
+  private static boolean isOwnerExport(HttpServletRequest request, Role role) {
+    return "POST".equals(request.getMethod())
+        && "/api/company/export".equals(request.getRequestURI())
+        && role.has(Capability.OWNER_ACTIONS);
   }
 
   private Optional<Integer> requestedTenant(HttpServletRequest request, UUID user, String userId) {
