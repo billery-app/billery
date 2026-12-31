@@ -120,8 +120,9 @@ All members can download individual documents. Archive access depends on the act
   as JSON Lines plus the uploaded files it refers to, in the documented format
   [`../reference/company-export.md`](../reference/company-export.md), so the company can move to
   another installation. Mail passwords and the team data stay behind. Recorded in the administration
-  log like the GoBD export (`COMPANY_EXPORT_REQUESTED`, `COMPANY_EXPORTED` / `_REFUSED`). Optionally
-  encrypted with a password. The owner of a new, empty company can import such an export
+  log like the GoBD export (`COMPANY_EXPORT_REQUESTED`, `COMPANY_EXPORTED` / `_REFUSED`). Owners
+  can also request password encryption with `POST /api/company/export`. Both downloads remain
+  available in closed and suspended companies. The owner of a new, empty company can import the file
   (`POST /api/company/import`, recorded as `COMPANY_IMPORTED`), from any installation. An import
   that fails deletes the files it had already stored in the tenant's storage, so no uploads without
   records stay behind.
