@@ -149,6 +149,9 @@ cd frontend && npm run lint && npm run typecheck && npm run test:run
 
 ## Documentation
 
+- Keep developer and operator material in `docs/`. Update the end-user articles in
+  `user-docs/` in the same PR as any user-facing change. See `docs/README.md` for the format.
+
 - Update the docs in the same change; a documented fact that the change alters (versions, files,
   env vars, commands, architecture) is edited before the change is done. Stale docs are a bug.
 - Details go into the topic doc's **Implementation notes**; this file gets a line only for a rule

@@ -62,7 +62,8 @@ cargo check          # must pass after a change to src/lib.rs
 - **Folder picker and "show in folder".** The plugins `dialog` and `opener` are registered in
   `src/lib.rs`; `capabilities/app-pages.json` allows the pages of `http://127.0.0.1:8080/*`
   exactly these calls (`dialog:allow-open`, `opener:allow-reveal-item-in-dir`, and
-  `opener:allow-open-url` for `mailto:support@billery.de` and the project's own pages
+  `opener:allow-open-url` for `mailto:support@billery.de`, the help paths
+  `https://billery.de/hilfe/*` and `https://billery.de/en/help/*` via `openHelpPage`, and the project's own pages
   `https://github.com/billery-app/billery/*`: documentation, licence and release notes of
   Einstellungen → App & Hilfe → Hilfe and Updates, `openProjectPage`, #18), reached through
   `window.__TAURI__` (`app.withGlobalTauri`). The window itself follows no link that leaves the
@@ -173,7 +174,7 @@ an embedded SPA build** — it starts on the loading page `splash/index.html`
 (`build.frontendDist`, the only page in the shell) and `src/lib.rs` switches it to the backend
 once `/api/health` answers with this launch's id. The backend pages may call exactly three native
 functions (`capabilities/app-pages.json`: `dialog:allow-open`, `opener:allow-reveal-item-in-dir`,
-`opener:allow-open-url` scoped to `mailto:support@billery.de` and `https://github.com/billery-app/billery/*` (`openProjectPage`: docs, licence, release notes), plus the updater; via
+`opener:allow-open-url` scoped to `mailto:support@billery.de`, the two help paths above and `https://github.com/billery-app/billery/*` (`openProjectPage`: docs, licence, release notes), plus the updater; via
 `window.__TAURI__`), used only through `frontend/src/services/platform/desktopApp.ts` (backup folder,
 "Im Ordner zeigen", the support mail and the project links of Einstellungen → App & Hilfe → Hilfe, GoBD export into a folder: `POST /api/desktop/export/gobd`,
 `DesktopExportController`, window token). Release builds have no console window on Windows

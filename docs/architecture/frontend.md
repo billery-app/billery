@@ -380,7 +380,7 @@ the overview (`.back-link`, `styles/components.css`, `data-testid="settings-back
   Updates (`UpdateSettings`, #54)
   controls update checks and compares installed and latest releases on self-host and desktop,
   with "Jetzt aktualisieren" on supported desktop builds. The demo has no update checks.
-- `HelpSettings` includes tours, support and FAQs with a link to the Verfahrensdokumentation
+- `HelpSettings` includes tours, support and FAQs with links to the user guide and Verfahrensdokumentation
   template (`help/HelpFaq.vue`, `faq.*`). The logo answer covers company defaults and individual
   template overrides. The backup answer uses `session.desktop` to distinguish local backups
   from operator backups and company export on self-host. SaaS and demo hide this question. "Über diese Version"

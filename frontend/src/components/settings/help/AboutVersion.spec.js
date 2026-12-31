@@ -87,6 +87,20 @@ describe('ThirdPartyLicenses (#18)', () => {
   })
 })
 
+/** @param {string | undefined} href @returns {URL | null} the parsed link, or null if it is none */
+function parseUrl(href) {
+  try {
+    return new URL(href ?? '')
+  } catch {
+    return null
+  }
+}
+
+/** @param {URL | null} url @returns {string} its pathname without trailing slashes */
+function normalizedPath(url) {
+  return (url?.pathname ?? '').replace(/\/+$/, '')
+}
+
 describe('HelpFaq (#18)', () => {
   const ids = wrapper => wrapper.findAll('details').map(item => item.attributes('data-testid'))
 
@@ -100,19 +114,36 @@ describe('HelpFaq (#18)', () => {
     expect(ids(mount(HelpFaq))).toContain('faq-issue')
   })
 
-  it('links the Verfahrensdokumentation template but not the developer index (#198)', async () => {
+  it('links the user guide and the Verfahrensdokumentation on billery.de, not GitHub (#198, user docs)', async () => {
     const wrapper = mount(HelpFaq)
     expect(wrapper.find('[data-testid="faq-link-docs"]').exists()).toBe(false)
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).not.toContain(
-      'https://github.com/billery-app/billery/blob/main/docs/README.md'
-    )
+    const hrefs = wrapper.findAll('a').map(link => link.attributes('href'))
+    expect(hrefs.filter(href => href?.startsWith('https://github.com/'))).toEqual([])
+
+    expect(wrapper.find('[data-testid="faq-link-guide"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="faq-link-procedure"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="faq-link-procedure"]').attributes('href')).toBe(
-      'https://github.com/billery-app/billery/blob/main/docs/operations/verfahrensdokumentation.md'
-    )
+    const guide = wrapper.get('[data-testid="faq-link-guide"]').attributes('href')
+    const procedure = wrapper.get('[data-testid="faq-link-procedure"]').attributes('href')
+    expect(['https://billery.de/hilfe/', 'https://billery.de/en/help/']).toContain(guide)
+    // The Verfahrensdokumentation is an article of its own: a hash or query on the guide page is not enough.
+    const guideUrl = parseUrl(guide)
+    const procedureUrl = parseUrl(procedure)
+    expect(guideUrl?.origin).toBe('https://billery.de')
+    expect(procedureUrl?.origin).toBe('https://billery.de')
+    const guidePath = normalizedPath(guideUrl)
+    const procedurePath = normalizedPath(procedureUrl)
+    expect(procedurePath.startsWith('/hilfe/') || procedurePath.startsWith('/en/help/'), procedurePath).toBe(true)
+    expect(procedurePath.split('/'), procedurePath).toContain('verfahrensdokumentation')
+    expect(procedurePath).not.toBe(guidePath)
+
     const openUrl = desktopWindow()
-    await mount(HelpFaq).get('[data-testid="faq-link-procedure"]').trigger('click')
-    expect(openUrl).toHaveBeenCalledWith('https://github.com/billery-app/billery/blob/main/docs/operations/verfahrensdokumentation.md')
+    const desktop = mount(HelpFaq)
+    await desktop.get('[data-testid="faq-link-guide"]').trigger('click')
+    expect(openUrl).toHaveBeenCalledTimes(1)
+    expect(openUrl).toHaveBeenNthCalledWith(1, guide)
+    await desktop.get('[data-testid="faq-link-procedure"]').trigger('click')
+    expect(openUrl).toHaveBeenCalledTimes(2)
+    expect(openUrl).toHaveBeenNthCalledWith(2, procedure)
   })
 
   it('answers the backup question per mode: the desktop app and a self-host server differ (#198)', () => {

@@ -3,9 +3,24 @@
 Developer documentation for **Billery**, a self-hosted
 German invoice management system with a block-based template editor.
 
-> Looking to *use* the system? See the [project README](../README.md)
-> and the Swagger UI at `http://localhost:8080/swagger-ui.html`
-> once the backend is running.
+For end users, see the [user guide](https://billery.de/hilfe/). Update
+[`user-docs/`](../user-docs/) in the same PR as any user-facing change.
+Keep developer and operator material here in `docs/`.
+
+## User guide publishing
+
+Use `user-docs/de/<id>.md` with a stable unique slug as both filename stem and
+`id`. Add flat YAML frontmatter with `title`, `description`, `section` and numeric
+`order` alongside `id`. Use relative Markdown links and keep images under the
+language's `assets/` directory. Leave `en/` empty until it mirrors all German
+IDs and filenames. Run `npx vitest run src/userDocs.spec.ts` from `frontend/`.
+
+Before releasing the app links, verify that billery-landing serves the guide
+at `/hilfe/` and renders [the printable template](operations/verfahrensdokumentation.md)
+at `/hilfe/verfahrensdokumentation/`. Both locales use German until publication
+of `/en/help/`.
+
+## Contributing
 
 The checks before a push, the architecture rules that are easy to get
 wrong and the documentation policy live in [`AGENTS.md`](../AGENTS.md) at
