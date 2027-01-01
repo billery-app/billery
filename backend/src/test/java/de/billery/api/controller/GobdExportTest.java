@@ -85,29 +85,39 @@ class GobdExportTest {
 
   @Test
   void exportsIssuedDocumentsOfThePeriodWithLinesPaymentsAndHistory() throws Exception {
-    int paid = issue(LocalDate.of(2026, 3, 1), "Beratung; \"Projekt\"", 2, 100);
+    // cancelInvoice() dates its credit note today, so the period is always the current year.
+    int year = LocalDate.now().getYear();
+    int paid = issue(LocalDate.of(year, 3, 1), "Beratung; \"Projekt\"", 2, 100);
     TestWiring.paymentController()
         .recordPayment(
             paid,
-            new PaymentRequest(LocalDate.of(2026, 3, 10), new BigDecimal("238.00"), "Bar", "", ""));
-    int cancelled = issue(LocalDate.of(2026, 4, 1), "Fehler", 1, 50);
+            new PaymentRequest(LocalDate.of(year, 3, 10), new BigDecimal("238.00"), "Bar", "", ""));
+    int cancelled = issue(LocalDate.of(year, 4, 1), "Fehler", 1, 50);
     invoices.cancelInvoice(cancelled);
-    issue(LocalDate.of(2025, 12, 31), "Vorjahr", 1, 10); // outside the period
-    draft(LocalDate.of(2026, 5, 1)); // drafts are not records
+    issue(LocalDate.of(year - 1, 12, 31), "Vorjahr", 1, 10); // outside the period
+    draft(LocalDate.of(year, 5, 1)); // drafts are not records
 
     MockHttpServletResponse response =
-        exportResponse(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), true);
+        exportResponse(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31), true);
 
     assertEquals(200, response.getStatus());
     assertEquals("application/zip", response.getContentType());
-    assertTrue(response.getHeader("Content-Disposition").contains("GoBD-Export_2026-01-01"));
+    assertTrue(
+        response.getHeader("Content-Disposition").contains("GoBD-Export_" + year + "-01-01"));
     Map<String, byte[]> zip = unzip(response.getContentAsByteArray());
     List<String> belege = lines(zip.get("belege.csv"));
     assertEquals(4, belege.size(), "header + 2 invoices + 1 credit note");
-    assertTrue(belege.get(1).contains("\"238,00\";\"238,00\""), "gross and paid");
+    // Rows are sorted by document date: early in the year today's credit note comes first.
+    String paidRow =
+        belege.stream().filter(l -> l.startsWith("\"" + paid + "\";")).findFirst().orElse("");
+    assertTrue(paidRow.contains("\"238,00\";\"238,00\""), "gross and paid: " + paidRow);
     assertTrue(belege.stream().anyMatch(l -> l.startsWith("\"") && l.contains("Stornorechnung")));
+    String paidNumber = paidRow.isEmpty() ? "" : paidRow.split("\";\"")[2];
+    assertFalse(paidNumber.isBlank(), "the paid invoice carries a number");
     assertTrue(
-        lines(zip.get("positionen.csv")).get(1).contains("\"Beratung; \"\"Projekt\"\"\""),
+        lines(zip.get("positionen.csv")).stream()
+            .filter(l -> l.startsWith("\"" + paidNumber + "\";"))
+            .anyMatch(l -> l.contains("\"Beratung; \"\"Projekt\"\"\"")),
         "separators and quotes inside values are escaped");
     assertEquals(2, lines(zip.get("zahlungen.csv")).size());
     assertTrue(lines(zip.get("historie.csv")).size() > 4);
