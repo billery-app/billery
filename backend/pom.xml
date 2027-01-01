@@ -26,7 +26,7 @@
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
-            <version>3.5.3</version>
+            <version>3.6.0</version>
         </dependency>
         <!-- Pulled in by docx4j / POI at 1.83, which has known vulnerabilities (CVE-2026-13506 and
              others, fixed in 1.84+). Declared here so the fixed version wins; drop it once the
@@ -142,7 +142,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>3.2.1</version>
+            <version>3.3.1</version>
         </dependency>
 
         <!-- Jackson for JSON processing -->
@@ -156,7 +156,7 @@
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
-            <version>6.0.0</version>
+            <version>6.0.1</version>
         </dependency>
 
         <!-- docx4j for DOCX export creation -->
@@ -184,7 +184,7 @@
         <dependency>
             <groupId>commons-validator</groupId>
             <artifactId>commons-validator</artifactId>
-            <version>1.10.1</version>
+            <version>1.11.0</version>
         </dependency>
 
         <!-- Apache Commons IO for file operations -->
@@ -205,7 +205,7 @@
         <dependency>
             <groupId>org.xhtmlrenderer</groupId>
             <artifactId>flying-saucer-pdf</artifactId>
-            <version>10.8.0</version>
+            <version>10.9.0</version>
         </dependency>
         <!-- ZUGFeRD / Factur-X: attaches the e-invoice XML and its XMP metadata to the PDF/A-3
              (pdf.FacturXEmbedder). PDFBox only; no Mustang, which would bring Saxon, FOP etc. -->
@@ -218,7 +218,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <h2.version>2.5.252</h2.version>
+        <h2.version>2.6.260</h2.version>
     </properties>
 
     <build>
@@ -235,7 +235,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.6.1</version>
+                <version>3.7.0</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
                     <argLine>@{argLine} -Djava.awt.headless=true</argLine>
@@ -305,7 +305,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>versions-maven-plugin</artifactId>
-                <version>2.25.3</version>
+                <version>2.26.0</version>
             </plugin>
 
             <plugin>
@@ -405,7 +405,7 @@
                     <dependency>
                         <groupId>software.amazon.awssdk</groupId>
                         <artifactId>bom</artifactId>
-                        <version>2.59.11</version>
+                        <version>2.61.8</version>
                         <type>pom</type>
                         <scope>import</scope>
                     </dependency>
@@ -477,7 +477,7 @@
                     <plugin>
                         <groupId>org.codehaus.mojo</groupId>
                         <artifactId>build-helper-maven-plugin</artifactId>
-                        <version>3.8.0</version>
+                        <version>3.9.0</version>
                         <executions>
                             <execution>
                                 <id>add-saas-sources</id>
