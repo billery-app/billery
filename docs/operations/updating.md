@@ -9,6 +9,36 @@ installed. The database is upgraded by the new version itself when it starts: Fl
 PostgreSQL, the H2 migrations in the desktop app. An upgraded database cannot be opened by the old
 version again, so **every update starts with a backup**.
 
+## Release notes for 0.6.2
+
+### Self-hosted and desktop
+
+**Back up before upgrading from 0.6.1.** At first startup, PostgreSQL migration
+`0.7/V17__customer_presets.sql` (and `0.7/V18__customer_presets.sql` in SaaS) or the
+desktop H2 migration adds the customer preset columns and `customer_price` table.
+Issued document snapshots stay unchanged.
+
+- Configure customer presets for payment term, cash discount (Skonto), separate billing
+  address, preferred template and either a general discount or individual catalog prices.
+  Company exports now use format 2 while still importing format 1 archives (#142, #167, #199).
+- Enable **Show GiroCode** in a template's payment block to render SEPA QR codes using the
+  document IBAN and live dunning balances. Existing templates leave it off (#141, #165).
+- **Einstellungen → App & Hilfe** updates logo and backup FAQ guidance and links to the
+  end-user guide and Verfahrensdokumentation on `billery.de` (#197, #198, #200, #202).
+
+### SaaS
+
+- Closed or suspended companies allow password-protected company exports so owners and
+  administrators can download their data (#188, #201).
+- Owners and administrators can re-invite an email address after a previous invitation
+  has expired (#187, #203).
+
+### Dependencies and security
+
+- Updates backend, frontend and desktop dependencies (including `docx4j` 17.3.9, `h2`
+  2.6.260, `zxing` 3.6.0, `tauri` 2.13.1 and `vue` 3.5.48) and resolves frontend tooling
+  security advisories for `js-yaml`, `glob` and `minimatch`.
+
 ## Release notes for 0.6.1
 
 ### Self-hosted and desktop

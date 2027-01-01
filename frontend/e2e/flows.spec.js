@@ -314,22 +314,30 @@ test('an overdue invoice gets a payment reminder from the document view (#70)', 
     data: { firstName: `Mahnung${STAMP}`, lastName: 'Spät', postalCode: '12345', city: 'Teststadt', street: 'Weg', houseNumber: 1 }
   })
   expect(customer.ok(), 'creating the customer failed').toBeTruthy()
-  const draft = await page.request.post('/api/invoices', {
-    headers,
-    data: {
-      customerId: (await customer.json()).id, documentTypeId: 1, invoiceDate: day(-30), dueDate: day(-14),
-      workStartDate: day(-30), taxRate: 19,
-      items: [{ itemType: 'service', itemName: `${MARKER} Pauschale`, quantity: 1, unit: 'Stk', unitPrice: 100, taxRate: 19, children: [] }]
-    }
-  })
-  expect(draft.ok(), 'creating the invoice failed').toBeTruthy()
-  const id = (await draft.json()).id
-  const issued = await page.request.patch(`/api/invoices/${id}/status`, { headers, data: { documentStatusId: 2 } })
-  expect(issued.ok(), 'issuing the invoice failed').toBeTruthy()
-  const number = (await issued.json()).invoiceNumber
+  const customerId = (await customer.json()).id
+  /** Issues an invoice that has been overdue for two weeks and returns its number. */
+  async function issueOverdue() {
+    const draft = await page.request.post('/api/invoices', {
+      headers,
+      data: {
+        customerId, documentTypeId: 1, invoiceDate: day(-30), dueDate: day(-14),
+        workStartDate: day(-30), taxRate: 19,
+        items: [{ itemType: 'service', itemName: `${MARKER} Pauschale`, quantity: 1, unit: 'Stk', unitPrice: 100, taxRate: 19, children: [] }]
+      }
+    })
+    expect(draft.ok(), 'creating the invoice failed').toBeTruthy()
+    const id = (await draft.json()).id
+    const issued = await page.request.patch(`/api/invoices/${id}/status`, { headers, data: { documentStatusId: 2 } })
+    expect(issued.ok(), 'issuing the invoice failed').toBeTruthy()
+    return (await issued.json()).invoiceNumber
+  }
+  const number = await issueOverdue()
+  // never reminded: stays on the suggestion list and shows that the list has finished loading
+  const control = await issueOverdue()
 
   // the suggestion list: overdue and never reminded
-  await page.goto('/invoices?type=invoice&filter=dunningDue')
+  // year=all as on the dashboard: an invoice from December is still due in January
+  await page.goto('/invoices?type=invoice&year=all&filter=dunningDue')
   const row = page.locator('tbody tr', { hasText: number })
   await expect(row).toHaveCount(1)
   await row.click()
@@ -351,9 +359,10 @@ test('an overdue invoice gets a payment reminder from the document view (#70)', 
   await page.getByRole('button', { name: 'Schließen', exact: true }).last().click()
 
   // its deadline is running: no longer suggested, but the list shows the stage
-  await page.goto('/invoices?type=invoice&filter=dunningDue')
+  await page.goto('/invoices?type=invoice&year=all&filter=dunningDue')
+  await expect(page.locator('tbody tr', { hasText: control })).toHaveCount(1)
   await expect(page.locator('tbody tr', { hasText: number })).toHaveCount(0)
-  await page.goto('/invoices?type=invoice&filter=overdue')
+  await page.goto('/invoices?type=invoice&year=all&filter=overdue')
   await expect(page.locator('tbody tr', { hasText: number }).getByTestId('dunning-badge')).toHaveText('Zahlungserinnerung')
   expect(problems).toEqual([])
 })

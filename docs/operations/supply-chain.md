@@ -42,12 +42,14 @@ weekly run writes the full report (all severities, fixed or not) into the job su
 2. **Cannot update** (no compatible release, breaking change): upgrade a transitive dependency
    explicitly, or replace the library. Say in the pull request why the simple update was not possible.
    Current cases:
-   - `frontend/package.json` `overrides`: `glob` `14.0.6` and `minimatch` `11.0.10`, pinned
-     exactly (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c,
-     GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w). Both come only through `@vue/test-utils` ->
-     `js-beautify` (its command-line tool, which the tests never load); `js-beautify` 2.0.3 still
-     asks for `glob ^13`. The pin keeps the 14-day minimum age; a newer fix is raised by hand.
-     Remove the overrides when `js-beautify` allows the fixed versions.
+   - `frontend/package.json` `overrides`: `glob` `15.0.14`, `minimatch` `11.0.25`, `js-yaml`
+     `4.3.3`, `parse5` `8.1.1` and `semver` `7.8.6`, pinned exactly (previous `glob`/`minimatch`
+     advisories plus GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v, GHSA-ph72-6qx5-m2gq,
+     GHSA-w4g8-mp59-hhc3, GHSA-p9q2-3w37-w9wr, GHSA-2mvf-44v5-7m6v, GHSA-49wm-jrhm-7jr8,
+     GHSA-2xrw-5p2q-h55j, GHSA-wp8c-jm64-5g84 and GHSA-rfgr-cjwv-66j6). All five are dev-only
+     tooling dependencies (`@vue/test-utils` -> `js-beautify`, `@intlify/eslint-plugin-vue-i18n`,
+     `editorconfig`). The pins keep the 14-day minimum age; a newer fix is raised by hand. Remove
+     each override once upstream allows the fixed versions.
 3. **Does not apply** (the vulnerable code is not reachable, for example a feature we do not use):
    add the advisory id to `.trivyignore` with **a reason and an expiry date** (format in the file).
    `scripts/check-trivyignore.sh` enforces it in the scan and the release: a `# reason:` line before
