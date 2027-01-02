@@ -457,3 +457,154 @@ describe('Dependabot N/A gate: keeps the normal gate (no write)', () => {
     expect(writes).toEqual([])
   })
 })
+
+/**
+ * The #211 topology (vue-i18n 11.7.2 → 11.7.3, run 53315053096): npm updates the exact
+ * `dependencies` pins inside the patched vue-i18n and @intlify entries, including the
+ * core-base ⇄ devtools-types cycle. Base integrities are the real 11.7.2 values; a nested
+ * @vue/devtools-api copy, a dev-only parent with ranges and a shared range target stay untouched.
+ */
+const I18N = ['vue-i18n', '@intlify/core-base', '@intlify/devtools-types', '@intlify/message-compiler', '@intlify/shared']
+const REAL_INTEGRITY: Record<string, string> = {
+  'vue-i18n': 'sha512-yC04guO63eJXLgjFonX6/XUC2zzB8rE6VJRudoSFHg4ukvXpgPGDW+fDEea2uDvsglTGmL19o6ebli3JDNz+MQ==',
+  '@intlify/core-base': 'sha512-fc+P+ySRISs0ELmJvQNoHjbvyRyKgwYegNKtlRQMEbwJpEyHQ6o4vRfuhjUt91KXavufc7YgcmM3Zc2piwErrg==',
+  '@intlify/devtools-types': 'sha512-WoBOr5KLtQ0grh8TL9Hod8OzAuMNpMnZdJVSVjYD5e/hrH36VwjRN4ffUTjJsQ9StY+WL+2FcpvDKmg6Hvw9GA==',
+  '@intlify/message-compiler': 'sha512-ayzNYwc8jjWyuX/upKr8vcFDb5UOOICKtbr4dxgRN9FApDva042QKlNWlnQjKrJnBdmVzHVM+WzVDYsZ4+3geg==',
+  '@intlify/shared': 'sha512-6Ahif3gBQt1SDP1OdLUIuWyhAnZowaglSi2IXR/nQ1+O8B40CO+HcvO3hnnC4tKdNLVwbXNwNhtfpzETo4AuGQ=='
+}
+type Packages = Record<string, Json>
+
+/** A registry entry as npm writes it for a (possibly scoped) package. */
+const registryEntry = (name: string, version: string, extra: Json = {}): Json => ({
+  version,
+  resolved: `https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-${version}.tgz`,
+  integrity: version === '11.7.2' && REAL_INTEGRITY[name] ? REAL_INTEGRITY[name] : integrity(name, version),
+  license: 'MIT',
+  ...extra
+})
+
+/** The lock packages of the vue-i18n subtree with every @intlify/vue-i18n entry at `v`. */
+function i18nPackages(v: string): Packages {
+  const engines = { node: '>= 22' }
+  const funding = { url: 'https://github.com/sponsors/kazupon' }
+  const intlify = (name: string, dependencies?: Record<string, string>): Json =>
+    registryEntry(name, v, { ...(dependencies ? { dependencies } : {}), engines, funding })
+  return {
+    'node_modules/@intlify/core-base': intlify('@intlify/core-base', {
+      '@intlify/devtools-types': v, '@intlify/message-compiler': v, '@intlify/shared': v }),
+    'node_modules/@intlify/devtools-types': intlify('@intlify/devtools-types', { '@intlify/core-base': v, '@intlify/shared': v }),
+    'node_modules/@intlify/eslint-plugin-vue-i18n': registryEntry('@intlify/eslint-plugin-vue-i18n', '4.5.1', {
+      dev: true, dependencies: { '@intlify/core-base': '^11.0.0', '@intlify/message-compiler': '^11.0.0' } }),
+    'node_modules/@intlify/message-compiler': intlify('@intlify/message-compiler', { '@intlify/shared': v, 'source-map-js': '^1.2.2' }),
+    'node_modules/@intlify/shared': intlify('@intlify/shared'),
+    'node_modules/@vue/devtools-api': registryEntry('@vue/devtools-api', '8.2.1'),
+    'node_modules/source-map-js': registryEntry('source-map-js', '1.2.2', { license: 'BSD-3-Clause' }),
+    'node_modules/vue-i18n': registryEntry('vue-i18n', v, {
+      dependencies: { '@intlify/core-base': v, '@intlify/devtools-types': v, '@intlify/shared': v, '@vue/devtools-api': '^6.5.0' },
+      engines, funding, peerDependencies: { vue: '^3.0.0' } }),
+    'node_modules/vue-i18n/node_modules/@vue/devtools-api': registryEntry('@vue/devtools-api', '6.6.4')
+  }
+}
+
+/** package.json and package-lock.json of #211: an exact manifest pin and the subtree above. */
+function i18nFiles(change: (base: Packages, head: Packages) => void = () => {}): FileChange[] {
+  const pkg = (v: string) => json({ name: 'billery-frontend', version: '0.6.2', private: true, type: 'module',
+    scripts: { dev: 'vite' }, dependencies: { 'vue-i18n': v }, devDependencies: { '@intlify/eslint-plugin-vue-i18n': '^4.5.1' } })
+  const base = i18nPackages('11.7.2')
+  const head = i18nPackages('11.7.3')
+  change(base, head)
+  const lock = (v: string, packages: Packages) => json({ name: 'billery-frontend', version: '0.6.2', lockfileVersion: 3, requires: true,
+    packages: { '': { name: 'billery-frontend', version: '0.6.2', dependencies: { 'vue-i18n': v },
+      devDependencies: { '@intlify/eslint-plugin-vue-i18n': '^4.5.1' } }, ...packages } })
+  return [
+    { path: 'frontend/package.json', base: pkg('11.7.2'), head: pkg('11.7.3') },
+    { path: 'frontend/package-lock.json', base: lock('11.7.2', base), head: lock('11.7.3', head) }
+  ]
+}
+
+const deps = (p: Packages, name: string): Record<string, string> => {
+  const found = p[`node_modules/${name}`]?.dependencies as Record<string, string> | undefined
+  if (!found) throw new Error(`fixture dependencies of ${name}`)
+  return found
+}
+/** Keeps one package at its base entry in the head lockfile (not patch-updated). */
+const keep = (base: Packages, head: Packages, name: string): void => {
+  head[`node_modules/${name}`] = structuredClone(base[`node_modules/${name}`])
+}
+
+describe('Dependabot N/A gate: synchronized exact pins of #211', () => {
+  it('accepts vue-i18n 11.7.2 → 11.7.3 with its cyclic @intlify pins and writes one success', async () => {
+    const s = scenario()
+    s.files = i18nFiles()
+    const [, lock] = s.files.map(f => JSON.parse(f.head!) as { packages: Packages })
+    for (const name of I18N) expect(lock.packages[`node_modules/${name}`]?.version).toBe('11.7.3')
+    expect(deps(lock.packages, '@intlify/devtools-types')['@intlify/core-base'], 'cycle').toBe('11.7.3')
+    const writes = await gate(s)
+    expect(writes.map(w => [w.method, w.url, w.body.context, w.body.state])).toEqual([
+      ['POST', `/repos/${REPO}/statuses/${HEAD}`, 'billery/test-first', 'success']
+    ])
+  })
+
+  const guards: Array<[string, (base: Packages, head: Packages) => void]> = [
+    ['a pin names a version the target is not locked at', (_b, h) => { deps(h, 'vue-i18n')['@intlify/shared'] = '11.7.4' }],
+    ['a pin follows a target that was not patch-updated', (b, h) => {
+      keep(b, h, '@intlify/message-compiler')
+      deps(h, '@intlify/core-base')['@intlify/message-compiler'] = '11.7.3'
+    }],
+    ['a pin changes inside a parent that was not patch-updated', (b, h) => {
+      keep(b, h, '@intlify/devtools-types')
+      deps(h, '@intlify/devtools-types')['@intlify/core-base'] = '11.7.3'
+      deps(h, 'vue-i18n')['@intlify/devtools-types'] = '11.7.2'
+      deps(h, '@intlify/core-base')['@intlify/devtools-types'] = '11.7.2'
+    }],
+    ['the base pin did not match the base target', (b) => { deps(b, 'vue-i18n')['@intlify/shared'] = '11.7.1' }],
+    ['a range dependency changes', (_b, h) => { deps(h, 'vue-i18n')['@vue/devtools-api'] = '^6.6.0' }],
+    ['an exact pin becomes a range', (_b, h) => { deps(h, 'vue-i18n')['@intlify/shared'] = '^11.7.3' }],
+    ['a range in an unpatched parent changes', (_b, h) => {
+      deps(h, '@intlify/eslint-plugin-vue-i18n')['@intlify/core-base'] = '^11.7.3'
+    }],
+    ['a pin key is added', (_b, h) => {
+      h['node_modules/@intlify/shared'].dependencies = { '@intlify/message-compiler': '11.7.3' }
+    }],
+    ['a pin key is removed', (_b, h) => { delete deps(h, 'vue-i18n')['@intlify/devtools-types'] }],
+    ['a pin key is renamed to a package outside the update', (_b, h) => {
+      const d = deps(h, '@intlify/message-compiler')
+      delete d['@intlify/shared']
+      d['@intlify/evil'] = '11.7.3'
+    }],
+    ['a pin names a package missing from the lockfile', (b, h) => {
+      deps(b, 'vue-i18n')['@intlify/ghost'] = '11.7.2'
+      deps(h, 'vue-i18n')['@intlify/ghost'] = '11.7.3'
+    }],
+    ['a pin resolves to a shadowing nested copy that stayed unpatched', (b, h) => {
+      const nested = 'node_modules/vue-i18n/node_modules/@intlify/shared'
+      b[nested] = registryEntry('@intlify/shared', '11.7.2')
+      h[nested] = registryEntry('@intlify/shared', '11.7.2')
+    }],
+    ['a pin resolves to a shadowing nested copy although both copies are validly patched', (b, h) => {
+      const nested = 'node_modules/vue-i18n/node_modules/@intlify/shared'
+      b[nested] = registryEntry('@intlify/shared', '11.7.2')
+      h[nested] = registryEntry('@intlify/shared', '11.7.3')
+      expect(b['node_modules/@intlify/shared']?.version, 'root base').toBe('11.7.2')
+      expect(h['node_modules/@intlify/shared']?.version, 'root head').toBe('11.7.3')
+      expect(deps(h, 'vue-i18n')['@intlify/shared'], 'pin matches both copies').toBe('11.7.3')
+    }],
+    ['an exact peerDependencies pin changes', (b, h) => {
+      b['node_modules/vue-i18n'].peerDependencies = { vue: '^3.0.0', '@intlify/shared': '11.7.2' }
+      h['node_modules/vue-i18n'].peerDependencies = { vue: '^3.0.0', '@intlify/shared': '11.7.3' }
+    }],
+    ['a patched package changes other metadata next to its pins', (_b, h) => {
+      h['node_modules/@intlify/core-base'].engines = { node: '>= 18' }
+    }],
+    ['a patched package gains an install script next to its pins', (_b, h) => {
+      h['node_modules/@intlify/shared'].hasInstallScript = true
+    }]
+  ]
+
+  it.each(guards)('writes nothing when %s', async (_name, change) => {
+    const s = scenario()
+    s.files = i18nFiles(change)
+    const writes = await gate(s)
+    expect(writes).toEqual([])
+  })
+})
