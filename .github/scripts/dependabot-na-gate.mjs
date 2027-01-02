@@ -103,6 +103,33 @@ function checkPackage(path, before, after) {
   for (const key of ['version', 'resolved', 'integrity']) before[key] = after[key]
 }
 
+/** Check pins after all package patches have passed source validation, so cycles need no recursion. */
+function replayPins(parent, packages, updated, patches) {
+  const before = packages[parent].dependencies
+  const after = updated[parent].dependencies
+  if (same(before, after)) return
+  requireEvidence([before, after].every(value => value && typeof value === 'object' && !Array.isArray(value)),
+    'Unsupported dependencies change')
+  for (const [name, pin] of Object.entries(before)) {
+    if (pin === after[name]) continue
+    requireEvidence(/^(@[a-z0-9._-]+\/)?[a-z0-9_-][a-z0-9._-]*$/.test(name) && Object.hasOwn(after, name),
+      'Unsupported dependency pin')
+    // Count every visible copy before filtering by version, including unchanged ancestors.
+    const candidates = []
+    let prefix = parent + '/'
+    while (true) {
+      const path = prefix + 'node_modules/' + name
+      if (Object.hasOwn(packages, path)) candidates.push(path)
+      if (!prefix) break
+      prefix = prefix.slice(0, prefix.lastIndexOf('node_modules/'))
+    }
+    const [target] = candidates
+    requireEvidence(candidates.length === 1 && patches.get(target) === pin &&
+      updated[target].version === after[name], 'Unverified dependency pin')
+    before[name] = after[name]
+  }
+}
+
 /** Replay allowed edits on the base objects and compare the entire resulting documents. */
 function checkNpm([[manifest, next], [lock, updated]]) {
   const root = lock.packages['']
@@ -123,13 +150,16 @@ function checkNpm([[manifest, next], [lock, updated]]) {
     }
   }
   requireEvidence(changes.size && same(manifest, next), 'Unsupported manifest change')
+  const patches = new Map()
   for (const [path, entry] of Object.entries(lock.packages)) {
     const replacement = updated.packages[path]
     if (same(entry, replacement)) continue
     requireEvidence(path.startsWith('node_modules/') && replacement, 'Unsupported package change')
+    patches.set(path, entry.version)
     checkPackage(path, entry, replacement)
     changes.delete(path)
   }
+  for (const parent of patches.keys()) replayPins(parent, lock.packages, updated.packages, patches)
   requireEvidence(!changes.size && same(lock, updated), 'Unsupported lockfile change')
 }
 

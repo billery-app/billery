@@ -85,7 +85,12 @@ Dependabot commit. The comparison uses its parent as the merge base even if the 
 branch has advanced. Only grouped or individual patch increases in existing frontend npm
 dependencies and devDependencies qualify. Both package.json and package-lock.json must
 change in the repository's standard JSON format. The v3 lock root must match, and changed
-packages may only update patch versions, npm registry tarball URLs and SHA-512 integrity.
+packages must update their patch version, npm registry tarball URL and SHA-512 integrity.
+A patched package may also change an existing exact `dependencies` pin if exactly one
+copy is visible along its npm lookup path and both pins match that copy's old and new
+versions. The evaluator validates each package patch independently before checking pins,
+so cycles are allowed. Shadowed copies block publication even if both versions match.
+Dependency keys, ranges and peer dependencies must stay unchanged within each package.
 Other ecosystems, package additions, changes to metadata or scripts and incomplete evidence
 leave the regular T3 gate in place.
 
