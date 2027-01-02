@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 
 /**
@@ -29,7 +30,19 @@ public class DirectoryObjectStore implements ObjectStore {
   public void put(String key, byte[] content) throws IOException {
     Path file = file(key);
     Files.createDirectories(file.getParent());
-    Files.write(file, content);
+    // Only publish complete objects. A failed replacement must leave the previous object intact.
+    Path pending = Files.createTempFile(file.getParent(), ".upload-", ".tmp");
+    try {
+      Files.write(pending, content);
+      Files.move(pending, file, StandardCopyOption.REPLACE_EXISTING);
+    } catch (IOException e) {
+      try {
+        Files.deleteIfExists(pending);
+      } catch (IOException cleanup) {
+        e.addSuppressed(cleanup);
+      }
+      throw e;
+    }
   }
 
   @Override

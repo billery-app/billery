@@ -4,6 +4,7 @@ import de.billery.api.error.BadRequestException;
 import de.billery.api.error.ErrorCode;
 import de.billery.audit.AuditTrail;
 import de.billery.portability.CompanyImportService;
+import de.billery.portability.ImportDestination;
 import de.billery.tenant.ManagerAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -16,8 +17,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Takes a company export over into the active company (#17, #76), which must be empty: a new
- * desktop installation, a fresh self-hosted server, a company just created in SaaS. The body is the
+ * Imports into the empty active company or provisions a new one in SaaS (#172). The body is the
  * export itself (not a multipart form, whose limit is the 2 MB of the logos); its size is limited
  * by {@code company-import.max-bytes}. The password of an encrypted export comes Base64-encoded in
  * {@code X-Billery-Password} (UTF-8), never in the address. In SaaS only the owner may import, and
@@ -49,6 +49,8 @@ public class CompanyImportController {
    * Imports the export in the body.
    *
    * @param password the Base64 password header, when the export is encrypted
+   * @param termsVersion accepted terms for a new company
+   * @param dpaVersion accepted processing agreement for a new company
    * @param request its body is the export
    * @return what was imported: rows per table, missing files, skipped columns; 400 for a damaged,
    *     foreign or wrongly unlocked file, 409 when the company holds data, 413 when too large
@@ -57,13 +59,16 @@ public class CompanyImportController {
   @PostMapping("/api/company/import")
   public CompanyImportService.Report importCompany(
       @RequestHeader(value = UNLOCK_HEADER, required = false) String password,
+      @RequestHeader(value = "X-Billery-Terms-Version", required = false) String termsVersion,
+      @RequestHeader(value = "X-Billery-Dpa-Version", required = false) String dpaVersion,
       HttpServletRequest request)
       throws IOException {
     access.requireOwner();
-    CompanyImportService.Report report =
-        imports.importCompany(request.getInputStream(), decode(password));
-    auditTrail.companyImported(summary(report.rows()));
-    return report;
+    return imports.importCompany(
+        request.getInputStream(),
+        decode(password),
+        new ImportDestination.Signup(request.getRemoteAddr(), termsVersion, dpaVersion),
+        report -> auditTrail.companyImported(summary(report.rows())));
   }
 
   private static char[] decode(String header) {

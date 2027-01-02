@@ -14,7 +14,11 @@ Wählen Sie **GoBD-Export**, geben Sie den Prüfzeitraum an und speichern Sie di
 
 ## Mit der Firma umziehen
 
-Wählen Sie **Firma exportieren** und bewahren Sie das Archiv geschützt auf. Öffnen Sie auf dem Zielsystem eine leere Firma und wählen Sie **Firma importieren**. Wählen Sie das Archiv aus und geben Sie bei verschlüsselten Archiven das Passwort ein. Vergleichen Sie Kunden, Belege und Anhänge mit dem Ausgangssystem, bevor Sie dort die Arbeit einstellen.
+Wählen Sie **Firma exportieren** und bewahren Sie das Archiv geschützt auf. Wählen Sie auf dem Zielsystem **Firma importieren**. In der Desktop-App und auf einem selbst betriebenen Server muss die Firma leer sein.
+
+In der SaaS-Version können Sie als Inhaber direkt importieren. Ist die aktive Firma leer, übernimmt sie die Daten. Enthält sie bereits Daten, legt Billery eine neue Firma mit dem Namen aus dem Export an und öffnet sie nach dem Import. Die bisherige Firma bleibt unverändert. Für die neue Firma gelten die üblichen Firmen- und Tageslimits.
+
+Bestätigen Sie gegebenenfalls die angezeigten Vertragsbedingungen. Wählen Sie das Archiv aus und geben Sie bei verschlüsselten Archiven das Passwort ein. Vergleichen Sie Kunden, Belege und Anhänge mit dem Ausgangssystem, bevor Sie dort die Arbeit einstellen.
 
 ## Desktop-Daten sichern
 

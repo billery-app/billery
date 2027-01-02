@@ -2123,6 +2123,8 @@ export interface components {
             /** Format: int32 */
             missingFiles?: number;
             skippedColumns?: string[];
+            /** Format: int32 */
+            tenantId?: number;
         };
         ExportRequest: {
             password?: string;
@@ -4795,6 +4797,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-Billery-Password"?: string;
+                "X-Billery-Terms-Version"?: string;
+                "X-Billery-Dpa-Version"?: string;
             };
             path?: never;
             cookie?: never;
