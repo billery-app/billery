@@ -48,4 +48,10 @@ public class SaasManagerAccess implements ManagerAccess {
       throw new ApiError(HttpStatus.FORBIDDEN, SaasErrorCode.GOBD_EXPORT_DENIED.with());
     }
   }
+
+  /** The tax audit package (#75): also for the tax adviser, who prepares the audit. */
+  @Override
+  public void requireAuditPackage() {
+    Permissions.require(Capability.EXPORT_AUDIT_PACKAGE);
+  }
 }

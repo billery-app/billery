@@ -127,6 +127,12 @@ Some of it disappears by itself within hours.
 | Requests (who called what, from where) | the kit's Caddy writes **no** access log | your proxy's access log if you switched one on; the hosting provider's network logs |
 | Access to backups, database, mail | at the providers | their audit logs |
 
+A GoBD event may also represent a tax audit package. The events do not distinguish
+the two. Unless a BOOKKEEPER exported, include possible disclosure of team email addresses
+and roles, sender addresses, company and bank details in the assessment. A standalone
+procedure document download is an unlogged read. Owners, admins and
+tax advisers can download the package, only owners and admins the standalone document.
+
 What cannot be reconstructed from the application: **who read what.** Sign-ins and GoBD exports
 are recorded, single reads (a document opened, a PDF downloaded, a list paged) are not: a member
 with access leaves no trace when reading. If that question matters for your service, switch on an access

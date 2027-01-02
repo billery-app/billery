@@ -48,6 +48,16 @@ public class MailAccountRepository extends BaseRepository {
     this.jdbc = jdbc;
   }
 
+  /** Only public sender addresses, without login data or encrypted credentials. */
+  public List<String> senderAddresses() {
+    return run(
+        "sender addresses",
+        () ->
+            jdbc.sql("SELECT from_address FROM mail_account ORDER BY is_default DESC, id")
+                .query(String.class)
+                .list());
+  }
+
   /**
    * @return the company's accounts, the default first, then by name
    */

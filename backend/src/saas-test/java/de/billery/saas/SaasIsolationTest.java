@@ -874,6 +874,10 @@ class SaasIsolationTest extends SaasApiTestBase {
         "GET /api/export/gobd",
         Attack.get(
             Kind.LIST, f -> "/api/export/gobd?from=2026-01-01&to=2026-12-31&documents=false"));
+    a.put("GET /api/export/audit-package", Attack.get(Kind.LIST, f -> AUDIT_PACKAGE));
+    a.put(
+        "GET /api/export/procedure-documentation",
+        Attack.get(Kind.LIST, f -> "/api/export/procedure-documentation"));
     a.put("GET /api/company/export", Attack.get(Kind.LIST, f -> "/api/company/export"));
     a.put(
         "POST /api/company/export",
@@ -933,6 +937,77 @@ class SaasIsolationTest extends SaasApiTestBase {
           "PUT /api/preferences",
           "POST /api/tenants",
           "POST /api/invitations/{id}/accept");
+
+  /** The company name of the tenant's owner, as the API gives it. */
+  private String companyName(String token, int tenant) throws Exception {
+    Reply primary = get("/api/owners/primary", token, tenant);
+    assertEquals(200, primary.status(), "owner of the tenant");
+    return MAPPER.readTree(primary.body()).path("companyName").asText("");
+  }
+
+  /** One download of the tax audit documents (#75); the status alone is reported. */
+  private byte[] download(String path, String token, int tenant, String label) throws Exception {
+    Raw reply = raw("GET", path, token, tenant, null);
+    assertEquals(200, reply.status(), label);
+    return reply.body();
+  }
+
+  /**
+   * #75: the Verfahrensdokumentation and the audit package of a company carry its own data only.
+   * Alice and Bob each have an owner of their own, Alice's under a name unrelated to Bob's tags.
+   * Bob's company name and documents never reach Alice's downloads, in every format; Bob's own
+   * downloads carry them (positive control, for the package separately on its GoBD and its office
+   * part). Messages name the check only, never an answer.
+   */
+  @Test
+  void theTaxAuditDocumentsCarryOnlyTheOwnCompany() throws Exception {
+    ensureUsers();
+    Fixture target = fixture(bob, tenantB);
+    String aliceTag = "Alster" + Long.toString(System.nanoTime() ^ 0x5DEECE66DL, 36) + "Q";
+    assertFalse(
+        aliceTag.contains(target.tag()) || target.tag().contains(aliceTag),
+        "Alice's tag is unrelated to Bob's");
+    ensureOwner(alice, tenantA, aliceTag);
+    String aliceCompany = companyName(alice, tenantA);
+    String bobCompany = companyName(bob, tenantB);
+    assertFalse(aliceCompany.isBlank() || bobCompany.isBlank(), "both companies have a name");
+    assertFalse(
+        aliceCompany.contains(bobCompany) || bobCompany.contains(aliceCompany),
+        "the company names are unrelated");
+
+    for (String format : new String[] {null, "docx", "odt"}) {
+      String label = format == null ? "ohne format" : format;
+      String doc =
+          "/api/export/procedure-documentation" + (format == null ? "" : "?format=" + format);
+      String pack = AUDIT_PACKAGE + (format == null ? "" : "&format=" + format);
+
+      byte[] bobDoc = download(doc, bob, tenantB, "Bob Verfahrensdokumentation " + label);
+      assertTrue(containsTag(bobDoc, bobCompany, 3), "Bob: eigene Firma im Dokument " + label);
+      byte[] aliceDoc = download(doc, alice, tenantA, "Alice Verfahrensdokumentation " + label);
+      assertTrue(containsTag(aliceDoc, aliceCompany, 3), "Alice: eigene Firma " + label);
+      assertFalse(containsTag(aliceDoc, bobCompany, 3), "Alice: fremde Firma " + label);
+      assertFalse(containsTag(aliceDoc, target.tag(), 3), "Alice: fremde Daten " + label);
+
+      byte[] bobPack = download(pack, bob, tenantB, "Bob Paket " + label);
+      boolean gobd = false;
+      boolean office = false;
+      for (var entry : de.billery.export.OfficeText.entries(bobPack, "Paket").entrySet()) {
+        if (entry.getKey().startsWith("GoBD-Export") && entry.getKey().endsWith(".zip")) {
+          gobd |= containsTag(entry.getValue(), target.tag(), 2);
+        }
+        if (entry.getKey().startsWith("Verfahrensdokumentation")) {
+          office |= containsTag(entry.getValue(), bobCompany, 2);
+        }
+      }
+      assertTrue(gobd, "Bob: eigene Belege im GoBD-Teil des Pakets " + label);
+      assertTrue(office, "Bob: eigene Firma im Office-Teil des Pakets " + label);
+
+      byte[] alicePack = download(pack, alice, tenantA, "Alice Paket " + label);
+      assertTrue(containsTag(alicePack, aliceCompany, 3), "Alice: eigene Firma im Paket " + label);
+      assertFalse(containsTag(alicePack, bobCompany, 3), "Alice: fremde Firma im Paket " + label);
+      assertFalse(containsTag(alicePack, target.tag(), 3), "Alice: fremde Daten im Paket " + label);
+    }
+  }
 
   // ---- the guard -------------------------------------------------------------------------------
 
@@ -1001,15 +1076,31 @@ class SaasIsolationTest extends SaasApiTestBase {
     return new Raw(response.statusCode(), response.body());
   }
 
-  /** True if the tag appears in the body, also inside the entries of a ZIP. */
+  /** The audit package of 2026 without documents (#75). */
+  private static final String AUDIT_PACKAGE =
+      "/api/export/audit-package?from=2026-01-01&to=2026-12-31&documents=false";
+
+  /** The endpoints whose answers must never appear in a message: the company's documents. */
+  private static final Set<String> AUDIT =
+      Set.of("GET /api/export/audit-package", "GET /api/export/procedure-documentation");
+
+  /**
+   * True if the tag appears in the body, also inside the entries of a ZIP and of the ZIPs in it
+   * (the audit package holds the GoBD export and a DOCX / ODT), down to three levels.
+   */
   private static boolean containsTag(Raw response, String tag) throws IOException {
-    if (response.text().contains(tag)) {
+    return containsTag(response.body(), tag, 3);
+  }
+
+  private static boolean containsTag(byte[] body, String tag, int depth) throws IOException {
+    if (new String(body, StandardCharsets.ISO_8859_1).contains(tag)
+        || new String(body, StandardCharsets.UTF_8).contains(tag)) {
       return true;
     }
-    if (response.body().length > 2 && response.body()[0] == 'P' && response.body()[1] == 'K') {
-      try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(response.body()))) {
+    if (depth > 0 && body.length > 2 && body[0] == 'P' && body[1] == 'K') {
+      try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(body))) {
         for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
-          if (new String(zip.readAllBytes(), StandardCharsets.UTF_8).contains(tag)) {
+          if (containsTag(zip.readAllBytes(), tag, depth - 1)) {
             return true;
           }
         }
@@ -1089,8 +1180,9 @@ class SaasIsolationTest extends SaasApiTestBase {
             key
                 + ": positive control by the owner answers "
                 + control.status()
-                + " "
-                + control.text().substring(0, Math.min(120, control.text().length())));
+                + (AUDIT.contains(key)
+                    ? ""
+                    : " " + control.text().substring(0, Math.min(120, control.text().length()))));
       }
     }
     assertTrue(problems.isEmpty(), String.join("\n", problems));

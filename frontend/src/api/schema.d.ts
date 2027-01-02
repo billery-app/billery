@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/export/procedure-documentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["procedure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/export/gobd": {
         parameters: {
             query?: never;
@@ -894,6 +910,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["exportToFolder_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/export/audit-package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auditPackage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1332,6 +1364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/export/procedure-documentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["procedure_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/gobd": {
         parameters: {
             query?: never;
@@ -1340,6 +1388,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["gobdExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/audit-package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auditPackage_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2098,6 +2162,15 @@ export interface components {
             name?: string;
             net?: number;
             rate?: number;
+        };
+        AuditFolderRequest: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            documents?: boolean;
+            directory?: string;
+            format?: string;
         };
         FolderExportRequest: {
             /** Format: date */
@@ -4578,6 +4651,34 @@ export interface operations {
             };
         };
     };
+    procedure: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Desktop-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditFolderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     exportToFolder: {
         parameters: {
             query?: never;
@@ -4628,6 +4729,34 @@ export interface operations {
                 };
                 content: {
                     "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    auditPackage: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Desktop-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuditFolderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -5363,12 +5492,55 @@ export interface operations {
             };
         };
     };
+    procedure_1: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     gobdExport: {
         parameters: {
             query?: {
                 from?: string;
                 to?: string;
                 documents?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auditPackage_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                documents?: boolean;
+                format?: string;
             };
             header?: never;
             path?: never;

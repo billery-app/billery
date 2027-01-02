@@ -695,6 +695,15 @@
     "acceptTerms": "Ich akzeptiere die {terms} (Fassung {version}).",
     "acceptDpa": "Ich schließe den {dpa} (Fassung {version}) ab."
   },
+  "auditExport": {
+    "heading": "Verfahrensdokumentation und Prüfungspaket",
+    "title": "Unterlagen für die Betriebsprüfung",
+    "description": "Das ZIP enthält den GoBD-Export, das Änderungsprotokoll und die Verfahrensdokumentation mit den aktuellen Einstellungen. Bitte die markierten Angaben ergänzen, das Dokument prüfen und unterschreiben.",
+    "format": "Dokumentformat",
+    "single": "Nur Verfahrensdokumentation speichern",
+    "docx": "DOCX",
+    "odt": "ODT"
+  },
   "gobd": {
     "description": "Alle ausgestellten Rechnungen und Stornorechnungen eines Zeitraums mit Positionen, Zahlungen und Änderungsprotokoll als ZIP – für die Betriebsprüfung (§ 147 Abs. 6 AO) oder die Steuerberatung. Enthält CSV-Dateien mit Beschreibung (index.xml).",
     "from": "Von",
@@ -2202,7 +2211,7 @@
       },
       "roles": {
         "q": "Was darf ich mit meiner Rolle?",
-        "a": "Leser können Daten ansehen. Die Steuerberatung kann zusätzlich den GoBD-Export herunterladen. Die Buchhaltung bearbeitet außerdem Dokumente, Zahlungen, Kunden und Katalog sowie das Layout einzelner Dokumente. Administrator und Inhaber verwalten auch Firmenprofil, Firmenvorlagen, Einstellungen und Team und sehen das Protokoll. Nur der Inhaber darf alle Rollen vergeben, die Firma exportieren, importieren oder schließen und Verträgen zustimmen."
+        "a": "Leser können Daten ansehen. Die Steuerberatung kann zusätzlich den GoBD-Export und die Unterlagen für die Betriebsprüfung herunterladen. Die Buchhaltung hat den GoBD-Export und bearbeitet Dokumente, Zahlungen, Kunden und Katalog sowie das Layout einzelner Dokumente. Administrator und Inhaber verwalten auch Firmenprofil, Firmenvorlagen, Einstellungen und Team und sehen das Protokoll. Nur der Inhaber darf alle Rollen vergeben, die Firma exportieren, importieren oder schließen und Verträgen zustimmen."
       },
       "export": {
         "q": "Was bekommt das Finanzamt oder meine Steuerberatung?",

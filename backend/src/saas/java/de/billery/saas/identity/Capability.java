@@ -4,6 +4,7 @@ package de.billery.saas.identity;
 public enum Capability {
   EDIT_DOCUMENTS,
   EXPORT_GOBD,
+  EXPORT_AUDIT_PACKAGE,
   MANAGE_COMPANY_PROFILE,
   MANAGE_TEMPLATES,
   MANAGE_SETTINGS,

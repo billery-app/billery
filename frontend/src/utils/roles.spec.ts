@@ -89,6 +89,19 @@ describe('the helpers for the acting role', () => {
     expect(canExportGobd()).toBe(gobd)
   })
 
+  it.each([
+    ['OWNER', true],
+    ['ADMIN', true],
+    ['BOOKKEEPER', false],
+    ['ACCOUNTANT', true],
+    ['READER', false]
+  ])('SaaS %s: may download the tax audit package %s', (role, allowed) => {
+    const canExportAuditPackage = helper('canExportAuditPackage')
+    expect(canExportAuditPackage(), 'self-host and desktop').toBe(true)
+    saasAs(role)
+    expect(canExportAuditPackage()).toBe(allowed)
+  })
+
   it('allows everything to the one user of self-host and desktop', () => {
     const canWrite = helper('canWrite')
     const canManage = helper('canManage')

@@ -116,6 +116,13 @@ All members can download individual documents. Archive access depends on the act
   company are its contact person (#119).
 - Each document as **PDF** and each invoice as **XRechnung**. For a company customer the
   XRechnung also names its contact person (BT-56), as the documents do.
+- **Tax audit package and procedure documentation** (package: OWNER, ADMIN and ACCOUNTANT;
+  document on its own: OWNER and ADMIN). The editable
+  document includes company contact, tax and bank details, sender addresses and current
+  member emails and roles. `GET /api/export/procedure-documentation` returns it alone.
+  `GET /api/export/audit-package` adds the GoBD archive and a separate copy of the selected
+  documents' history. Neither endpoint stores a server copy. The customer controls the
+  downloaded files and their retention.
 - **Company export** (OWNER only, `GET /api/company/export`, #17 / #76): every table of the company
   as JSON Lines plus the uploaded files it refers to, in the documented format
   [`../reference/company-export.md`](../reference/company-export.md), so the company can move to

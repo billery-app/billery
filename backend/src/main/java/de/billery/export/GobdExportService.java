@@ -1,7 +1,6 @@
 package de.billery.export;
 
 import de.billery.api.error.ErrorCode;
-import de.billery.data.DocumentHistoryEntry;
 import de.billery.data.Invoice;
 import de.billery.data.InvoiceItem;
 import de.billery.data.Payment;
@@ -227,14 +226,27 @@ public class GobdExportService {
      *     allowed (it breaks off)
      */
     public void writeTo(OutputStream out) throws IOException {
+      run.writeTo(out, this::writeGobd);
+    }
+
+    private void writeGobd(ZipOutputStream zip) throws IOException {
+      writeTables(zip, documents);
+      put(zip, "index.xml", GobdIndex.xml(from, to).getBytes(StandardCharsets.UTF_8));
+      if (includeDocuments) {
+        addDocuments(zip, documents);
+      }
+    }
+
+    /**
+     * Streams both archives and the history on the request thread in this run's snapshot. Only the
+     * outer ZIP owns the sender, deadline and size guard.
+     */
+    public void writePackage(OutputStream out, ProcedureDocument procedure) throws IOException {
       run.writeTo(
           out,
           zip -> {
-            writeTables(zip, documents);
-            put(zip, "index.xml", GobdIndex.xml(from, to).getBytes(StandardCharsets.UTF_8));
-            if (includeDocuments) {
-              addDocuments(zip, documents);
-            }
+            new AuditPackage(from, to, procedure).write(zip, this::writeGobd);
+            history(zip, "Änderungsprotokoll_" + from + "_" + to + ".csv", documents);
           });
     }
 
@@ -246,6 +258,11 @@ public class GobdExportService {
     public void close() {
       run.close();
     }
+  }
+
+  /** Effective GoBD limits for the procedure documentation. */
+  public ExportLimits limits() {
+    return runs.limits(maxDocuments, maxDocumentsWithFiles, maxPeriodDays);
   }
 
   private void checkDocumentCount(int count, boolean includeDocuments) {
@@ -383,29 +400,22 @@ public class GobdExportService {
           }
         });
 
-    table(
-        zip,
-        "historie.csv",
-        new String[] {"Eintrag_ID", "Belegnummer", "Zeitpunkt", "Aktion", "Details"},
-        out -> {
-          for (Invoice doc : documents) {
-            for (DocumentHistoryEntry h : historyRepository.findByInvoiceId(doc.getId())) {
-              GobdCsv.row(
-                  out,
-                  String.valueOf(h.id()),
-                  doc.getDocumentNumber(),
-                  h.actionDate(),
-                  h.action(),
-                  h.notes());
-            }
-          }
-        });
+    history(zip, "historie.csv", documents);
 
     table(
         zip,
         "kunden.csv",
         GobdCustomerTable.HEADER,
         out -> GobdCustomerTable.write(out, customerRepository, customerIds));
+  }
+
+  /** The standalone log and the indexed table share their header and row encoding. */
+  private void history(ZipOutputStream zip, String name, List<Invoice> docs) throws IOException {
+    table(
+        zip,
+        name,
+        new String[] {"Eintrag_ID", "Belegnummer", "Zeitpunkt", "Aktion", "Details"},
+        out -> AuditPackage.rows(out, docs, historyRepository));
   }
 
   /** Writes the rows of one CSV table. */

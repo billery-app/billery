@@ -45,4 +45,9 @@ public interface ManagerAccess {
   default void requireGobdExport() {
     requireManager();
   }
+
+  /** Requires access to the tax audit package, which includes the Verfahrensdokumentation. */
+  default void requireAuditPackage() {
+    requireManager();
+  }
 }

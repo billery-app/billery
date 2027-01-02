@@ -2,8 +2,8 @@ import { t } from '../i18n/index.js'
 import { activeRole, isSaas } from '../services/platform/session.js'
 
 const management = [
-  'EDIT_DOCUMENTS', 'EXPORT_GOBD', 'MANAGE_COMPANY_PROFILE', 'MANAGE_TEMPLATES',
-  'MANAGE_SETTINGS', 'MANAGE_TEAM'
+  'EDIT_DOCUMENTS', 'EXPORT_GOBD', 'EXPORT_AUDIT_PACKAGE', 'MANAGE_COMPANY_PROFILE',
+  'MANAGE_TEMPLATES', 'MANAGE_SETTINGS', 'MANAGE_TEAM'
 ] as const
 type Capability = typeof management[number] | 'OWNER_ACTIONS'
 
@@ -11,7 +11,7 @@ const grants = new Map<string, readonly Capability[]>([
   ['OWNER', [...management, 'OWNER_ACTIONS']],
   ['ADMIN', management],
   ['BOOKKEEPER', ['EDIT_DOCUMENTS', 'EXPORT_GOBD']],
-  ['ACCOUNTANT', ['EXPORT_GOBD']],
+  ['ACCOUNTANT', ['EXPORT_GOBD', 'EXPORT_AUDIT_PACKAGE']],
   ['READER', []]
 ])
 
@@ -48,5 +48,7 @@ export const canEditProfile = () => has('MANAGE_COMPANY_PROFILE')
 export const canManageTeam = () => has('MANAGE_TEAM')
 /** Period-based archive for a tax audit. */
 export const canExportGobd = () => has('EXPORT_GOBD')
+/** Tax audit package: GoBD archive, Verfahrensdokumentation and change log. */
+export const canExportAuditPackage = () => has('EXPORT_AUDIT_PACKAGE')
 /** Company transfer, closure and acceptance of terms. */
 export const canActAsOwner = () => has('OWNER_ACTIONS')

@@ -695,6 +695,15 @@
     "acceptTerms": "I accept the {terms} (version {version}).",
     "acceptDpa": "I enter into the {dpa} (version {version})."
   },
+  "auditExport": {
+    "heading": "Process documentation and tax audit package",
+    "title": "Tax audit package",
+    "description": "The ZIP contains the GoBD export, change log and German process documentation based on your current settings. Complete the marked fields, review the document and sign it.",
+    "format": "Document format",
+    "single": "Save process documentation only",
+    "docx": "DOCX",
+    "odt": "ODT"
+  },
   "gobd": {
     "description": "All issued invoices and cancellation invoices of a period with their lines, payments and change log as a ZIP – for a German tax audit (§ 147 Abs. 6 AO) or your tax adviser. Contains CSV files with their description (index.xml).",
     "from": "From",
@@ -2202,7 +2211,7 @@
       },
       "roles": {
         "q": "What does my role allow?",
-        "a": "Readers can view data. Tax advisers can also download the GoBD export. Bookkeeping adds document work, payments, customers, catalogue changes and individual document layouts. Administrators and owners also manage the company profile, shared templates, settings and team and can view the audit log. Only owners can assign every role, export, import or close the company and accept agreements."
+        "a": "Readers can view data. Tax advisers can also download the GoBD export and the tax audit package. Bookkeeping has the GoBD export and adds document work, payments, customers, catalogue changes and individual document layouts. Administrators and owners also manage the company profile, shared templates, settings and team and can view the audit log. Only owners can assign every role, export, import or close the company and accept agreements."
       },
       "export": {
         "q": "What do the tax office or my tax adviser get?",

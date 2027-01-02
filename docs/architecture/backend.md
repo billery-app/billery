@@ -124,6 +124,7 @@ are turned into JSON errors by `api/ApiExceptionHandler`.
 | `DocumentController` | `/api/documents` | Template exchange with word processors: `POST /import` (DOCX/ODT → sections, nothing stored), `POST /export` (sections → DOCX/ODT). |
 | `FileUploadController` | `/api/upload` | Generic file upload (multipart, 2 MB cap). |
 | `HealthController` | `/api/health` | Liveness probe. |
+| `ExportController` | `/api/export` | `GET /procedure-documentation?format` requires manager access, `GET /audit-package?from&to&documents&format` the capability `EXPORT_AUDIT_PACKAGE` (OWNER, ADMIN, ACCOUNTANT). DOCX is the default, ODT is optional. |
 | `ExportController` | `/api/export` | `GET /gobd?from&to&documents` — GoBD data export as ZIP, streamed into the response. |
 | `InvoiceController` | `/api/invoices` | Document CRUD (drafts only for invoices), the paged and filtered document list `/page`, status changes, `/{id}/cancel`, `/{id}/history`, `/{id}/xrechnung` (+ `/check`), number preview, PDF download. The DTOs are built by `InvoiceDtoMapper` (`one`, `page`: one document, a page), the file names by `DocumentFileNames`. |
 | `DunningController` | `/api/invoices/{id}/dunnings` | Payment reminders and dunning letters of an invoice (#70): list, create (WRITE; issued and frozen at once, never sent by itself). Through `DunningService`. |
@@ -306,6 +307,7 @@ The business logic lives in the feature packages (`#84` dissolved the former `se
 | `document.DerivedDocuments` | Refuses creating by hand, editing and copying credit notes and dunnings (`DocumentService`, `DocumentCopier`). |
 | `document.DocumentFileNames` | PDF and XRechnung file names of downloads and mail attachments; a dunning has no number of its own. |
 | `einvoice.EInvoiceService` | XRechnung of an issued document from its frozen parties; lists missing master data. |
+| `export.ProcedureDocumentation` | Builds the German working copy from selected settings and current number series. `OfficeParagraphs` writes it without template metadata. `PreparedExport.writePackage` writes the inner GoBD archive directly to the outer ZIP and repeats the history CSV from the same request-thread snapshot. The outer `ZipExportRun` enforces the limits and cuts off failed transfers. |
 | `export.GobdExportService` | GoBD data export (§147 Abs. 6 AO): ZIP with CSV tables, GDPdU `index.xml` (`GobdIndex`), PDFs and XRechnungs. |
 | `storage.FileSecurityService` | Path-traversal guard for file downloads. |
 | `template.TemplateBlocksBackfill` | `@PostConstruct` — see below. |
