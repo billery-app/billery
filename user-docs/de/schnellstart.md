@@ -6,6 +6,10 @@ section: Einstieg
 order: 1
 ---
 
+## Ein Unternehmen in der Cloud anlegen
+
+Wenn Sie noch keinem Unternehmen angehören, wählen Sie oben rechts **Unternehmen anlegen**. Der Cursor springt ins Namensfeld. Weitere Unternehmen legen Sie unter **Einstellungen → Unternehmen & Konto → Konto** an. Sobald Sie mehreren Unternehmen angehören, können Sie oben rechts zwischen ihnen wechseln.
+
 ## Die erste Rechnung vorbereiten
 
 1. Öffnen Sie in den **Einstellungen** die **Firmendaten**. Ergänzen Sie Anschrift, Steuerangaben und Bankverbindung. Laden Sie Ihr Logo hoch und bestätigen Sie beim Speichern die Übernahme in die Standardvorlagen.
