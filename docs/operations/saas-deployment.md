@@ -124,6 +124,31 @@ recipient and explain retention in the deployed notice linked by `BILLERY_LEGAL_
 Keep the topic and token secret.
 See [feedback data and deletion](./saas-data-lifecycle.md#feedback-to-the-operator).
 
+**Self-hosted alternative.** With the kit configured and the feedback values still empty,
+run these commands in `deploy/saas` on a trusted host with Bash, OpenSSL and flock.
+Keep the same privacy notice and subscriber restrictions as above.
+
+```sh
+./setup-ntfy.sh
+docker compose --profile ntfy up -d --wait
+./check.sh
+```
+
+Setup starts only ntfy and writes a random topic, a write-only backend token and a separate
+read-only login into `.env` (mode 600). Repeating setup keeps these credentials. Protect the file
+and Docker access. Keep using the profile on upgrades and shutdown, adding `--profile proxy`
+if required. Without setup and the profile the service is absent. The backend uses HTTP to
+`ntfy` on the trusted Compose network. Default access is `deny-all`. Check verifies health,
+loopback binding, default access and the local settings.
+
+Connect through an SSH tunnel with `ssh -N -L 2586:127.0.0.1:2586 operator@host` (adjust for `NTFY_PORT`)
+or a private tunnel over a host VPN. Keep port 2586 off public interfaces and Caddy.
+In the client use `http://127.0.0.1:2586`, the topic from the feedback URL and
+`NTFY_READER_USER` / `NTFY_READER_PASSWORD`. Send a test from Einstellungen → App & Hilfe →
+Hilfe and confirm receipt. With `upstream-base-url` disabled, iOS receives no instant push.
+Open the app to fetch messages within the 12-hour cache window.
+See [incident response](./saas-incident-response.md#local-ntfy-rotation) for rotation.
+
 The generator refuses to overwrite an existing `.env`. **The database passwords are fixed when the database
 is first initialised** (the init script reads them once); changing them in `.env` afterwards does not change
 the roles, see [Operating](#operating).

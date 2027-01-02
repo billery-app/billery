@@ -175,6 +175,38 @@ services:
     networks:
       - billery-network
 
+  ntfy:
+    profiles: ["ntfy"]
+    image: binwiederhier/ntfy:v2.38.4
+    container_name: ${NTFY_CONTAINER_NAME:-billery-saas-ntfy}
+    command: ["serve"]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 100
+    environment:
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_AUTH_FILE: /var/lib/ntfy/users.db
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      NTFY_UPSTREAM_BASE_URL: ""
+    volumes:
+      - ntfy_data:/var/lib/ntfy
+    ports:
+      - "127.0.0.1:${NTFY_PORT:-2586}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/v1/health | grep -q 'healthy.*true'"]
+      interval: 10s
+      start_period: 5s
+      start_interval: 1s
+      timeout: 3s
+      retries: 3
+    logging: *logging
+    networks: [billery-network]
+
   # Optional TLS and reverse proxy: docker compose --profile proxy up -d. Skip it if a proxy on this
   # host (or in front of it) already terminates TLS; it then needs to forward everything to
   # 127.0.0.1:APP_PORT and send X-Forwarded-Proto and X-Forwarded-Host (Caddy and Traefik do).
@@ -208,6 +240,7 @@ services:
       - billery-network
 
 volumes:
+  ntfy_data:
   postgres_data:
   uploads:
   logs:

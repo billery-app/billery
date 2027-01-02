@@ -163,6 +163,33 @@ json_string() { # $1 json (one line), $2 key: the first string value of the key
 
 # --- containers and database -------------------------------------------------------------------
 if [[ "$docker_checks" == 1 ]]; then
+  # Inspect the live service, including profiles activated on a previous compose invocation.
+  ntfy_name="${NTFY_CONTAINER_NAME:-${conf[NTFY_CONTAINER_NAME]:-billery-saas-ntfy}}"
+  ntfy_url=$(cfg BILLERY_SAAS_FEEDBACK_NTFY)
+  ntfy_state=$(docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$ntfy_name" 2>/dev/null)
+  if [[ -n "$ntfy_state" || "$ntfy_url" == http://ntfy/* || "$(cfg BILLERY_SAAS_FEEDBACK_NTFY_INTERNAL_HOST)" == ntfy ||
+        ",${COMPOSE_PROFILES:-${conf[COMPOSE_PROFILES]:-}}," == *,ntfy,* ]]; then
+    section "Private ntfy"
+    if [[ "$ntfy_state" == running/healthy ]]; then
+      ok "ntfy is running and healthy"
+      binding=$(docker port "$ntfy_name")
+      if [[ "$binding" == "80/tcp -> 127.0.0.1:${conf[NTFY_PORT]:-2586}" ]]; then
+        ok "ntfy bound only to 127.0.0.1"
+      else
+        bad "ntfy must publish only on 127.0.0.1 at NTFY_PORT"
+      fi
+      access=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$ntfy_name" | sed -n 's/^NTFY_AUTH_DEFAULT_ACCESS=//p')
+      if [[ "$access" == deny-all ]]; then ok "ntfy default deny-all"; else bad "ntfy needs deny-all"; fi
+    else
+      bad "ntfy state: ${ntfy_state:-missing}"
+    fi
+    [[ "$(cfg BILLERY_SAAS_FEEDBACK_NTFY_INTERNAL_HOST)" == ntfy ]] || bad "BILLERY_SAAS_FEEDBACK_NTFY_INTERNAL_HOST must be ntfy"
+    [[ "$ntfy_url" =~ ^http://ntfy/[a-zA-Z0-9_-]+$ ]] || bad "ntfy topic URL is missing or inconsistent"
+    for key in BILLERY_SAAS_FEEDBACK_NTFY_TOKEN NTFY_READER_USER NTFY_READER_PASSWORD NTFY_WRITER_USER; do
+      [[ -n "$(cfg "$key")" ]] || bad "$key is missing (run setup-ntfy.sh)"
+    done
+  fi
+
   section "Containers"
   for pair in "billery-saas-db:database" "billery-saas-backend:application"; do
     name="${pair%%:*}"

@@ -85,6 +85,12 @@ state the retention period for messages on the server and subscribed devices. Re
 support subscribers and deletion procedure in the deployment record. Company purge cannot remove
 those copies. Include them in access and deletion requests and delete them on that schedule.
 
+With the local ntfy profile the operator receives feedback directly without an external relay.
+The named `ntfy_data` volume holds the auth database and a message cache (`cache-duration`
+12 hours, expired entries removed periodically). The kit database backup excludes this volume.
+For immediate removal of all cached messages follow the [rotation procedure](./saas-incident-response.md#local-ntfy-rotation).
+Delete copies on support devices and in any separate volume snapshots as well.
+
 ### Support and operator access
 
 The software cannot limit or log what someone with database access does, so the limit is this rule:
