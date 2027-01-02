@@ -86,6 +86,18 @@ jobs:
           BILLERY_FILES_SECRET: placeholderplaceholderplaceholderplaceholder
         run: docker compose -f deploy/saas/docker-compose.yml config -q
 
+      - name: Validate the compose files with ntfy
+        env:
+          BILLERY_VERSION: '0.0.0'
+          BILLERY_SECURITY_ISSUERS: https://idp.example.com/
+          BILLERY_SECURITY_AUDIENCE: billery
+          BILLERY_OIDC_CLIENT_ID: billery
+          POSTGRES_ADMIN_PASSWORD: placeholder
+          DB_MIGRATION_PASSWORD: placeholder
+          DB_PASSWORD: placeholder
+          BILLERY_FILES_SECRET: placeholderplaceholderplaceholderplaceholder
+        run: docker compose -f deploy/saas/docker-compose.yml --profile ntfy config -q
+
       - name: Validate the compose files with the proxy and the CI override
         env:
           BILLERY_VERSION: '0.0.0'
@@ -146,9 +158,13 @@ jobs:
             .env
           grep -E '^(BILLERY_VERSION|BILLERY_SECURITY_|BILLERY_OIDC_CLIENT_ID|BILLERY_PUBLIC_URL|MAIL_HOST|MAIL_PORT|MAIL_FROM|MAIL_SECURITY)=' .env
 
+      - name: Set up private feedback
+        working-directory: deploy/saas
+        run: ./setup-ntfy.sh
+
       - name: Start the stack
         working-directory: deploy/saas
-        run: docker compose -f docker-compose.yml -f ci/docker-compose.ci.yml up -d --wait --wait-timeout 300
+        run: docker compose -f docker-compose.yml -f ci/docker-compose.ci.yml --profile ntfy up -d --wait --wait-timeout 300
 
       - name: check.sh (containers, database roles, provider, public URL)
         working-directory: deploy/saas
@@ -169,6 +185,10 @@ jobs:
         working-directory: deploy/saas
         run: ci/journey.sh
 
+      - name: Verify feedback delivery and topic permissions
+        working-directory: deploy/saas
+        run: ci/feedback.sh
+
       - name: A backup that is restored
         working-directory: deploy/saas
         run: ci/restore-test.sh
@@ -181,4 +201,4 @@ jobs:
       - name: Take the stack down
         if: always()
         working-directory: deploy/saas
-        run: docker compose -f docker-compose.yml -f ci/docker-compose.ci.yml down -v
+        run: docker compose -f docker-compose.yml -f ci/docker-compose.ci.yml --profile ntfy down -v

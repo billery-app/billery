@@ -98,6 +98,20 @@ noted above.
 | `BILLERY_ZITADEL_TOKEN` | delete the personal access token of the service user in the ZITADEL console, create a new one, `.env`, restart | until then invitations report `saas.inviteAccountFailed`. Check the organization's users and ZITADEL's event log for users or changes the token made |
 | Access to the host or to a provider account | new keys or passwords, second factor, end other sessions | check what the access was used for |
 
+### Local ntfy rotation
+
+For a compromised login or token, stop the backend and ntfy with
+`docker compose --profile ntfy stop backend ntfy`. Preserve required evidence securely.
+The local `cache-duration` is 12 hours. To revoke both users and erase **all** cached feedback,
+identify the exact volume mounted at `/var/lib/ntfy` with `docker inspect --format '{{json .Mounts}}' billery-saas-ntfy`
+(adjust for `NTFY_CONTAINER_NAME`). Remove the stopped ntfy container with
+`docker compose --profile ntfy rm ntfy`, then remove only that dedicated volume with
+`docker volume rm <volume-name>`. Never remove the database or uploads volumes.
+Clear the three `BILLERY_SAAS_FEEDBACK_NTFY*` values and `NTFY_WRITER_USER`,
+`NTFY_READER_USER`, `NTFY_READER_PASSWORD` in `.env`. Run `./setup-ntfy.sh` and
+`docker compose --profile ntfy up -d --wait`, then `./check.sh`. Update authorised devices
+with the new reader login and topic, remove old messages and confirm delivery.
+
 For a misdirected notification or an exposed topic, check the affected period with the ntfy
 operator and subscribers. Include messages, categories, account and company IDs, company names,
 Help page, language, version and any opted-in reply addresses in the assessment. Billery holds
