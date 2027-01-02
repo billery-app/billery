@@ -20,6 +20,7 @@
         <router-link to="/settings" :class="{ 'router-link-active': Boolean($route.meta.settings) }" data-tour="nav-settings">{{ $t('nav.settings') }}</router-link>
       </div>
       <AccountMenu v-if="session.mode === 'saas' && session.status === 'ready'" />
+      <SetupCompanyButton v-else-if="session.mode === 'saas' && session.status === 'no-tenant'" />
       <DemoFeedback v-if="session.demo" />
       <SaasFeedback v-else-if="session.mode === 'saas' && session.status === 'ready'" :key="session.activeTenantId ?? undefined" badge />
     </nav>
@@ -84,6 +85,7 @@
 <script>
 import SpotlightSearch from './components/shell/SpotlightSearch.vue'
 import AccountMenu from './components/shell/AccountMenu.vue'
+import SetupCompanyButton from './components/shell/SetupCompanyButton.vue'
 import NoTenantNotice from './components/shell/NoTenantNotice.vue'
 import { session, tenantStatus, tenantWritable } from './services/platform/session.js'
 import WelcomeLanguageDialog from './components/shell/WelcomeLanguageDialog.vue'
@@ -101,7 +103,7 @@ import { shouldAskLanguage, shouldOfferOwner } from './utils/tour/firstRun.ts'
 
 export default {
   name: 'App',
-  components: { SpotlightSearch, AccountMenu, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, SaasFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
+  components: { SpotlightSearch, AccountMenu, SetupCompanyButton, NoTenantNotice, WelcomeLanguageDialog, OwnerModal, UpdateBanner, RecurringDraftsBanner, DemoFeedback, SaasFeedback, LegalNotice, GuidedTourBar, ToastHost, ConfirmHost },
   data() {
     return {
       showSearch: false,
@@ -259,14 +261,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 /* Constrained screens use a five-destination bottom bar instead of shrinking text. */
 @media (max-width: 760px) {
   .navbar {
-    display: flex;
     min-height: 52px;
     padding: 10px 16px;
     justify-content: center;
     border-bottom: 1px solid var(--color-nav-hover);
   }
   .nav-title { flex: 0 1 auto; font-size: 1.25rem; }
-  .search-wrapper,
   .nav-links { display: none; }
   .app > main { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .table-scroll:not(.table-scroll--compact) > .data-table { min-width: 680px; }
