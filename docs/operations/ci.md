@@ -17,8 +17,8 @@ The [Billery quality gate](https://github.com/billery-app/billery/rules/29982161
 the default branch, including administrators. It requires the nine existing Actions checks,
 `backend-changes` (which decides which backend jobs run) and the commit status
 `billery/test-first`. The review bypass in `main` does not bypass this separate ruleset.
-The test-first status comes from the maintainer's T3 host. Waiting for Actions alone cannot
-produce it. There is no automatic issue selection, push or merge.
+The maintainer's T3 host publishes test-first evidence. Only the verified Dependabot
+updates described below can receive an N/A status from Actions. There is no automatic issue selection, push or merge.
 
 1. Start the selected issue with `billery-tdd start 152` (example) or pass a task with
    `billery-tdd start --kind bug --request "…"` (or `--kind feature` or `--kind maintenance`). The local `billery-issue`
@@ -68,8 +68,44 @@ Maintenance support requires a separate installation on the T3 host. Checking ou
 does not update the local workflow.
 
 The local CLI, workflow and execution records live on the maintainer's host. If it is offline,
-the check stays outstanding. GitHub enforces the status name without a dedicated GitHub App.
+checks requiring T3 stay outstanding. GitHub enforces the status name without a dedicated GitHub App.
 Anyone able to write commit statuses could imitate it. Restrict write access accordingly.
+
+### Dependabot patch updates
+
+`dependabot-test-first.yml` evaluates successful pull request workflow completions for
+same-repository Dependabot frontend branches. Each evaluation takes one short Linux job
+(typically one billed minute, up to six evaluations per update). The existing CI jobs run
+PR code and cannot safely hold the status writer. The new job checks out the default branch
+without stored credentials and runs `.github/scripts/dependabot-na-gate.mjs`. It reads PR
+data through REST and never builds, installs or runs anything from the PR.
+
+An open, ready Dependabot PR against the default branch must contain one GitHub-signed
+Dependabot commit. The comparison uses its parent as the merge base even if the default
+branch has advanced. Only grouped or individual patch increases in existing frontend npm
+dependencies and devDependencies qualify. Both package.json and package-lock.json must
+change in the repository's standard JSON format. The v3 lock root must match, and changed
+packages may only update patch versions, npm registry tarball URLs and SHA-512 integrity.
+Other ecosystems, package additions, changes to metadata or scripts and incomplete evidence
+leave the regular T3 gate in place.
+
+For the same PR and head, the script requires successful runs from the six workflow paths
+listed above (Maven, frontend, E2E, security, PR SAST and Gitleaks). All expected jobs must
+succeed, including dependency-scan and all three image scans. Only Maven's build, postgres,
+saas and xrechnung must be skipped because backend-changes found no backend input.
+The job rechecks the PR and reads the head's status history before publishing. Any existing
+`billery/test-first` status blocks publication, including pending and failed T3 runs.
+Evaluations serialize per PR. GitHub has no atomic status reservation, so avoid starting T3
+publication concurrently. A successful evaluation job can also mean no write. Check its log.
+
+**Live verification after deployment.** For an existing eligible PR, open Actions → Dependabot
+test-first evaluation → Run workflow, select the default branch and enter the PR number in
+`pr`. For a new update, observe the automatic evaluation after the last applicable CI run.
+Match the logged head and CI run IDs to the PR. Confirm one successful `billery/test-first`
+status on that exact SHA with an English N/A description and a link back to the evaluation.
+Repeat the dispatch and confirm no duplicate. Check an unsupported PR and a head with T3
+evidence for no writes. Confirm that required checks, reviews and branch protections remain
+in force. The maintainer reviews and merges manually.
 
 ## CI budget
 
