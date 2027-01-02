@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Moving a company inside the SaaS (#76), over HTTP against PostgreSQL: the owner exports company A
  * and imports it into a new, empty company B. B then holds A's data with logo addresses of its own
- * (signed for B); A is unchanged; a second import into B is refused.
+ * (signed for B); A is unchanged. A second import while B holds data creates a new company C (#172)
+ * with logo addresses of its own; B stays as it was.
  */
 class SaasCompanyMoveTest extends SaasApiTestBase {
 
@@ -54,10 +55,23 @@ class SaasCompanyMoveTest extends SaasApiTestBase {
     assertTrue(get("/api/customers/page?page=0&size=20", owner, b).body().contains("Umzugstest"));
     String moved = get("/api/owners/primary", owner, b).json().get("logoUrl").asText();
     assertTrue(moved.startsWith("/uploads/" + b + "/"), moved);
-    assertArrayEquals(PNG, fetch("http://localhost:" + port + moved).body(), "B's own copy");
+    assertArrayEquals(PNG, fetch(url(moved)).body(), "B's own copy");
     assertEquals(logo, get("/api/owners/primary", owner, a).json().get("logoUrl").asText());
 
-    assertEquals(409, request("POST", "/api/company/import", owner, b, export.body()).statusCode());
+    HttpResponse<byte[]> again = request("POST", "/api/company/import", owner, b, export.body());
+    assertEquals(200, again.statusCode(), "#172: a new company, " + new String(again.body()));
+    int c = JSON.readTree(again.body()).path("tenantId").asInt(0);
+    assertTrue(c > 0 && c != a && c != b, "the report names the new company: " + c);
+    String inC = get("/api/owners/primary", owner, c).json().get("logoUrl").asText();
+    assertTrue(inC.startsWith("/uploads/" + c + "/"), inC);
+    assertArrayEquals(PNG, fetch(url(inC)).body(), "C's own copy");
+    assertEquals(moved, get("/api/owners/primary", owner, b).json().get("logoUrl").asText());
+    assertArrayEquals(PNG, fetch(url(moved)).body(), "B's copy is still there");
+  }
+
+  /** A path of the server or an absolute URL, never prefixed twice. */
+  private String url(String path) {
+    return path.startsWith("http") ? path : "http://localhost:" + port + path;
   }
 
   private int created(String token, String name) throws Exception {
